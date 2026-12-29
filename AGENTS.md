@@ -1,0 +1,113 @@
+# Repository Instructions for Coding Agents
+
+## Project purpose
+
+Accounting Engine is an independently installable TypeScript SDK for accounting records, accounting workflows, accounting controls, and accounting reporting. It is part of the Majikah Finance Engine ecosystem and must remain usable without the integrated suite.
+
+## Governing architecture
+
+- QuantiFi calculates. Reuse its public formula and numerical APIs whenever the semantics match.
+- MajikMoney represents all currency-bearing runtime values. Do not define another money class, money interface, currency arithmetic abstraction, or implicit conversion mechanism.
+- Accounting Engine owns accounting records, journal and posting invariants, ledgers, subledgers that are within its scope, accounting-period workflows, accounting policy application, and accounting reporting projections.
+- Accounting framework packs are versioned policy/reporting extensions. Do not hardcode a jurisdiction or framework as a universal default.
+- Applications and adapters compose the engine. Core logic must not require a database, network, UI, message broker, cloud provider, or web framework.
+- Peer finance engines integrate through documented public contracts and ports. Never import their source internals or query their databases directly.
+
+## Mandatory source organization
+
+All accounting core implementation must live under src/core.
+
+The only root public facades are:
+- src/index.ts
+- src/accounting-engine.ts
+
+Keep src/index.ts deliberately small. Use src/accounting-engine.ts as the curated accounting-engine facade. Add public exports only through intentional barrels and the package export map.
+
+Domain modules should be organized by accounting capability. Do not create empty or speculative directories. Each implemented domain directory must have its own README.md describing ownership, use cases, public surface, non-goals, related domains, and agent-selection guidance.
+
+## Dependency policy
+
+Runtime dependencies:
+- @thezelijah/majik-money
+- @thezelijah/quanti-fi
+
+Do not add a dependency on MajikProduct, MajikService, MajikSubscription, Tax Engine, Costing Engine, Payroll Engine, Budget Engine, or another peer engine to the core package merely to simplify an integration. Use engine-owned ports and optional adapters in separate integration packages or suite composition.
+
+Never:
+- introduce circular dependencies;
+- deep-import QuantiFi or MajikMoney internals;
+- duplicate QuantiFi formulas when an existing public API has matching semantics;
+- use native JavaScript number arithmetic for posted monetary amounts;
+- implicitly convert currencies or select exchange rates;
+- mutate finalized postings;
+- treat a quote, estimate, catalogue definition, or forecast as an actual transaction;
+- infer tax law, accounting framework, eligibility, or recognition policy from locale alone.
+
+## Accounting integrity
+
+- Journal posting must enforce balanced debit/credit totals within the defined book and currency rules.
+- Posted accounting history is append-only. Corrections use explicit reversals or adjustment journals.
+- Every state-changing command must have explicit actor, source, timestamp, accounting date, idempotency, and audit semantics where applicable.
+- Distinguish transaction date, effective date, accounting date, document date, and processing timestamp.
+- Support explicit entity, ledger book, accounting period, functional currency, transaction currency, and reporting currency contexts.
+- Preserve source identity and provenance for imported instructions.
+- Calculations and reports must be reproducible from captured inputs, policy/framework versions, and source references.
+- Define transaction and posting limits; reject unsafe or unbounded inputs.
+
+## Frameworks and jurisdiction packs
+
+Read docs/architecture/FRAMEWORK_SUPPORT.md and docs/architecture/PHILIPPINES_ACCOUNTING_LANDSCAPE.md before implementing framework behavior.
+
+Framework requirements:
+- Framework identity, edition, version, authority, source references, effective dates, transition provisions, and supported scope must be explicit.
+- Do not assume that IFRS and locally adopted PFRS have identical effective dates, endorsement status, reliefs, or regulatory treatment.
+- Keep accounting frameworks distinct from regulatory reporting overlays and recordkeeping requirements.
+- Never hardcode entity-size thresholds or eligibility classifications without a current, authoritative, effective-dated source.
+- The Philippine profiles must account for PFRS Accounting Standards, PFRS for SMEs, PFRS for SEs, the amended cooperative framework, and public-sector IPSAS with Philippine Application Guidance.
+- BSP, Insurance Commission, SEC, COA, CDA, and BIR requirements belong in separately versioned reporting or compliance adapters where applicable.
+- Do not ship or reproduce copyrighted standards text. Store source metadata and original implementation guidance; link to authorized standard-setter/regulator sources.
+
+## Domain routing
+
+Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and docs/architecture/IMPLEMENTATION_ROADMAP.md for sequencing.
+
+| Problem or workflow | Start with |
+|---|---|
+| Account structure, journal, posting, ledger balance, trial balance | General Ledger Foundations |
+| Period opening, closing, adjustment, reversal | Accounting Periods and Journal Accounting |
+| Financial statements and external reporting | Financial Reporting and selected Framework Pack |
+| Cost center, profit center, variance, responsibility reporting | Management Accounting |
+| Enterprise cost pools, allocation drivers, detailed cost model | Costing Engine through a documented integration port |
+| Tax law, rate selection, taxable classification, tax assessment | Independent Tax Engine; Accounting Engine records resulting accounting effects |
+| Customer and supplier balance control | Accounts Receivable / Accounts Payable subledgers |
+| Asset register and depreciation postings | Fixed Asset Accounting, reusing QuantiFi calculations |
+| Inventory valuation postings and COGS | Inventory Accounting; detailed cost methods may integrate with Costing Engine |
+| Cash ledger and bank reconciliation | Cash and Bank Accounting |
+| Functional currency and exchange differences | Foreign Currency Accounting |
+| Group elimination and consolidated statements | Intercompany and Consolidation Accounting |
+| Philippine PFRS/SME/SE/Cooperative/Government reporting | Framework Support and Philippine Framework Packs |
+| BIR records or regulator schedules | Regulatory reporting / records adapters, not the general-ledger core |
+
+## TypeScript and quality
+
+- Preserve strict TypeScript. Do not introduce explicit or inferred any.
+- Keep exactOptionalPropertyTypes and noUncheckedIndexedAccess enabled.
+- Use ESM import specifiers with .js extensions in TypeScript source.
+- Use Vitest for all unit and integration tests.
+- Add tests before implementing behavior and verify the failing case before the implementation.
+- Public classes, interfaces, types, enums, functions, and methods require useful JSDoc.
+- Public fields with non-obvious meaning require property-level JSDoc.
+- Document currency, units, dates, assumptions, framework versions, rounding behavior, limits, and failure cases.
+- Keep functions deterministic and side-effect boundaries explicit.
+- Avoid mutable global calculation configuration.
+- Use focused modules and curated public barrels.
+
+## Documentation and package discipline
+
+- Update the relevant domain README and API_REFERENCE.md when public APIs change.
+- Update framework documentation whenever a profile, rule source, or effective date changes.
+- Add runnable examples only for APIs that actually exist.
+- Do not document planned capabilities as implemented.
+- Do not add empty folders, speculative adapters, or unsupported compliance claims.
+- Keep root facades stable and update package exports intentionally.
+- Run npm run check before proposing a merge.
