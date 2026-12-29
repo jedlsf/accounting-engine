@@ -23,7 +23,7 @@ The only root public facades are:
 
 Keep src/index.ts deliberately small. Use src/accounting-engine.ts as the curated accounting-engine facade. Add public exports only through intentional barrels and the package export map.
 
-Domain modules should be organized by accounting capability. Do not create empty or speculative directories. Each implemented domain directory must have its own README.md describing ownership, use cases, public surface, non-goals, related domains, and agent-selection guidance.
+Domain modules should be organized by accounting capability. The core module map may contain README-only planned scaffolds when a roadmap or explicit user request calls for the full directory map. Planned folders must state that no runtime API exists and must not contain fake types, placeholder methods, or public exports. Do not create empty directories. Each implemented domain must have its own README.md describing ownership, public surface, non-goals, related domains, and agent-selection guidance.
 
 ## Dependency policy
 
@@ -108,7 +108,7 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 - Update framework documentation whenever a profile, rule source, or effective date changes.
 - Add runnable examples only for APIs that actually exist.
 - Do not document planned capabilities as implemented.
-- Do not add empty folders, speculative adapters, or unsupported compliance claims.
+- Do not add empty folders, speculative adapters, placeholder runtime APIs, or unsupported compliance claims. README-only planned domain scaffolds are allowed when explicitly requested and must remain unexported until implementation.
 - Keep root facades stable and update package exports intentionally.
 - Run npm run check before proposing a merge.
 

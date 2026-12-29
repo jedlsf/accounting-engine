@@ -1,0 +1,98 @@
+import type { AccountingValidationIssue } from "./types.js";
+
+/** Stable machine-readable codes emitted by Accounting Engine domain contracts. */
+export type AccountingErrorCode =
+  | "INVALID_ARGUMENT"
+  | "INVALID_IDENTIFIER"
+  | "VALIDATION_FAILED"
+  | "FOUNDATIONS_VALIDATION_FAILED"
+  | "CHART_OF_ACCOUNTS_VALIDATION_FAILED"
+  | "INVARIANT_VIOLATION"
+  | "CONFLICT"
+  | "NOT_FOUND"
+  | "RESOURCE_LIMIT_EXCEEDED";
+
+/** Optional structured diagnostic information for a domain error. */
+export interface AccountingErrorOptions {
+  /** Diagnostic values safe for application logs; never include credentials or secrets. */
+  readonly details?: Readonly<Record<string, unknown>>;
+  /** Original low-level failure when the error wraps another exception. */
+  readonly cause?: unknown;
+}
+
+/** Base error for expected Accounting Engine failures. */
+export class AccountingError extends Error {
+  /** Stable machine-readable identifier suitable for caller-side handling. */
+  public readonly code: AccountingErrorCode;
+
+  /** Shallow-copied and frozen diagnostic details. */
+  public readonly details: Readonly<Record<string, unknown>>;
+
+  /**
+   * Creates a typed accounting-domain error.
+   * @param code Stable failure code.
+   * @param message Human-readable explanation.
+   * @param options Optional safe diagnostic details and underlying cause.
+   */
+  public constructor(
+    code: AccountingErrorCode,
+    message: string,
+    options: AccountingErrorOptions = {},
+  ) {
+    super(message, options.cause === undefined ? undefined : { cause: options.cause });
+    this.name = "AccountingError";
+    this.code = code;
+    this.details = Object.freeze({ ...(options.details ?? {}) });
+  }
+}
+
+/** Error raised when one or more untrusted input fields violate a domain contract. */
+export class AccountingValidationError extends AccountingError {
+  /** Immutable list of field-level findings. */
+  public readonly issues: readonly AccountingValidationIssue[];
+
+  /**
+   * Creates a validation error from deterministic field-level findings.
+   * @param message Summary of the rejected input.
+   * @param issues Validation findings.
+   * @param code Domain-specific validation code.
+   */
+  public constructor(
+    message: string,
+    issues: readonly AccountingValidationIssue[],
+    code: AccountingErrorCode = "VALIDATION_FAILED",
+  ) {
+    super(code, message, { details: { issueCount: issues.length } });
+    this.name = "AccountingValidationError";
+    this.issues = Object.freeze(issues.map((issue) => Object.freeze({ ...issue })));
+  }
+}
+
+/** Error raised when a caller attempts an operation that violates an accounting invariant. */
+export class AccountingInvariantError extends AccountingError {
+  /** Creates an accounting invariant error. */
+  public constructor(message: string, details: Readonly<Record<string, unknown>> = {}) {
+    super("INVARIANT_VIOLATION", message, { details });
+    this.name = "AccountingInvariantError";
+  }
+}
+
+/** Error raised when a requested accounting resource does not exist. */
+export class AccountingNotFoundError extends AccountingError {
+  /** Creates a not-found error for a named accounting resource. */
+  public constructor(resource: string, identifier: string) {
+    super("NOT_FOUND", `${resource} was not found.`, {
+      details: { resource, identifier },
+    });
+    this.name = "AccountingNotFoundError";
+  }
+}
+
+/** Error raised when a command conflicts with an existing immutable or versioned record. */
+export class AccountingConflictError extends AccountingError {
+  /** Creates a conflict error with an optional resource reference. */
+  public constructor(message: string, details: Readonly<Record<string, unknown>> = {}) {
+    super("CONFLICT", message, { details });
+    this.name = "AccountingConflictError";
+  }
+}

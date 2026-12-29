@@ -1,0 +1,62 @@
+import type { CurrencyDefinition } from "@thezelijah/majik-money";
+import type { DateOnly } from "@thezelijah/quanti-fi";
+
+/** Date-only accounting value in ISO 8601 YYYY-MM-DD form, without a timezone. */
+export type AccountingDate = DateOnly;
+
+/** Currency-code type sourced directly from MajikMoney's public currency contract. */
+export type AccountingCurrencyCode = CurrencyDefinition["code"];
+
+/** Supported semantic categories for identifiers created by this package. */
+export type AccountingIdentifierKind =
+  | "entity"
+  | "basis"
+  | "calendar"
+  | "period"
+  | "dimension"
+  | "book"
+  | "context"
+  | "chart"
+  | "account"
+  | "mapping";
+
+/** Branded identifier that prevents accidental interchange of unrelated accounting IDs. */
+export type AccountingIdentifier<
+  Kind extends AccountingIdentifierKind = AccountingIdentifierKind,
+> = string & { readonly __accountingIdentifierKind: Kind };
+
+/** Branded RFC 3339 timestamp with an explicit UTC designator or offset. */
+export type AccountingInstant = string & {
+  readonly __accountingInstant: unique symbol;
+};
+
+/** Machine-readable categories for input validation findings. */
+export type AccountingValidationIssueCode =
+  | "required"
+  | "invalid-format"
+  | "invalid-value"
+  | "unsupported-value"
+  | "out-of-range"
+  | "duplicate"
+  | "missing-reference"
+  | "circular-reference"
+  | "inconsistent"
+  | "resource-limit";
+
+/** One immutable, path-addressable validation finding. */
+export interface AccountingValidationIssue {
+  /** Stable issue category for programmatic handling. */
+  readonly code: AccountingValidationIssueCode;
+  /** Dot/index path to the input property, for example accounts[0].parentAccountId. */
+  readonly path: string;
+  /** Human-readable explanation that does not expose sensitive input data. */
+  readonly message: string;
+}
+
+/** Result of checking a value without throwing. */
+export interface AccountingValidationResult {
+  /** True when no validation issues were found. */
+  readonly valid: boolean;
+  /** All discovered issues, in deterministic validation order. */
+  readonly issues: readonly AccountingValidationIssue[];
+}
