@@ -111,3 +111,13 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 - Do not add empty folders, speculative adapters, or unsupported compliance claims.
 - Keep root facades stable and update package exports intentionally.
 - Run npm run check before proposing a merge.
+
+## Master planning documents
+
+Use the root planning documents together; they serve different purposes:
+- `MASTERPLAN.md`: long-term product scope, accounting ownership, framework goals, and non-negotiable principles.
+- `ROADMAP.md`: strategic milestone and delivery-wave overview.
+- `CHECKLIST.md`: actionable domain, framework, testing, documentation, and release acceptance gates.
+- `docs/architecture/IMPLEMENTATION_ROADMAP.md`: detailed technical phase deliverables and exit criteria.
+
+Keep these documents aligned. Do not duplicate the detailed implementation roadmap into the strategic roadmap, and do not mark planned capabilities complete without implementation and verification evidence.

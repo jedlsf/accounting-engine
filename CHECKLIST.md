@@ -1,0 +1,158 @@
+# Accounting Engine Development Checklist
+
+> Use this checklist for architecture changes, domain implementation PRs, framework packs, and releases. Check an item only after its evidence exists. A planned feature is not an implemented feature.
+
+## 1. Repository and package foundation
+
+- [x] Repository initialized and feature branch established.
+- [x] Package identity is `@thezelijah/accounting-engine`.
+- [x] Direct dependencies on `@thezelijah/majik-money` and `@thezelijah/quanti-fi` are declared.
+- [x] ESM package metadata and strict TypeScript configurations are present.
+- [x] Vitest configuration and a package-facade unit test are present.
+- [x] Public facades exist at `src/index.ts` and `src/accounting-engine.ts`.
+- [x] Accounting core export directory exists at `src/core/index.ts`.
+- [x] Apache-2.0 license and package file inclusion are present.
+- [x] Architecture, domain map, framework strategy, Philippine landscape, and implementation roadmap are documented.
+- [ ] Run `npm install` in a normal development environment.
+- [ ] Run `npm run check` and retain the actual typecheck, Vitest, and build output.
+- [ ] Verify the built package through a packed-tarball consumer install.
+- [ ] Verify the npm package allowlist contains intended public documentation and excludes development-only planning documents.
+
+## 2. Before implementing a domain
+
+- [ ] Identify the domain's source-of-truth ownership and explicit non-goals.
+- [ ] Read the architecture, domain map, relevant ADRs, roadmap phase, and adjacent domain README files.
+- [ ] Identify matching QuantiFi and MajikMoney public APIs before designing new calculations or monetary types.
+- [ ] Define the smallest useful vertical slice and its public consumer workflow.
+- [ ] Define entity, book, accounting basis, period, date, currency, and dimension context required by the workflow.
+- [ ] Identify policy decisions that must be explicit caller inputs or versioned configuration.
+- [ ] Identify peer-engine inputs and define narrow ports rather than adding peer-engine runtime dependencies.
+- [ ] Define failure behavior, bounds, idempotency, audit metadata, and provenance requirements.
+- [ ] Write or update the domain README before exposing the domain publicly.
+
+## 3. Domain implementation quality
+
+- [ ] Keep core implementation under `src/core`.
+- [ ] Use strict TypeScript; add no explicit or inferred `any`.
+- [ ] Use ESM relative import specifiers with `.js` extensions.
+- [ ] Use MajikMoney for every currency-bearing input and output.
+- [ ] Reuse QuantiFi formulas when their semantics match; document any deliberate difference.
+- [ ] Do not use JavaScript `number` arithmetic for posted monetary values.
+- [ ] Reject mismatched currencies unless an explicit, validated conversion instruction is supplied.
+- [ ] Validate required fields, enum values, dates, periods, ranges, and collection sizes at boundaries.
+- [ ] Keep calculation logic deterministic and avoid mutable global configuration.
+- [ ] Preserve immutability for finalized records and versioned policies.
+- [ ] Add meaningful JSDoc to every public class, method, function, type, interface, enum, and non-obvious public property.
+- [ ] Document assumptions, units, rounding, date conventions, currency behavior, limits, and failure cases.
+- [ ] Add public exports only through curated barrels and the package export map.
+
+## 4. Journals, postings, and ledger acceptance
+
+- [ ] Journal lines have explicit account, debit/credit side, amount, currency, and required dimensions.
+- [ ] A journal cannot post unless it balances under the selected book and currency rules.
+- [ ] A posted journal cannot be edited or deleted.
+- [ ] Corrections use traceable reversals or adjustment journals.
+- [ ] Posting commands have explicit idempotency semantics.
+- [ ] Replayed or duplicate source instructions do not duplicate postings.
+- [ ] Posting identifies legal entity, ledger book, accounting period, accounting date, source, and actor as applicable.
+- [ ] Closed-period and future-period posting rules are explicit and tested.
+- [ ] Ledger activity reconciles to posted journal history.
+- [ ] Trial balance totals reconcile and provide traceable account-level balances.
+- [ ] Opening balances, carry-forward, and closing boundaries are covered.
+- [ ] Read models can be reconstructed from authoritative posting history where designed to do so.
+
+## 5. Subledger and workflow acceptance
+
+- [ ] Subledger balances reconcile to their general-ledger control accounts.
+- [ ] External source identifiers and version/snapshot provenance are retained.
+- [ ] Source document ingestion is idempotent.
+- [ ] Allocation, settlement, write-off, adjustment, and exception paths are explicit.
+- [ ] Bank, payment, invoice, order, asset, inventory, and employee systems remain authoritative for their own operational records.
+- [ ] Forecasts, estimates, quotes, catalogues, and plans are never treated as actual accounting transactions without an authoritative transaction event.
+- [ ] Approval, reconciliation, and close workflows preserve status and evidence history.
+
+## 6. Accounting framework pack acceptance
+
+- [ ] Framework identifier, family, authority, edition, and version are explicit.
+- [ ] Publication, local adoption, effective-from/effective-to, early application, and transition dates are documented.
+- [ ] Jurisdiction, entity class, industry scope, and regulator context are explicit.
+- [ ] Applicability is supplied or resolved through a current, authoritative, effective-dated process—not inferred from locale or stale thresholds.
+- [ ] Local amendments, interpretations, options, exemptions, reliefs, and exclusions are documented.
+- [ ] Official source references and source review date are recorded.
+- [ ] Tests cover edition selection, reporting-period boundaries, early application, and transition behavior.
+- [ ] Framework versions are immutable; historical reports remain reproducible.
+- [ ] Financial statements identify the book, reporting basis, framework edition, period, and material policy versions.
+- [ ] Standards text is not reproduced beyond permitted licensing.
+- [ ] Supported scope and non-supported cases are clear.
+- [ ] Qualified accounting-professional review is recorded before making a compliance claim.
+
+## 7. Philippine framework and overlay acceptance
+
+### Financial reporting frameworks
+
+- [ ] Full PFRS Accounting Standards profile uses locally adopted PAS/PFRS metadata and applicable effective dates.
+- [ ] PFRS for SMEs is distinct from PFRS for SEs.
+- [ ] PFRS for SMEs Third Edition includes its January 1, 2027 effective-period rule and early-application provisions.
+- [ ] PFRS for SEs applicability is based on current SEC rules and verified entity facts.
+- [ ] CDA amended cooperative reporting framework is distinct and its entity exclusions/scope are respected.
+- [ ] IPSAS with Philippine Application Guidance is distinct from corporate PFRS and is tied to applicable COA guidance.
+
+### Regulatory and recordkeeping overlays
+
+- [ ] SEC filing and reporting requirements are a separately versioned overlay.
+- [ ] BSP Financial Reporting Package and Manual of Accounts are separate prudential/reporting overlays.
+- [ ] Insurance Commission requirements, including PFRS 17 where applicable, are scoped to current issuance and reporting period.
+- [ ] COA report formats, account mappings, and government accounting requirements are versioned.
+- [ ] BIR books-of-accounts and computerized accounting records are implemented as recordkeeping/export adapters, not as a general-purpose GAAP framework.
+- [ ] BIR tax computation, tax returns, e-invoicing, and system registration are not implied by accounting report generation.
+- [ ] CDA circulars and cooperative regulatory reporting requirements are checked for subsequent amendments.
+- [ ] All Philippine sources are revalidated against official issuances before release.
+
+## 8. Global framework compatibility
+
+- [ ] IFRS/IAS and local jurisdictional adoptions are represented separately where their requirements or effective dates differ.
+- [ ] US GAAP is an independent framework family, not a PFRS option.
+- [ ] Additional local GAAP and public-sector framework packs can be added without modifying general-ledger invariants.
+- [ ] Sector-specific and prudential overlays do not silently replace the base accounting framework.
+- [ ] Multi-book or adjustment-layer mappings are explicit, traceable, and reversible.
+
+## 9. Testing requirements
+
+- [ ] Vitest unit tests cover deterministic domain behavior.
+- [ ] Tests cover valid, invalid, boundary, and adversarial inputs.
+- [ ] Monetary tests cover exactness, rounding, currency mismatch, and zero/negative values where allowed.
+- [ ] Date tests cover period boundaries, leap years, timezone-independent date handling, and effective-date transitions as applicable.
+- [ ] Idempotency and replay tests cover duplicate commands/events.
+- [ ] Invariant tests prove finalized records cannot be mutated.
+- [ ] Integration tests cover the documented QuantiFi and MajikMoney public APIs.
+- [ ] Contract tests cover peer-engine ports and serialized boundaries.
+- [ ] Architecture tests prevent circular dependencies and unsupported deep imports.
+- [ ] Security tests cover resource bounds, malformed input, tenant scoping at adapter boundaries, and sensitive-data leakage where applicable.
+- [ ] Tests fail before the fix and pass after implementation for bug fixes.
+
+## 10. Documentation and release gates
+
+- [ ] Domain README explains purpose, ownership, industry fit, use cases, public APIs, non-goals, and agent routing.
+- [ ] API_REFERENCE.md reflects the actual public API.
+- [ ] README examples compile or execute against the package.
+- [ ] Framework documentation identifies versions, authorities, dates, coverage, and exclusions.
+- [ ] CHANGELOG/release notes identify public API and framework behavior changes.
+- [ ] Package exports expose only supported entrypoints.
+- [ ] Package tarball contains required runtime files and intended documentation.
+- [ ] Consumer install/import smoke test passes.
+- [ ] `npm run typecheck` passes.
+- [ ] `npm test` passes.
+- [ ] `npm run build` passes.
+- [ ] `npm run check` passes.
+- [ ] Release claims do not exceed implemented, tested, and reviewed scope.
+
+## 11. Pull request completion
+
+- [ ] PR summary states the domain and user-facing behavior.
+- [ ] Scope, assumptions, ownership boundaries, and non-goals are explicit.
+- [ ] Tests and verification commands are listed with actual results.
+- [ ] Documentation, exports, and package metadata are updated together.
+- [ ] Framework and regulatory source changes include authoritative references.
+- [ ] Known limitations and deferred work are identified.
+- [ ] No unrelated CI, workflow, dependency, or configuration changes are included without an explicit reason.
+- [ ] PR is marked ready only when its acceptance criteria and verification evidence are satisfied.
