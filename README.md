@@ -28,7 +28,7 @@ Read the [Architecture](docs/architecture/ARCHITECTURE.md), [Accounting Domain M
 
 ## Current repository status
 
-This initial architecture release establishes package identity, public entrypoints, TypeScript/Vitest tooling, domain boundaries, framework architecture, and implementation sequencing. It does not claim to provide a production general ledger, statutory reporting, tax computation, or accounting-framework compliance yet. Functional capabilities will be introduced through separately reviewed implementation phases.
+The architecture foundation has been merged. The first implementation milestone adds Accounting Foundations and Chart of Accounts: typed entity/book/basis/calendar/period/dimension context, audit provenance, date and currency validation, immutable definition factories, account hierarchy validation, and explicit account mappings. Journal creation/posting, General Ledger, Trial Balance, period close, financial statements, tax computation, and framework/regulatory implementations remain later milestones and are not implied by these foundations.
 
 ## Install
 
@@ -40,7 +40,7 @@ QuantiFi and MajikMoney are direct package dependencies and are installed automa
 
 ## Public entrypoints
 
-The package root is src/index.ts. The public accounting-engine facade is src/accounting-engine.ts. Domain implementations and shared accounting logic belong under src/core.
+The package root is src/index.ts. The public accounting-engine facade is src/accounting-engine.ts. Implemented domain subpaths are @thezelijah/accounting-engine/accounting-foundations and @thezelijah/accounting-engine/chart-of-accounts. Domain implementations and shared accounting logic belong under src/core. The core module map contains README-only planned scaffolds for later domains; those folders do not expose runtime APIs.
 
 See [API Reference](API_REFERENCE.md) and [Installation Guide](INSTALLATION_GUIDE.md).
 

@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Planned sequence. No domain listed below should be described as implemented until its code, tests, documentation, and release evidence exist.
+> Status: Phase 0 architecture foundation is merged. Phase 1 implementation is present in the current implementation PR; runtime verification and consumer-package verification remain pending. Later phases remain planned.
 
 ## Delivery principles
 
@@ -32,12 +32,18 @@ Exit criteria:
 
 ## Phase 1 — Accounting foundations and chart of accounts
 
+> Implementation status: Code, domain documentation, public contracts, validation, factories, and unit tests have been added in the Phase 1 PR. Do not mark this phase complete until the full package check and consumer-install verification have run successfully.
+
 Deliver:
 - Legal-entity and ledger-book references.
 - Accounting basis, functional currency, fiscal calendar, and period context.
 - Account types, normal balances, account hierarchy, and posting controls.
 - Versioned chart-of-accounts definitions and mapping references.
 - Explicit source, actor, and audit metadata.
+- Typed interfaces and stable validation errors for entity, basis, fiscal calendar, accounting period, dimension, ledger book, and resolved context.
+- Immutable, detached factories for foundation definitions and context snapshots.
+- Read-only adapter ports for foundations and chart resolution.
+- Documented module scaffolds for planned later accounting domains, without placeholder runtime APIs.
 
 Exit criteria:
 - Invalid account structures are rejected.

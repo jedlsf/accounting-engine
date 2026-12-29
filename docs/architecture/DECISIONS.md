@@ -69,3 +69,28 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** The engine does not infer framework eligibility from locale or stale thresholds. A caller or separately reviewed applicability service supplies the selected framework context.
 
 **Reason:** Regulatory classification depends on current rules and entity facts and can change over time.
+
+
+## ADR-012 — First implementation slice is Foundations and Chart of Accounts
+
+**Decision:** Phase 1 implements only Accounting Foundations and Chart of Accounts runtime contracts. Later accounting domains receive README-only planned module scaffolds until their roadmap phases begin.
+
+**Reason:** Every accounting workflow needs explicit entity/book/basis/calendar/period/account context, while journal posting, ledger projections, subledgers, and framework rules have separate invariants and should not be represented by speculative placeholder APIs.
+
+## ADR-013 — Date-only accounting boundaries reuse QuantiFi
+
+**Decision:** Accounting date values use QuantiFi's public `DateOnly`, `parseDateOnly`, and `compareDateOnly` APIs. Period and effective-date ranges use inclusive-start/exclusive-end boundaries.
+
+**Reason:** QuantiFi already provides timezone-independent date-only validation and comparison. A shared half-open convention avoids ambiguous period-end membership and duplicate date arithmetic.
+
+## ADR-014 — Currency identity reuses MajikMoney registry
+
+**Decision:** Functional currency is represented as a code using MajikMoney's public `CurrencyDefinition["code"]` contract and is validated against `CURRENCIES`. This milestone does not introduce a second money abstraction or monetary arithmetic.
+
+**Reason:** A ledger-book currency setting is an identifier, while actual currency-bearing values in future posting workflows must be MajikMoney instances.
+
+## ADR-015 — Definition factories return detached immutable snapshots
+
+**Decision:** Phase 1 definition factories validate input, deep-clone plain data, and recursively freeze returned snapshots. Read-only ports define adapter-facing resolution without prescribing persistence.
+
+**Reason:** Versioned accounting context and chart definitions should not change through accidental caller mutation, while storage, concurrency, and idempotent writes remain application-adapter concerns.

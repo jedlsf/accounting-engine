@@ -9,6 +9,12 @@
 - [Implementation Roadmap](architecture/IMPLEMENTATION_ROADMAP.md) — sequenced vertical slices and exit criteria.
 - [Architecture Decisions](architecture/DECISIONS.md) — key decisions and rationale.
 
+## Implemented core domains
+
+- [Accounting Core Module Map](../src/core/README.md) — implemented Phase 1 domains and README-only planned folders.
+- [Accounting Foundations](../src/core/accounting-foundations/README.md) — entity, book, basis, fiscal calendar, period, dimensions, and context.
+- [Chart of Accounts](../src/core/chart-of-accounts/README.md) — account hierarchy, posting behavior, and mappings.
+
 ## Developer guidance
 
 - [Repository instructions](../AGENTS.md)

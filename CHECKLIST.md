@@ -20,31 +20,34 @@
 
 ## 2. Before implementing a domain
 
-- [ ] Identify the domain's source-of-truth ownership and explicit non-goals.
-- [ ] Read the architecture, domain map, relevant ADRs, roadmap phase, and adjacent domain README files.
-- [ ] Identify matching QuantiFi and MajikMoney public APIs before designing new calculations or monetary types.
-- [ ] Define the smallest useful vertical slice and its public consumer workflow.
-- [ ] Define entity, book, accounting basis, period, date, currency, and dimension context required by the workflow.
-- [ ] Identify policy decisions that must be explicit caller inputs or versioned configuration.
-- [ ] Identify peer-engine inputs and define narrow ports rather than adding peer-engine runtime dependencies.
-- [ ] Define failure behavior, bounds, idempotency, audit metadata, and provenance requirements.
-- [ ] Write or update the domain README before exposing the domain publicly.
+- [x] Identify the domain's source-of-truth ownership and explicit non-goals.
+- [x] Read the architecture, domain map, relevant ADRs, roadmap phase, and adjacent domain README files.
+- [x] Identify matching QuantiFi and MajikMoney public APIs before designing new calculations or monetary types.
+- [x] Define the smallest useful vertical slice and its public consumer workflow.
+- [x] Define entity, book, accounting basis, period, date, currency, and dimension context required by the workflow.
+- [x] Identify policy decisions that must be explicit caller inputs or versioned configuration.
+- [x] Identify peer-engine inputs and define narrow ports rather than adding peer-engine runtime dependencies.
+- [x] Define failure behavior, bounds, idempotency, audit metadata, and provenance requirements.
+- [x] Write or update the domain README before exposing the domain publicly.
 
 ## 3. Domain implementation quality
 
-- [ ] Keep core implementation under `src/core`.
-- [ ] Use strict TypeScript; add no explicit or inferred `any`.
-- [ ] Use ESM relative import specifiers with `.js` extensions.
-- [ ] Use MajikMoney for every currency-bearing input and output.
-- [ ] Reuse QuantiFi formulas when their semantics match; document any deliberate difference.
+- [x] Keep core implementation under `src/core`.
+- [x] Use strict TypeScript; add no explicit or inferred `any`.
+- [x] Use ESM relative import specifiers with `.js` extensions.
+- [x] Use MajikMoney for every currency-bearing input and output.
+- [x] Reuse QuantiFi formulas when their semantics match; document any deliberate difference.
 - [ ] Do not use JavaScript `number` arithmetic for posted monetary values.
 - [ ] Reject mismatched currencies unless an explicit, validated conversion instruction is supplied.
-- [ ] Validate required fields, enum values, dates, periods, ranges, and collection sizes at boundaries.
-- [ ] Keep calculation logic deterministic and avoid mutable global configuration.
-- [ ] Preserve immutability for finalized records and versioned policies.
-- [ ] Add meaningful JSDoc to every public class, method, function, type, interface, enum, and non-obvious public property.
-- [ ] Document assumptions, units, rounding, date conventions, currency behavior, limits, and failure cases.
-- [ ] Add public exports only through curated barrels and the package export map.
+- [x] Validate required fields, enum values, dates, periods, ranges, and collection sizes at boundaries.
+- [x] Keep calculation logic deterministic and avoid mutable global configuration.
+- [x] Preserve immutability for finalized records and versioned policies.
+- [x] Add meaningful JSDoc to every public class, method, function, type, interface, enum, and non-obvious public property.
+- [x] Document assumptions, units, rounding, date conventions, currency behavior, limits, and failure cases.
+- [x] Add public exports only through curated barrels and the package export map.
+
+
+> Phase 1 has no monetary posting arithmetic or cross-currency amount operations. The native-number arithmetic and currency-mismatch acceptance items remain open until Phase 2 introduces journal amounts and posting behavior.
 
 ## 4. Journals, postings, and ledger acceptance
 

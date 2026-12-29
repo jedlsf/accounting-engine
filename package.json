@@ -13,6 +13,16 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./accounting-foundations": {
+      "types": "./dist/core/accounting-foundations/index.d.ts",
+      "import": "./dist/core/accounting-foundations/index.js",
+      "default": "./dist/core/accounting-foundations/index.js"
+    },
+    "./chart-of-accounts": {
+      "types": "./dist/core/chart-of-accounts/index.d.ts",
+      "import": "./dist/core/chart-of-accounts/index.js",
+      "default": "./dist/core/chart-of-accounts/index.js"
     }
   },
   "files": [
@@ -23,7 +33,8 @@
     "INSTALLATION_GUIDE.md",
     "SECURITY.md",
     "docs/README.md",
-    "docs/architecture"
+    "docs/architecture",
+    "src/core/**/README.md"
   ],
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
