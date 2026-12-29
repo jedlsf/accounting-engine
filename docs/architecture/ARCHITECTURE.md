@@ -1,0 +1,191 @@
+# Accounting Engine Architecture
+
+> Status: Initial architecture baseline.
+> Package: @thezelijah/accounting-engine
+> Upstream calculation foundation: @thezelijah/quanti-fi
+> Money foundation: @thezelijah/majik-money
+> Cross-engine context: Majikah Finance Engine Ecosystem.
+
+## 1. Intent
+
+Build an independently consumable accounting SDK that owns accounting records, journal and posting lifecycles, ledgers, accounting controls, accounting-period workflows, accounting subledgers within scope, framework-aware reporting projections, and accounting use cases from basic bookkeeping through specialized and managerial accounting.
+
+The SDK must support small businesses and complex organizations, Philippine business and regulatory contexts, and international framework compatibility without forcing users to adopt the integrated Majikah Finance Suite.
+
+## 2. Governing rule
+
+**QuantiFi calculates. MajikMoney represents money. Accounting Engine owns accounting. The suite composes engines.**
+
+QuantiFi provides reusable mathematical and financial formulas, numerical methods, date/rate/cash-flow foundations, and applicable accounting arithmetic. MajikMoney provides currency-aware monetary values and arithmetic. Accounting Engine adds the records, business invariants, policies, workflows, and provenance around those foundations.
+
+The engine must not absorb Tax, Costing, Payroll, Budget Management, Financial Modeling, Cash & Runway, or KPI engines.
+
+## 3. Goals
+
+- Provide a complete and extensible accounting domain map, from general ledger and trial balance to managerial, financial, and specialized accounting.
+- Establish double-entry accounting and immutable posted history as core invariants.
+- Support multiple legal entities, ledger books, accounting bases, currencies, and accounting periods.
+- Make accounting framework and jurisdiction support explicit, versioned, and effective-dated.
+- Treat Philippine frameworks and regulator overlays as first-class use cases while preserving an extensible global framework model.
+- Reuse QuantiFi and MajikMoney instead of creating parallel mathematical or money foundations.
+- Remain independent of databases, transport, cloud, providers, and the integrated suite.
+- Support auditable, reproducible, tenant-aware integration and future modular deployment.
+
+## 4. Non-goals
+
+- Implementing every accounting domain in the initial foundation release.
+- Turning QuantiFi into a ledger or reimplementing its formulas.
+- Becoming a tax calculation, tax legal interpretation, tax filing, payroll, procurement, invoicing, banking, payment, inventory-management, or HRIS system.
+- Starting with mandatory microservices, a shared database, or an event bus.
+- Treating a report template or calculation as proof of statutory compliance.
+- Inferring jurisdiction, framework eligibility, accounting treatment, rates, or legal policy from a locale or entity size without an authoritative versioned rule.
+- Reproducing copyrighted IFRS, PFRS, US GAAP, IPSAS, or other standards text in the package.
+
+## 5. Architecture approaches
+
+### A. Broad, layered Accounting Engine — selected
+
+One independent accounting package with domain-specific modules, framework packs, application use cases, and ports. It owns accounting records and workflows while reusing QuantiFi and MajikMoney. Philippine and international requirements are delivered as separate versioned profiles and reporting overlays.
+
+Trade-off: requires careful domain boundaries and phased delivery, but preserves reuse, global compatibility, and future independent installation.
+
+### B. General-ledger-only package
+
+Build the chart of accounts, journals, posting, ledger, and trial balance only, leaving the wider accounting disciplines to separate packages.
+
+Trade-off: provides the smallest initial core, but does not meet the intended comprehensive accounting-domain roadmap. General-ledger foundations remain the first implementation slice, not the final product boundary.
+
+### C. One combined finance and compliance package
+
+Place accounting, tax computation, costing, payroll, budgeting, invoicing, and regulatory filing in one SDK.
+
+Trade-off: appears convenient for consumers but contradicts the ecosystem ownership model, duplicates domain capabilities, creates heavy dependencies, and limits independent reuse. Rejected.
+
+## 6. Logical layers
+
+1. Calculation and money foundations: QuantiFi and MajikMoney.
+2. Accounting core: accounting entities, records, invariants, accounting policy contracts, application use cases, ports, and domain events.
+3. Framework packs: global and jurisdictional accounting-framework requirements, editions, effective dates, transitions, and presentation/disclosure mappings.
+4. Regulatory overlays and adapters: regulator-specific formats, schedules, bookkeeping records, and external-system mappings.
+5. Suite/application composition: persistence adapters, authorization, tenant provisioning, APIs, jobs, user interfaces, deployment, and cross-engine orchestration.
+
+The initial package contains the accounting core and public framework extension contracts. Concrete infrastructure adapters remain optional and are not required to use the domain engine.
+
+## 7. Source layout
+
+All accounting core implementation must remain under src/core. The initial repository uses these public entrypoints:
+
+- src/index.ts: package root.
+- src/accounting-engine.ts: curated Accounting Engine facade.
+- src/core/index.ts: curated core exports.
+
+Future domain modules are organized by capability within src/core. A domain can contain its own domain logic, application use cases, contracts, policies, and ports. This vertical structure keeps related behavior together while preserving the requirement that all core accounting implementation lives under src/core.
+
+Optional infrastructure and external-system adapters may be introduced outside src/core only when there is a real consumer and a clear dependency boundary. They must not leak provider or transport dependencies into domain logic.
+
+## 8. Accounting ownership
+
+Accounting Engine is the system of record for posted accounting entries and accounting balances within each configured book. Operational systems own the commercial or operational transaction that caused a posting. Accounting receives validated posting instructions, enforces journal invariants, and records immutable posting history.
+
+The accounting core owns:
+- Chart of accounts and account hierarchy.
+- Journal lifecycle, validation, approval state, and posting batches.
+- Balanced postings, ledger balances, and account activity.
+- Accounting periods, opening balances, period close, adjustments, and reversals.
+- Trial balance and financial reporting projections.
+- Accounting-specific subledgers and supporting schedules where included in this package.
+- Framework-aware accounting policies and presentation/reporting projections.
+
+It does not own invoice, order, employee, bank-account-provider, payment-provider, tax-rule, or inventory-quantity source-of-truth records.
+
+## 9. Integration and dependency direction
+
+Allowed:
+- Accounting Engine depends directly on QuantiFi and MajikMoney.
+- Consuming applications depend on Accounting Engine public exports.
+- Optional adapters translate external records to accounting-owned posting contracts.
+- Suite composition may use multiple independently installed engines.
+- Framework packs may depend on the stable public contracts of the accounting core.
+
+Prohibited:
+- Circular engine dependencies.
+- Direct imports of sibling engine internals.
+- Direct reads or writes against another engine's database.
+- Dependencies from QuantiFi back into business engines.
+- Mandatory direct dependencies on MajikProduct, MajikService, MajikSubscription, Tax Engine, Costing Engine, Payroll, Budget, or other peer engines.
+- Database, UI, HTTP, cloud, broker, or provider dependencies in accounting core.
+- Treating an event stream as a substitute for a documented query or consistency contract.
+
+Peer engines integrate through narrow contracts. Examples:
+- Tax Engine supplies a selected tax result or validated accounting posting instruction; Accounting records tax-related balances but does not choose tax law.
+- Costing Engine supplies cost objects, allocations, or valuation results through a port; Accounting records the resulting accounting effects but does not own the enterprise cost model.
+- Payroll supplies approved pay-run posting instructions; Accounting does not own employee records or payroll calculations.
+- Budget Management consumes accounting actuals through explicit query contracts; Accounting does not own approved budget state.
+- Financial Modeling consumes actual ledger information through documented query contracts; forecasts do not create accounting postings.
+- Commercial SDKs supply transaction context through optional adapters; catalogue definitions and forecasts alone never create postings.
+
+## 10. Core accounting invariants
+
+- A posted journal balances under the selected book, currency, and posting rules.
+- Currency-bearing amounts use MajikMoney.
+- Monetary arithmetic does not use binary floating-point.
+- No implicit currency conversion or exchange-rate selection occurs.
+- Posted history is append-only; corrections use reversal and adjustment workflows.
+- Each posting is bound to an entity, ledger book, accounting period, accounting date, source reference, and idempotency key as applicable.
+- Transaction date, document date, effective date, accounting date, and processing timestamp remain distinct.
+- Multi-currency records distinguish transaction, functional, and presentation/reporting currencies.
+- Accounting policy, framework profile, and rule pack selection are explicit and versioned.
+- Framework-specific outputs retain framework edition, effective date, policy version, source references, and assumptions.
+- State-changing operations carry actor, source, correlation, causation, and audit context where applicable.
+- Reconciliation, close, and approval workflows retain status history and evidence references.
+- Inputs and batch sizes are bounded; untrusted external data is validated at the boundary.
+- Sensitive accounting data is minimized in logs and diagnostics.
+
+## 11. Multi-book and reporting-basis model
+
+The engine must support separate ledger books or controlled adjustment layers for different reporting bases when an entity has legitimate parallel reporting needs. A book is associated with an explicit accounting basis, currency context, and selected framework profile. Shared source transactions may be mapped to multiple books only through explicit posting instructions and tested mapping policies.
+
+Framework conversion must never silently rewrite historical postings. Differences between reporting bases are represented through traceable adjustments, mappings, or separate books. The application must decide whether a use case needs separate books or an adjustment layer.
+
+A framework profile is not a journal template. The chart of accounts and posting model remain reusable; framework packs define applicable policy metadata, accounting treatments where implemented, financial-statement presentation, disclosure mappings, and transition requirements.
+
+## 12. Framework and jurisdiction support
+
+The framework registry must support:
+- Framework identity and jurisdiction.
+- Standard setter or competent authority.
+- Framework family and edition/version.
+- Publication, adoption, effective-from, and effective-to dates.
+- Early application availability and transition provisions.
+- Entity and industry applicability metadata.
+- Local modifications, interpretations, reliefs, and regulator overlays.
+- Source references and provenance.
+- Supported requirements, known exclusions, and validation evidence.
+
+Initial Philippine architecture targets include full PFRS Accounting Standards, PFRS for SMEs, PFRS for SEs, the amended cooperative reporting framework, and public-sector IPSAS with Philippine Application Guidance. International architecture must accommodate IFRS/IAS and future US GAAP or other jurisdiction packs.
+
+BSP prudential reporting, Insurance Commission reporting, SEC submissions, COA reports, and BIR books-of-accounts requirements are represented as regulatory/reporting overlays or adapters, not interchangeable accounting-framework families.
+
+The applicable framework and regulatory obligations must be validated against authoritative, current sources before an implementation is released. See FRAMEWORK_SUPPORT.md and PHILIPPINES_ACCOUNTING_LANDSCAPE.md.
+
+## 13. Public API and documentation
+
+Public exports are intentionally curated through src/accounting-engine.ts and src/index.ts. Internal deep imports are unsupported. Public types, classes, functions, enums, and methods require useful JSDoc covering meaning, inputs, outputs, currency, timing, conventions, assumptions, failure cases, limits, and framework scope.
+
+Each implemented domain must have a dedicated README. The API reference and package export map must change together. Examples must use APIs that exist in the release, not roadmap placeholders.
+
+## 14. Testing and release quality
+
+Vitest is the test runner. The target test categories are unit, integration, contract, architecture, and security. TypeScript remains strict, with exact optional properties and unchecked indexed access checks.
+
+The release gate must include typecheck, Vitest, build, architecture checks, package-tarball verification, and consumer import tests. Initial repository foundation tests must not imply accounting functionality that has not been implemented.
+
+## 15. Delivery strategy
+
+Build general-ledger foundations first, then deliver independently testable vertical slices. Each phase adds its own domain documentation, tests, curated exports, and migration/compatibility notes. The complete sequence is in IMPLEMENTATION_ROADMAP.md.
+
+## 16. Sources and design lineage
+
+- QuantiFi ecosystem architecture: https://github.com/jedlsf/quanti-fi/blob/main/docs/architecture/MAJIKAH_FINANCE_ENGINE_ECOSYSTEM.md
+- QuantiFi commercial SDK integration: https://github.com/jedlsf/quanti-fi/blob/main/docs/architecture/MAJIKAH_FINANCE_ENGINE_COMMERCIAL_INTEGRATIONS.md
+- QuantiFi calculation domains: https://github.com/jedlsf/quanti-fi/tree/main/src/core
