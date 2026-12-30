@@ -48,12 +48,14 @@ describe("Accounting persistence adapter", () => {
       limit: 1,
     });
     expect(firstPage.nextCursor).toBeDefined();
+    const cursor = firstPage.nextCursor;
+    if (cursor === undefined) throw new Error("Expected a journal query cursor.");
 
     await phase3CreateApproved(store, { id: "journal:cursor-c", context, chart });
     await expect(store.journals.queryJournals({
       bookId: context.ledgerBook.id,
       limit: 1,
-      cursor: firstPage.nextCursor,
+      cursor,
     })).rejects.toBeInstanceOf(AccountingPersistenceCursorError);
   });
 
@@ -68,12 +70,14 @@ describe("Accounting persistence adapter", () => {
     });
     expect(firstPage.items).toHaveLength(1);
     expect(firstPage.nextCursor).toBeDefined();
+    const cursor = firstPage.nextCursor;
+    if (cursor === undefined) throw new Error("Expected a General Ledger query cursor.");
 
     await phase3PostJournal(store, { id: "journal:ledger-page-c", context, chart });
     await expect(store.generalLedger.queryPostings({
       bookId: context.ledgerBook.id,
       limit: 1,
-      cursor: firstPage.nextCursor,
+      cursor,
     })).rejects.toBeInstanceOf(AccountingPersistenceCursorError);
   });
 });
