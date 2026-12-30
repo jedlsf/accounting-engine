@@ -29,6 +29,7 @@ export type AccountingIdentifierKind =
   | "period-checklist"
   | "recurring-journal-schedule"
   | "accounting-policy"
+  | "framework-profile"
   | "financial-statement-mapping"
   | "financial-statement-line"
   | "financial-statement-note"
