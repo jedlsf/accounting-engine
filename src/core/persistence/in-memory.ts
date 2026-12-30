@@ -192,7 +192,7 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
             seenJournalIds.has(posted.id)) {
           throw new AccountingPersistenceValidationError([{
             code: "inconsistent",
-            path: \`journals[\${index}]\`,
+            path: `journals[${index}]`,
             message: "Committed journals must be unique, posted, and match the batch metadata.",
           }]);
         }
@@ -537,23 +537,23 @@ function journalContentFingerprint(journal: JournalEntry): string {
 }
 
 function journalKey(bookId: string, journalId: string): string {
-  return \`\${bookId}\u0000\${journalId}\`;
+  return `${bookId}\u0000${journalId}`;
 }
 
 function journalBatchKey(bookId: string, idempotencyKey: string): string {
-  return \`\${bookId}\u0000\${idempotencyKey}\`;
+  return `${bookId}\u0000${idempotencyKey}`;
 }
 
 function projectionBatchKey(bookId: string, batchId: string): string {
-  return \`\${bookId}\u0000\${batchId}\`;
+  return `${bookId}\u0000${batchId}`;
 }
 
 function postingKey(bookId: string, id: LedgerPostingId): string {
-  return \`\${bookId}\u0000\${id.journalId}\u0000\${id.journalLineId}\`;
+  return `${bookId}\u0000${id.journalId}\u0000${id.journalLineId}`;
 }
 
 function postingSortKey(posting: GeneralLedgerPosting): string {
-  return \`\${posting.accountingDate}\u0000\${posting.journalId}\u0000\${String(posting.lineNumber).padStart(12, "0")}\`;
+  return `${posting.accountingDate}\u0000${posting.journalId}\u0000${String(posting.lineNumber).padStart(12, "0")}`;
 }
 
 function comparePostings(left: GeneralLedgerPosting, right: GeneralLedgerPosting): number {
@@ -585,7 +585,7 @@ function pageLimit(value: number | undefined): number {
     throw new AccountingPersistenceValidationError([{
       code: "resource-limit",
       path: "limit",
-      message: \`Page size must be an integer between 1 and \${MAX_PAGE_SIZE}.\`,
+      message: `Page size must be an integer between 1 and ${MAX_PAGE_SIZE}.`,
     }]);
   }
   return limit;
