@@ -29,29 +29,11 @@ This directory contains Accounting Engine's independently reusable accounting do
 | [Project Accounting](project-accounting/README.md) | Project revenue, costs, WIP, contribution, and source-line provenance | Wave C implementation in this branch; runtime verification pending |
 | [Persistence Adapter](persistence/README.md) | Provider-neutral journal, ledger, and period repositories; store factory; atomic period posting gate; isolated in-memory adapter | Phases 3–4 merged; durable-provider guarantees remain consumer responsibilities |
 
-Phases 0–6 are merged, including Wave B framework selection in PR #9. Wave C adds the shared subledger-to-GL reconciliation contract, receivable/payable open items, cash statement matching, asset/inventory/revenue/expense schedules, and provenance-preserving management/cost/project views. These are bounded accounting-side APIs, not complete operational systems; caller-supplied policy and source records remain explicit. Full typecheck/test/build, packed-consumer verification, provider guarantees, and professional review remain separate gates in the repository [checklist](../../CHECKLIST.md).
+Phases 0–6 are merged, including Wave B framework selection in PR #9. Wave C Milestones 7–9 are merged in PR #10 and add shared subledger-to-GL reconciliation, receivable/payable open items, cash statement matching, asset/inventory/revenue/expense schedules, and provenance-preserving management/cost/project views. These are bounded accounting-side APIs, not complete operational systems; caller-supplied policy and source records remain explicit.
 
-## Wave D implementation domains
+Wave D is in progress. One shared file, `specialized-accounting/wave-d.ts`, contains prototypes for selected FX, lease, intercompany, fund, tax/government evidence, specialist aggregation and metadata-catalogue behavior. It is not yet a valid public module: `specialized-accounting/index.ts` and supporting policy/error dependencies are missing, other planned Wave D barrels are absent, and current core/package exports reference those absent targets. The focused Wave D tests also need API-name/type alignment. Do not treat the prototypes as stable or consumer-importable until the [Wave D checklist](../../CHECKLIST.md) is complete.
 
-| Domain | Scope | Status |
-|---|---|---|
-| [Specialized Accounting](specialized-accounting/README.md) | Versioned authority/source-backed policies and effective-date selection. | Wave D branch foundation; verification and professional review pending |
-| [Foreign Currency Accounting](foreign-currency-accounting/README.md) | Rational FX conversion and caller-classified remeasurement. | Wave D branch foundation; verification and professional review pending |
-| [Lease Accounting](lease-accounting/README.md) | Caller-valued lease schedules with posted recognition evidence. | Wave D branch foundation; verification and professional review pending |
-| [Financial Instrument Accounting](financial-instrument-accounting/README.md) | Explicit instrument classification and external valuation/ECL inputs. | Wave D branch foundation; verification and professional review pending |
-| [Tax Accounting](tax-accounting/README.md) | External tax result capture and journal evidence. | Wave D branch foundation; verification and professional review pending |
-| [Intercompany Accounting](intercompany-accounting/README.md) | Reciprocal source balances and exact matching. | Wave D branch foundation; verification and professional review pending |
-| [Consolidation Accounting](consolidation-accounting/README.md) | Explicit group scope, method-adjusted components and journal-backed eliminations. | Wave D branch foundation; verification and professional review pending |
-| [Fund Accounting](fund-accounting/README.md) | Fund restriction definitions and posted movement balances. | Wave D branch foundation; verification and professional review pending |
-| [Nonprofit Accounting](nonprofit-accounting/README.md) | Donor/grant activity by restriction/function. | Wave D branch foundation; verification and professional review pending |
-| [Cooperative Accounting](cooperative-accounting/README.md) | Member share-capital and patronage events. | Wave D branch foundation; verification and professional review pending |
-| [Government Accounting](government-accounting/README.md) | Appropriation, allotment, obligation and disbursement controls. | Wave D branch foundation; verification and professional review pending |
-| [Specialized Industry Accounting](specialized-industry-accounting/README.md) | Caller-valued sector measurements with provenance. | Wave D branch foundation; verification and professional review pending |
-| [Specialized Framework Support](specialized-framework-support/README.md) | Metadata-only local/global specialized framework sources. | Wave D branch foundation; verification and professional review pending |
-| [Regulatory Overlays](regulatory-overlays/README.md) | Metadata-only regulator and recordkeeping requirements. | Wave D branch foundation; verification and professional review pending |
-| [Reporting Adapters](reporting-adapters/README.md) | Report artifact manifests with policy/source evidence. | Wave D branch foundation; verification and professional review pending |
-
-Waves A–C (Milestones 0–9) are merged, including Wave B PR #9 and Wave C PR #10. Wave D foundations are implemented in this branch; verification, source review and qualified professional review remain open in [CHECKLIST.md](../../CHECKLIST.md).
+Other Wave D domain folders remain planned README-only scopes unless explicitly identified as prototypes above. Full typecheck/test/build, packed-consumer verification, provider guarantees and professional review remain separate gates.
 
 ## Planned domain scaffolds
 
@@ -59,6 +41,18 @@ The remaining folders below are intentional README-only ownership boundaries. Th
 
 | Folder | Domain | Planned scope |
 |---|---|---|
+| `foreign-currency-accounting` | Foreign Currency Accounting | Remeasurement, exchange differences, and translation |
+| `lease-accounting` | Lease Accounting | Right-of-use asset/liability schedules and lease accounting |
+| `tax-accounting` | Tax Accounting | Current/deferred tax accounting and reconciliations |
+| `intercompany-accounting` | Intercompany Accounting | Related-entity balances, confirmation, and settlement matching |
+| `consolidation-accounting` | Consolidation Accounting | Consolidation scope, eliminations, and group views |
+| `fund-accounting` | Fund Accounting | Restricted funds, source/use, and fund statements |
+| `nonprofit-accounting` | Nonprofit Accounting | Donation/grant accounting and restricted/unrestricted presentation |
+| `cooperative-accounting` | Cooperative Accounting | Member capital, patronage/surplus, and cooperative reporting |
+| `government-accounting` | Government Accounting | Public-sector funds, obligations, disbursements, and mappings |
+| `specialized-industry-accounting` | Specialized Industry Accounting | Bounded financial-services, insurance, agriculture, extractive, and utility extensions |
+| `regulatory-overlays` | Regulatory Overlays | Separate SEC, BSP, IC, COA, CDA, and BIR reporting/recordkeeping overlays |
+| `reporting-adapters` | Reporting Adapters | Optional external reporting, filing, and export boundaries |
 
 ## Module conventions
 

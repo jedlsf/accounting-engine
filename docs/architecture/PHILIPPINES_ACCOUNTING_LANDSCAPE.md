@@ -128,6 +128,30 @@ A global standard family and the Philippine adoption of that family are not inte
 | Insurance Commission/PFRS 17 requirements | Industry/regulatory overlay | Insurance Commission | Optional insurance pack and reporting adapter |
 | BIR books-of-accounts/CAS/CBA requirements | Recordkeeping/compliance adapter | BIR | Optional records/export adapter; not GAAP |
 
+## 9A. Wave D source updates reviewed on 30 December 2026
+
+The following sources are a starting register for implementation research, not legal advice or a complete compliance inventory. Recheck amendments, current versions, entity scope and effective dates before each release.
+
+### Financial-reporting adoption and sector frameworks
+
+- **SEC MC No. 22, s. 2026:** the SEC lists the circular with a date of 22 July 2026. It adopts specified PFRS pronouncements and PIC Q&As. Store the circular as the local adoption event, then separately record each pronouncement's effective date, transition and entity scope. Official source: https://www.sec.gov.ph/mc-2026/sec-mc-no-22-series-of-2026adoption-of-philippine-financial-reporting-standards-pfrss-and-philippine-interpretations-committee-questions-and-answers-pic-qas/
+- **CDA MC 2022-25:** the CDA's current circular page marks the Amended Philippine Financial Reporting Framework for Cooperatives as amended. Do not encode eligibility/reporting rules from the original text alone; inspect the current amendment and all relevant effectivity/filing provisions. Official source: https://cda.gov.ph/memorandum-circulars/mc-2022-25-amended-philippines-financial-reporting-framework-for-cooperatives/
+- **COA Circular 2021-004:** source for IPSAS with Philippine Application Guidance. Compose with applicable COA manuals and subsequent circulars; it is not a PFRS profile. Official source: https://www.coa.gov.ph/wpfd_file/coa-circular-no-2021-004-july-21-2021/
+
+### Prudential and insurance reporting
+
+- **BSP CL-2026-002 (23 January 2026):** the letter identifies the Bank FRP-Manual of Accounts as of 31 December 2025 and describes its consolidation of account-title/classification updates, including PFRS 9. It is a bank prudential/reporting source, not a universal accounting-framework profile. Official PDF: https://www.bsp.gov.ph/Regulations/Issuances/2026/CL-2026-002.pdf
+- **Insurance Commission CL 2025-04 (11 March 2025):** insurers and professional reinsurers are required to adopt PFRS 17 in audited financial statements effective 1 January 2027, with early application from 1 January 2025. The circular also carries IC reportorial schedules. Official listing: https://site.insurance.gov.ph/circular-letter-no-2025-04-application-of-philippine-financial-reporting-standard-17-insurance-contracts-pfrs-17-in-the-audited-financial-statements-afs-and-preparation-of-ic-reportorial-requir/
+- **Insurance Commission CL 2025-05:** the HMO-specific circular is listed on 18 March 2025; the document itself is dated 17 March 2025 and supersedes CL 2022-12 and CL 2024-20 for its stated scope. Keep HMO source/annex requirements separate from insurer/reinsurer CL 2025-04. Official listing: https://site.insurance.gov.ph/circular-letter-no-2025-05-application-of-philippine-financial-reporting-standard-17-insurance-contracts-pfrs-17-in-the-audited-financial-statements-afs-and-preparation-of-ic-reportorial-requir/
+
+### BIR books, electronic invoicing, and PTI
+
+- **RMC 65-2025:** initial source for manual, loose-leaf and computerized books of accounts. Compose it with later BIR issuances applicable to the taxpayer and book type.
+- **RMC 123-2026 (18 December 2026):** for taxpayers covered by RR 11-2025 as amended by RR 26-2025, it extends the specified e-invoice compliance date from 31 December 2026 to 30 April 2027 and requires covered taxpayers to begin issuing electronic invoices for covered transactions on 1 May 2027. Pilot taxpayers already required under RR 8-2022 remain subject to that distinct requirement. Official PDF: https://bir-cdn.bir.gov.ph/BIR/pdf/RMC%20No.%20123-2026-redacted.pdf
+- **RMO 34-2026 (9 December 2026):** prescribes policies for issuance and administration of the Permit to Issue Electronic Invoice. PTI must be modeled separately from books-of-accounts and e-invoice data-format rules. Official PDF: https://bir-cdn.bir.gov.ph/BIR/pdf/RMO%20No.%2034-2026_redacted_compressed_compressed.pdf
+
+These dates apply only to the respective instrument and entity/taxpayer scope. The accounting SDK must not infer BIR applicability, PTI issuance, registration, e-invoice readiness, or filing status from generation of a books export or accounting report.
+
 ## 10. Official source register
 
 The following source references informed this architecture. They are starting points for implementation research and must be checked for amendments, supersession, effective date, and entity scope before release.
@@ -154,65 +178,3 @@ Before enabling a Philippine profile:
 - Separate financial statement framework requirements from prudential, tax, filing, and recordkeeping requirements.
 - Document limitations and exclusions.
 - Obtain review by a qualified Philippine accounting professional for the claimed scope.
-
-
-## Wave D source updates checked on December 30, 2026
-
-The Wave D source catalogue records the following official materials. They are source metadata, not executable accounting or regulator rules.
-
-### Insurance Commission — PFRS 17 AFS
-
-IC Circular Letter 2025-04 was issued March 10, 2025. For in-scope insurance and professional reinsurance companies it sets January 1, 2027 as the mandatory AFS application date and permits earlier application from January 1, 2025 subject to its conditions. It supersedes IC CL 2020-62 and IC CL 2024-04. HMO reporting is addressed separately by IC CL 2025-05.
-
-Official source: https://www.insurance.gov.ph/wp-content/uploads/2025/03/IC-Circular-Letter-No.-2025-04_Application-of-Philippine-Financial-Reporting-Standard-17-Insurance-Contracts-in-the-AFS-and-Preparation-of-IC-Reportorial-Requirements.pdf
-
-### BSP — FRP Manual of Accounts
-
-BSP Circular Letter CL-2026-002 was issued January 23, 2026 and refers to the updated Bank Financial Reporting Package Manual of Accounts as of December 31, 2025. December 31, 2025 is the manual's source-as-of date, not a universal effective-from date. FRP is a prudential/reportorial overlay for institutions within BSP scope.
-
-Official sources:
-- https://www.bsp.gov.ph/Regulations/Issuances/2026/CL-2026-002.pdf
-- https://www.bsp.gov.ph/Regulations/FRPReportFormatsAndSchedules/FRP_MoA.pdf
-
-### SEC — 2026 PFRS/PIC adoption circular
-
-SEC MC No. 22, Series of 2026 was issued July 15, 2026 and published July 23, 2026. It adopts multiple pronouncements, including PFRS 18, PFRS 19 and amendments to PFRS 9/PFRS 7; those pronouncements have individual effective dates and scope. The circular date is not a universal effective date.
-
-Official source: https://www.sec.gov.ph/wp-content/uploads/2026/07/2026MC_SEC-MC-No.-22-S.-of-2026-Adoption-of-PFRSs-and-PIC-QAs.pdf
-
-### Cooperative framework — CDA MC 2022-25
-
-CDA MC 2022-25 was issued September 5, 2022 and adopts the Amended Philippine Financial Reporting Framework for Cooperatives. The circular's effectivity depends on Official Gazette publication and filing with ONAR; the catalogue does not invent or assert the completion date. Cooperative banks, insurance cooperatives and electric cooperatives are excluded from this framework and use PFRS.
-
-Official source: https://cda.gov.ph/wp-content/uploads/2022/09/MC-2022-25-NPO..pdf
-
-### COA — IPSAS with Philippine Application Guidance
-
-COA Circular 2021-004 concerns renaming PPSAS to IPSAS with corresponding Philippine Application Guidance. It is not, by itself, an executable implementation of every government accounting standard, transition, account mapping or reporting format.
-
-Official source: https://www.coa.gov.ph/wpfd_file/coa-circular-no-2021-004-july-21-2021/
-
-### BIR — computerized books and e-invoicing
-
-BIR RMO 9-2021 and RMC 65-2025 are recordkeeping/system requirements, not financial reporting framework sources. BIR RMC 123-2026 extends e-invoice deadlines for taxpayers within its cited coverage; the catalogue records the compliance deadline of April 30, 2027 and commencement from May 1, 2027. Applicability and exceptions must be checked per taxpayer.
-
-Official sources:
-- https://bir-cdn.bir.gov.ph/local/pdf/RMO%20No.%209-2021.pdf
-- https://www.bir.gov.ph/2025-Revenue-Memorandum-Circulars
-- https://bir-cdn.bir.gov.ph/BIR/pdf/RMC%20No.%20123-2026-redacted.pdf
-
-### Global sources
-
-Wave D adds metadata references for the IPSASB 2026 Handbook, FASB Accounting Standards Codification, and IASB-issued IFRS including IFRS 9, IFRS 10, IFRS 16, IFRS 17, IAS 12 and IAS 21. Handbook/standard publication dates do not replace the standard-specific effective dates or local adoption rules.
-
-Official sources:
-- https://www.ipsasb.org/publications/2026-handbook-international-public-sector-accounting-standards-board-pronouncements
-- https://fasb.org/Page/PageContent?PageId=%2Fstaticpages%2Fstandards.html
-- https://www.ifrs.org/issued-standards/list-of-standards/ifrs-9-financial-instruments/
-- https://www.ifrs.org/issued-standards/list-of-standards/ifrs-10-consolidated-financial-statements/
-- https://www.ifrs.org/issued-standards/list-of-standards/ifrs-16-leases/
-- https://www.ifrs.org/issued-standards/list-of-standards/ifrs-17-insurance-contracts/
-- https://www.ifrs.org/issued-standards/list-of-standards/ias-12-income-taxes/
-- https://www.ifrs.org/issued-standards/list-of-standards/ias-21-the-effects-of-changes-in-foreign-exchange-rates/
-
-All entries are metadata-only; current source, supersession, scope and effective-date review plus qualified professional approval are required before an output claims framework or regulator coverage.

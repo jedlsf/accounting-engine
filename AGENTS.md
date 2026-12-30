@@ -68,12 +68,6 @@ Never:
 - Comparative financial statements must use the same entity, book, basis, functional currency, and Trial Balance stage; chart versions may differ only with explicit account mappings for each version.
 - Every postable chart account must be mapped or explicitly excluded with a reason before it can be omitted from a generated statement.
 - Every state-changing command must have explicit actor, source, timestamp, accounting date, idempotency, and audit semantics where applicable.
-- Specialized accounting policy references must be exact-version, authority/source-backed, jurisdiction/scoped, and effective-dated. Never use a latest-version fallback or infer policy treatment.
-- Keep reporting framework families/local adoptions separate from regulator, prudential, filing, e-invoicing and recordkeeping overlays. Issue, publication, legal effective, early-application, source-as-of, deadline and commencement dates are distinct.
-- Foreign-currency conversion requires an explicit source quote, rational rate convention, date and rounding policy; never select a rate automatically.
-- Lease, financial-instrument, tax, fund, nonprofit, cooperative, public-sector and sector measurements are caller/source-supplied unless a separately reviewed calculation provider is explicitly integrated.
-- Group consolidation requires explicit group scope and caller-applied ownership/method adjustments on component balances. Every elimination must link to a posted consolidation journal.
-- Metadata catalogues and report manifests are provenance records, not evidence of standards compliance, regulator approval, portal submission or accreditation.
 - Distinguish transaction date, effective date, accounting date, document date, and processing timestamp.
 - Support explicit entity, ledger book, accounting period, functional currency, transaction currency, and reporting currency contexts.
 - Preserve source identity and provenance for imported instructions.
@@ -104,6 +98,18 @@ Framework requirements:
 - The Philippine profiles must account for PFRS Accounting Standards, PFRS for SMEs, PFRS for SEs, the amended cooperative framework, and public-sector IPSAS with Philippine Application Guidance.
 - BSP, Insurance Commission, SEC, COA, CDA, and BIR requirements belong in separately versioned reporting or compliance adapters where applicable.
 - Do not ship or reproduce copyrighted standards text. Store source metadata and original implementation guidance; link to authorized standard-setter/regulator sources.
+
+## Wave D implementation guardrails
+
+- Treat `src/core/specialized-accounting/wave-d.ts` as in-progress prototype code until its imports, referenced types, tests, module barrel, core exports, package subpaths and packed consumer all agree.
+- Foreign-currency rates must be explicit, source-backed and versioned. Distinguish transaction, functional and presentation currency; never fetch/select a rate implicitly or treat a rational quote helper as a full PAS 21 implementation.
+- Lease schedules accept caller-valued assumptions. Do not infer lease identification, discount rates, renewal options, modification treatment or compliance with PFRS 16/IFRS 16.
+- Tax accounting may record externally computed results only. Tax Engine/authorized professionals own tax-law interpretation, classification, rates, assessment computation, return preparation and filing.
+- Intercompany source facts and group hierarchy belong to the authoritative corporate/group system. Consolidation adjustments must be a separate, reversible layer and must never mutate subsidiary journals or GL history.
+- Each framework/overlay record must preserve issuing authority, instrument/version, dates, jurisdiction, entity/industry/taxpayer scope, supersession, official source URL, review date, supported output and limitations. Exact historical versions must be retained; no latest-version fallback.
+- Keep CDA/COA frameworks, SEC adoption, BSP prudential reporting, IC reportorial schedules, and BIR books/ORUS/e-invoice/PTI rules separate. A catalogue record or export does not imply filing, portal submission, registration, accreditation, acceptance or compliance.
+- Do not claim industry coverage from an aggregation of caller-supplied amounts. Every sector needs its own supported calculation scope, source authority, tests and qualified reviewer.
+- Do not publish or document a Wave D function in API_REFERENCE until it is exported through a valid barrel and passes the package consumer check.
 
 ## Domain routing
 

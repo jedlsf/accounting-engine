@@ -65,16 +65,26 @@ Receivable and payable modules derive control balances from open items. Other su
 
 Management, cost, and project outputs use explicit account classifications, positive-side conventions, dates, and dimensions. They do not infer semantics from account names, account types, or normal balances. Every included actual line preserves its source journal, line, posting batch, date, side, amount, and source fingerprint.
 
-## Wave D implementation scope
+## Wave D implementation status and domain boundaries
 
-| Milestone | Implemented domains | Bounded contracts | Explicit non-goals |
+Wave D currently has a shared prototype source file at `src/core/specialized-accounting/wave-d.ts`. It is not yet a coherent public module: the local policy/error barrel it imports is absent, several referenced contracts are unresolved, the Wave D test imports do not align with the current helper names, and the public core/package export maps point to multiple domain barrels that are not present in the reviewed tree. Treat all listed functionality below as in progress and not consumer-verified.
+
+| Milestone | Domain | Prototype present in shared file | Not yet implemented / ownership boundary |
 |---|---|---|---|
-| 10 | Specialized Accounting, Foreign Currency, Lease, Financial Instrument, Tax | Exact policy selection; rational FX conversion/remeasurement; caller-valued lease schedule recognition; external instrument measurement/ECL; external tax result capture | No automatic rate choice, present-value/ECL/tax calculation, actuarial model or standards interpretation |
-| 11 | Intercompany, Consolidation | Reciprocal balance matching; explicit group scope; pre-adjusted component projections; posted elimination links | No automatic control/ownership method, NCI/acquisition judgement, settlement or elimination journal creation |
-| 12 | Specialized Framework Support, Regulatory Overlays | Metadata-only source registers for CDA, IPSAS/PAG/COA, IPSASB, FASB, IFRS, SEC, BSP, IC and BIR; date semantics | No framework rule engine, regulator report, filing, taxpayer eligibility, system registration or compliance claim |
-| 13 | Fund, Nonprofit, Cooperative, Government, Specialized Industry, Reporting Adapters | Restricted fund balances; nonprofit activity classification; member capital/patronage; budget controls; caller-valued sector measures; output manifests | No donor/legal eligibility, spending authorization, actuarial/sector models, budget authority or regulator acknowledgement |
+| 10 | Foreign currency | Rational FX quote, exact minor-unit conversion with explicit rounding, remeasurement difference and caller-selected P&L/OCI label | Full PAS 21/PFRS effective policy, settlement/foreign-operation workflows, complete source-rate controls and verified public module; no rate feed. |
+| 10 | Lease | Caller-valued initial ROU/liability inputs, bounded ordered schedule and journal-link recognition validator | Lease identification, discount-rate selection, complete schedule measurement, modification/reassessment and reviewed PFRS 16 behavior. |
+| 10 | Financial instruments | None | Classification/measurement, ECL, fair value, derecognition, hedge accounting and disclosures; valuation/risk models remain external or separately reviewed. |
+| 10 | Tax accounting | Recorder for externally computed tax assessment and journal-link context | Complete tax-assessment contract/module; no tax law, computation, assessment, return or filing. Tax Engine remains owner. |
+| 11 | Intercompany | Reciprocal receivable/payable balance record and matching result | Full book/basis/account/period scoping, confirmations, partial settlement, idempotency and group workflow. |
+| 11 | Consolidation | None in the shared runtime file | Group-scope snapshots, elimination layer, translation, NCI and consolidated-report projection. Subsidiary books remain immutable. |
+| 12 | Framework metadata | Metadata-only CDA/COA/IPSASB/US GAAP/IFRS source profiles | No recognition/measurement rules or full government/cooperative framework implementation. CDA MC 2022-25 is currently marked amended by CDA. |
+| 12 | Regulatory overlays | Metadata-only SEC/BSP/IC/BIR overlay entries | No schedule generation, regulator portal, statutory filing, e-invoice issuance, PTI acquisition or regulator acceptance. |
+| 12 | Government accounting | Source-linked validation for a posted government accounting effect | No appropriation/allotment/obligation/disbursement budget-control engine or COA/IPSAS reporting pack. |
+| 13 | Fund accounting | Fund definition and exact balance aggregation from source-linked posted movements | Restriction-release rules, transfer balancing, fund control-account reconciliation and nonprofit statements. |
+| 13 | Specialist industry | Caller-valued fact aggregation by sector/fact/currency | No sector accounting treatment for insurance, banking, agriculture, extractives, utilities or other industries. |
+| 13 | Nonprofit/cooperative/global | Framework source catalogue metadata only | No nonprofit/cooperative accounting rules, additional local adoption engines or industry-specific standards implementation. |
 
-Every output preserves explicit policy/source context and posted journal evidence where it represents an accounting effect. Full Wave D acceptance is tracked separately in [CHECKLIST.md](../../CHECKLIST.md); the exit condition remains open pending verification, source revalidation and qualified professional review.
+Do not interpret this table as API documentation or a statement that the branch builds. The authoritative module ownership and roadmap acceptance criteria remain in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) and [CHECKLIST.md](../../CHECKLIST.md).
 
 ## Related domains outside Accounting Engine
 

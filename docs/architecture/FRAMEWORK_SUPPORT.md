@@ -91,11 +91,31 @@ Keep the following outside the universal framework core:
 
 Each overlay has its own source authority, version, effective period, implementation status, and exclusions.
 
-## 10. Copyright and provenance
+## 10. Wave D source and pack composition contract
+
+Wave D specialized framework profiles and regulator overlays are source records, not executable accounting treatments. A catalogue entry documents the authority/source and limitations; it does not mean that the rules, schedules, mappings, or filing behavior are implemented.
+
+Every source-backed profile/overlay must retain:
+- Issuing authority and instrument/standard identifier.
+- Edition/version, issue/publication date, and effective-from/effective-to dates where stated by the authority.
+- Jurisdiction, entity class, supervised/taxpayer/industry scope and reporting-period applicability.
+- Transition, early-application, amendment and supersession posture.
+- Official source URL, retrieval/review date, and the exact capability/field the source supports.
+- Supported output, explicit exclusions and professional-review status.
+
+Do not substitute a circular's publication date for an accounting standard's effective date. SEC MC No. 22, s. 2026 is dated 22 July 2026 and adopts named PFRS pronouncements/PIC Q&As; each pronouncement needs its own effective-date and transition record. BSP CL-2026-002 (23 January 2026) identifies the bank FRP-MoA as of 31 December 2025, which is a source-as-of date rather than a universal effective-from date. Insurance Commission CL 2025-04 (11 March 2025) and CL 2025-05 (document dated 17 March 2025; Commission listing dated 18 March 2025) address different institution classes. The CDA currently marks MC 2022-25 as amended, so inspect the current amendment before encoding cooperative rules.
+
+BIR books-of-accounts, ORUS, computerized accounting records, electronic invoicing and PTI are separate taxpayer/process requirements. RMC 123-2026 extends the specified covered-taxpayer e-invoice compliance date to 30 April 2027 and requires covered taxpayers to begin issuance on 1 May 2027; pilot taxpayers already under RR 8-2022 remain subject to that separate requirement. RMO 34-2026 prescribes PTI policies and is dated 9 December 2026. These are not general accounting-framework effective dates.
+
+A pack must fail closed where authority, applicable edition, entity scope, effective date, required evidence or policy approval is missing/ambiguous. New source versions create immutable records and do not rewrite report history. Historical reports retain the profile, overlay, policy and mapping versions selected when generated. Do not reproduce copyrighted standards text.
+
+Professional review is scoped to the claim: metadata-catalogue review is not equivalent to review of an accounting recognition/measurement treatment, statutory statement, prudential schedule or regulator submission.
+
+## 11. Copyright and provenance
 
 Do not bundle full copyrighted accounting standards text. Store minimal metadata, original implementation logic, concise implementation notes, and authorized source links. Record the profile version and sources used for each result.
 
-## 11. Acceptance criteria
+## 12. Acceptance criteria
 
 The metadata-selection foundation is accepted only when:
 
@@ -107,15 +127,3 @@ The metadata-selection foundation is accepted only when:
 - No compliance claim exceeds the implemented and independently reviewed scope.
 
 Full standards implementation, transition calculations, dual-book posting, and statutory reporting require separate implementation and professional review.
-
-## Wave D — specialized framework source catalogue
-
-Wave D adds a separate metadata-only specialized source catalogue for CDA MC 2022-25, IPSAS with Philippine Application Guidance (COA Circular 2021-004), the IPSASB 2026 Handbook, FASB ASC, IASB-issued IFRS standards and SEC MC 22-2026 local adoption metadata. These records extend source discovery and future implementation planning; they do not execute recognition, measurement, transition or disclosure rules.
-
-The regulator/recordkeeping catalogue is separate. It currently references IC CL 2025-04, BSP CL 2026-002, SEC MC 22-2026, BIR RMO 9-2021, BIR RMC 65-2025 and BIR RMC 123-2026. The latter catalogue does not replace the selected financial reporting framework.
-
-### Date rules
-
-Keep issue date, publication date, publication/filing-dependent effectivity, standard-specific effective date, early-application start, source-as-of date, filing deadline and commencement date as separate fields. Do not infer a universal effective date from the date of a circular or handbook.
-
-All Wave D catalogue entries are marked metadata-only. An implementation claiming a specific framework/regulator output must have current authority sources, applicable entity scope, effective-date logic, executable tests, dedicated documentation and qualified professional review. A catalogue lookup or manifest is not a compliance assertion.
