@@ -169,7 +169,11 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
       const batchKey = journalBatchKey(batch.bookId, batch.idempotencyKey);
       const prior = journalBatches.get(batchKey);
       if (prior !== undefined) {
-        if (prior.fingerprint !== batch.requestFingerprint) {
+        const sameBatchPayload =
+          prior.result.batchId === batch.id &&
+          sameJson(prior.result.journals.map(journalSnapshot), batch.journals.map(journalSnapshot)) &&
+          sameJson(prior.result.reversedOriginals.map(journalSnapshot), batch.reversedOriginals.map(journalSnapshot));
+        if (prior.fingerprint !== batch.requestFingerprint || !sameBatchPayload) {
           throw new JournalIdempotencyConflictError(batch.bookId, batch.idempotencyKey);
         }
         return cloneJournalCommitResult(prior.result, "replayed");
@@ -275,15 +279,16 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
 
   const generalLedgerRepository: GeneralLedgerRepository = {
     async appendBatch(batch) {
+      validateProjectionBatch(batch);
       const key = projectionBatchKey(batch.bookId, batch.id);
       const prior = projectionBatches.get(key);
       if (prior !== undefined) {
-        if (prior.fingerprint !== batch.requestFingerprint) {
+        if (prior.fingerprint !== batch.requestFingerprint ||
+            !sameJson(prior.result.postings.map(ledgerPostingSnapshot), batch.postings.map(ledgerPostingSnapshot))) {
           throw new GeneralLedgerProjectionConflictError(batch.bookId, batch.id);
         }
         return cloneLedgerCommitResult(prior.result, "replayed");
       }
-      validateProjectionBatch(batch);
       const prepared: GeneralLedgerPosting[] = batch.postings.map(cloneLedgerPosting);
       const uniqueKeys = new Set<string>();
       for (const posting of prepared) {
@@ -578,6 +583,70 @@ function isAllowedJournalTransition(
     (fromStatus === "submitted" && toStatus === "approved" && eventType === "approved") ||
     (fromStatus === "submitted" && toStatus === "rejected" && eventType === "rejected") ||
     (fromStatus === "rejected" && toStatus === "draft" && eventType === "reopened");
+}
+
+function journalSnapshot(journal: JournalEntry) {
+  return {
+    id: journal.id,
+    entityId: journal.entityId,
+    bookId: journal.bookId,
+    accountingBasisId: journal.accountingBasisId,
+    accountingPeriodId: journal.accountingPeriodId,
+    chartOfAccountsId: journal.chartOfAccountsId,
+    journalType: journal.journalType,
+    accountingDate: journal.accountingDate,
+    documentDate: journal.documentDate ?? null,
+    transactionDate: journal.transactionDate ?? null,
+    effectiveDate: journal.effectiveDate ?? null,
+    memo: journal.memo,
+    reference: journal.reference ?? null,
+    lines: journal.lines.map((line) => ({
+      id: line.id,
+      lineNumber: line.lineNumber,
+      accountId: line.accountId,
+      side: line.side,
+      amount: line.amount.toJSON(),
+      description: line.description ?? null,
+      dimensions: line.dimensions ?? [],
+      reversesLineId: line.reversesLineId ?? null,
+    })),
+    sourceTransactionReference: journal.sourceTransactionReference ?? null,
+    reversalOfJournalId: journal.reversalOfJournalId ?? null,
+    reversedByJournalId: journal.reversedByJournalId ?? null,
+    status: journal.status,
+    version: journal.version,
+    audit: journal.audit,
+    lifecycleEvents: journal.lifecycleEvents,
+    posting: journal.posting ?? null,
+  };
+}
+
+function ledgerPostingSnapshot(posting: GeneralLedgerPosting) {
+  return {
+    id: posting.id,
+    entityId: posting.entityId,
+    bookId: posting.bookId,
+    accountingBasisId: posting.accountingBasisId,
+    accountingPeriodId: posting.accountingPeriodId,
+    chartOfAccountsId: posting.chartOfAccountsId,
+    journalId: posting.journalId,
+    journalLineId: posting.journalLineId,
+    journalType: posting.journalType,
+    effectiveJournalType: posting.effectiveJournalType,
+    reversalOfJournalId: posting.reversalOfJournalId ?? null,
+    accountingDate: posting.accountingDate,
+    accountId: posting.accountId,
+    lineNumber: posting.lineNumber,
+    side: posting.side,
+    amount: posting.amount.toJSON(),
+    currencyCode: posting.currencyCode,
+    description: posting.description ?? null,
+    dimensions: posting.dimensions,
+    sourceJournalBatchId: posting.sourceJournalBatchId,
+    sourceJournalRequestFingerprint: posting.sourceJournalRequestFingerprint,
+    postedAt: posting.postedAt,
+    postedBy: posting.postedBy,
+  };
 }
 
 function journalContentFingerprint(journal: JournalEntry): string {
