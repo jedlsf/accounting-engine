@@ -99,6 +99,18 @@ Framework requirements:
 - BSP, Insurance Commission, SEC, COA, CDA, and BIR requirements belong in separately versioned reporting or compliance adapters where applicable.
 - Do not ship or reproduce copyrighted standards text. Store source metadata and original implementation guidance; link to authorized standard-setter/regulator sources.
 
+## Wave D implementation guardrails
+
+- Treat `src/core/specialized-accounting/wave-d.ts` as in-progress prototype code until its imports, referenced types, tests, module barrel, core exports, package subpaths and packed consumer all agree.
+- Foreign-currency rates must be explicit, source-backed and versioned. Distinguish transaction, functional and presentation currency; never fetch/select a rate implicitly or treat a rational quote helper as a full PAS 21 implementation.
+- Lease schedules accept caller-valued assumptions. Do not infer lease identification, discount rates, renewal options, modification treatment or compliance with PFRS 16/IFRS 16.
+- Tax accounting may record externally computed results only. Tax Engine/authorized professionals own tax-law interpretation, classification, rates, assessment computation, return preparation and filing.
+- Intercompany source facts and group hierarchy belong to the authoritative corporate/group system. Consolidation adjustments must be a separate, reversible layer and must never mutate subsidiary journals or GL history.
+- Each framework/overlay record must preserve issuing authority, instrument/version, dates, jurisdiction, entity/industry/taxpayer scope, supersession, official source URL, review date, supported output and limitations. Exact historical versions must be retained; no latest-version fallback.
+- Keep CDA/COA frameworks, SEC adoption, BSP prudential reporting, IC reportorial schedules, and BIR books/ORUS/e-invoice/PTI rules separate. A catalogue record or export does not imply filing, portal submission, registration, accreditation, acceptance or compliance.
+- Do not claim industry coverage from an aggregation of caller-supplied amounts. Every sector needs its own supported calculation scope, source authority, tests and qualified reviewer.
+- Do not publish or document a Wave D function in API_REFERENCE until it is exported through a valid barrel and passes the package consumer check.
+
 ## Domain routing
 
 Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and docs/architecture/IMPLEMENTATION_ROADMAP.md for sequencing.
