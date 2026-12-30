@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   AccountingPersistenceCursorError,
+  commitJournalPostingBatch,
+  createAccountingIdentifier,
   createAccountingStore,
+  parseAccountingInstant,
+  prepareJournalPostingBatch,
 } from "../../src/index.js";
 import { phase3CreateApproved, phase3Fixture, phase3PostJournal } from "./phase3-fixtures.js";
 
@@ -57,6 +61,32 @@ describe("Accounting persistence adapter", () => {
       limit: 1,
       cursor,
     })).rejects.toBeInstanceOf(AccountingPersistenceCursorError);
+  });
+
+  it("rejects a Trial Balance when committed journal lines have not been projected", async () => {
+    const store = createAccountingStore();
+    const { context, chart } = phase3Fixture();
+    const approved = await phase3CreateApproved(store, {
+      id: "journal:missing-projection",
+      context,
+      chart,
+    });
+    const prepared = prepareJournalPostingBatch({
+      id: createAccountingIdentifier("posting-batch", "batch:missing-projection"),
+      idempotencyKey: "key:missing-projection",
+      occurredAt: parseAccountingInstant("2026-12-30T13:00:00+08:00"),
+      actor: { id: "posting-service", kind: "service" },
+      source: { system: "phase3-tests", type: "journal", identifier: "missing-projection" },
+      items: [{ journal: approved, context, chart }],
+    });
+    await commitJournalPostingBatch(prepared, store.journals);
+
+    await expect(store.queryTrialBalance({
+      context,
+      chart,
+      asOfDate: context.accountingDate,
+      stage: "unadjusted",
+    })).rejects.toMatchObject({ code: "PERSISTENCE_CONFLICT" });
   });
 
   it("provides bounded General Ledger query pages and rejects stale cursors", async () => {
