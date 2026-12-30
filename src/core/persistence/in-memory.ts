@@ -412,6 +412,16 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
 
     async replaceProjection(input: ReplaceGeneralLedgerProjectionInput) {
       const rebuild = input.rebuild;
+      if (!Number.isSafeInteger(rebuild.sourceHistoryRevision) ||
+          rebuild.sourceHistoryRevision < 0 ||
+          rebuild.sourceHistoryFingerprint.length === 0 ||
+          rebuild.postings.length > 1_000_000) {
+        throw new AccountingPersistenceValidationError([{
+          code: "resource-limit",
+          path: "rebuild",
+          message: "A rebuild requires a non-negative source revision, source fingerprint, and at most 1,000,000 postings.",
+        }]);
+      }
       const currentProjectionRevision = getRevision(projectionRevisions, rebuild.bookId);
       const currentJournalRevision = getRevision(journalRevisions, rebuild.bookId);
       if (input.expectedProjectionRevision !== currentProjectionRevision ||
