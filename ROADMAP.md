@@ -8,7 +8,7 @@ This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine
 ## Milestone overview
 
 | Milestone | Focus | Main outcome | Status |
-|---|---|---|
+| --- | --- | --- | --- |
 | 0. Repository foundation | Package identity, strict TypeScript, Vitest, public facades, architecture and framework documentation | Independently buildable SDK foundation | Merged |
 | 1. Accounting foundations | Entity/book context, accounting basis, periods, fiscal calendars, chart of accounts | Configurable accounting context and account structure | Merged; package verification pending |
 | 2. Journals and posting | Journal lifecycle, validation, approvals, double-entry controls, idempotent posting | Controlled and auditable posting workflow | Merged; provider transaction verification pending |
