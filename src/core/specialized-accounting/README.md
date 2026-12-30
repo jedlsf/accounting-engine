@@ -24,7 +24,7 @@ These are prototypes and validation helpers only. They do not implement a comple
 - Define all referenced tax-assessment and specialist-measurement types with complete validation and JSDoc.
 - Align `tests/unit/specialized-accounting-foundations.test.ts` with actual API names and types.
 - Add curated module barrels only after the domain contracts are stable.
-- Keep `src/core/index.ts` and `package.json` from referencing absent domain barrels; remove premature exports or implement and verify corresponding modules.
+- Wave D domain paths are intentionally omitted from `src/core/index.ts` and `package.json` until their module barrels, implementation, tests, and packed-consumer verification exist.
 - Add API Reference entries and public examples only after a packed-consumer import passes.
 
 ## Ownership and non-goals

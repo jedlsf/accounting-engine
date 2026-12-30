@@ -212,7 +212,7 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [ ] Define all referenced but undeclared Wave D types, including tax-assessment and specialist-measurement contracts.
 - [ ] Align `tests/unit/specialized-accounting-foundations.test.ts` imports and expected fields with the actual public function/type names.
 - [ ] Add missing domain `index.ts` barrels before retaining corresponding `src/core/index.ts` or package export-map entries.
-- [ ] Remove premature core re-exports/package subpaths or implement and verify each target before publishing it.
+- [x] Removed premature Wave D core re-exports and package subpaths; add each back only when its module barrel and packed-consumer check exist.
 - [ ] Add JSDoc, domain READMEs and API Reference entries only for stable, genuinely exported contracts.
 - [ ] Add deterministic unit, adversarial, bounds, effective-date, immutability, replay and serialized-contract tests per module.
 - [ ] Run `npm run typecheck`, `npm test`, `npm run build`, and `npm run check` on the final PR head and retain actual output.
