@@ -113,3 +113,34 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** The core prepares posted snapshots and a deterministic request fingerprint, while JournalPostingPort requires adapter-level uniqueness on the ledger-book/idempotency-key pair and atomic all-or-nothing persistence. Identical requests replay the original result; a reused key with a different fingerprint is a conflict.
 
 **Reason:** Durable idempotency cannot be guaranteed by a database-independent pure core without ownership of the adapter's transaction and uniqueness boundary.
+
+
+## ADR-019 — General Ledger is a rebuildable projection of journal history
+
+**Decision:** Committed journal batches remain the authoritative accounting history. General Ledger postings are immutable, append-only projections created one-for-one from committed journal lines. A full-book rebuild may replace only the derived ledger projection, using the latest journal snapshot per journal ID and source-history/projection revision checks.
+
+**Reason:** Separating source journals from derived ledger read models permits safe retries, reconciliation, and recovery without creating a competing source of truth or rewriting posted journal history.
+
+## ADR-020 — Provider-neutral accounting persistence with an isolated memory default
+
+**Decision:** Accounting Engine defines provider-neutral journal and General Ledger repository contracts. \`createAccountingStore()\` creates a fresh, instance-scoped in-memory adapter when no adapter is supplied. Durable providers such as IndexedDB, SQLite, Supabase/PostgreSQL, or other databases implement the same public contracts outside the core package.
+
+**Reason:** Consumers can select storage without coupling accounting logic to one database SDK or requiring provider dependencies. In-memory storage gives tests and ephemeral workflows a zero-configuration implementation while making its process-local lifetime explicit.
+
+## ADR-021 — Persistence operations preserve posted accounting immutability
+
+**Decision:** Persistence uses accounting-specific operations such as \`createDraft\`, \`appendSnapshot\`, \`commitBatch\`, \`appendBatch\`, and explicit \`replaceProjection\`. Generic \`put\`, \`update\`, or \`delete\` operations are not exposed for posted journals or individual General Ledger postings. Journal posting/reversal writes are atomic; ledger projection append is idempotent by source journal batch.
+
+**Reason:** Generic mutable CRUD semantics are unsafe for posted accounting facts. Corrections belong in new journals and reversals; only derived read models can be replaced through an explicit, revision-protected rebuild.
+
+## ADR-022 — Accounting repository pages use generation-bound cursors
+
+**Decision:** Journal and General Ledger query interfaces use bounded, deterministic pagination with opaque cursors bound to the original filters and collection generation. A cursor used after the collection changes or with different filters is rejected.
+
+**Reason:** A cursor tied only to a sort key can silently skip or duplicate rows while writes occur between pages. Generation-bound cursors make snapshot invalidation explicit.
+
+## ADR-023 — Trial Balance stages and opening balances are explicit projections
+
+**Decision:** Unadjusted Trial Balance excludes adjusting and closing journals; adjusted Trial Balance adds adjusting journals; post-closing Trial Balance adds only actual posted closing journals. Opening balances derive from all posted activity strictly before the selected period start. Reversals inherit the effective classification of their original journal. The engine never synthesizes a closing journal.
+
+**Reason:** Trial Balance is a deterministic view of posted history rather than a posting workflow. Explicit stage and period rules avoid silently applying closing entries, treating reversals as ordinary journals, or seeding balances outside auditable journal history.
