@@ -84,7 +84,7 @@ export interface JournalRepository extends JournalPostingPort {
   appendSnapshot(journal: JournalEntry, expectedVersion: number): Promise<JournalEntry>;
   /** Retrieves the current immutable journal snapshot. */
   getJournal(bookId: LedgerBookId, journalId: JournalEntryId): Promise<JournalEntry | undefined>;
-  /** Returns a bounded, stable page of journal snapshots. */
+  /** Returns bounded pages of the latest snapshot for each journal identifier. */
   queryJournals(filter: JournalQueryFilter): Promise<AccountingPage<JournalEntry>>;
   /** Monotonic book-scoped source-history revision used to protect projection rebuilds. */
   getRevision(bookId: LedgerBookId): Promise<number>;
@@ -118,7 +118,7 @@ export interface GeneralLedgerRepository extends GeneralLedgerProjectionPort {
 /** Filters for an exact account-balance query through the Accounting Store. */
 export interface GeneralLedgerAccountBalanceQuery extends Omit<
   GeneralLedgerQueryFilter,
-  "bookId" | "accountIds"
+  "bookId" | "accountIds" | "limit" | "cursor"
 > {
   /** Resolved context supplies the book and functional currency. */
   readonly context: AccountingContext;
