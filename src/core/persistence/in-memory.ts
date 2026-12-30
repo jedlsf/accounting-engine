@@ -413,6 +413,48 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
       for (const posting of prepared) {
         ledgerPostings.set(postingKey(posting.bookId, posting.id), posting);
       }
+
+      // Reconstruct source-batch replay records from the rebuilt authoritative projection.
+      // The projection ordering is canonical, so the same future append request replays.
+      const batchPrefix = `${rebuild.bookId}\\u0000`;
+      for (const key of projectionBatches.keys()) {
+        if (key.startsWith(batchPrefix)) projectionBatches.delete(key);
+      }
+      const postingsByBatch = new Map<string, GeneralLedgerPosting[]>();
+      for (const posting of prepared) {
+        const group = postingsByBatch.get(posting.sourceJournalBatchId) ?? [];
+        group.push(posting);
+        postingsByBatch.set(posting.sourceJournalBatchId, group);
+      }
+      for (const [batchId, batchPostings] of postingsByBatch.entries()) {
+        const first = batchPostings[0];
+        if (first === undefined ||
+            batchPostings.some((posting) =>
+              posting.sourceJournalRequestFingerprint !== first.sourceJournalRequestFingerprint)) {
+          throw new AccountingPersistenceValidationError([{
+            code: "inconsistent",
+            path: "rebuild.postings",
+            message: "Postings from one source journal batch must carry the same source request fingerprint.",
+          }]);
+        }
+        const requestFingerprint = createGeneralLedgerProjectionFingerprint({
+          id: first.sourceJournalBatchId,
+          bookId: rebuild.bookId,
+          sourceJournalRequestFingerprint: first.sourceJournalRequestFingerprint,
+          postings: batchPostings,
+        });
+        const result: GeneralLedgerProjectionCommitResult = Object.freeze({
+          outcome: "committed",
+          batchId: first.sourceJournalBatchId,
+          requestFingerprint,
+          postings: Object.freeze(batchPostings.map(cloneLedgerPosting)),
+        });
+        projectionBatches.set(projectionBatchKey(rebuild.bookId, batchId), {
+          fingerprint: requestFingerprint,
+          result,
+        });
+      }
+
       rebuildFingerprints.set(rebuild.bookId, rebuild.sourceHistoryFingerprint);
       const projectionRevision = bump(projectionRevisions, rebuild.bookId);
       return Object.freeze({
