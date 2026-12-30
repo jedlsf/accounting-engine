@@ -103,11 +103,11 @@ export function prepareGeneralLedgerProjectionBatch(
   if (issues.length > 0) throw new GeneralLedgerValidationError(issues);
   if (bookId === undefined) throw new GeneralLedgerValidationError([issue("bookId", "A ledger book is required.")]);
 
-  const fingerprint = stableJson({
+  const fingerprint = createGeneralLedgerProjectionFingerprint({
+    id: result.batchId,
     bookId,
-    sourceJournalBatchId: result.batchId,
     sourceJournalRequestFingerprint: result.requestFingerprint,
-    postings: postings.map(postingPayload),
+    postings,
   });
   return Object.freeze({
     id: result.batchId,
@@ -270,13 +270,39 @@ export function calculateAccountBalance(
   });
 }
 
-function postingJournalIdentity(journal: JournalEntry) {
+function fullJournalSnapshotPayload(journal: JournalEntry) {
   return {
     id: journal.id,
     version: journal.version,
     status: journal.status,
-    posting: journal.posting ?? null,
+    entityId: journal.entityId,
+    bookId: journal.bookId,
+    accountingBasisId: journal.accountingBasisId,
+    accountingPeriodId: journal.accountingPeriodId,
+    chartOfAccountsId: journal.chartOfAccountsId,
+    journalType: journal.journalType,
+    accountingDate: journal.accountingDate,
+    documentDate: journal.documentDate ?? null,
+    transactionDate: journal.transactionDate ?? null,
+    effectiveDate: journal.effectiveDate ?? null,
+    memo: journal.memo,
+    reference: journal.reference ?? null,
+    lines: journal.lines.map((line) => ({
+      id: line.id,
+      lineNumber: line.lineNumber,
+      accountId: line.accountId,
+      side: line.side,
+      amount: line.amount.toJSON(),
+      description: line.description ?? null,
+      dimensions: line.dimensions ?? [],
+      reversesLineId: line.reversesLineId ?? null,
+    })),
+    sourceTransactionReference: journal.sourceTransactionReference ?? null,
+    reversalOfJournalId: journal.reversalOfJournalId ?? null,
     reversedByJournalId: journal.reversedByJournalId ?? null,
+    audit: journal.audit,
+    lifecycleEvents: journal.lifecycleEvents,
+    posting: journal.posting ?? null,
   };
 }
 
@@ -383,6 +409,25 @@ function issue(path: string, message: string): AccountingValidationIssue {
   return { code: "inconsistent", path, message };
 }
 
+
+/**
+ * Creates the canonical fingerprint for a complete General Ledger projection batch.
+ * The adapter recomputes this value before persistence so a caller cannot reuse a
+ * source batch identity with altered postings and an unchanged caller-supplied hash.
+ */
+export function createGeneralLedgerProjectionFingerprint(input: {
+  readonly id: import("../journal-accounting/types.js").JournalPostingBatchId;
+  readonly bookId: LedgerBookId;
+  readonly sourceJournalRequestFingerprint: string;
+  readonly postings: readonly GeneralLedgerPosting[];
+}): string {
+  return stableJson({
+    bookId: input.bookId,
+    sourceJournalBatchId: input.id,
+    sourceJournalRequestFingerprint: input.sourceJournalRequestFingerprint,
+    postings: input.postings.map(postingPayload),
+  });
+}
 
 /**
  * Commits a prepared General Ledger projection and validates the adapter read-back.
