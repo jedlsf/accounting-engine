@@ -18,6 +18,8 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/trial-balance` | Unadjusted, adjusted, and post-closing Trial Balance projections |
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral repositories, Accounting Store, and the in-memory default |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
+| `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
+| `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, notes metadata, and reconciliation |
 
 The shared `common` kernel is re-exported through the root package only. Internal source files are not public import paths.
 
@@ -260,6 +262,68 @@ Schedule generation supports daily, weekly, monthly, quarterly, and annual calen
 ### Limits and non-goals
 
 Control/checklist/authorization/schedule records use versioned append-only snapshots. Checklist tasks are limited to 100, approvals to 10, authorization journal IDs to 100, adjustment evidence references to 20, and generated occurrences to 500 per request. Recurrence generates descriptors only. No automatic journal creation/posting, recognition/measurement engine, tax computation, FX remeasurement, database provider, authentication, RBAC, or approval UI is included.
+
+## Financial Accounting
+
+Import from the package root or the financial-accounting subpath.
+
+### Public contracts
+
+- AccountingPolicyReference, AccountingPolicyReferenceInput, AccountingPolicyReferenceId
+- AccountingPolicyKind, AccountingPolicyStatus, AccountingPolicyApproval, AccountingPolicyLifecycleEvent
+- AccountingPolicyResolutionQuery
+- AccountingPolicyValidationError, AccountingPolicyTransitionError, AccountingPolicyResolutionError
+
+### Policy-reference functions
+
+- createAccountingPolicyReference(input)
+- approveAccountingPolicyReference(reference, approval)
+- supersedeAccountingPolicyReference(reference, approval)
+- validateAccountingPolicyReference(reference)
+- resolveAccountingPolicyReference(policies, query)
+
+A policy reference contains exact entity/book/accounting-basis scope, a subject code, recognition or measurement kind, policy title, authoritative source reference, optional framework references, inclusive effective-from and exclusive effective-to dates, draft/approved/superseded status, version, audit, and immutable event history.
+
+The resolver selects exactly one approved reference with matching entity, book, basis, subject, kind, and effective date. Missing and ambiguous matches throw AccountingPolicyResolutionError. No fallback is inferred. The package stores policy references only; it does not interpret standards, calculate accounting treatments, or generate journals.
+
+## Financial Reporting
+
+Import from the package root or the financial-reporting subpath.
+
+### Public contracts
+
+- FinancialStatementMappingSet, FinancialStatementMappingSetInput, FinancialStatementMappingSetId
+- FinancialStatementType, FinancialStatementLineDefinition, FinancialStatementLineKind
+- FinancialStatementAccountMapping, FinancialStatementAccountExclusion, FinancialStatementAmountBasis, FinancialStatementPositiveSide
+- FinancialStatementReconciliationRule, FinancialStatementFrameworkReference
+- FinancialStatementCashFlowMovement, FinancialStatementNote
+- FinancialStatementPeriodInput, FinancialStatementProjectionInput, FinancialStatementProjection
+- FinancialStatementAmount, FinancialStatementLineValue, FinancialStatementReconciliation
+- FINANCIAL_REPORTING_LIMITS and FinancialStatementValidationError
+
+### Mapping and projection functions
+
+- createFinancialStatementMappingSet(input)
+- validateFinancialStatementMappingSet(mappingSet)
+- projectFinancialStatements(input)
+
+A mapping set is scoped to one ledger book and accounting basis. Statement lines are explicitly defined as heading, detail, subtotal, or total. Each postable account in every chart version used in a report must map to a detail line or be explicitly excluded with a reason. The account mapping defines both amount basis (opening balance, period movement, or ending balance) and the side presented as positive (debit or credit). The engine does not infer presentation from the account's type or normal balance.
+
+The projection creates statement of financial position, income statement, cash-flow statement, and statement of changes in equity columns. It accepts one to five periods. The overall output retains the mapping-set ID/version, optional framework/edition metadata, entity, book, basis, functional currency, and Trial Balance stage. Each column retains entity/book/basis/period boundaries/as-of/chart/currency/stage/posting-count provenance and any explicitly excluded chart accounts with their reasons. Every period must use the same entity, ledger book, accounting basis, functional currency, and Trial Balance stage; different chart versions require their own explicit chart mappings. A filtered Trial Balance is rejected. Dimension-grouped rows are aggregated back to account scope.
+
+### Cash-flow inputs
+
+Cash-flow movements must be supplied explicitly. Each movement contains a positive MajikMoney magnitude, inflow/outflow direction, an operating/investing/financing line, and a source reference. Opening and closing cash amounts come from explicit Trial Balance mappings. The engine checks opening cash plus net supplied movements against closing cash. It does not infer cash-flow categories from Trial Balance totals.
+
+### Signed amounts, notes, and reconciliation
+
+Statement amounts contain a non-negative MajikMoney magnitude, explicit positive/negative/zero sign, and exact signed minor-unit string. All aggregation uses BigInt minor units.
+
+Notes contain an external source reference to disclosure content, related statement line IDs, and policy reference IDs. Projection columns retain Trial Balance provenance, selected policies, and notes. Statement detail lines retain their contributing chart/account mappings; cash-flow detail lines retain movement sources.
+
+Caller-defined reconciliation equations compare exact sums of specified lines. The automatic cash-flow equation is also included. A failed reconciliation is returned as a failed outcome; the engine never changes or forces a statement amount to balance.
+
+Generic mapping and framework metadata do not implement PFRS, IFRS, US GAAP, IPSAS, or regulator-specific reporting rules. Financial statement publication, statutory disclosure text, filing outputs, recognition/measurement calculations, and cash-flow reconstruction without explicit movement sources remain outside this phase.
 
 ## Adapter contracts
 

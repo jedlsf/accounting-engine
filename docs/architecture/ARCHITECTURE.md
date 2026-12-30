@@ -108,6 +108,18 @@ A registered soft-closed period admits only adjusting/reversal journals named by
 
 Recurring journal schedules are reusable date-generation instructions that point to externally owned templates. The core produces bounded, deterministic occurrence descriptors only; it does not create journal IDs, approve, or post journals. Accrual/deferral amounts and recognition decisions remain explicit caller-supplied accounting inputs.
 
+### Financial accounting policy and reporting projection
+
+Financial Accounting stores caller-supplied, effective-dated recognition and measurement policy references scoped to entity, ledger book, accounting basis, subject, and policy kind. Approval and supersession are immutable lifecycle events. Resolution is exact-scope and returns exactly one approved effective reference or a typed error; no framework rule or fallback is inferred.
+
+Financial Reporting consumes complete Trial Balance snapshots, explicit chart-version account mappings, caller-supplied cash-flow movements, approved policy references, and external note metadata. It generates the statement of financial position, income statement, cash-flow statement, and statement of changes in equity, with up to five comparative period columns. All columns must share entity, book, basis, currency, and Trial Balance stage.
+
+The presentation side and amount basis are always explicit in each account mapping. The engine never infers statement placement from account name/type/normal balance. Every postable account in a used chart version must be mapped or explicitly excluded with a reason. Account/dimension-filtered Trial Balances are rejected; dimension-grouped rows may be summed back to account scope.
+
+Cash-flow classifications are not derivable from Trial Balance totals. A consumer supplies each operating/investing/financing movement with positive MajikMoney amount, direction, activity line, and source reference. Opening/closing cash comes from explicit account mappings. The projection reports cash-flow and caller-defined reconciliation results without modifying values.
+
+Generic policy and mapping metadata are not an implementation of PFRS, IFRS, US GAAP, IPSAS, or regulator requirements. Concrete framework-specific presentation and disclosure rules remain in selected framework packs, with source/edition/effective-date evidence.
+
 ## 9. Integration and dependency direction
 
 Allowed:

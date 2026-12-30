@@ -29,6 +29,16 @@ The package exposes the following entrypoints:
 | `@thezelijah/accounting-engine/trial-balance` | Unadjusted, adjusted, and post-closing Trial Balance calculations |
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral persistence contracts and Accounting Store |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorization, close checklists, and recurring schedules |
+| `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
+| `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparative columns, and reconciliation |
+
+## Financial accounting and reporting
+
+The financial-accounting domain stores explicit policy references; it does not decide or calculate the accounting treatment. The financial-reporting domain consumes complete Trial Balance snapshots and explicit account/statement mappings.
+
+Import the APIs from the package root or use the financial-accounting and financial-reporting subpaths.
+
+A cash-flow projection additionally requires caller-supplied, source-referenced operating/investing/financing cash movements. Cash-flow classification is not inferred from Trial Balance account totals.
 
 ## Create an Accounting Store
 

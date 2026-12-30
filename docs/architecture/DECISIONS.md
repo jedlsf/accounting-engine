@@ -162,3 +162,21 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** Recurring schedule definitions reference an application-owned journal template and generate bounded, deterministic occurrence descriptors with explicit calendar and month-end rules. Journal creation, review, approval, and posting remain explicit workflows.
 
 **Reason:** A recurrence schedule describes when an accounting instruction may be needed; it does not supply source transactions, recognition decisions, or authorization to create posted facts.
+
+## ADR-027 — Accounting policies are explicit effective-dated references
+
+**Decision:** Financial Accounting stores recognition and measurement policy references scoped to entity, book, accounting basis, subject, and kind. Policy approval and supersession are explicit immutable events. Resolution requires an exact effective match; no policy is inferred from jurisdiction, framework label, or account type.
+
+**Reason:** Policy source, effective date, approval, and accounting scope must be traceable without claiming that a generic reference is itself a framework interpretation or measurement calculation.
+
+## ADR-028 — Financial statement presentation is explicit and chart-versioned
+
+**Decision:** Financial Reporting uses explicit chart-version account mappings, amount basis, positive side, statement hierarchy, and explicit exclusions. Full-statement projection rejects Trial Balances that have been account- or dimension-filtered. It retains Trial Balance/account mapping lineage and reports reconciliation results without changing amounts.
+
+**Reason:** Account type and normal balance do not uniquely determine external statement presentation, contra-account treatment, or disclosure classification. Mapping must be a deliberate, versioned input.
+
+## ADR-029 — Cash-flow statements require source-classified cash movements
+
+**Decision:** The cash-flow statement consumes caller-supplied operating/investing/financing movements with direction, positive MajikMoney amounts, and source references. Opening and closing cash balances come from explicit Trial Balance account mappings; reconciliation compares opening cash plus net movements with closing cash.
+
+**Reason:** Trial Balance totals alone cannot reconstruct the nature or classification of cash receipts and payments. The engine must not fabricate cash-flow categories or imply that an incomplete cash-flow statement is complete.

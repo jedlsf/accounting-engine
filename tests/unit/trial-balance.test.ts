@@ -222,4 +222,67 @@ describe("Trial Balance", () => {
       stage: "unadjusted",
     })).rejects.toBeInstanceOf(TrialBalanceValidationError);
   });
+
+  it("reports the complete unfiltered Trial Balance scope", async () => {
+    const store = createAccountingStore();
+    const { context, chart } = phase3Fixture();
+    const trialBalance = await store.queryTrialBalance({
+      context,
+      chart,
+      asOfDate: context.accountingDate,
+      stage: "adjusted",
+    });
+
+    expect(trialBalance.queryScope).toEqual({
+      accountFilterApplied: false,
+      dimensionFilterCount: 0,
+      groupByDimensionIds: [],
+      includeZeroBalances: false,
+    });
+  });
+
+  it("records account and dimension filters in query scope", async () => {
+    const store = createAccountingStore();
+    const { context, chart } = phase3Fixture();
+    const cash = chart.accounts.find((account) => account.code === "1010");
+    if (cash === undefined) throw new Error("Expected cash account.");
+    const departmentId = createAccountingIdentifier("dimension", "dimension:department");
+    const trialBalance = await store.queryTrialBalance({
+      context,
+      chart,
+      asOfDate: context.accountingDate,
+      stage: "adjusted",
+      accountIds: [cash.id],
+      dimensionFilters: [{ dimensionId: departmentId, valueCode: "ENGINEERING" }],
+    });
+
+    expect(trialBalance.queryScope).toEqual({
+      accountFilterApplied: true,
+      dimensionFilterCount: 1,
+      groupByDimensionIds: [],
+      includeZeroBalances: false,
+    });
+  });
+
+  it("retains grouping dimensions without marking them as filters", async () => {
+    const store = createAccountingStore();
+    const { context, chart } = phase3Fixture();
+    const departmentId = createAccountingIdentifier("dimension", "dimension:department");
+    const trialBalance = await store.queryTrialBalance({
+      context,
+      chart,
+      asOfDate: context.accountingDate,
+      stage: "adjusted",
+      groupByDimensionIds: [departmentId],
+      includeZeroBalances: true,
+    });
+
+    expect(trialBalance.queryScope).toEqual({
+      accountFilterApplied: false,
+      dimensionFilterCount: 0,
+      groupByDimensionIds: [departmentId],
+      includeZeroBalances: true,
+    });
+  });
+
 });

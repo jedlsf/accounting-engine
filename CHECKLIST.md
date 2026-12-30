@@ -104,7 +104,28 @@
 - [ ] Review durable adapter contract changes for serializable transaction/locking implementations before production use.
 - [ ] Resolve all typecheck, test, build, package/export, and documentation review feedback before declaring the package release-verified.
 
-## 7. Subledger and workflow acceptance
+## 7. Phase 5 — Financial accounting and reporting foundation
+
+- [x] Add immutable, effective-dated recognition/measurement policy references scoped to entity, book, basis, subject, and policy kind.
+- [x] Add draft, approved, and superseded policy lifecycle with actor, timestamp, reason, and append-only event history.
+- [x] Add exact-scope policy resolution with inclusive-start/exclusive-end date matching and missing/ambiguous-match errors.
+- [x] Preserve Trial Balance query-scope metadata for account filters, dimension filters, grouping dimensions, and zero-balance inclusion.
+- [x] Add explicit financial statement mapping sets with line hierarchy, chart-version account mappings, and reasoned exclusions.
+- [x] Require each postable account in every selected chart version to be mapped or explicitly excluded.
+- [x] Project statement of financial position, income statement, cash-flow statement, and statement of changes in equity.
+- [x] Require caller-supplied, source-referenced cash-flow movements; never infer cash-flow classification from Trial Balance totals.
+- [x] Support 1–5 comparative periods with common entity/book/basis/currency/stage and explicit chart-version mapping.
+- [x] Preserve Trial Balance provenance, account mapping lineage, cash-flow sources, policy references, and disclosure-note metadata.
+- [x] Aggregate signed statement amounts with BigInt minor units and non-negative MajikMoney magnitudes.
+- [x] Evaluate caller-defined reconciliation equations and automatic opening-cash plus net-movement equals closing-cash reconciliation.
+- [x] Export Financial Accounting and Financial Reporting from the package root and dedicated subpaths.
+- [x] Add domain READMEs, API documentation, architecture decisions, agent routing, roadmap, and masterplan updates.
+- [ ] Run focused Phase 5 tests and the complete regression suite; retain actual command output.
+- [ ] Run npm run check; resolve typecheck, Vitest, and build failures.
+- [ ] Verify packed root, financial-accounting, and financial-reporting imports.
+- [ ] Review exact statement-sign conventions and sample statements with an accounting-domain reviewer before making framework-specific claims.
+
+## 8. Subledger and workflow acceptance
 
 - [ ] Subledger balances reconcile to their general-ledger control accounts.
 - [ ] External source identifiers and version/snapshot provenance are retained.
@@ -114,7 +135,7 @@
 - [ ] Forecasts, estimates, quotes, catalogues, and plans are never treated as actual accounting transactions without an authoritative transaction event.
 - [ ] Approval, reconciliation, and close workflows preserve status and evidence history.
 
-## 8. Accounting framework pack acceptance
+## 9. Accounting framework pack acceptance
 
 - [ ] Framework identifier, family, authority, edition, and version are explicit.
 - [ ] Publication, local adoption, effective-from/effective-to, early application, and transition dates are documented.
@@ -129,7 +150,7 @@
 - [ ] Supported scope and non-supported cases are clear.
 - [ ] Qualified accounting-professional review is recorded before making a compliance claim.
 
-## 9. Philippine framework and overlay acceptance
+## 10. Philippine framework and overlay acceptance
 
 ### Financial reporting frameworks
 
@@ -151,7 +172,7 @@
 - [ ] CDA circulars and cooperative regulatory reporting requirements are checked for subsequent amendments.
 - [ ] All Philippine sources are revalidated against official issuances before release.
 
-## 10. Global framework compatibility
+## 11. Global framework compatibility
 
 - [ ] IFRS/IAS and local jurisdictional adoptions are represented separately where their requirements or effective dates differ.
 - [ ] US GAAP is an independent framework family, not a PFRS option.
@@ -159,7 +180,7 @@
 - [ ] Sector-specific and prudential overlays do not silently replace the base accounting framework.
 - [ ] Multi-book or adjustment-layer mappings are explicit, traceable, and reversible.
 
-## 11. Testing requirements
+## 12. Testing requirements
 
 - [ ] Vitest unit tests cover deterministic domain behavior.
 - [ ] Tests cover valid, invalid, boundary, and adversarial inputs.
@@ -173,7 +194,7 @@
 - [ ] Security tests cover resource bounds, malformed input, tenant scoping at adapter boundaries, and sensitive-data leakage where applicable.
 - [ ] Tests fail before the fix and pass after implementation for bug fixes.
 
-## 12. Documentation and release gates
+## 13. Documentation and release gates
 
 - [ ] Domain README explains purpose, ownership, industry fit, use cases, public APIs, non-goals, and agent routing.
 - [ ] API_REFERENCE.md reflects the actual public API.
@@ -189,7 +210,7 @@
 - [ ] `npm run check` passes.
 - [ ] Release claims do not exceed implemented, tested, and reviewed scope.
 
-## 13. Pull request completion
+## 14. Pull request completion
 
 - [ ] PR summary states the domain and user-facing behavior.
 - [ ] Scope, assumptions, ownership boundaries, and non-goals are explicit.
