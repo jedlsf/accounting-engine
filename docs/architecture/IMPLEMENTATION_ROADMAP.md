@@ -139,17 +139,40 @@ Exit criteria:
 
 ## Phase 5 — Financial accounting and reporting foundation
 
+> Implementation status: Consolidated implementation is in progress on the Phase 5 feature branch. The policy-reference and statement-projection APIs plus focused tests are authored. No typecheck, Vitest, build, or packed-consumer result is claimed until executed.
+
 Deliver:
-- Accounting policy references for recognition and measurement.
-- Statement of financial position, income statement, cash-flow statement, and changes in equity projections.
-- Comparative periods and financial statement mapping contracts.
-- Notes/disclosure metadata and source lineage.
-- Framework-aware reporting interfaces.
+- Immutable, effective-dated recognition/measurement policy references scoped to legal entity, book, accounting basis, subject, and policy kind.
+- Explicit draft, approved, and superseded policy states with actor/time/reason and append-only lifecycle events.
+- Exact-scope, no-fallback policy resolution with inclusive-start/exclusive-end date matching.
+- Trial Balance query-scope metadata for account filters, dimension filters, group-by dimensions, and zero-balance inclusion.
+- Versioned statement mapping sets with explicit statement-line hierarchy, chart-version account mappings, amount basis, positive side, reconciliation rules, and reasoned account exclusions.
+- Full statement projections for statement of financial position, income statement, cash-flow statement, and statement of changes in equity.
+- One-to-five comparative columns with common entity, book, accounting basis, functional currency, and Trial Balance stage; chart versions may differ only with explicit chart-specific mappings.
+- Cash-flow movement inputs with explicit direction, activity classification, positive MajikMoney amount, and source reference; opening and closing cash come from explicit Trial Balance account mappings.
+- Notes/disclosure metadata with external note source references, related statement lines, and supporting policy references.
+- Exact signed minor-unit values using BigInt and MajikMoney magnitudes, account and source lineage, caller-defined reconciliation equations, and automatic cash-flow reconciliation.
+- Root exports, package subpaths, domain READMEs, API documentation, agent routing, architecture decisions, masterplan, roadmap, and checklist updates.
+
+Explicit non-goals:
+- Implementing or interpreting PFRS, IFRS, US GAAP, IPSAS, tax law, or regulator reporting rules.
+- Calculating recognition/measurement, accruals, deferrals, estimates, provisions, impairment, depreciation, lease measurement, or FX remeasurement.
+- Inferring account-to-statement presentation, positive side, or cash-flow classification from account names, account types, or normal balances.
+- Reconstructing a cash-flow statement from Trial Balance totals without source-classified movements.
+- Generating journal entries, statutory disclosure text, published statements, or filing outputs.
+- Claiming framework compliance based on generic mapping metadata or a successful mathematical reconciliation.
 
 Exit criteria:
-- Reports reconcile to the selected books and trial balance.
-- Classification and measurement choices are caller- or policy-supplied.
-- Output includes reporting basis and framework edition metadata.
+- Policy references validate scope, effective dates, immutable approvals, and event chronology; resolution is exact and fails on missing or ambiguous matches.
+- Trial Balance scope metadata distinguishes filtering from dimension grouping, and filtered inputs are rejected by full-statement projections.
+- Every postable account in every used chart version is mapped at least once or explicitly excluded with a reason.
+- Comparative columns share entity/book/basis/currency/stage and use chart-version-specific mappings where charts differ.
+- All statement signs are caller-defined through explicit mapping sides, with no inferred normal-balance or account-type presentation.
+- Statement line aggregation, subtotals, totals, and reconciliation outcomes are deterministic and exact.
+- Cash-flow statements use only explicitly supplied, source-referenced movements and mapped opening/closing cash balances.
+- Notes, policy references, chart mappings, Trial Balance metadata, and cash-flow source references remain available in projection outputs.
+- Phase 0–4 regression tests, Phase 5 tests, typecheck, build, and packed-consumer verification pass with evidence recorded.
+- Accounting-domain review confirms statement sign conventions and example output before framework-specific profile claims are introduced.
 
 ## Phase 6 — Initial global and Philippine framework packs
 
