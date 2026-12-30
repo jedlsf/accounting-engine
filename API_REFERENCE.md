@@ -32,6 +32,21 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/management-accounting` | Ledger-derived responsibility-center views with source provenance |
 | `@thezelijah/accounting-engine/cost-accounting` | Actual posted cost reporting and standard/actual variance |
 | `@thezelijah/accounting-engine/project-accounting` | Project actuals, WIP, contribution, and source-line lineage |
+| `@thezelijah/accounting-engine/specialized-accounting` | Versioned source-backed policies and exact effective-date selection |
+| `@thezelijah/accounting-engine/foreign-currency-accounting` | Rational FX quotes, exact conversion and monetary remeasurement |
+| `@thezelijah/accounting-engine/lease-accounting` | Caller-valued lease schedules and journal-linked recognition |
+| `@thezelijah/accounting-engine/financial-instrument-accounting` | Explicit instrument classification and externally valued measurement/ECL |
+| `@thezelijah/accounting-engine/tax-accounting` | External current/deferred tax assessment capture |
+| `@thezelijah/accounting-engine/intercompany-accounting` | Reciprocal intercompany balances and exact matching |
+| `@thezelijah/accounting-engine/consolidation-accounting` | Explicit group scope, component aggregation and journal-backed eliminations |
+| `@thezelijah/accounting-engine/fund-accounting` | Fund restrictions, posted movements and exact balances |
+| `@thezelijah/accounting-engine/nonprofit-accounting` | Donor/grant activity, restrictions and function summaries |
+| `@thezelijah/accounting-engine/cooperative-accounting` | Member share-capital and patronage event records |
+| `@thezelijah/accounting-engine/government-accounting` | Appropriation/allotment/obligation/disbursement control snapshots |
+| `@thezelijah/accounting-engine/specialized-industry-accounting` | Caller-valued sector measurement records |
+| `@thezelijah/accounting-engine/specialized-framework-support` | Metadata-only specialized framework source catalogue |
+| `@thezelijah/accounting-engine/regulatory-overlays` | Metadata-only regulator, prudential and recordkeeping catalogue |
+| `@thezelijah/accounting-engine/reporting-adapters` | Output artifact manifests with policy/overlay/source provenance |
 
 The shared `common` kernel is re-exported through the root package only. Internal source files are not public import paths.
 
@@ -519,3 +534,18 @@ Control balances use signed minor units: debit balances are positive and credit 
 ### Scope limitations
 
 These APIs provide accounting records, exact calculations, and provenance contracts; they are not a full ERP implementation. Cash connectivity/payment execution, invoice and procurement lifecycles, physical asset/inventory management, valuation and recognition judgments, enterprise cost models, allocations, budgets, forecasts, and statutory framework interpretation remain external or separately reviewed responsibilities. A scheduled/recognized amount must not be described as compliant with a reporting framework solely because it passes validation.
+
+## Wave D — specialized accounting and group reporting
+
+Wave D adds bounded policy, accounting-fact and reporting-evidence contracts. Each domain README describes its field-level APIs and limitations.
+
+- **Policy foundation:** `createEffectiveDatedAccountingPolicy`, `resolveAccountingPolicySelection`, and `isAccountingPolicyEffectiveOn` enforce exact version, authority/source, jurisdiction, scope and inclusive-start/exclusive-end dates.
+- **Foreign currency:** `createExchangeRateQuote`, `convertForeignCurrencyAmount`, and `calculateForeignCurrencyRemeasurement` use explicit rational minor-unit rates, BigInt, caller-selected rounding and explicit P&L/OCI classification.
+- **Lease / financial instruments:** `createLeaseAccountingRecord` and `recordLeasePeriodRecognition`, plus `createFinancialInstrumentRecord` and `createFinancialInstrumentMeasurement`, capture caller-valued schedules/measurements and posted journal evidence.
+- **Tax:** `createTaxAccountingAssessment` captures external Tax Engine results and source/rule-set version. Tax calculation remains external.
+- **Group:** `createIntercompanyBalanceSnapshot` / `matchIntercompanyBalances` and `createConsolidationScope` / `projectConsolidatedBalances` preserve reciprocal balances, explicit scope, upstream method/ownership application and posted eliminations.
+- **Specialist accounting:** fund, nonprofit, cooperative, government and specialized-industry functions capture source-backed records and exact minor-unit summaries.
+- **Metadata catalogues:** `SPECIALIZED_FRAMEWORK_CATALOG` and `REGULATORY_OVERLAY_CATALOG` are separate metadata-only registers. Publication/issue/effective/source-as-of/deadline dates are not interchangeable.
+- **Reporting evidence:** `createReportingArtifactManifest` binds output fingerprints to reporting period, profile/overlay IDs, policy references and source provenance.
+
+All monetary amounts use MajikMoney and BigInt minor units. These APIs do not interpret standards, calculate tax/ECL/actuarial values, choose rates, infer entity eligibility/group control, submit regulator returns, register systems or imply compliance. Catalogue entries are metadata-only; a valid manifest is not a regulator approval.
