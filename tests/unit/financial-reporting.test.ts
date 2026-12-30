@@ -13,6 +13,7 @@ import {
   FinancialStatementValidationError,
 } from "../../src/index.js";
 import { phase3Audit, phase3Fixture } from "./phase3-fixtures.js";
+import type { AccountId } from "../../src/core/chart-of-accounts/types.js";
 import type {
   AccountingContext,
   ChartOfAccountsDefinition,
@@ -34,11 +35,11 @@ function makeReportingContext(periodId = "period:2026-12"): AccountingContext {
 function makeReportingChart(context: AccountingContext, chartCode = "REPORTING-COA"): {
   readonly chart: ChartOfAccountsDefinition;
   readonly accounts: {
-    readonly cash: string;
-    readonly payable: string;
-    readonly capital: string;
-    readonly revenue: string;
-    readonly expense: string;
+    readonly cash: AccountId;
+    readonly payable: AccountId;
+    readonly capital: AccountId;
+    readonly revenue: AccountId;
+    readonly expense: AccountId;
   };
 } {
   const accounts = {
@@ -73,7 +74,7 @@ function money(value: string): MajikMoney {
 }
 
 function makeRow(
-  accountId: string,
+  accountId: AccountId,
   input: {
     readonly accountCode: string;
     readonly accountName: string;
@@ -89,7 +90,7 @@ function makeRow(
   const periodNet = BigInt(input.periodDebit ?? "0") - BigInt(input.periodCredit ?? "0");
   const endingNet = openingNet + periodNet;
   return {
-    accountId: accountId as TrialBalanceRow["accountId"],
+    accountId,
     accountCode: input.accountCode,
     accountName: input.accountName,
     accountType: input.accountType,
@@ -161,7 +162,7 @@ function makeApprovedPolicy(context: AccountingContext) {
     audit: phase3Audit("reporting-policy"),
   });
   return approveAccountingPolicyReference(draft, {
-    approvedAt: parseAccountingInstant("2026-12-01T12:00:00+08:00"),
+    approvedAt: parseAccountingInstant("2026-12-30T10:16:00+08:00"),
     approvedBy: { id: "controller", kind: "user" },
     reason: "Approved for the reporting period.",
   });

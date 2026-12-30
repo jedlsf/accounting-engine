@@ -6,8 +6,10 @@ import { isNonEmptyString, isValidAccountingDate } from "../common/validation.js
 import type { AccountingSourceReference } from "../common/audit.js";
 import type { AccountingValidationIssue } from "../common/types.js";
 import { validateChartOfAccountsDefinition } from "../chart-of-accounts/validation.js";
+import type { AccountDefinition } from "../chart-of-accounts/types.js";
 import type {
   FinancialStatementAmount,
+  FinancialStatementAmountBasis,
   FinancialStatementAccountSource,
   FinancialStatementLineDefinition,
   FinancialStatementLineValue,
@@ -82,6 +84,9 @@ export function projectFinancialStatements(
   const columns = periodInputs.map((period) => projectColumn(period, mappingSet, mappingLines));
   const result: FinancialStatementProjection = {
     mappingSetId: mappingSet.id,
+    mappingSetVersion: mappingSet.version,
+    ...(mappingSet.frameworkReference === undefined ? {} : { frameworkReference: mappingSet.frameworkReference }),
+    entityId: firstPeriod.context.entity.id,
     bookId: mappingSet.bookId,
     accountingBasisId: mappingSet.accountingBasisId,
     currencyCode: firstPeriod.context.ledgerBook.functionalCurrencyCode,

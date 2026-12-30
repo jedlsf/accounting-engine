@@ -8,6 +8,7 @@ import type { AccountingValidationIssue } from "../common/types.js";
 import type {
   FinancialStatementAccountExclusion,
   FinancialStatementAccountMapping,
+  FinancialStatementAmountBasis,
   FinancialStatementLineDefinition,
   FinancialStatementMappingSet,
   FinancialStatementReconciliationRule,
