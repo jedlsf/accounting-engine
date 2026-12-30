@@ -1,6 +1,7 @@
 import {
   prepareGeneralLedgerProjectionBatch,
   prepareGeneralLedgerRebuild,
+  commitGeneralLedgerProjectionBatch,
 } from "../general-ledger/projection.js";
 import { GeneralLedgerValidationError } from "../general-ledger/errors.js";
 import { calculateTrialBalance } from "../trial-balance/calculation.js";
@@ -54,7 +55,7 @@ export function createAccountingStore(options: AccountingStoreOptions = {}): Acc
       });
     }
     const batch = prepareGeneralLedgerProjectionBatch(result, history);
-    return adapter.generalLedger.appendBatch(batch);
+    return commitGeneralLedgerProjectionBatch(batch, adapter.generalLedger);
   };
 
   const rebuildGeneralLedger = async (
