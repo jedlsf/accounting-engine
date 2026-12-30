@@ -1,28 +1,53 @@
 # Financial Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 5.
+> Status: Phase 5 implementation in progress. This domain provides effective-dated recognition/measurement policy references; it does not implement a standards rules engine.
 
-## Purpose and ownership
+## Ownership
 
-Accruals, deferrals, estimates, provisions, and accounting schedules under explicitly selected policies.
+Financial Accounting owns immutable caller-supplied policy references scoped to a legal entity, ledger book, accounting basis, subject, policy kind, and effective date. It retains the authoritative source, framework references, approval metadata, creation audit, and append-only lifecycle history.
 
-## Intended workflows
+It deliberately does not determine whether a policy is correct, interpret IFRS/PFRS/US GAAP/IPSAS text, calculate recognition or measurement, generate journals, or approve a policy through an external identity provider.
 
-General-purpose accounting close and financial-accounting schedules.
+## Public API
 
-## Explicit non-goals
+Import from the package root or the financial-accounting subpath.
 
-Implicit framework selection, tax treatment, actuarial assumptions, and legal recognition policy.
+- AccountingPolicyReference, AccountingPolicyReferenceInput, and AccountingPolicyReferenceId
+- AccountingPolicyKind (recognition or measurement)
+- AccountingPolicyStatus (draft, approved, or superseded)
+- AccountingPolicyApproval and AccountingPolicyLifecycleEvent
+- createAccountingPolicyReference(input)
+- approveAccountingPolicyReference(reference, approval)
+- supersedeAccountingPolicyReference(reference, approval)
+- validateAccountingPolicyReference(reference)
+- resolveAccountingPolicyReference(policies, query)
 
-## Related modules and integrations
+## Effective-date and resolution rules
 
-QuantiFi, Accounting Foundations, Journal Accounting, Financial Reporting.
+Effective ranges use inclusive-start/exclusive-end semantics. Resolution requires an exact match on entity, book, accounting basis, subject code, and policy kind, and then checks that the reference is approved and effective on the requested accounting date.
 
-## Agent routing guidance
+Resolution returns exactly one matching policy. It throws AccountingPolicyResolutionError when no reference matches or when the source collection contains overlapping approved references. There is no inferred default or fallback policy.
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
+Transitions are immutable:
+- creation returns version one in draft state;
+- approval appends an approval event and advances the version;
+- supersession is allowed only from approved state and appends a separate supersession event.
 
-## Implementation gate
+The original snapshots remain unchanged.
 
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+## Limits and non-goals
+
+Policy subject is limited to 128 characters, title to 256, description to 2,000, policy source fields are bounded, and up to 50 framework source references may be attached. Decision reasons are limited to 1,000 characters.
+
+This domain is a policy-reference registry, not an accounting treatment engine. It does not implement accrual/deferral amounts, estimates, provisions, impairment, depreciation, lease measurement, FX remeasurement, tax, framework-specific rules, or journal workflows. Consumers supply the accounting judgement and source material.
+
+## Related domains
+
+- Accounting Foundations provides legal entity, book, basis, and period context.
+- Journal Accounting owns journal facts, approvals, posting, and reversal.
+- Financial Reporting consumes approved policy references as report lineage.
+- Framework Support remains the future owner of framework profiles and implemented framework-specific reporting requirements.
+
+## Agent routing
+
+Use Financial Accounting when a workflow needs to store or resolve an approved recognition/measurement policy reference for a specific subject and effective date. Use Financial Reporting when the task is statement mapping, comparative presentation, reconciliation, or disclosure lineage. Never infer policy content or framework compliance from the existence of a policy reference.

@@ -13,9 +13,11 @@ This directory contains Accounting Engine's independently reusable accounting do
 | [General Ledger](general-ledger/README.md) | Append-only journal-derived postings, account activity, balances, idempotent projection, and rebuild | Phase 3 merged; package verification evidence pending |
 | [Trial Balance](trial-balance/README.md) | Opening balances, account-level movements, unadjusted/adjusted/post-closing projections, and reconciliation | Phase 3 merged; package verification evidence pending |
 | [Accounting Periods and Close](accounting-periods-and-close/README.md) | Versioned operational period controls, cutoff policy, adjustment authorization, late-entry provenance, close checklist/evidence/approvals, recurring occurrence generation, and reopen workflow | Phase 4 merged (PR #5); package verification evidence pending |
+| [Financial Accounting](financial-accounting/README.md) | Effective-dated recognition/measurement policy references, immutable approvals, and exact-scope resolution | Phase 5 implementation in progress; runtime verification pending |
+| [Financial Reporting](financial-reporting/README.md) | Explicit account mappings, four financial statement projections, comparative columns, cash-flow movements, notes, lineage, and reconciliations | Phase 5 implementation in progress; runtime verification pending |
 | [Persistence Adapter](persistence/README.md) | Provider-neutral journal, ledger, and period repositories; store factory; atomic period posting gate; isolated in-memory adapter | Phases 3–4 merged; durable-provider guarantees remain consumer responsibilities |
 
-Phases 0–4 are merged. Phase 4 landed in consolidated PR #5. Typecheck, full Vitest, build, and packed-consumer verification still require recorded evidence before release readiness is claimed.
+Phases 0–4 are merged. Phase 5 financial-accounting and financial-reporting implementation is in progress on the current feature branch. Typecheck, full Vitest, build, and packed-consumer verification still require recorded evidence before release readiness is claimed.
 
 ## Planned domain scaffolds
 
@@ -23,8 +25,6 @@ The folders below are intentional README-only ownership boundaries. They are not
 
 | Folder | Domain | Planned scope |
 |---|---|---|
-| `financial-accounting` | Financial Accounting | Accruals, deferrals, estimates, and recognition schedules |
-| `financial-reporting` | Financial Reporting | Financial statements, disclosures, comparatives, and lineage |
 | `management-accounting` | Management Accounting | Cost/profit centers and internal decision reports |
 | `cost-accounting` | Cost Accounting | WIP, finished goods, cost variance, and COGS accounting |
 | `accounts-receivable` | Accounts Receivable | Receivable subledger, aging, allocation, and write-offs |

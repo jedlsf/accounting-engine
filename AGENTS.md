@@ -55,6 +55,12 @@ Never:
 - Operational period controls are separate, versioned snapshots keyed by book and immutable foundation period; never mutate fiscal period dates to represent close state.
 - When a period control is registered, the persistence adapter must enforce status, cutoff, and referenced authorization/checklist inside the same atomic journal commit that writes posted journals and reversal snapshots. Application preflight alone is insufficient.
 - Soft close permits only approved, journal-scoped adjusting/reversal entries or approved-checklist closing journals. Hard close blocks every new posting. Reopen requires a reason and external source authorization. Unregistered periods preserve legacy behavior without a close guarantee.
+- Financial statement presentation must use explicit chart-version account mappings and an explicit positive side; never infer line presentation from account type, normal balance, or account name.
+- Full financial statements must reject account-filtered and dimension-filtered Trial Balances. Dimension-grouped Trial Balance rows can be aggregated back to account scope.
+- Cash-flow statements require positive caller-supplied movements with direction, activity classification, and source reference. Trial Balance account balances alone do not reconstruct cash-flow categories.
+- Recognition/measurement policies are caller-supplied references. Store source, scope, approval, and effective dates; do not interpret the framework or calculate accounting treatment.
+- Comparative financial statements must use the same entity, book, basis, functional currency, and Trial Balance stage; chart versions may differ only with explicit account mappings for each version.
+- Every postable chart account must be mapped or explicitly excluded with a reason before it can be omitted from a generated statement.
 - Every state-changing command must have explicit actor, source, timestamp, accounting date, idempotency, and audit semantics where applicable.
 - Distinguish transaction date, effective date, accounting date, document date, and processing timestamp.
 - Support explicit entity, ledger book, accounting period, functional currency, transaction currency, and reporting currency contexts.
@@ -101,7 +107,9 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 | Period open/soft-close/hard-close, cutoffs, close checklist/evidence/approvals, reopen, recurring occurrence generation | Accounting Periods and Close |
 | Period adjustment authorization, late-entry provenance, adjusting/reversal journal creation and posting | Accounting Periods and Close + Journal Accounting |
 | Immutable fiscal-period dates and accounting context | Accounting Foundations |
-| Financial statements and external reporting | Financial Reporting and selected Framework Pack |
+| Recognition/measurement policy references and effective-date resolution | Financial Accounting |
+| Statement of financial position, income statement, cash-flow statement, changes in equity, comparative columns, notes, and reconciliation | Financial Reporting + Trial Balance + explicit mappings |
+| Concrete PFRS/IFRS/US GAAP/IPSAS presentation or disclosure rules | Selected implemented Framework Pack; never infer from generic mapping metadata |
 | Cost center, profit center, variance, responsibility reporting | Management Accounting |
 | Enterprise cost pools, allocation drivers, detailed cost model | Costing Engine through a documented integration port |
 | Tax law, rate selection, taxable classification, tax assessment | Independent Tax Engine; Accounting Engine records resulting accounting effects |
