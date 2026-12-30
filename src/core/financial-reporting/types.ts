@@ -311,8 +311,12 @@ export interface FinancialStatementProjectionColumn {
 
 /** Immutable comparative output from all four financial statements. */
 export interface FinancialStatementProjection {
-  /** Source mapping-set identifier and version. */
+  /** Source mapping-set identifier. */
   readonly mappingSetId: FinancialStatementMappingSetId;
+  /** Source mapping-set version used for every comparative column. */
+  readonly mappingSetVersion: number;
+  /** Explicit framework/edition metadata carried by the mapping set, when supplied. */
+  readonly frameworkReference?: FinancialStatementFrameworkReference;
   /** Common book and accounting basis. */
   readonly bookId: LedgerBookId;
   readonly accountingBasisId: AccountingBasisId;

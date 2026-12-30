@@ -34,17 +34,23 @@ export function validateAccountingPolicyReference(
   }
   if (!isPositiveSafeInteger(reference.version)) add(issues, "out-of-range", "version", "Policy version must be a positive safe integer.");
   if (!["draft", "approved", "superseded"].includes(reference.status)) add(issues, "unsupported-value", "status", "Policy status is unsupported.");
-  if (reference.events.length !== reference.version || reference.events.length === 0 || reference.events[0]?.type !== "created") {
+  if (reference.events.length !== reference.version || reference.events[0]?.type !== "created") {
     add(issues, "inconsistent", "events", "Policy version must equal its event count and begin with creation.");
   }
-  if (reference.status === "draft" && (reference.approval !== undefined || reference.events.some((event) => event.type !== "created"))) {
-    add(issues, "inconsistent", "status", "Draft policies cannot contain approval or supersession decisions.");
+  const expectedEventTypes = reference.status === "draft"
+    ? ["created"]
+    : reference.status === "approved"
+      ? ["created", "approved"]
+      : ["created", "approved", "superseded"];
+  if (reference.events.length !== expectedEventTypes.length ||
+      reference.events.some((event, index) => event.type !== expectedEventTypes[index])) {
+    add(issues, "inconsistent", "events", "Policy events must follow the exact created → approved → superseded lifecycle sequence.");
   }
-  if (reference.status === "approved" && (reference.approval === undefined || reference.events[reference.events.length - 1]?.type !== "approved")) {
-    add(issues, "inconsistent", "approval", "Approved policies require a final approval event and decision.");
+  if (reference.status === "draft" && reference.approval !== undefined) {
+    add(issues, "inconsistent", "status", "Draft policies cannot contain an approval decision.");
   }
-  if (reference.status === "superseded" && (reference.approval === undefined || reference.events[reference.events.length - 1]?.type !== "superseded")) {
-    add(issues, "inconsistent", "approval", "Superseded policies require a final supersession event and decision.");
+  if (reference.status !== "draft" && reference.approval === undefined) {
+    add(issues, "required", "approval", "Approved and superseded policies require a recorded decision.");
   }
   if (reference.approval !== undefined) validateApproval(reference.approval, "approval", issues);
   const times = reference.events.map((event) => event.occurredAt);
@@ -54,11 +60,20 @@ export function validateAccountingPolicyReference(
       add(issues, "inconsistent", "events[" + index + "].occurredAt", "Policy lifecycle events must be chronological.");
     }
   });
-  const latest = reference.events[reference.events.length - 1]?.type;
-  if (latest === "created" && reference.status !== "draft" ||
-      latest === "approved" && reference.status !== "approved" ||
-      latest === "superseded" && reference.status !== "superseded") {
-    add(issues, "inconsistent", "status", "Policy status must match the latest lifecycle event.");
+  const createdEvent = reference.events[0];
+  if (createdEvent !== undefined &&
+      (createdEvent.occurredAt !== reference.audit.createdAt ||
+       createdEvent.actor.id !== reference.audit.createdBy.id ||
+       createdEvent.actor.kind !== reference.audit.createdBy.kind)) {
+    add(issues, "inconsistent", "events[0]", "Creation event must match the aggregate creation audit metadata.");
+  }
+  const decisionEvent = reference.events[reference.events.length - 1];
+  if (reference.approval !== undefined && decisionEvent !== undefined &&
+      (decisionEvent.occurredAt !== reference.approval.approvedAt ||
+       decisionEvent.actor.id !== reference.approval.approvedBy.id ||
+       decisionEvent.actor.kind !== reference.approval.approvedBy.kind ||
+       decisionEvent.reason !== reference.approval.reason)) {
+    add(issues, "inconsistent", "approval", "Latest decision metadata must match the final lifecycle event.");
   }
   issues.push(...validateAuditMetadata(reference.audit, "audit"));
   return Object.freeze(issues);

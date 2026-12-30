@@ -227,6 +227,9 @@ function validateSource(source: AccountingSourceReference, path: string, issues:
   if (!isNonEmptyString(source.system, 128) || !isNonEmptyString(source.type, 128) || !isNonEmptyString(source.identifier, 256)) {
     add(issues, "required", path, "Source reference requires bounded system, type, and identifier fields.");
   }
+  if (source.version !== undefined && !isNonEmptyString(source.version, 128)) {
+    add(issues, "invalid-value", path + ".version", "Source version must be non-empty and bounded.");
+  }
 }
 
 function projectColumn(
