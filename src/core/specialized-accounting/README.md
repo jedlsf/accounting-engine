@@ -16,6 +16,7 @@ This directory is the shared experimental foundation for Wave D specialized acco
 - Caller-supplied government budget-control snapshots with exact arithmetic over appropriation, allotment, obligation and disbursement balances; no authoritative budget-source integration or COA/PAG reporting.
 - Metadata-only specialized framework and regulatory-overlay catalogues with exact-ID lookups.
 - Report-artifact evidence manifest creation; `submitted-by-consumer` is consumer-provided evidence, not regulator acceptance.
+- Monetary snapshots explicitly clone/freeze MajikMoney instances without passing them through the plain-record `cloneAndFreeze` utility; nested journal-link amounts retain their class behavior.
 - Tax-assessment journal recorder for an externally determined assessment, a government-effect/journal validator, and caller-valued sector measurement aggregation.
 
 These are prototypes and validation helpers only. The tax recorder accepts an externally determined assessment and checks balanced journal evidence; the industry helper only aggregates caller-valued monetary measurements. They do not implement complete accounting treatments, framework packs, regulator schedules, legal consolidation decisions, ownership/NCI calculations, translation, budget execution workflows or public-sector statement/reporting packs.
