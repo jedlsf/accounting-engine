@@ -65,6 +65,7 @@ Never:
 - When a period control is registered, the persistence adapter must enforce status, cutoff, and referenced authorization/checklist inside the same atomic journal commit that writes posted journals and reversal snapshots. Application preflight alone is insufficient.
 - Soft close permits only approved, journal-scoped adjusting/reversal entries or approved-checklist closing journals. Hard close blocks every new posting. Reopen requires a reason and external source authorization. Unregistered periods preserve legacy behavior without a close guarantee.
 - Financial statement presentation must use explicit chart-version account mappings and an explicit positive side; never infer line presentation from account type, normal balance, or account name.
+- Structured disclosure sections must be classified as calculated schedules, externally supplied facts, professional judgments or unsupported items; preserve exact report, policy, line and source/evidence links. An assembly workflow status is not a framework-completeness or audit-assurance determination.
 - Full financial statements must reject account-filtered and dimension-filtered Trial Balances. Dimension-grouped Trial Balance rows can be aggregated back to account scope.
 - Cash-flow statements require positive caller-supplied movements with direction, activity classification, and source reference. Trial Balance account balances alone do not reconstruct cash-flow categories.
 - Recognition/measurement policies are caller-supplied references. Store source, scope, approval, and effective dates; do not interpret the framework or calculate accounting treatment.
@@ -139,7 +140,8 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 | Concrete PFRS/IFRS/US GAAP/IPSAS presentation or disclosure rules | Selected implemented Framework Pack; never infer from generic mapping metadata |
 | Cost center, profit center, variance, responsibility reporting | Management Accounting |
 | Budget actuals consumed by Budget Engine | Accounting Engine public actuals/read APIs; Budget Engine owns the downstream adapter and all budget calculations |
-| Notes, disclosures, audit evidence, unified reconciliation and MIS reports | Reporting and Assurance architecture; planned domain modules until implemented |
+| Structured notes and disclosure assembly | Notes and Disclosures module; framework-pack applicability and required-disclosure coverage remain unassessed |
+| Audit evidence, unified reconciliation and MIS reports | Reporting and Assurance architecture; planned domain modules until implemented |
 | Enterprise cost pools, allocation drivers, detailed cost model | Costing Engine through a documented integration port |
 | Tax law, rate selection, taxable classification, tax assessment | Independent Tax Engine; Accounting Engine records resulting accounting effects |
 | Customer and supplier balance control | Accounts Receivable / Accounts Payable subledgers |

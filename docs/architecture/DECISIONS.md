@@ -285,3 +285,11 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** The current persistence contract must be described accurately as journal, General Ledger and period-control repositories. Future persistence expansion is accepted domain by domain to cover supported foundations, charts, policies/framework selections, subledgers, cash/bank records, asset/inventory/recognition schedules, reconciliations, disclosure/audit artifacts and report records. Authoritative records remain immutable; derived read models have explicit rebuild semantics.
 
 **Reason:** A producer factory or in-memory object is not a complete persistent workflow. Provider-neutral contracts should cover every supported aggregate without implying that durable transaction guarantees are supplied by the core.
+
+## ADR-043 — Structured disclosure assembly preserves evidence without claiming framework completeness
+
+**Decision:** Notes and Disclosures is a separate public module that consumes one Financial Reporting projection column and assembles caller-supplied calculated schedules, external facts, professional judgments and unsupported items. It preserves the exact mapping-set, period, framework/basis, statement-line, policy, note and source/evidence snapshots. Its workflow states report only assembly/review readiness; framework/industry disclosure coverage is always marked not assessed until an authoritative, versioned and professionally reviewed applicability catalogue exists.
+
+**Reason:** Disclosure content has distinct provenance, preparation and review semantics from statement projection. A separate domain keeps those responsibilities bounded while making unsupported requirements visible. Current framework metadata cannot establish mandatory disclosures, statutory completeness or audit assurance.
+
+**Constraint:** Do not calculate schedules, invent content, infer applicable disclosures, certify completeness, issue audit opinions, or render/file reports from this module. Financial Reporting does not depend on Notes and Disclosures; the new module consumes its public report contracts.

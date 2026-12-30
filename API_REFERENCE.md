@@ -331,7 +331,7 @@ Cash-flow movements must be supplied explicitly. Each movement contains a positi
 
 Statement amounts contain a non-negative MajikMoney magnitude, explicit positive/negative/zero sign, and exact signed minor-unit string. All aggregation uses BigInt minor units.
 
-Notes contain an external source reference to disclosure content, related statement line IDs, and policy reference IDs. Projection columns retain Trial Balance provenance, selected policies, and notes. Statement detail lines retain their contributing chart/account mappings; cash-flow detail lines retain movement sources.
+FinancialStatementNote remains the metadata record for an external note source, related statement-line IDs and policy-reference IDs. The separate Notes and Disclosures module assembles explicit calculated-schedule, externally-supplied, professional-judgment and unsupported sections against one selected projection column; it preserves the report framework/basis snapshot, statement-line and policy references, and evidence sources. Its assembled/requires-review/incomplete states describe workflow only. Framework and industry disclosure coverage remains not assessed.
 
 Caller-defined reconciliation equations compare exact sums of specified lines. The automatic cash-flow equation is also included. A failed reconciliation is returned as a failed outcome; the engine never changes or forces a statement amount to balance.
 
@@ -349,16 +349,44 @@ The current public reporting APIs expose the following scope:
 | Profit and Loss | Implemented as Income Statement | Explicit mappings and current-period movements are required. |
 | Audited Balance Sheet | Not an audit opinion | Accounting reports/evidence can support external audit preparation; independent auditor sign-off remains external. |
 | Statement of Changes in Equity | Implemented as mapped projection | Explicit opening, movement and ending mappings; no equity journal generation is inferred. |
-| Notes to Accounts | Metadata only | `FinancialStatementNote` retains source/content references, line links and policy references; it does not generate complete disclosures. |
+| Notes to Accounts | Structured assembly foundation | FinancialStatementNote retains metadata; the Notes and Disclosures module assembles four explicit source-linked section kinds. Framework-specific applicability and completeness remain unassessed. |
 | Budget Report | Externally owned | Budget Engine owns budget records and calculations; Accounting Engine supplies posted actuals and accounting context only. |
 | MIS Report | Partial actuals support | Management/cost/project actuals exist; complete MIS composition and operational KPI ingestion are not implemented. |
 | Reconciliation Statement | Partial primitives | Subledger-to-GL reconciliation, bank-candidate matching and statement equations exist; a unified workflow is planned. |
 
-Planned Notes and Disclosures, Audit Support, unified Reconciliation and MIS Reporting capabilities are design targets, not currently published APIs. See [Reporting and Assurance](docs/architecture/REPORTING_AND_ASSURANCE.md).
+The Notes and Disclosures assembly API is now published. Framework-pack disclosure applicability/completeness, Audit Support, unified Reconciliation and MIS Reporting remain planned capabilities. See [Notes and Disclosures](src/core/notes-and-disclosures/README.md) and [Reporting and Assurance](docs/architecture/REPORTING_AND_ASSURANCE.md).
 
 ### Downstream Budget Engine integration
 
 The dependency direction is `Budget Engine -> Accounting Engine`. Budget Engine may consume Accounting Engine's public posted-actual and accounting-context APIs. Accounting Engine does not depend on, import, invoke, accept a callback from, or host a Budget Engine class/function. Any bridge belongs in Budget Engine or application composition. Budget definitions, approvals, commitments, forecasts and budget-versus-actual calculations remain outside this SDK. See [Accounting-to-Budget Engine Boundary](docs/architecture/ACCOUNTING_TO_BUDGET_ENGINE.md).
+
+## Notes and Disclosures
+
+Import from the package root or the notes-and-disclosures subpath.
+
+### Public contracts
+
+- DisclosureAssemblyInput, DisclosureAssembly, DisclosureAssemblyId, DisclosureAssemblyStatus
+- DisclosureNoteInput, DisclosureNote, DisclosureSection and its four discriminated variants
+- DisclosureMeasurement, DisclosureMeasurementValue, DisclosureReportSnapshot and DisclosureAssemblySummary
+- DisclosureValidationError and NOTES_AND_DISCLOSURES_LIMITS
+
+### Assembly functions
+
+- createDisclosureAssembly(input)
+- validateDisclosureAssemblyInput(input)
+
+Provide one complete FinancialStatementProjection and a zero-based selected-column index. The assembly derives mapping-set ID/version and common entity/book/basis/currency/stage from the projection. Every note metadata record in that selected column must be represented exactly once with at least one section. Sections preserve exact references to statement lines and policy snapshots.
+
+The four section kinds are:
+- Calculated schedule: caller-prepared measurements, method/version metadata and per-measurement source references; no schedule calculation is performed here.
+- Externally supplied: caller-provided text and its source record/version.
+- Professional judgment: preparer narrative, actor/time and evidence references, with reviewer actor/time supplied together or omitted together.
+- Unsupported: reason and caller-declared required/optional state; required unsupported sections make the assembly incomplete.
+
+Money measurements use MajikMoney, a separate explicit sign and the selected report column functional currency. The factory returns a detached immutable snapshot and retains Trial Balance source, framework/basis selection, note metadata, statement-line identities, policy references and audit provenance.
+
+Assembly status is assembled, requires-review or incomplete according to pending judgment reviews and required unsupported sections. The status is not a framework completeness assessment; every output sets coverageAssessment to not-assessed. Framework/industry applicability, mandatory-note catalogues, complete statutory prose, filing, audit opinion and persistence remain outside this module.
 
 ## Framework Support
 
