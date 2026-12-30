@@ -16,6 +16,7 @@ The package includes a default in-memory adapter. It is intentionally process-lo
 - `createInMemoryAccountingPersistenceAdapter()`
 - `JournalRepository`
 - `GeneralLedgerRepository`
+- `GeneralLedgerAccountBalanceQuery`
 - `AccountingPageRequest`, `AccountingPage<T>`, `JournalQueryFilter`, and `GeneralLedgerQueryFilter`
 - `AccountingPersistenceValidationError`, `AccountingPersistenceConflictError`, and `AccountingPersistenceCursorError`
 
@@ -46,7 +47,7 @@ Provider-specific adapters are not included in the core package. They can be pub
 - `createDraft(journal)`: create an initial version-one draft with exactly one creation event.
 - `appendSnapshot(journal, expectedVersion)`: append a pre-posting lifecycle snapshot if the stored version matches; accounting content must be identical and exactly one allowed workflow event is appended.
 - `getJournal(bookId, journalId)`: retrieve the current snapshot.
-- `queryJournals(filter)`: bounded, deterministic, cursor-based history query.
+- `queryJournals(filter)`: bounded, deterministic, cursor-based query returning the latest snapshot for each journal ID.
 - `getRevision(bookId)`: monotonic source-history revision for rebuild consistency.
 - `commitBatch(batch)`: inherited from the Phase 2 `JournalPostingPort`; atomically persists posted journals and original-journal reversal updates.
 
@@ -97,6 +98,10 @@ The default memory adapter:
 - returns detached, frozen records;
 - enforces the same snapshot, idempotency, conflict, and cursor-generation rules as its public contract;
 - loses all data when the store or process is discarded.
+
+Store-level Trial Balance queries compare the latest posted/reversed journal snapshots against projected ledger rows before calculation. Every committed journal line must have exactly one matching posting; missing, duplicate, orphaned, stale, or content-mismatched rows cause a persistence conflict rather than a partial report.
+
+`AccountingStore.getAccountBalance({ context, accountId, ...filters })` reads every matching page, checks the projection revision remained stable, and calculates exact MajikMoney balances. Use `GeneralLedgerRepository.queryPostings` for activity pages; use the store convenience for a complete account balance over the supplied filters.
 
 Use it for tests, examples, prototypes, and ephemeral workflows. Use a durable custom provider for production data retention.
 
