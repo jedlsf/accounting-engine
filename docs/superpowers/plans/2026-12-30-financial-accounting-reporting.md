@@ -1,155 +1,200 @@
 # Phase 5 — Financial Accounting and Reporting Implementation Plan
 
-Spec: docs/superpowers/specs/2026-12-30-financial-accounting-reporting-design.md
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
-Goal: Implement the policy-reference and four-statement reporting foundation defined in the Phase 5 spec. Keep the two domain boundaries independent.
+**Goal:** Build immutable recognition/measurement policy references and a comparative four-statement reporting projection over complete Trial Balance snapshots.
 
-## Global constraints
+**Architecture:** Keep the Financial Accounting policy-reference domain separate from Financial Reporting presentation and projection. Financial Reporting consumes complete Trial Balance snapshots, versioned chart mappings, explicit source-referenced cash-flow movements, selected policy references, and notes; it never mutates ledger facts or interprets a framework.
 
-- TypeScript ESM, strict mode, exactOptionalPropertyTypes, Vitest.
-- All runtime code remains under src/core; no runtime dependencies beyond MajikMoney and QuantiFi.
+**Tech Stack:** TypeScript ESM, strict TypeScript, Vitest, MajikMoney, QuantiFi.
+
+**Spec:** docs/superpowers/specs/2026-12-30-financial-accounting-reporting-design.md
+
+## Global Constraints
+
+- All runtime code stays under src/core.
+- Keep runtime dependencies limited to MajikMoney and QuantiFi.
+- Preserve strict TypeScript and exactOptionalPropertyTypes; do not use explicit or inferred any.
+- Use ESM relative imports with .js extensions.
 - All money is represented with MajikMoney. Aggregate signed values using BigInt minor units; never use JS number arithmetic for amounts.
-- Public APIs and every public type/function require useful JSDoc.
-- Do not infer accounting-framework rules, statement mapping, account-side sign, cash-flow class, recognition, or measurement.
-- Keep posted journal/ledger records unchanged. Phase 5 is a pure reporting/policy-reference layer.
-- Every report must retain the source metadata needed to reproduce its projection.
-- Tests are authored before implementation; run focused tests and the full suite wherever a development runtime is available. Do not claim verification without command output.
+- Signed statement outputs contain a non-negative MajikMoney magnitude, an explicit sign, and an exact signedMinorUnits string.
+- Do not infer recognition, measurement, statement presentation, account sign, cash-flow classification, direct/indirect method, or framework compliance.
+- Every postable chart account in a reporting period must be mapped or explicitly excluded.
+- Reject Trial Balances with account or dimension filters. Grouped dimension rows may be aggregated back to account scope.
+- Preserve posted journals and General Ledger records unchanged; Phase 5 is a pure policy-reference and reporting layer.
+- Keep tests, JSDoc, package subpath exports, domain READMEs, roadmap, and checklist aligned with the implementation.
 
-## Task 1 — Trial Balance query scope metadata
+## Review Focus
 
-Files:
+- A chart version is supplied without mapping coverage for one or more postable accounts: projection must fail and identify each unmapped account.
+- A Trial Balance was calculated with account or dimension filters: financial reporting must reject it rather than return a partial statement.
+- One account appears in multiple grouped Trial Balance rows: projection must sum every row exactly once.
+- A comparative column uses a different book, basis, currency, or stage: projection must reject the incompatible comparison.
+- A cash-flow movement has a negative/zero amount, wrong currency, invalid source, or a non-activity line: projection must reject it; it must not silently skip the item.
+
+---
+
+### Task 1: Preserve Trial Balance query scope
+
+**Files:**
 - Modify: src/core/trial-balance/types.ts
 - Modify: src/core/trial-balance/calculation.ts
 - Test: tests/unit/trial-balance.test.ts
 
-Interface:
-- Add TrialBalanceQueryScope: accountFilterApplied: boolean, dimensionFilterCount: number, groupByDimensionIds: readonly AccountingDimensionId[], includeZeroBalances: boolean.
-- Add queryScope to TrialBalance.
+**Interfaces:**
+- Produce:
+  - TrialBalanceQueryScope { accountFilterApplied: boolean; dimensionFilterCount: number; groupByDimensionIds: readonly AccountingDimensionId[]; includeZeroBalances: boolean }.
+  - TrialBalance.queryScope: TrialBalanceQueryScope.
 
-Behaviors:
-- Return immutable query-scope metadata from the exact calculation input.
-- Tests assert full-scope, account-filtered, dimension-filtered, grouped, and zero-balance query metadata.
+- [ ] Step 1: Add tests named "reports the complete unfiltered Trial Balance scope", "records account and dimension filters in query scope", and "retains grouping dimensions without marking them as filters".
+- [ ] Step 2: Run the Trial Balance test file and confirm the new property assertions fail.
+- [ ] Step 3: Add TrialBalanceQueryScope and return an immutable queryScope object from calculateTrialBalance using the exact input options.
+- [ ] Step 4: Run the Trial Balance test file; confirm all old and new tests pass.
+- [ ] Step 5: Commit feat: retain trial balance query scope metadata.
 
-## Task 2 — Financial Accounting policy references
+### Task 2: Implement Financial Accounting policy references
 
-Files:
+**Files:**
 - Create: src/core/financial-accounting/types.ts
 - Create: src/core/financial-accounting/errors.ts
 - Create: src/core/financial-accounting/validation.ts
 - Create: src/core/financial-accounting/factory.ts
 - Create: src/core/financial-accounting/index.ts
-- Test: tests/unit/financial-accounting.test.ts
 - Modify: src/core/common/types.ts
+- Test: tests/unit/financial-accounting.test.ts
 
-Interfaces:
-- Add identifier kind accounting-policy.
-- AccountingPolicyReference, AccountingPolicyReferenceInput, AccountingPolicyKind, AccountingPolicyStatus, and AccountingPolicyApproval.
+**Interfaces:**
+- Add AccountingIdentifierKind member accounting-policy.
+- AccountingPolicyReferenceId = AccountingIdentifier<"accounting-policy">.
+- AccountingPolicyKind = "recognition" | "measurement".
+- AccountingPolicyStatus = "draft" | "approved" | "superseded".
+- AccountingPolicyApproval { approvedAt: AccountingInstant; approvedBy: AccountingActorReference; reason: string }.
+- AccountingPolicyReference { id; entityId; bookId; accountingBasisId; kind; subjectCode; title; description?; policySource: AccountingSourceReference; frameworkReferences; effectiveFrom; effectiveToExclusive?; status; version; approval?; audit; events }.
+- AccountingPolicyReferenceInput contains id, scope, kind, subject, title/description, source references, effective dates, and audit; the factory supplies draft status, version 1, and the creation event.
 - createAccountingPolicyReference(input): AccountingPolicyReference.
-- validateAccountingPolicyReference(reference).
-- resolveAccountingPolicyReference(policies, { entityId, bookId, accountingBasisId, subjectCode, kind, asOfDate }).
+- approveAccountingPolicyReference(reference, approval): AccountingPolicyReference.
+- supersedeAccountingPolicyReference(reference, approval): AccountingPolicyReference.
+- validateAccountingPolicyReference(reference): readonly AccountingValidationIssue[].
+- resolveAccountingPolicyReference(policies, query): AccountingPolicyReference; query contains entityId, bookId, accountingBasisId, subjectCode, kind, and asOfDate.
 
-Behaviors:
-- Validate entity/book/basis scope, dates, subject/title, source references, version, and approval state.
-- Approved/superseded references require explicit approval actor/time.
-- Resolution selects exactly one approved reference matching full scope and inclusive-start/exclusive-end effectiveness; zero or multiple candidates throw typed errors.
-- Return detached, immutable policy references.
+**Behaviors:**
+- Validate the full entity/book/basis identity, stable identifier, bounded subject/title/source fields, valid inclusive/exclusive dates, positive version, audit metadata, and event chronology.
+- Only draft references can be approved; only approved references can be superseded. Each transition increments version and appends an immutable event.
+- Approval requires a valid actor, RFC 3339 time, and reason.
+- Resolver selects exactly one approved exact-scope policy effective on asOfDate. Missing and ambiguous candidates throw distinct typed errors.
+- Tests cover recognition and measurement, exact date boundaries, wrong entity/book/basis, draft/superseded exclusion, duplicate effective matches, chronology, immutable history, and approval requirements.
 
-## Task 3 — Financial Reporting types, mapping factory, and validation
+- [ ] Step 1: Write the failing policy-reference tests, including the effective-from inclusive / effective-to exclusive boundary.
+- [ ] Step 2: Run tests and confirm failures are due to the missing policy API.
+- [ ] Step 3: Implement types, typed errors, validation, immutable factory, transitions, and exact-scope resolver.
+- [ ] Step 4: Run the Financial Accounting test file and confirm it passes.
+- [ ] Step 5: Commit feat: add effective-dated accounting policy references.
 
-Files:
+### Task 3: Implement financial statement mapping contracts and validation
+
+**Files:**
 - Create: src/core/financial-reporting/types.ts
 - Create: src/core/financial-reporting/errors.ts
 - Create: src/core/financial-reporting/validation.ts
 - Create: src/core/financial-reporting/factory.ts
 - Create: src/core/financial-reporting/index.ts
-- Test: tests/unit/financial-reporting.test.ts
 - Modify: src/core/common/types.ts
+- Test: tests/unit/financial-reporting.test.ts
 
-Interfaces:
-- Add identifier kinds financial-statement-mapping, financial-statement-line, and financial-statement-note.
-- Define statement, line-kind, amount-basis, cash-flow-role, framework metadata, account-mapping, account-exclusion, reconciliation-rule, mapping-set, period-input, note, movement, amount, line-value, reconciliation-result, column, statement, and projection contracts.
+**Interfaces:**
+- Add identifier kinds financial-statement-mapping, financial-statement-line, financial-statement-note, and financial-statement-movement.
+- FinancialStatementType = statement-of-financial-position | income-statement | cash-flow-statement | statement-of-changes-in-equity.
+- FinancialStatementLineKind = heading | detail | subtotal | total.
+- FinancialStatementAmountBasis = opening-balance | period-movement | ending-balance.
+- FinancialStatementPositiveSide = debit | credit.
+- FinancialStatementCashFlowRole = opening-cash | operating | investing | financing | closing-cash.
+- FinancialStatementLineDefinition { id; statementType; code; label; kind; displayOrder; parentLineId?; cashFlowRole? }.
+- FinancialStatementAccountMapping { chartOfAccountsId; accountId; lineId; amountBasis; positiveSide }.
+- FinancialStatementAccountExclusion { chartOfAccountsId; accountId; reason }.
+- FinancialStatementReconciliationRule { id; name; statementType; leftLineIds; rightLineIds }.
+- FinancialStatementMappingSet { id; bookId; accountingBasisId; name; version; frameworkReference?; lines; accountMappings; excludedAccounts; reconciliationRules; audit }.
 - createFinancialStatementMappingSet(input): FinancialStatementMappingSet.
-- validateFinancialStatementMappingSet(mappingSet).
+- validateFinancialStatementMappingSet(mappingSet): readonly AccountingValidationIssue[].
 
-Behaviors:
-- Validate unique IDs/codes, line hierarchy, same-statement parentage, cycles/depth, aggregate children, mapping targets, allowed measure per statement, unique account mappings, cash-flow roles, explicit exclusions, and reconciliation references.
-- Every postable account in each chart used by a period must be mapped or explicitly excluded for that chart version.
-- Bound all arrays and strings.
+**Behaviors:**
+- Validate unique line IDs and statement/code pairs, same-statement parent relationships, no cycles, a maximum 32-level hierarchy, and child-bearing subtotal/total lines.
+- Only detail lines accept account mappings. Only cash-flow statement detail lines accept cashFlowRole.
+- Statement of financial position accepts only ending-balance account mappings; income statement only period-movement; changes in equity accepts opening/period/ending; cash-flow opening/closing lines accept only the corresponding opening/ending balance mapping.
+- Cash-flow activity lines (operating/investing/financing) receive movement inputs, not account postings.
+- Validate unique mapping keys, valid IDs, explicit positive side, non-empty exclusion reason, bounded counts, and reconciliation references confined to one statement.
+- Factory returns a detached, recursively frozen mapping set.
+- Tests cover each statement type's allowed mapping bases, hierarchy cycles/mismatches, duplicate mappings, invalid cash-flow roles, and resource bounds.
 
-## Task 4 — Policy validation and statement input boundary
+- [ ] Step 1: Write failing mapping-validation tests for hierarchy, duplicate mapping, allowed measure, cash-flow roles, and reconciliation references.
+- [ ] Step 2: Run the reporting test file and confirm the new mapping API is missing.
+- [ ] Step 3: Implement the mapping contracts, limits, validator, factory, and typed error.
+- [ ] Step 4: Run mapping tests and confirm they pass.
+- [ ] Step 5: Commit feat: define financial statement mapping sets.
 
-Files:
-- Modify: src/core/financial-accounting/validation.ts
-- Extend: src/core/financial-reporting/validation.ts
-- Test: both Phase 5 test files.
+### Task 4: Implement comparative statement projection
 
-Behaviors:
-- Validate every applied policy is approved and effective for the period date and matches the entity/book/basis.
-- Validate Trial Balance book/period/dates/as-of/stage/currency and chart version.
-- Reject account/dimension-filtered Trial Balances; allow dimension-grouped rows that can be aggregated back to account level.
-- Require 1–5 comparative columns with unique labels/periods and common book/entity/basis/currency/stage.
-- Validate note line IDs/policy IDs and all source references.
-
-## Task 5 — Financial statement projection engine
-
-Files:
+**Files:**
 - Create: src/core/financial-reporting/projection.ts
 - Extend: src/core/financial-reporting/types.ts
+- Extend: src/core/financial-reporting/validation.ts
 - Test: tests/unit/financial-reporting.test.ts
 
-Behaviors:
-- Convert Trial Balance row opening, period, and ending signed balances to exact BigInt minor units.
-- Apply each account mapping's explicit positive side; aggregate every dimension-grouped row for that account.
-- Build deterministic line values and subtotals/totals from the mapping hierarchy.
-- Preserve source chart/account/basis mappings on each line.
-- Build the statement of financial position, income statement, and changes-in-equity columns from Trial Balance values.
-- Build the cash-flow statement only from explicit positive MajikMoney movements mapped to operating/investing/financing lines. Derive opening/closing cash from explicit account mappings.
-- Evaluate caller-defined reconciliation rules; always evaluate opening cash + net supplied flows = closing cash.
-- Return 1–5 comparative period columns with their Trial Balance provenance, approved policy references, notes, and source lineage.
-- Return signed amounts as exact signed minor-unit strings plus non-negative MajikMoney magnitude and explicit sign.
+**Interfaces:**
+- FinancialStatementAmount { currencyCode; magnitude: MajikMoney; sign: "positive" | "negative" | "zero"; signedMinorUnits: string }.
+- FinancialStatementNote { id; number; title; source: AccountingSourceReference; relatedLineIds; policyReferenceIds }.
+- FinancialStatementCashFlowMovement { id; lineId; direction: "inflow" | "outflow"; amount: MajikMoney; source: AccountingSourceReference }.
+- FinancialStatementPeriodInput { label; context: AccountingContext; chart: ChartOfAccountsDefinition; trialBalance: TrialBalance; cashFlowMovements; notes; policyReferences }.
+- FinancialStatementProjectionInput { mappingSet; periods: readonly FinancialStatementPeriodInput[] }.
+- projectFinancialStatements(input): FinancialStatementProjection.
 
-## Task 6 — Public exports and package subpaths
+**Behaviors:**
+- Require 1–5 unique period labels/IDs and a common entity, book, basis, functional currency, and Trial Balance stage.
+- Validate each Trial Balance against its context and chart; reject account/dimension filters; permit grouped rows and aggregate them by account.
+- For every postable chart account, require an account mapping or explicit exclusion for that chart version. Reject missing chart versions or references to missing/header accounts.
+- Require every policy reference to be approved, effective for the period date, and scoped to the selected entity/book/basis. Notes must link to valid statement lines and selected policies.
+- Compute line amounts from exact opening, period, or ending signed minor units and the mapping's explicit debit/credit positive side.
+- Cash-flow movements must be positive MajikMoney in the selected currency, have a valid source and ID, and target an operating/investing/financing line. Opening/closing cash is mapped from Trial Balance account balances.
+- Aggregate subtotal/total lines from their descendant values deterministically; headings contain no amount.
+- Evaluate every configured reconciliation rule using exact signed minor units and always evaluate opening cash + net cash movements = closing cash.
+- Return comparative columns with Trial Balance provenance, per-line account/source lineage, applied policies, notes, and reconciliation outcomes.
+- Tests cover filtered Trial Balance rejection, full chart coverage, grouped rows, exact amounts above Number.MAX_SAFE_INTEGER, comparative compatibility, source lineage, hierarchy subtotals, cash-flow reconciliation, equity reconciliation, and malformed notes/policies/movements.
 
-Files:
+- [ ] Step 1: Write failing projection tests for one-period SFP/income/equity outputs, including explicit signs and subtotals.
+- [ ] Step 2: Run tests and confirm projection API is missing.
+- [ ] Step 3: Implement validation and projection using BigInt minor-unit accumulators.
+- [ ] Step 4: Add failing cash-flow and comparative tests; run to confirm expected failure.
+- [ ] Step 5: Implement explicit cash-flow input, account-derived opening/closing cash, comparative columns, policy/note lineage, and reconciliation results.
+- [ ] Step 6: Run the full Financial Reporting test file and confirm it passes.
+- [ ] Step 7: Commit feat: project comparative financial statements.
+
+### Task 5: Publish domains and update Phase 5 documentation
+
+**Files:**
 - Modify: src/core/index.ts
 - Modify: package.json
-- Test: tests/unit/public-exports.test.ts (or extend the existing export contract test if present).
-
-Behaviors:
-- Export both domains from the core/root facade.
-- Add ./financial-accounting and ./financial-reporting export-map entries.
-- No persistence repository is required: policy references and statement projections are pure immutable inputs/outputs.
-
-## Task 7 — Documentation and planning
-
-Files:
-- Modify: README.md
-- Modify: API_REFERENCE.md
-- Modify: INSTALLATION_GUIDE.md
-- Modify: AGENTS.md
-- Modify: CHECKLIST.md
-- Modify: ROADMAP.md
-- Modify: MASTERPLAN.md
-- Modify: docs/README.md
-- Modify: docs/architecture/IMPLEMENTATION_ROADMAP.md
-- Modify: docs/architecture/ACCOUNTING_DOMAIN_MAP.md
-- Modify: docs/architecture/ARCHITECTURE.md
-- Modify: docs/architecture/DECISIONS.md
+- Modify: README.md, API_REFERENCE.md, INSTALLATION_GUIDE.md, AGENTS.md
+- Modify: CHECKLIST.md, ROADMAP.md, MASTERPLAN.md
+- Modify: docs/README.md and docs/architecture/IMPLEMENTATION_ROADMAP.md, ACCOUNTING_DOMAIN_MAP.md, ARCHITECTURE.md, DECISIONS.md
 - Modify: src/core/README.md
 - Create/update: src/core/financial-accounting/README.md
 - Create/update: src/core/financial-reporting/README.md
-- Create: this spec and implementation plan.
 
-Behaviors:
-- Mark Phases 0–4 merged and Phase 5 implementation in the current consolidated PR.
-- Route policy-reference tasks to Financial Accounting and statement projection tasks to Financial Reporting.
-- Document explicit cash-flow input requirements, signed amount representation, account mapping coverage, comparative consistency, reconciliation, source lineage, and all non-goals.
-- Keep build/test/packed-consumer gates unchecked until actual evidence exists.
+**Behaviors:**
+- Export Financial Accounting and Financial Reporting from the core/root facade and package subpaths.
+- Update domain routing and agent guidance with exact ownership and boundaries.
+- Document account mapping coverage, comparative constraints, query-scope enforcement, cash-flow inputs, signed amount representation, reconciliation, source lineage, and all non-goals.
+- Mark Phases 0–4 merged and Phase 5 in the consolidated PR. Do not mark package checks as passed without output.
 
-## Final verification and review
+- [ ] Step 1: Add root exports and the two package export-map entries.
+- [ ] Step 2: Update domain READMEs, API reference, installation guide, and agent routing.
+- [ ] Step 3: Update roadmap, checklist, architecture decisions, masterplan, and repo README.
+- [ ] Step 4: Inspect all changed markdown links and export names.
+- [ ] Step 5: Commit docs: publish phase 5 financial accounting and reporting.
 
-- Run npm run check in a network-enabled development environment.
-- Verify packed root, financial-accounting, and financial-reporting consumer imports.
+## Final verification
+
+- Run the focused Phase 5 tests and full npm test.
+- Run npm run check.
+- Verify packed root, financial-accounting, and financial-reporting imports.
 - Inspect all diffs for exactOptionalPropertyTypes, stable ordering, source lineage, account coverage, policy effective dates, comparative constraints, and signed amount arithmetic.
-- Request a fresh code review where available; resolve Critical and Important findings with failing regression tests first.
-- Keep the PR draft if verification cannot be executed; report precisely what has and has not been run.
+- Keep the PR draft if typecheck/test/build/packed-consumer commands cannot be run; state the actual verification status.
