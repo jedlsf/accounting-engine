@@ -1,11 +1,11 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { freezeJournalEntry } from "../journal-accounting/snapshot.js";
 import { JournalIdempotencyConflictError } from "../journal-accounting/errors.js";
-import { GeneralLedgerProjectionConflictError, GeneralLedgerValidationError } from "../general-ledger/errors.js";
+import { GeneralLedgerProjectionConflictError } from "../general-ledger/errors.js";
 import { createGeneralLedgerProjectionFingerprint } from "../general-ledger/projection.js";
 import type { JournalEntry, JournalPostingCommitResult, PreparedJournalPostingBatch } from "../journal-accounting/types.js";
 import type { LedgerBookId } from "../accounting-foundations/types.js";
-import type { GeneralLedgerPosting, GeneralLedgerProjectionCommitResult, LedgerPostingId } from "../general-ledger/types.js";
+import type { GeneralLedgerPosting, GeneralLedgerProjectionCommitResult, LedgerPostingId, PreparedGeneralLedgerProjectionBatch } from "../general-ledger/types.js";
 import type {
   AccountingPage,
   AccountingPersistenceAdapter,
@@ -423,7 +423,7 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
 
 function validateProjectionBatch(batch: {
   readonly bookId: LedgerBookId;
-  readonly id: string;
+  readonly id: PreparedGeneralLedgerProjectionBatch["id"];
   readonly sourceJournalRequestFingerprint: string;
   readonly requestFingerprint: string;
   readonly postings: readonly GeneralLedgerPosting[];
