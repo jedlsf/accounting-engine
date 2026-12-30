@@ -2,6 +2,7 @@ import type { MajikMoney } from "@thezelijah/majik-money";
 import type { AccountingActorReference } from "../common/audit.js";
 import type {
   AccountingDate,
+  AccountingInstant,
   AccountingCurrencyCode,
   AccountingIdentifier,
 } from "../common/types.js";
@@ -44,6 +45,8 @@ export interface GeneralLedgerPosting {
   readonly journalType: JournalEntryType;
   /** Original journal identifier when this is a reversal posting. */
   readonly reversalOfJournalId?: JournalEntryId;
+  /** Effective journal classification inherited through the original reversal chain. */
+  readonly effectiveJournalType: JournalEntryType;
   /** Accounting date used for period membership. */
   readonly accountingDate: AccountingDate;
   /** Account receiving this debit or credit. */
@@ -65,7 +68,7 @@ export interface GeneralLedgerPosting {
   /** Canonical request fingerprint from the source journal posting batch. */
   readonly sourceJournalRequestFingerprint: string;
   /** Original posting timestamp. */
-  readonly postedAt: string;
+  readonly postedAt: AccountingInstant;
   /** Actor that posted the source journal. */
   readonly postedBy: AccountingActorReference;
 }
