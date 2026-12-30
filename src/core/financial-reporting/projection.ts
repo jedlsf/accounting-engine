@@ -3,6 +3,7 @@ import { isAccountingIdentifier } from "../common/identifiers.js";
 import { isNonEmptyString, isValidAccountingDate } from "../common/validation.js";
 import type { AccountingSourceReference } from "../common/audit.js";
 import type { AccountingValidationIssue } from "../common/types.js";
+import { validateChartOfAccountsDefinition } from "../chart-of-accounts/validation.js";
 import type { AccountDefinition } from "../chart-of-accounts/types.js";
 import type {
   FinancialStatementAccountMapping,
@@ -22,6 +23,7 @@ import type {
 } from "./types.js";
 import { FINANCIAL_REPORTING_LIMITS } from "./types.js";
 import { FinancialStatementValidationError } from "./errors.js";
+import { validateFinancialStatementMappingSet } from "./validation.js";
 
 const STATEMENT_ORDER: readonly FinancialStatementType[] = [
   "statement-of-financial-position",
@@ -36,6 +38,7 @@ export function projectFinancialStatements(
 ): FinancialStatementProjection {
   const issues: AccountingValidationIssue[] = [];
   const mappingSet = input.mappingSet;
+  issues.push(...validateFinancialStatementMappingSet(mappingSet));
   if (input.periods.length < 1 || input.periods.length > FINANCIAL_REPORTING_LIMITS.maxPeriods) {
     add(issues, "resource-limit", "periods", "A financial statement projection must contain between 1 and 5 periods.");
   }
@@ -71,13 +74,17 @@ export function projectFinancialStatements(
   if (mappingSet.accountingBasisId !== commonBasisId) add(issues, "inconsistent", "mappingSet.accountingBasisId", "Statement mappings must belong to the comparative accounting basis.");
   if (issues.length > 0) throw new FinancialStatementValidationError(issues);
 
+  const firstPeriod = periodInputs[0];
+  if (firstPeriod === undefined) {
+    throw new FinancialStatementValidationError([{ code: "required", path: "periods", message: "At least one period is required." }]);
+  }
   const columns = periodInputs.map((period) => projectColumn(period, mappingSet, mappingLines));
   const result: FinancialStatementProjection = {
     mappingSetId: mappingSet.id,
     bookId: mappingSet.bookId,
     accountingBasisId: mappingSet.accountingBasisId,
-    currencyCode: periodInputs[0]?.context.ledgerBook.functionalCurrencyCode ?? "PHP",
-    stage: periodInputs[0]?.trialBalance.stage ?? "adjusted",
+    currencyCode: firstPeriod.context.ledgerBook.functionalCurrencyCode,
+    stage: firstPeriod.trialBalance.stage,
     columns: Object.freeze(columns),
   };
   return Object.freeze(result);
@@ -102,9 +109,6 @@ function validatePeriodInput(
     add(issues, "inconsistent", path + ".trialBalance", "Trial Balance period boundaries must match the selected accounting context.");
   }
   if (trialBalance.asOfDate !== context.accountingDate) add(issues, "inconsistent", path + ".trialBalance.asOfDate", "Trial Balance as-of date must match the selected context accounting date.");
-  if (trialBalance.chartOfAccountsId !== undefined && trialBalance.chartOfAccountsId !== period.chart.id) {
-    add(issues, "inconsistent", path + ".trialBalance.chartOfAccountsId", "Trial Balance chart source does not match the selected chart.");
-  }
   if (trialBalance.currencyCode !== context.ledgerBook.functionalCurrencyCode) add(issues, "inconsistent", path + ".trialBalance.currencyCode", "Trial Balance currency must match the book functional currency.");
   if (!trialBalance.balanced) add(issues, "inconsistent", path + ".trialBalance.balanced", "Financial statements require a reconciled Trial Balance.");
   if (trialBalance.queryScope === undefined) {
@@ -118,6 +122,7 @@ function validatePeriodInput(
     add(issues, "out-of-range", path + ".chart", "Selected chart version must be effective on the Trial Balance as-of date.");
   }
 
+  issues.push(...validateChartOfAccountsDefinition(period.chart, context.ledgerBook).map((issue) => ({ ...issue, path: path + ".chart." + issue.path })));
   const accounts = new Map<string, AccountDefinition>(period.chart.accounts.map((account) => [account.id, account] as const));
   const mappings = mappingSet.accountMappings.filter((mapping) => mapping.chartOfAccountsId === period.chart.id);
   const exclusions = mappingSet.excludedAccounts.filter((exclusion) => exclusion.chartOfAccountsId === period.chart.id);
