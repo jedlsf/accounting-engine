@@ -3,6 +3,7 @@ import {
   prepareGeneralLedgerProjectionBatch,
   prepareGeneralLedgerRebuild,
   commitGeneralLedgerProjectionBatch,
+  calculateAccountBalance,
 } from "../general-ledger/projection.js";
 import { GeneralLedgerValidationError } from "../general-ledger/errors.js";
 import { calculateTrialBalance } from "../trial-balance/calculation.js";
@@ -13,9 +14,11 @@ import type {
   AccountingStore,
   AccountingStoreOptions,
   AccountingPage,
+  GeneralLedgerQueryFilter,
+  GeneralLedgerAccountBalanceQuery,
 } from "./types.js";
 import type { JournalEntry, JournalPostingCommitResult } from "../journal-accounting/types.js";
-import type { GeneralLedgerPosting, GeneralLedgerProjectionCommitResult, GeneralLedgerRebuildResult } from "../general-ledger/types.js";
+import type { GeneralLedgerPosting, GeneralLedgerProjectionCommitResult, GeneralLedgerRebuildResult, LedgerAccountBalance } from "../general-ledger/types.js";
 import type { TrialBalance, TrialBalanceQuery } from "../trial-balance/types.js";
 import type { LedgerBookId } from "../accounting-foundations/types.js";
 
@@ -82,6 +85,34 @@ export function createAccountingStore(options: AccountingStoreOptions = {}): Acc
     });
   };
 
+  const getAccountBalance = async (
+    input: GeneralLedgerAccountBalanceQuery,
+  ): Promise<LedgerAccountBalance> => {
+    const bookId = input.context.ledgerBook.id;
+    const revision = await adapter.generalLedger.getProjectionRevision(bookId);
+    const postings = await readAllPostings(adapter, {
+      bookId,
+      accountIds: [input.accountId],
+      ...(input.accountingPeriodId === undefined ? {} : { accountingPeriodId: input.accountingPeriodId }),
+      ...(input.accountingDateFromInclusive === undefined ? {} : {
+        accountingDateFromInclusive: input.accountingDateFromInclusive,
+      }),
+      ...(input.accountingDateToExclusive === undefined ? {} : {
+        accountingDateToExclusive: input.accountingDateToExclusive,
+      }),
+      ...(input.dimensionFilters === undefined ? {} : { dimensionFilters: input.dimensionFilters }),
+    });
+    const revisionAfterRead = await adapter.generalLedger.getProjectionRevision(bookId);
+    if (revision !== revisionAfterRead) {
+      throw new AccountingPersistenceConflictError("General Ledger changed while the account balance history was being read.", {
+        bookId,
+        revision,
+        revisionAfterRead,
+      });
+    }
+    return calculateAccountBalance(postings, input.context.ledgerBook.functionalCurrencyCode);
+  };
+
   const queryTrialBalance = async (
     input: TrialBalanceQuery,
   ): Promise<TrialBalance> => {
@@ -118,6 +149,7 @@ export function createAccountingStore(options: AccountingStoreOptions = {}): Acc
     generalLedger: adapter.generalLedger,
     projectJournalBatch,
     rebuildGeneralLedger,
+    getAccountBalance,
     queryTrialBalance,
   });
 }
@@ -255,13 +287,13 @@ async function readAllJournals(
 
 async function readAllPostings(
   adapter: AccountingPersistenceAdapter,
-  bookId: LedgerBookId,
+  filter: Omit<GeneralLedgerQueryFilter, "limit" | "cursor">,
 ): Promise<readonly GeneralLedgerPosting[]> {
   const items: GeneralLedgerPosting[] = [];
   let cursor: string | undefined;
   do {
     const page: AccountingPage<GeneralLedgerPosting> = await adapter.generalLedger.queryPostings({
-      bookId,
+      ...filter,
       limit: STORE_PAGE_SIZE,
       ...(cursor === undefined ? {} : { cursor }),
     });
