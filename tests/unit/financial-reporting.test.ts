@@ -295,8 +295,13 @@ describe("Financial Reporting", () => {
     expect(expense?.amount?.signedMinorUnits).toBe("-700");
     expect(profit?.amount?.signedMinorUnits).toBe("3300");
     expect(profit?.sourceAccounts).toHaveLength(0);
+    expect(projection.mappingSetVersion).toBe(1);
+    expect(projection.frameworkReference?.code).toBe("PFRS");
+    expect(projection.entityId).toBe(context.entity.id);
     expect(column.trialBalanceSource.includedPostingCount).toBe(8);
+    expect(column.trialBalanceSource.periodStartDateInclusive).toBe(context.accountingPeriod.startDateInclusive);
     expect(column.notes).toHaveLength(1);
+    expect(column.excludedAccounts).toHaveLength(0);
     expect(column.policyReferences).toHaveLength(1);
   });
 

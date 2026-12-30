@@ -1,7 +1,7 @@
 import type { MajikMoney } from "@thezelijah/majik-money";
 import type { AccountingActorReference, AccountingAuditMetadata, AccountingSourceReference } from "../common/audit.js";
 import type { AccountingCurrencyCode, AccountingIdentifier } from "../common/types.js";
-import type { AccountingBasisId, AccountingContext, LedgerBookId } from "../accounting-foundations/types.js";
+import type { AccountingBasisId, AccountingContext, AccountingEntityId, LedgerBookId } from "../accounting-foundations/types.js";
 import type { AccountingPolicyReference, AccountingPolicyReferenceId } from "../financial-accounting/types.js";
 import type { ChartOfAccountsDefinition, AccountId } from "../chart-of-accounts/types.js";
 import type { TrialBalance, TrialBalanceStage } from "../trial-balance/types.js";
@@ -277,12 +277,18 @@ export interface FinancialStatementProjectionStatement {
 
 /** Provenance for the Trial Balance used to generate a comparative column. */
 export interface FinancialStatementTrialBalanceSource {
+  /** Legal entity. */
+  readonly entityId: AccountingEntityId;
   /** Ledger book. */
   readonly bookId: LedgerBookId;
   /** Accounting basis. */
   readonly accountingBasisId: AccountingBasisId;
   /** Accounting period. */
   readonly accountingPeriodId: TrialBalance["accountingPeriodId"];
+  /** Inclusive start date of the source accounting period. */
+  readonly periodStartDateInclusive: TrialBalance["periodStartDateInclusive"];
+  /** Exclusive end date of the source accounting period. */
+  readonly periodEndDateExclusive: TrialBalance["periodEndDateExclusive"];
   /** As-of date. */
   readonly asOfDate: TrialBalance["asOfDate"];
   /** Trial Balance stage. */
@@ -305,6 +311,8 @@ export interface FinancialStatementProjectionColumn {
   readonly statements: readonly FinancialStatementProjectionStatement[];
   /** Note/disclosure references retained for this column. */
   readonly notes: readonly FinancialStatementNote[];
+  /** Chart accounts intentionally excluded from presentation, with their reasons. */
+  readonly excludedAccounts: readonly FinancialStatementAccountExclusion[];
   /** Approved policy references selected for this period. */
   readonly policyReferences: readonly AccountingPolicyReference[];
 }
@@ -317,11 +325,15 @@ export interface FinancialStatementProjection {
   readonly mappingSetVersion: number;
   /** Explicit framework/edition metadata carried by the mapping set, when supplied. */
   readonly frameworkReference?: FinancialStatementFrameworkReference;
-  /** Common book and accounting basis. */
+  /** Common legal entity. */
+  readonly entityId: AccountingEntityId;
+  /** Common ledger book. */
   readonly bookId: LedgerBookId;
+  /** Common accounting basis. */
   readonly accountingBasisId: AccountingBasisId;
-  /** Common functional currency and Trial Balance stage. */
+  /** Common functional currency. */
   readonly currencyCode: AccountingCurrencyCode;
+  /** Common Trial Balance stage. */
   readonly stage: TrialBalanceStage;
   /** Comparative columns in supplied display order. */
   readonly columns: readonly FinancialStatementProjectionColumn[];

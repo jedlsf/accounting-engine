@@ -358,9 +358,12 @@ function projectColumn(
   });
 
   const source: FinancialStatementTrialBalanceSource = Object.freeze({
+    entityId: period.context.entity.id,
     bookId: period.trialBalance.bookId,
     accountingBasisId: period.context.accountingBasis.id,
     accountingPeriodId: period.trialBalance.accountingPeriodId,
+    periodStartDateInclusive: period.trialBalance.periodStartDateInclusive,
+    periodEndDateExclusive: period.trialBalance.periodEndDateExclusive,
     asOfDate: period.trialBalance.asOfDate,
     stage: period.trialBalance.stage,
     chartOfAccountsId: period.chart.id,
@@ -374,6 +377,9 @@ function projectColumn(
     trialBalanceSource: source,
     statements: Object.freeze(statements),
     notes: Object.freeze(notes),
+    excludedAccounts: Object.freeze(mappingSet.excludedAccounts
+      .filter((exclusion) => exclusion.chartOfAccountsId === period.chart.id)
+      .map((exclusion) => Object.freeze({ ...exclusion }))),
     policyReferences: Object.freeze(policies),
   });
 }
