@@ -23,7 +23,11 @@ export type AccountingIdentifierKind =
   | "journal-line"
   | "posting-batch"
   | "ledger-posting"
-  | "ledger-projection-batch";
+  | "ledger-projection-batch"
+  | "period-control"
+  | "period-authorization"
+  | "period-checklist"
+  | "recurring-journal-schedule";
 
 /** Branded identifier that prevents accidental interchange of unrelated accounting IDs. */
 export type AccountingIdentifier<
