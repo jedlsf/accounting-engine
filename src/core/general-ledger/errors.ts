@@ -22,3 +22,17 @@ export class GeneralLedgerProjectionConflictError extends AccountingError {
     this.name = "GeneralLedgerProjectionConflictError";
   }
 }
+
+
+/** Error raised when a storage adapter returns rows that differ from the prepared projection. */
+export class GeneralLedgerProjectionContractError extends AccountingError {
+  /** Creates an adapter-contract error with safe batch diagnostics. */
+  public constructor(batchId: string) {
+    super(
+      "INVARIANT_VIOLATION",
+      "General Ledger adapter returned a projection that does not match the prepared batch.",
+      { details: { batchId } },
+    );
+    this.name = "GeneralLedgerProjectionContractError";
+  }
+}
