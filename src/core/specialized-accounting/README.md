@@ -1,6 +1,6 @@
 # Specialized Accounting Foundations
 
-> **Status:** In progress; not a supported public API. The reviewed branch contains `foundations.ts`, but the module barrel and policy/error dependencies it imports are not yet present. Package typecheck/build and consumer imports are therefore not verified.
+> **Status:** In progress; not a supported public API. The directory now has an internal `index.ts` barrel, a specialized validation error and integration with the existing approved/effective-dated Financial Accounting policy-reference resolver. The barrel is intentionally not re-exported from the root or package export map. Typecheck, tests, build and packed-consumer checks still require execution on the final branch head.
 
 ## Purpose
 
@@ -16,14 +16,14 @@ This directory is the shared experimental foundation for Wave D specialized acco
 - Report-artifact evidence manifest creation; `submitted-by-consumer` is consumer-provided evidence, not regulator acceptance.
 - Tax-assessment journal recorder for an externally determined assessment, a government-effect/journal validator, and caller-valued sector measurement aggregation.
 
-These are prototypes and validation helpers only. They do not implement a complete accounting treatment, framework pack, regulator schedule, or public workflow.
+These are prototypes and validation helpers only. The tax recorder accepts an externally determined assessment and checks balanced journal evidence; the industry helper only aggregates caller-valued monetary measurements. They do not implement complete accounting treatments, framework packs, regulator schedules, consolidation, government budget controls or public workflows.
 
 ## Outstanding integration work
 
-- Implement the policy-reference contract/resolver and specialized validation error imported by `foundations.ts`, or refactor to existing supported policy/error APIs.
-- Define all referenced tax-assessment and specialist-measurement types with complete validation and JSDoc.
-- Align `tests/unit/specialized-accounting-foundations.test.ts` with actual API names and types.
-- Add curated module barrels only after the domain contracts are stable.
+- Split the shared prototype into domain-owned modules with narrowly scoped types, validation, factories, tests and READMEs.
+- Expand adversarial tests for policy scope/date boundaries, FX quote evidence and rounding, journal-link mismatches, duplicate/replayed source facts and immutable snapshots.
+- Implement consolidation scope/projection and government budget-control calculations only as separately scoped, source-backed modules; current focused tests make no claim that these APIs exist.
+- Add curated root/package exports only after each domain contract is stable, tested and verified through a packed consumer.
 - Wave D domain paths are intentionally omitted from `src/core/index.ts` and `package.json` until their module barrels, implementation, tests, and packed-consumer verification exist.
 - Add API Reference entries and public examples only after a packed-consumer import passes.
 
