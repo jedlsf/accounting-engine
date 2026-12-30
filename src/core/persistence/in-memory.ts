@@ -279,16 +279,22 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
 
   const generalLedgerRepository: GeneralLedgerRepository = {
     async appendBatch(batch) {
-      validateProjectionBatch(batch);
       const key = projectionBatchKey(batch.bookId, batch.id);
       const prior = projectionBatches.get(key);
       if (prior !== undefined) {
-        if (prior.fingerprint !== batch.requestFingerprint ||
-            !sameJson(prior.result.postings.map(ledgerPostingSnapshot), batch.postings.map(ledgerPostingSnapshot))) {
+        if (prior.fingerprint !== batch.requestFingerprint) {
+          throw new GeneralLedgerProjectionConflictError(batch.bookId, batch.id);
+        }
+        validateProjectionBatch(batch);
+        if (!sameJson(
+          prior.result.postings.map(ledgerPostingSnapshot),
+          batch.postings.map(ledgerPostingSnapshot),
+        )) {
           throw new GeneralLedgerProjectionConflictError(batch.bookId, batch.id);
         }
         return cloneLedgerCommitResult(prior.result, "replayed");
       }
+      validateProjectionBatch(batch);
       const prepared: GeneralLedgerPosting[] = batch.postings.map(cloneLedgerPosting);
       const uniqueKeys = new Set<string>();
       for (const posting of prepared) {
