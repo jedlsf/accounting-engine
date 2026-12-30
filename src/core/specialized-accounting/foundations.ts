@@ -182,7 +182,7 @@ export function createIntercompanyBalanceSnapshot(input: IntercompanyBalanceSnap
   return cloneAndFreeze({ ...input, amount: cloneMoney(input.amount) });
 }
 /** Matches only reciprocal parties, transaction ID, opposite balance direction and same currency. */
-export function matchIntercompanyBalanceSnapshots(left: IntercompanyBalanceSnapshot, right: IntercompanyBalanceSnapshot): IntercompanyBalanceMatch {
+export function matchIntercompanyBalances(left: IntercompanyBalanceSnapshot, right: IntercompanyBalanceSnapshot): IntercompanyBalanceMatch {
   const base = { left: Object.freeze({...left,amount:cloneMoney(left.amount),sourceReference:cloneAndFreeze(left.sourceReference)}), right: Object.freeze({...right,amount:cloneMoney(right.amount),sourceReference:cloneAndFreeze(right.sourceReference)}) };
   if (left.entityId !== right.counterpartyEntityId || right.entityId !== left.counterpartyEntityId ||
       left.transactionReference !== right.transactionReference || left.kind === right.kind) return Object.freeze({ ...base, status: "context-mismatch" });
@@ -206,7 +206,7 @@ export function createFundDefinition(input: FundDefinition): FundDefinition {
   return Object.freeze({ ...input, openingBalance: cloneMoney(input.openingBalance), policy:cloneAndFreeze(input.policy),provenance:cloneAndFreeze(input.provenance) });
 }
 /** Exact fund closing balance from source-backed posted movements. */
-export function calculateFundDefinitionBalance(fund: FundDefinition, movements: readonly { readonly id: string; readonly kind: "contribution" | "transfer-in" | "transfer-out" | "funded-expense" | "restriction-release"; readonly amount: MajikMoney; readonly accountingDate: string; readonly journalLink: SubledgerJournalLink; readonly sourceReference: SubledgerProvenance }[], asOfDate: string): { readonly closingBalanceMinorUnits: string; readonly increasesMinorUnits: string; readonly decreasesMinorUnits: string } {
+export function calculateFundBalance(fund: FundDefinition, movements: readonly { readonly id: string; readonly kind: "contribution" | "transfer-in" | "transfer-out" | "funded-expense" | "restriction-release"; readonly amount: MajikMoney; readonly accountingDate: string; readonly journalLink: SubledgerJournalLink; readonly sourceReference: SubledgerProvenance }[], asOfDate: string): { readonly closingBalanceMinorUnits: string; readonly increasesMinorUnits: string; readonly decreasesMinorUnits: string } {
   if (!isValidAccountingDate(asOfDate) || movements.length > 100000) throw new SpecializedAccountingValidationError([invalid("movements", "Fund movement date/count is invalid.")]);
   let up = 0n, down = 0n;
   const ids = new Set<string>();
