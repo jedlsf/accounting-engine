@@ -50,7 +50,6 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
   const ledgerPostings = new Map<string, GeneralLedgerPosting>();
   const projectionBatches = new Map<string, StoredProjectionBatch>();
   const projectionRevisions = new Map<string, number>();
-  const rebuildFingerprints = new Map<string, string>();
 
   const journalRepository: JournalRepository = {
     async createDraft(journal) {
@@ -374,16 +373,6 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
       const rebuild = input.rebuild;
       const currentProjectionRevision = getRevision(projectionRevisions, rebuild.bookId);
       const currentJournalRevision = getRevision(journalRevisions, rebuild.bookId);
-      const previousFingerprint = rebuildFingerprints.get(rebuild.bookId);
-      if (previousFingerprint === rebuild.sourceHistoryFingerprint &&
-          currentJournalRevision === rebuild.sourceHistoryRevision) {
-        const count = [...ledgerPostings.values()].filter((posting) => posting.bookId === rebuild.bookId).length;
-        return Object.freeze({
-          outcome: "unchanged",
-          projectionRevision: currentProjectionRevision,
-          postingCount: count,
-        });
-      }
       if (input.expectedProjectionRevision !== currentProjectionRevision ||
           rebuild.sourceHistoryRevision !== currentJournalRevision) {
         throw new AccountingPersistenceConflictError("The source journal history or ledger projection changed while the rebuild was being prepared.", {
@@ -468,7 +457,6 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
       for (const entry of replayRecords) {
         projectionBatches.set(entry.key, entry.record);
       }
-      rebuildFingerprints.set(rebuild.bookId, rebuild.sourceHistoryFingerprint);
       const projectionRevision = bump(projectionRevisions, rebuild.bookId);
       return Object.freeze({
         outcome: "rebuilt",
