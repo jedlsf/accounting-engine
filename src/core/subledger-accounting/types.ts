@@ -15,7 +15,18 @@ export type AccountingSubledgerDomain =
   | "expense-accounting"
   | "management-accounting"
   | "cost-accounting"
-  | "project-accounting";
+  | "project-accounting"
+  | "foreign-currency-accounting"
+  | "lease-accounting"
+  | "financial-instrument-accounting"
+  | "tax-accounting"
+  | "intercompany-accounting"
+  | "consolidation-accounting"
+  | "fund-accounting"
+  | "nonprofit-accounting"
+  | "cooperative-accounting"
+  | "government-accounting"
+  | "specialized-industry-accounting";
 
 /** Immutable provenance for one source-owned record or event captured by an accounting subledger. */
 export interface SubledgerProvenance {
