@@ -2,7 +2,6 @@ import { isAccountingIdentifier } from "../common/identifiers.js";
 import {
   isNonEmptyString,
   isPositiveSafeInteger,
-  isValidAccountingDate,
   validateAuditMetadata,
 } from "../common/validation.js";
 import type { AccountingValidationIssue } from "../common/types.js";

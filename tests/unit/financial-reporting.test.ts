@@ -1,7 +1,6 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { describe, expect, it } from "vitest";
 import {
-  AccountingPeriodPostingError,
   approveAccountingPolicyReference,
   createAccountingIdentifier,
   createAccountingPeriodReference,

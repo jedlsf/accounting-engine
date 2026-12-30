@@ -4,11 +4,9 @@ import { isNonEmptyString, isValidAccountingDate } from "../common/validation.js
 import type { AccountingSourceReference } from "../common/audit.js";
 import type { AccountingValidationIssue } from "../common/types.js";
 import { validateChartOfAccountsDefinition } from "../chart-of-accounts/validation.js";
-import type { AccountDefinition } from "../chart-of-accounts/types.js";
 import type {
-  FinancialStatementAccountMapping,
   FinancialStatementAmount,
-  FinancialStatementCashFlowMovement,
+  FinancialStatementAccountSource,
   FinancialStatementLineDefinition,
   FinancialStatementLineValue,
   FinancialStatementMappingSet,
@@ -19,6 +17,7 @@ import type {
   FinancialStatementProjectionInput,
   FinancialStatementProjectionStatement,
   FinancialStatementReconciliation,
+  FinancialStatementTrialBalanceSource,
   FinancialStatementType,
 } from "./types.js";
 import { FINANCIAL_REPORTING_LIMITS } from "./types.js";
