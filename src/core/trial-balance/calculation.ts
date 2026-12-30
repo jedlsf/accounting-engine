@@ -51,11 +51,23 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
         posting.accountingBasisId !== context.accountingBasis.id) {
       issues.push(issue(path, "Ledger posting book, entity, and basis must match the selected context."));
     }
-    if (posting.currencyCode !== currencyCode || posting.amount.currency.code !== currencyCode) {
-      issues.push(issue(`${path}.amount`, "Ledger posting currency must match the book functional currency."));
+    if (!(posting.amount instanceof MajikMoney)) {
+      issues.push(issue(`${path}.amount`, "Ledger posting amount must be a MajikMoney instance."));
+    } else {
+      if (posting.currencyCode !== currencyCode || posting.amount.currency.code !== currencyCode) {
+        issues.push(issue(`${path}.amount`, "Ledger posting currency must match the book functional currency."));
+      }
+      if (posting.amount.toMinorBigInt() <= 0n) {
+        issues.push(issue(`${path}.amount`, "Ledger posting amount must be positive."));
+      }
     }
-    if (posting.amount.toMinorBigInt() <= 0n) {
-      issues.push(issue(`${path}.amount`, "Ledger posting amount must be positive."));
+    if (posting.side !== "debit" && posting.side !== "credit") {
+      issues.push(issue(`${path}.side`, "Ledger posting side must be debit or credit."));
+    }
+    const supportedJournalTypes = ["general", "adjusting", "opening", "closing", "reversal", "system"];
+    if (!supportedJournalTypes.includes(posting.journalType) ||
+        !supportedJournalTypes.includes(posting.effectiveJournalType)) {
+      issues.push(issue(`${path}.journalType`, "Ledger posting contains an unsupported journal classification."));
     }
     if (posting.chartOfAccountsId !== chart.id) {
       issues.push(issue(`${path}.chartOfAccountsId`, "Every included posting must reference the selected chart version."));
@@ -119,10 +131,23 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
   };
 
   for (const journalId of journalClassifications.keys()) resolve(journalId, new Set<string>());
+  for (const posting of input.postings) {
+    if (effectiveTypes.get(posting.journalId) !== posting.effectiveJournalType) {
+      issues.push(issue("postings.effectiveJournalType", "Stored effective journal classification does not match the resolved reversal lineage."));
+    }
+  }
   if (issues.length > 0) throw new TrialBalanceValidationError(issues);
 
   const filters = input.dimensionFilters ?? [];
   const groupIds = [...(input.groupByDimensionIds ?? [])].sort();
+  const requestedAccounts = input.accountIds ?? [];
+  for (const [index, accountId] of requestedAccounts.entries()) {
+    const account = accounts.get(accountId);
+    if (account === undefined || account.postingBehavior !== "postable") {
+      issues.push(issue(`accountIds[${index}]`, "Account filter must reference a postable account in the selected chart."));
+    }
+  }
+  if (issues.length > 0) throw new TrialBalanceValidationError(issues);
   const selectedAccounts = input.accountIds === undefined
     ? chart.accounts.filter((account) => account.postingBehavior === "postable")
     : chart.accounts.filter((account) => input.accountIds!.includes(account.id) && account.postingBehavior === "postable");
@@ -133,6 +158,11 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
     matchesDimensions(posting, filters));
 
   for (const posting of selectedPostings) {
+    if (posting.accountingDate >= period.startDateInclusive &&
+        (posting.accountingPeriodId !== period.id ||
+         !isIncludedInStage(effectiveTypes.get(posting.journalId), input.stage))) {
+      continue;
+    }
     const account = accounts.get(posting.accountId);
     if (account === undefined) continue;
     const dimensionValues = groupIds.map((dimensionId) => {
