@@ -1,5 +1,6 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { TrialBalanceValidationError } from "./errors.js";
+import { MAX_REVERSAL_CHAIN_DEPTH } from "../general-ledger/projection.js";
 import type {
   TrialBalance,
   TrialBalanceDimensionValue,
@@ -10,6 +11,9 @@ import type {
 import type { GeneralLedgerPosting } from "../general-ledger/types.js";
 import type { AccountingValidationIssue } from "../common/types.js";
 import type { AccountDefinition } from "../chart-of-accounts/types.js";
+
+/** Maximum number of General Ledger postings accepted by one pure Trial Balance calculation. */
+export const MAX_TRIAL_BALANCE_POSTINGS = 1_000_000;
 
 /**
  * Calculates an unadjusted, adjusted, or post-closing Trial Balance.
@@ -24,6 +28,11 @@ import type { AccountDefinition } from "../chart-of-accounts/types.js";
  * or reversal lineage is inconsistent.
  */
 export function calculateTrialBalance(input: TrialBalanceCalculationInput): TrialBalance {
+  if (input.postings.length > MAX_TRIAL_BALANCE_POSTINGS) {
+    throw new TrialBalanceValidationError([
+      issue("postings", `A Trial Balance calculation may include at most ${MAX_TRIAL_BALANCE_POSTINGS} postings.`),
+    ]);
+  }
   const { context, chart } = input;
   const period = context.accountingPeriod;
   const currencyCode = context.ledgerBook.functionalCurrencyCode;
@@ -116,6 +125,10 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
     }
     if (visiting.has(journalId)) {
       issues.push(issue("postings.reversalOfJournalId", "Reversal journal lineage contains a cycle."));
+      return undefined;
+    }
+    if (visiting.size >= MAX_REVERSAL_CHAIN_DEPTH) {
+      issues.push(issue("postings.reversalOfJournalId", `Reversal journal lineage exceeds the maximum depth of ${MAX_REVERSAL_CHAIN_DEPTH}.`));
       return undefined;
     }
     const originalId = source.reversalOfJournalId;
