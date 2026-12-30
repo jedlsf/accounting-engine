@@ -59,7 +59,7 @@ export interface GeneralLedgerQueryFilter extends AccountingPageRequest {
   /** Optional accounting period restriction. */
   readonly accountingPeriodId?: AccountingPeriodId;
   /** Optional account restriction; omitted means every account. */
-  readonly accountIds?: readonly string[];
+  readonly accountIds?: readonly AccountDefinition["id"][];
   /** Optional inclusive start date. */
   readonly accountingDateFromInclusive?: AccountingDate;
   /** Optional exclusive end date. */
@@ -123,7 +123,7 @@ export interface GeneralLedgerAccountBalanceQuery extends Omit<
   /** Resolved context supplies the book and functional currency. */
   readonly context: AccountingContext;
   /** One account whose debit/credit position is requested. */
-  readonly accountId: string;
+  readonly accountId: AccountDefinition["id"];
 }
 
 /** Composite provider boundary for the accounting records implemented in this phase. */
