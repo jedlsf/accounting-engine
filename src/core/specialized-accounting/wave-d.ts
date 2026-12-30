@@ -85,7 +85,7 @@ export function calculateWaveDForeignCurrencyRemeasurement(position: WaveDForeig
   const isGain = position.itemSide === "asset" ? delta > 0n : delta < 0n;
   const amount = MajikMoney.fromMinor(absolute.toString(), position.functionalCarryingAmount.currency.code);
   Object.freeze(amount);
-  return Object.freeze({ position: cloneAndFreeze(position), newTranslatedAmount: cloneMoney(conversion.targetAmount), differenceAmount: amount,
+  return Object.freeze({ position: Object.freeze({...position,foreignAmount:cloneMoney(position.foreignAmount),functionalCarryingAmount:cloneMoney(position.functionalCarryingAmount),sourceReference:cloneAndFreeze(position.sourceReference)}), newTranslatedAmount: cloneMoney(conversion.targetAmount), differenceAmount: amount,
     outcome: delta === 0n ? "no-difference" : isGain ? "gain" : "loss", recognitionClassification: classification,
     quote: cloneAndFreeze(conversion.quote), asOfDate, provenance: cloneAndFreeze(provenance) });
 }
@@ -161,7 +161,7 @@ export function recordWaveDLeaseRecognition(record: WaveDLeaseRecord, event: { r
         l.amount.currency.code === amount.currency.code && l.amount.toMinorBigInt() === amount.toMinorBigInt()))) {
     throw new SpecializedAccountingValidationError([invalid("journalLinks", "Lease recognition links do not match expected posted account/side/amounts.")]);
   }
-  const schedule = record.schedule.map((x, i) => i === index ? Object.freeze({ ...x, recognized: true, journalLinks: Object.freeze(links.map(l => cloneAndFreeze(l))) }) : x);
+  const schedule = record.schedule.map((x, i) => i === index ? Object.freeze({ ...x, recognized: true, journalLinks: Object.freeze(links.map(cloneWaveDJournalLink)) }) : x);
   return Object.freeze({ ...record, schedule: Object.freeze(schedule), version: record.version + 1 });
 }
 
@@ -184,7 +184,7 @@ export function createWaveDIntercompanyBalance(input: WaveDIntercompanyBalance):
 }
 /** Matches only reciprocal parties, transaction ID, opposite balance direction and same currency. */
 export function matchWaveDIntercompanyBalances(left: WaveDIntercompanyBalance, right: WaveDIntercompanyBalance): WaveDIntercompanyMatch {
-  const base = { left: cloneAndFreeze(left), right: cloneAndFreeze(right) };
+  const base = { left: Object.freeze({...left,amount:cloneMoney(left.amount),sourceReference:cloneAndFreeze(left.sourceReference)}), right: Object.freeze({...right,amount:cloneMoney(right.amount),sourceReference:cloneAndFreeze(right.sourceReference)}) };
   if (left.entityId !== right.counterpartyEntityId || right.entityId !== left.counterpartyEntityId ||
       left.transactionReference !== right.transactionReference || left.kind === right.kind) return Object.freeze({ ...base, status: "context-mismatch" });
   if (left.amount.currency.code !== right.amount.currency.code) return Object.freeze({ ...base, status: "currency-mismatch" });
@@ -204,7 +204,7 @@ export function createWaveDFund(input: WaveDFund): WaveDFund {
       (input.restriction !== "unrestricted" && !isNonEmptyString(input.restrictionReference ?? "", 512))) throw new SpecializedAccountingValidationError([invalid("fund", "Fund ID, non-negative opening balance and restriction source are required.")]);
   assertPolicy(input.policy, input.policy.effectiveFrom, "fund-accounting");
   validateProvenance(input.provenance, "provenance", []);
-  return cloneAndFreeze({ ...input, openingBalance: cloneMoney(input.openingBalance) });
+  return Object.freeze({ ...input, openingBalance: cloneMoney(input.openingBalance), policy:cloneAndFreeze(input.policy),provenance:cloneAndFreeze(input.provenance) });
 }
 /** Exact fund closing balance from source-backed posted movements. */
 export function calculateWaveDFundBalance(fund: WaveDFund, movements: readonly { readonly id: string; readonly kind: "contribution" | "transfer-in" | "transfer-out" | "funded-expense" | "restriction-release"; readonly amount: MajikMoney; readonly accountingDate: string; readonly journalLink: SubledgerJournalLink; readonly sourceReference: SubledgerProvenance }[], asOfDate: string): { readonly closingBalanceMinorUnits: string; readonly increasesMinorUnits: string; readonly decreasesMinorUnits: string } {
@@ -294,3 +294,5 @@ export const WAVE_D_SOURCE_REGISTER = Object.freeze({
  frameworkIds: Object.freeze(WAVE_D_SPECIALIZED_FRAMEWORKS.map(x=>x.id)),
  overlayIds: Object.freeze(WAVE_D_REGULATORY_OVERLAYS.map(x=>x.id)),
 });
+
+function cloneWaveDJournalLink(link:SubledgerJournalLink):SubledgerJournalLink{return Object.freeze({...link,amount:cloneMoney(link.amount),journal:Object.freeze({...link.journal}),provenance:cloneAndFreeze(link.provenance),postedBy:Object.freeze({...link.postedBy})});}
