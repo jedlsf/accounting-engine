@@ -22,6 +22,12 @@ import type {
 import type { AccountDefinition } from "../chart-of-accounts/types.js";
 import type { TrialBalance, TrialBalanceQuery } from "../trial-balance/types.js";
 import type { AccountingContext } from "../accounting-foundations/types.js";
+import type {
+  AccountingPeriodControl,
+  PeriodAdjustmentAuthorization,
+  PeriodCloseChecklist,
+  RecurringJournalSchedule,
+} from "../accounting-periods-and-close/types.js";
 
 /** Opaque cursor and bounded page size shared by accounting repositories. */
 export interface AccountingPageRequest {
@@ -127,12 +133,42 @@ export interface GeneralLedgerAccountBalanceQuery extends Omit<
   readonly accountId: AccountDefinition["id"];
 }
 
+/** Provider-neutral repository for versioned period controls and close workflows. */
+export interface AccountingPeriodRepository {
+  /** Persists an initial version-one period control. */
+  createControl(control: AccountingPeriodControl): Promise<AccountingPeriodControl>;
+  /** Appends the next period-control snapshot with optimistic version protection. */
+  appendControl(control: AccountingPeriodControl, expectedVersion: number): Promise<AccountingPeriodControl>;
+  /** Reads the current control for one book/period pair; missing means legacy ungoverned. */
+  getControl(bookId: LedgerBookId, periodId: AccountingPeriodId): Promise<AccountingPeriodControl | undefined>;
+  /** Persists an initial version-one close checklist. */
+  createChecklist(checklist: PeriodCloseChecklist): Promise<PeriodCloseChecklist>;
+  /** Appends a checklist lifecycle/task snapshot with optimistic version protection. */
+  appendChecklist(checklist: PeriodCloseChecklist, expectedVersion: number): Promise<PeriodCloseChecklist>;
+  /** Reads a checklist by book, period, and ID. */
+  getChecklist(bookId: LedgerBookId, periodId: AccountingPeriodId, checklistId: PeriodCloseChecklist["id"]): Promise<PeriodCloseChecklist | undefined>;
+  /** Persists a pending period-adjustment authorization. */
+  createAdjustmentAuthorization(authorization: PeriodAdjustmentAuthorization): Promise<PeriodAdjustmentAuthorization>;
+  /** Appends an authorization decision snapshot with optimistic version protection. */
+  appendAdjustmentAuthorization(authorization: PeriodAdjustmentAuthorization, expectedVersion: number): Promise<PeriodAdjustmentAuthorization>;
+  /** Reads an authorization by its stable ID. */
+  getAdjustmentAuthorization(bookId: LedgerBookId, periodId: AccountingPeriodId, authorizationId: PeriodAdjustmentAuthorization["id"]): Promise<PeriodAdjustmentAuthorization | undefined>;
+  /** Persists a new recurring journal schedule. */
+  createRecurringSchedule(schedule: RecurringJournalSchedule): Promise<RecurringJournalSchedule>;
+  /** Appends a recurring schedule lifecycle snapshot with optimistic version protection. */
+  appendRecurringSchedule(schedule: RecurringJournalSchedule, expectedVersion: number): Promise<RecurringJournalSchedule>;
+  /** Reads a recurring schedule by book and schedule ID. */
+  getRecurringSchedule(bookId: LedgerBookId, scheduleId: RecurringJournalSchedule["id"]): Promise<RecurringJournalSchedule | undefined>;
+}
+
 /** Composite provider boundary for the accounting records implemented in this phase. */
 export interface AccountingPersistenceAdapter {
   /** Journal history, snapshot transitions, posting and reversal commits. */
   readonly journals: JournalRepository;
   /** Journal-derived General Ledger projection and account activity. */
   readonly generalLedger: GeneralLedgerRepository;
+  /** Versioned period controls, adjustment approvals, close checklists, and schedules. */
+  readonly periods: AccountingPeriodRepository;
 }
 
 /** Facade returned by createAccountingStore. Every instance owns its adapter reference. */
@@ -143,6 +179,8 @@ export interface AccountingStore {
   readonly journals: JournalRepository;
   /** General Ledger repository for projected postings and account activity. */
   readonly generalLedger: GeneralLedgerRepository;
+  /** Period-control and close-workflow repository. */
+  readonly periods: AccountingPeriodRepository;
   /** Projects one committed journal batch and atomically appends its ledger rows. */
   projectJournalBatch(result: import("../journal-accounting/types.js").JournalPostingCommitResult): Promise<GeneralLedgerProjectionCommitResult>;
   /** Rebuilds one book's ledger read model from complete stored posted journal history. */
