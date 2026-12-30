@@ -85,7 +85,26 @@
 - [ ] Run packed-tarball consumer install/import verification.
 - [ ] Demonstrate durable transactionality, concurrent idempotency, and atomic rebuild behavior with a real custom provider before production use.
 
-## 6. Subledger and workflow acceptance
+## 6. Phase 4 — Accounting periods, adjustments, and close
+
+- [x] Keep immutable fiscal-period date definitions in Accounting Foundations; add a separate book/period operational control.
+- [x] Add versioned open, soft-closed, closed, and reasoned reopen lifecycle snapshots.
+- [x] Add explicit RFC 3339 normal-posting and adjustment cutoff inputs.
+- [x] Model period-scoped adjustment permissions tied to exact journal IDs and immutable approval/rejection events.
+- [x] Preserve source/original accounting date and period separately for late-entry provenance.
+- [x] Add evidence-backed close tasks, required-task gating, reasoned waivers, submission, distinct approver threshold, and approval/rejection events.
+- [x] Add recurring journal schedule contracts and bounded date/key generation for daily, weekly, monthly, quarterly, and annual frequencies.
+- [x] Add explicit month-end clamp/skip behavior and schedule pause/resume/complete transitions.
+- [x] Extend journal posting items with period authorization/checklist references included in the canonical request fingerprint.
+- [x] Add provider-neutral period repository contracts and isolated in-memory storage with expected-version appends.
+- [x] Enforce period policy in the same in-memory adapter commit boundary as journal/reversal writes.
+- [x] Add focused tests for hard-close no-partial-commit, soft-close authorized adjustments, checklist approvals, reopen, and recurrence boundaries.
+- [ ] Run Phase 4 and full regression \`npm run check\`; retain actual output.
+- [ ] Verify built root and \`accounting-periods-and-close\` subpath imports through a packed-tarball consumer.
+- [ ] Review durable adapter contract changes for serializable transaction/locking implementations before production use.
+- [ ] Resolve all typecheck, test, build, package/export, and documentation review feedback before marking PR #5 ready.
+
+## 7. Subledger and workflow acceptance
 
 - [ ] Subledger balances reconcile to their general-ledger control accounts.
 - [ ] External source identifiers and version/snapshot provenance are retained.
@@ -95,7 +114,7 @@
 - [ ] Forecasts, estimates, quotes, catalogues, and plans are never treated as actual accounting transactions without an authoritative transaction event.
 - [ ] Approval, reconciliation, and close workflows preserve status and evidence history.
 
-## 7. Accounting framework pack acceptance
+## 8. Accounting framework pack acceptance
 
 - [ ] Framework identifier, family, authority, edition, and version are explicit.
 - [ ] Publication, local adoption, effective-from/effective-to, early application, and transition dates are documented.
@@ -110,7 +129,7 @@
 - [ ] Supported scope and non-supported cases are clear.
 - [ ] Qualified accounting-professional review is recorded before making a compliance claim.
 
-## 8. Philippine framework and overlay acceptance
+## 9. Philippine framework and overlay acceptance
 
 ### Financial reporting frameworks
 
@@ -132,7 +151,7 @@
 - [ ] CDA circulars and cooperative regulatory reporting requirements are checked for subsequent amendments.
 - [ ] All Philippine sources are revalidated against official issuances before release.
 
-## 9. Global framework compatibility
+## 10. Global framework compatibility
 
 - [ ] IFRS/IAS and local jurisdictional adoptions are represented separately where their requirements or effective dates differ.
 - [ ] US GAAP is an independent framework family, not a PFRS option.
@@ -140,7 +159,7 @@
 - [ ] Sector-specific and prudential overlays do not silently replace the base accounting framework.
 - [ ] Multi-book or adjustment-layer mappings are explicit, traceable, and reversible.
 
-## 10. Testing requirements
+## 11. Testing requirements
 
 - [ ] Vitest unit tests cover deterministic domain behavior.
 - [ ] Tests cover valid, invalid, boundary, and adversarial inputs.
@@ -154,7 +173,7 @@
 - [ ] Security tests cover resource bounds, malformed input, tenant scoping at adapter boundaries, and sensitive-data leakage where applicable.
 - [ ] Tests fail before the fix and pass after implementation for bug fixes.
 
-## 11. Documentation and release gates
+## 12. Documentation and release gates
 
 - [ ] Domain README explains purpose, ownership, industry fit, use cases, public APIs, non-goals, and agent routing.
 - [ ] API_REFERENCE.md reflects the actual public API.
@@ -170,7 +189,7 @@
 - [ ] `npm run check` passes.
 - [ ] Release claims do not exceed implemented, tested, and reviewed scope.
 
-## 12. Pull request completion
+## 13. Pull request completion
 
 - [ ] PR summary states the domain and user-facing behavior.
 - [ ] Scope, assumptions, ownership boundaries, and non-goals are explicit.
