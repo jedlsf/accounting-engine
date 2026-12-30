@@ -77,6 +77,8 @@
 - [x] Implement revision-guarded full-book ledger projection rebuilds that never mutate journal history.
 - [x] Add bounded cursor pagination with filter/generation validation and stale-cursor errors.
 - [x] Implement opening-balance carry-forward and unadjusted/adjusted/post-closing Trial Balance calculations.
+- [x] Add a store-level account balance query with complete, revision-checked pagination.
+- [x] Reject Trial Balance queries when journal history and the General Ledger projection are not complete and one-to-one.
 - [x] Preserve functional-currency amounts and exact BigInt minor-unit calculations throughout the ledger and Trial Balance.
 - [x] Document custom provider integration and IndexedDB/SQLite/Supabase/PostgreSQL as provider examples, not bundled dependencies.
 - [ ] Run `npm run check` and inspect all typecheck, Vitest, and build output.
