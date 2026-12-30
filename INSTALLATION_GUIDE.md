@@ -30,7 +30,11 @@ The package exposes the following entrypoints:
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral persistence contracts and Accounting Store |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorization, close checklists, and recurring schedules |
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
-| `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparative columns, and reconciliation |\n| `@thezelijah/accounting-engine/framework-support` | Versioned Philippine/global framework profile metadata and explicit reporting-period selection |
+| `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparative columns, and reconciliation |
+| `@thezelijah/accounting-engine/framework-support` | Versioned Philippine/global framework profile metadata and explicit reporting-period selection |
+| `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdiction registry and exact-version extension-pack manifests |
+| `@thezelijah/accounting-engine/accounting-actuals` | Complete posted actuals snapshots for downstream consumers |
+| `@thezelijah/accounting-engine/audit-support` | Immutable, source-linked audit-evidence register snapshots |
 
 ## Financial accounting and reporting
 
@@ -39,6 +43,10 @@ The financial-accounting domain stores explicit policy references; it does not d
 Import the APIs from the package root or use the financial-accounting and financial-reporting subpaths.
 
 A cash-flow projection additionally requires caller-supplied, source-referenced operating/investing/financing cash movements. Cash-flow classification is not inferred from Trial Balance account totals. Each Financial Reporting period also requires an explicit Framework Support selection so the output retains the chosen framework-profile version and accounting-basis version. The initial profiles are metadata-only and do not implement or certify standards compliance.
+
+## Audit Support
+
+Audit preparation workflows can use the `audit-support` subpath for caller-supplied requests, schedules, working-paper references, findings, proposed-adjustment evidence, management responses, and external auditor opinion references. These records are not authenticated; the module always reports assurance as not assessed.
 
 ## Create an Accounting Store
 
@@ -98,6 +106,8 @@ The adapter must honor the same accounting contract regardless of provider:
 - queries use bounded pages and reject stale/filter-mismatched cursors;
 - whole-book ledger rebuilds check source journal and projection revisions;
 - posted journals and individual General Ledger postings cannot be overwritten or deleted.
+
+For downstream actuals, `readAccountingActuals(store, query)` checks that complete journal history and the General Ledger projection agree at stable source/projection revisions. A durable provider must still demonstrate its own transaction, concurrency, recovery, and migration guarantees; the core does not claim that an adapter is production-ready merely because it implements the TypeScript interface.
 
 ## Project committed journal batches into General Ledger
 

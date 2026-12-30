@@ -1,6 +1,6 @@
 # Reporting, Audit Support and Reconciliation Architecture
 
-> **Status:** Approved target architecture. Existing implementation status is identified separately; planned work is not a public runtime API.
+> **Status:** Approved architecture. Implemented foundations are separated from planned completeness and assurance work; see the status statements below.
 
 ## Reporting capability matrix
 
@@ -10,7 +10,7 @@
 | Balance Sheet | Financial Reporting | Implemented as the Statement of Financial Position using explicit chart-version mappings and ending Trial Balance balances. Framework-specific treatments/presentation remain pack work. |
 | Cash Flow Statement | Financial Reporting | Implemented as a projection using explicit source-classified operating/investing/financing movements and mapped opening/closing cash. Automatic direct/indirect reconstruction is not implemented. |
 | Profit and Loss Account | Financial Reporting | Implemented as the Income Statement using explicit account mappings and current-period Trial Balance movements. |
-| Audited Balance Sheet | Financial Reporting + planned Audit Support | Financial reports and accounting evidence can support audit preparation. An independent auditor's opinion, certification or sign-off is external evidence; the SDK must not self-certify a report as audited. |
+| Audited Balance Sheet | Financial Reporting + Audit Support evidence references | Financial reports and evidence registers can support audit preparation. An independent auditor's opinion, certification or sign-off is external evidence; the SDK must not self-certify a report as audited. |
 | Statement of Changes in Equity | Financial Reporting | Implemented as a generic mapped statement using explicit opening, movement and ending account mappings. The SDK does not synthesize equity journals or infer owner/reserve/OCI events. |
 | Notes to Accounts | Structured assembly foundation | FinancialStatementNote remains the metadata/source contract; Notes and Disclosures assembles four explicit caller-supplied section kinds and preserves line/policy/source references. Framework-specific required-note applicability and completeness are not assessed. |
 | Budget Report | Budget Engine + consuming application | Budget Engine owns budget records, calculations, commitments, forecasts and budget-versus-actual. Accounting Engine supplies posted actuals and accounting context only. |
@@ -48,16 +48,13 @@ The existing `FinancialStatementNote` contract is metadata/source linkage only; 
 
 ## Audit Support
 
-A planned Audit Support module should manage audit requests, evidence registers, working-paper references, audit schedules, findings, exceptions, proposed audit adjustments, management responses and external auditor sign-off/opinion references.
+Audit Support implements an immutable, scoped evidence-register foundation for audit requests, working-paper and schedule references, findings, proposed adjustment references, management responses, and externally attributed auditor opinion/sign-off evidence. It validates source links, register-local cross-references, record bounds, and the explicit reporting period.
 
-It may prepare immutable report artifacts tied to exact books, periods, mappings, policies, frameworks, source records and output fingerprints. It must distinguish:
-- Internally prepared.
-- Management reviewed.
-- Submitted to an independent auditor.
-- Auditor reviewed / evidence received.
-- Audit opinion issued, with external auditor and opinion reference.
+The register does not authenticate evidence or auditor credentials, evaluate independence, perform audit procedures, calculate materiality, post proposed adjustments, or determine the audit scope. Its assurance assessment is always `not-assessed`.
 
-A prepared or reconciled statement is not an audited statement. Only externally evidenced independent audit work may be represented as audited.
+Provider persistence, authorization/access controls, report-artifact fingerprints, and workflow transitions remain planned.
+
+A prepared or reconciled statement is not an audited statement. A stored external opinion reference alone does not prove that independent audit work occurred or that a report is audited.
 
 ## Reconciliation Framework
 

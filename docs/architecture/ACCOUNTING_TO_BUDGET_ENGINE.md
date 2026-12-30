@@ -1,6 +1,6 @@
 # Accounting Engine → Budget Engine Integration Boundary
 
-> **Status:** Approved architecture direction; the contracts described here are design requirements, not currently published runtime APIs.
+> **Status:** The public `accounting-actuals` read contract is implemented. Budget-side adapters, durable-provider conformance, and application composition evidence remain outstanding.
 
 ## Dependency direction
 
@@ -29,16 +29,16 @@ Budget-related public-sector accounting records (such as an external appropriati
 
 ## What Accounting Engine should expose
 
-The future accounting actuals/read contract should provide ready-to-consume, typed and reproducible accounting data:
+The accounting actuals/read contract provides ready-to-consume, typed and reproducible accounting data:
 
 - Explicit entity, book, accounting basis, fiscal period and as-of date.
 - Explicit Trial Balance stage: unadjusted, adjusted or post-closing.
 - Posted debit/credit movements and balances with exact MajikMoney values and signed minor-unit representations.
 - Chart-of-accounts ID/version and account identifiers.
-- Explicit accounting dimensions and dimension-definition versions.
+- Explicit accounting dimension assignments carried by posted journal lines.
 - Functional currency; transaction/reporting currency only where the accounting domain has explicit supported conversion evidence.
 - Journal ID, journal-line ID, posting-batch ID, reversal lineage and source fingerprint.
-- Source history/projection revision and completeness metadata.
+- Source history/projection revision, the stable canonical source-history payload, and completeness metadata.
 - Reconciliation status, exclusions and unresolved exceptions.
 - Stable account classifications and explicit mapping references when configured by the consumer or a reviewed framework pack.
 
@@ -49,7 +49,7 @@ The public contract must not include budget amounts, forecast values, commitment
 1. Only committed posted facts enter posted actuals. Draft, submitted, rejected and merely approved-but-unposted journals are excluded.
 2. Reversal and adjustment entries remain visible with their own and original journal lineage; they are not silently netted away.
 3. The caller must select a reporting stage and date/period scope. No implicit "current period" or latest-book fallback.
-4. Completeness must be explicit. Filtered or partial data must not be presented as a complete company/book actuals snapshot.
+4. Completeness must be explicit. The current reader accepts no account/dimension filters and verifies every posted source line against the ledger projection before marking a snapshot complete.
 5. Amounts retain currency and exactness. No native floating-point money arithmetic or implicit exchange-rate selection.
 6. Reproducibility requires the captured chart, context, policy, dimension, query and source-history versions.
 
@@ -76,12 +76,13 @@ The arrows describe data consumption, not a runtime callback from Accounting Eng
 - Budget-versus-actual calculations or budget reports as accounting-owned features.
 - A Budget Engine dependency, class hook, callback, adapter registration or peer-engine plugin API inside the Accounting Engine core.
 
-## Acceptance criteria for the future consumer contract
+## Acceptance criteria for the consumer contract
 
-- Consumer can query exact entity/book/basis/period/account/dimension scopes.
-- Consumer can select unadjusted, adjusted or post-closing actuals explicitly.
+- Consumer supplies the exact entity/book/basis/period/as-of/chart scope and selects unadjusted, adjusted or post-closing actuals explicitly.
 - Complete source history and one-to-one journal-to-ledger projection are verified before a complete snapshot is returned.
 - Every amount preserves currency, exact minor units and posting/source lineage.
-- Replayed queries against the same immutable source/projection revisions are reproducible.
+- Repeated reads against the same immutable source/projection revisions return reproducible snapshots.
 - Partial, filtered or inconsistent data is explicitly identified or rejected.
 - No Budget Engine package or type appears in Accounting Engine runtime dependencies, imports, public APIs or tests.
+
+The current reader enforces completeness by reading all journal and ledger pages under stable revisions, rebuilding the expected General Ledger from posted journal snapshots, and comparing every persisted source line before returning the snapshot. A downstream Budget Engine adapter and durable-provider conformance evidence are not included in this package.

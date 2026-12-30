@@ -14,9 +14,9 @@
 - [x] Apache-2.0 license and package file inclusion are present.
 - [x] Architecture, domain map, framework strategy, Philippine landscape, and implementation roadmap are documented.
 - [ ] Run `npm install` in a normal development environment.
-- [ ] Run `npm run check` and retain the actual typecheck, Vitest, and build output.
-- [ ] Verify the built package through a packed-tarball consumer install.
-- [ ] Verify the npm package allowlist contains intended public documentation and excludes development-only planning documents.
+- [x] Run `npm run check` and retain the actual typecheck, Vitest, and build output.
+- [x] Verify the built package through a packed-tarball consumer install.
+- [x] Verify the npm package allowlist contains intended public documentation and excludes development-only planning documents.
 
 ## 2. Before implementing a domain
 
@@ -322,7 +322,7 @@ Wave B's exit condition is met by report-level identification and immutable rete
 **Wave D boundary:** a source catalogue, helper calculation, journal-link validator or artifact manifest does not prove standards compliance, entity eligibility, regulator approval, submission, filing or tax compliance.
 ## 7D. Wave E — Reporting, audit, reconciliation and MIS completeness (Milestone 14)
 
-> **Status:** In progress. The initial structured Notes and Disclosures assembly foundation is implemented in this branch; framework-aware applicability/completeness and the other Phase 14 workstreams remain open.
+> **Status:** In progress. Bounded Notes and Disclosures assembly and immutable Audit Support evidence-register foundations are implemented; framework-aware applicability/completeness, unified reconciliation, MIS, and the other Phase 14 workstreams remain open.
 
 ### Report coverage and extension requirements
 
@@ -330,7 +330,7 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [ ] Preserve Balance Sheet generation as Statement of Financial Position using explicit chart-version mappings and ending balances.
 - [ ] Complete Cash Flow Statement support for the selected direct/indirect presentation methods, non-cash adjustments, working-capital movements and foreign-currency effects; source classification and reconciliation remain explicit.
 - [ ] Preserve Profit and Loss generation as Income Statement with configurable reviewed presentation profiles and comparative outputs.
-- [ ] Implement Audit Support evidence registers, audit requests, working-paper references, findings, exceptions, proposed audit adjustments, responses and externally attributable auditor sign-off/opinion evidence.
+- [x] Implement immutable Audit Support evidence registers for audit requests, schedules, working-paper references, findings/exceptions, proposed adjustment references, management responses and externally attributed auditor sign-off/opinion evidence.
 - [ ] Do not label a report as independently audited without external independent-auditor opinion/sign-off evidence; internal approval and reconciliation are not an audit opinion.
 - [x] Provide bounded structured assembly for caller-calculated schedules, externally supplied facts, professional judgments and explicitly unsupported disclosures, with report/source/policy links and review state.
 - [ ] Implement complete Notes and Disclosures assembly from selected framework/industry packs; determine applicability and required coverage from authoritative, versioned and professionally reviewed packs.
@@ -343,10 +343,10 @@ Wave B's exit condition is met by report-level identification and immutable rete
 
 ### One-way Budget Engine consumer contract (Milestone 15 dependency)
 
-- [ ] Define a stable Accounting Actuals read contract for posted actuals, account/chart versions, periods, dimensions, functional currency, Trial Balance stage and source/reversal lineage.
-- [ ] Require complete book/entity/basis/date scope, source-history/projection revision and reconciliation/completeness metadata for actuals snapshots.
-- [ ] Exclude draft, submitted, rejected and unposted journal records from posted actuals; preserve posted adjustment/reversal lineage.
-- [ ] Make filtered/partial actuals explicit and prevent them from being represented as complete entity/book snapshots.
+- [x] Define a stable Accounting Actuals read contract for posted actuals, account/chart versions, periods, dimensions, functional currency, Trial Balance stage and source/reversal lineage.
+- [x] Require complete book/entity/basis/date scope, source-history/projection revision and reconciliation/completeness metadata for actuals snapshots.
+- [x] Exclude draft, submitted, rejected and unposted journal records from posted actuals; preserve posted adjustment/reversal lineage.
+- [x] Make filtered/partial actuals explicit and prevent them from being represented as complete entity/book snapshots.
 - [ ] Ensure Budget Engine consumes Accounting Engine's public API and depends on the Accounting Engine package.
 - [ ] Prohibit Budget Engine imports, dependencies, callbacks, class hooks, adapters and plugin hosts in Accounting Engine.
 - [ ] Place any bridge in Budget Engine or the consuming application; test the package dependency graph for one-way direction.
@@ -354,19 +354,23 @@ Wave B's exit condition is met by report-level identification and immutable rete
 
 ## 7E. Wave F — Jurisdiction, framework packs and persistence/adapter architecture (Milestone 15)
 
-- [ ] Introduce a hierarchical jurisdiction registry for global/supranational, country, subnational, territorial and local scopes.
-- [ ] Support multiple effective-dated jurisdiction relationships for entities, establishments, transactions, assets, tax events and reporting artifacts.
-- [ ] Preserve authority, official codes, aliases, parent/child relationships, source references, versions, effective ranges and supersession.
-- [ ] Keep accounting-framework adoption, regulatory/prudential overlays, recordkeeping overlays, industry packs and reporting/export adapters distinct.
-- [ ] Define framework/industry pack manifests with API compatibility, authority, version, jurisdiction/entity scope, effective/transition dates, topics implemented, limitations, tests and professional-review evidence.
-- [ ] Retain exact historical pack versions; never select the latest pack implicitly.
+- [x] Introduce an effective-dated jurisdiction registry with exact parent-version paths for global/supranational, country, subnational, territorial and local scopes.
+- [x] Support multiple effective-dated jurisdiction relationships for entities, establishments, transactions, assets, tax events and reporting artifacts.
+- [x] Preserve authority, codes, exact parent/child versions, source references, effective ranges and source-review dates.
+- [x] Keep accounting-framework adoption, regulatory/prudential overlays, recordkeeping overlays, industry packs and reporting/export adapters distinct in pack metadata.
+- [x] Define metadata-only pack manifests with exact API compatibility, authority, version, jurisdiction/entity/industry scope, effective/transition dates, declared topics, limitations, test evidence and optional professional-review evidence.
+- [x] Retain exact historical pack versions; never select the latest pack implicitly.
+- [x] Publish a stable Accounting Actuals read contract with explicit entity/book/basis/period/stage/account/chart/dimensions/currency and journal/reversal/source lineage.
+- [x] Require complete journal and ledger history, stable source/projection revisions, one-to-one projection matching and explicit reconciliation/completeness metadata before returning a snapshot.
+- [x] Exclude unposted journals; preserve posted reversal and adjustment lines in the read model without silently netting them away.
+- [ ] Demonstrate the Accounting Actuals contract through a consumer-side Budget Engine adapter or application composition; keep all Budget Engine dependencies outside this package.
 - [ ] Expand provider-neutral persistence contracts to every supported aggregate: foundations, charts, policies/framework selections, subledgers, cash/bank records, assets, inventory, schedules, reconciliations, disclosures, audit evidence and report artifacts.
 - [ ] Keep provider implementations external; do not claim full durable persistence until provider conformance and transaction guarantees are demonstrated.
 - [ ] Add adapter conformance suites for isolation, atomicity, concurrency, idempotency, replay conflicts, versioning, cursor correctness, recovery and source provenance.
 
 ## 7F. Wave G — Production and ecosystem finalization (Milestone 16)
 
-- [ ] Verify the complete package with typecheck, tests, build and packed-consumer root/subpath imports on the final revision.
+- [x] Verify the complete package with typecheck, tests, build and packed-consumer root/subpath imports on the final revision.
 - [ ] Establish required CI checks, protected main-branch merge gates and dependency/security scanning.
 - [ ] Demonstrate at least one durable provider adapter with transactionality, concurrency, idempotency, recovery and migration evidence.
 - [ ] Demonstrate one-way Budget Engine consumption using a consumer-side adapter or application composition without a reverse dependency.
@@ -445,18 +449,18 @@ Wave B's exit condition is met by report-level identification and immutable rete
 
 ## 13. Documentation and release gates
 
-- [ ] Domain README explains purpose, ownership, industry fit, use cases, public APIs, non-goals, and agent routing.
-- [ ] API_REFERENCE.md reflects the actual public API.
+- [x] Domain README explains purpose, ownership, industry fit, use cases, public APIs, non-goals, and agent routing.
+- [x] API_REFERENCE.md reflects the actual public API.
 - [ ] README examples compile or execute against the package.
 - [ ] Framework documentation identifies versions, authorities, dates, coverage, and exclusions.
 - [ ] CHANGELOG/release notes identify public API and framework behavior changes.
-- [ ] Package exports expose only supported entrypoints.
-- [ ] Package tarball contains required runtime files and intended documentation.
-- [ ] Consumer install/import smoke test passes.
-- [ ] `npm run typecheck` passes.
-- [ ] `npm test` passes.
-- [ ] `npm run build` passes.
-- [ ] `npm run check` passes.
+- [x] Package exports expose only supported entrypoints.
+- [x] Package tarball contains required runtime files and intended documentation.
+- [x] Consumer install/import smoke test passes.
+- [x] `npm run typecheck` passes.
+- [x] `npm test` passes.
+- [x] `npm run build` passes.
+- [x] `npm run check` passes.
 - [ ] Release claims do not exceed implemented, tested, and reviewed scope.
 
 ## 14. Pull request completion

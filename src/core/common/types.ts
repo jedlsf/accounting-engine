@@ -36,7 +36,18 @@ export type AccountingIdentifierKind =
   | "financial-statement-movement"
   | "disclosure-assembly"
   | "disclosure-section"
-  | "disclosure-measurement";
+  | "disclosure-measurement"
+  | "audit-evidence-register"
+  | "audit-request"
+  | "audit-schedule"
+  | "audit-working-paper"
+  | "audit-finding"
+  | "audit-adjustment"
+  | "audit-response"
+  | "auditor-opinion-evidence"
+  | "jurisdiction"
+  | "jurisdiction-relationship"
+  | "accounting-pack";
 
 /** Branded identifier that prevents accidental interchange of unrelated accounting IDs. */
 export type AccountingIdentifier<

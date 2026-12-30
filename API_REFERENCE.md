@@ -21,6 +21,9 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
 | `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
+| `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdiction registry, exact hierarchy/relationship resolution, and version-pinned extension-pack manifests |
+| `@thezelijah/accounting-engine/accounting-actuals` | Revision-pinned complete posted actuals snapshots reconciled against authoritative journal history |
+| `@thezelijah/accounting-engine/audit-support` | Immutable audit-evidence registers, external working-paper/schedule references, findings, responses, proposed adjustments and auditor-opinion references |
 | `@thezelijah/accounting-engine/subledger-accounting` | Source provenance, open-item primitives, journal links, and subledger-to-GL reconciliation |
 | `@thezelijah/accounting-engine/accounts-receivable` | Receivable records, receipt allocations, aging, and control balances |
 | `@thezelijah/accounting-engine/accounts-payable` | Payable records, payment allocations, aging, and control balances |
@@ -34,6 +37,40 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/project-accounting` | Project actuals, WIP, contribution, and source-line lineage |
 
 The shared `common` kernel is re-exported through the root package only. Internal source files are not public import paths.
+
+## Jurisdiction and Accounting Packs
+
+Import from the package root or `@thezelijah/accounting-engine/jurisdiction-and-packs`.
+
+- `JurisdictionDefinition`, `JurisdictionRelationship`, and `JurisdictionRegistry`
+- `AccountingPackManifest`, `AccountingPackKind`, and `AccountingPackSelection`
+- `createJurisdictionRegistry`, `resolveJurisdictionPath`, and `resolveJurisdictionRelationships`
+- `createAccountingPackManifest` and `selectAccountingPack`
+- `JURISDICTION_AND_PACK_LIMITS` and `JurisdictionPackValidationError`
+
+Jurisdiction paths and relationships use exact definition versions and explicit effective dates. Pack selection requires an exact pack ID/version, caller-resolved jurisdiction versions, entity class, period, and Accounting Engine API contract version. Manifests separate framework adoption, regulatory/prudential, recordkeeping, industry, and export concerns. They are metadata only and do not determine legal applicability or implement/certify accounting rules.
+
+## Accounting Actuals
+
+Import from the package root or `@thezelijah/accounting-engine/accounting-actuals`.
+
+- `AccountingActualsQuery` and `AccountingActualsSnapshot`
+- `readAccountingActuals(store, query)`
+- `ACCOUNTING_ACTUALS_LIMITS` and `AccountingActualsValidationError`
+
+The reader requires an explicit context, chart, as-of date, and Trial Balance stage. It pages complete journal and General Ledger histories under stable revisions, rebuilds and compares the expected projection against persisted postings, then returns an unfiltered Trial Balance and lineage-preserving postings through the selected date. Incomplete or mismatched history is rejected. This is a downstream read contract only; no Budget Engine dependency, callback, or budget data is introduced.
+
+## Audit Support
+
+Import from the package root or `@thezelijah/accounting-engine/audit-support`.
+
+- `AuditEvidenceRegisterInput` and `AuditEvidenceRegister`
+- `AuditRequest`, `AuditScheduleReference`, `AuditWorkingPaperReference`, and `AuditFinding`
+- `ProposedAuditAdjustment`, `AuditManagementResponse`, and `AuditorOpinionEvidence`
+- `createAuditEvidenceRegister(input)` and `validateAuditEvidenceRegisterInput(input)`
+- `AUDIT_SUPPORT_LIMITS` and `AuditSupportValidationError`
+
+The register validates entity/period scope, source references, record bounds, workflow values, and local cross-references, then returns a detached immutable snapshot. Proposed adjustments refer to external records and do not create journals. Auditor identity and opinion details are externally attributed input, not authenticated or verified by the package. Every register reports `assuranceAssessment: "not-assessed"`; an evidence reference does not certify independence, report authenticity, audit scope, or audited financial statements. Persistence and access authorization remain consumer/provider responsibilities.
 
 ## Package facade
 

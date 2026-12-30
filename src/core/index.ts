@@ -8,10 +8,13 @@ export * from "./trial-balance/index.js";
 export * from "./financial-accounting/index.js";
 export * from "./financial-reporting/index.js";
 export * from "./notes-and-disclosures/index.js";
+export * from "./audit-support/index.js";
 export * from "./accounting-periods-and-close/index.js";
 export * from "./persistence/index.js";
 
 export * from "./framework-support/index.js";
+export * from "./jurisdiction-and-packs/index.js";
+export * from "./accounting-actuals/index.js";
 
 // Wave C — accounting subledgers and management views.
 export * from "./subledger-accounting/index.js";

@@ -119,10 +119,25 @@
       "import": "./dist/core/framework-support/index.js",
       "default": "./dist/core/framework-support/index.js"
     },
+    "./jurisdiction-and-packs": {
+      "types": "./dist/core/jurisdiction-and-packs/index.d.ts",
+      "import": "./dist/core/jurisdiction-and-packs/index.js",
+      "default": "./dist/core/jurisdiction-and-packs/index.js"
+    },
+    "./accounting-actuals": {
+      "types": "./dist/core/accounting-actuals/index.d.ts",
+      "import": "./dist/core/accounting-actuals/index.js",
+      "default": "./dist/core/accounting-actuals/index.js"
+    },
     "./notes-and-disclosures": {
       "types": "./dist/core/notes-and-disclosures/index.d.ts",
       "import": "./dist/core/notes-and-disclosures/index.js",
       "default": "./dist/core/notes-and-disclosures/index.js"
+    },
+    "./audit-support": {
+      "types": "./dist/core/audit-support/index.d.ts",
+      "import": "./dist/core/audit-support/index.js",
+      "default": "./dist/core/audit-support/index.js"
     }
   },
   "files": [

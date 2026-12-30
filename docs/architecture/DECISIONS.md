@@ -293,3 +293,15 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Reason:** Disclosure content has distinct provenance, preparation and review semantics from statement projection. A separate domain keeps those responsibilities bounded while making unsupported requirements visible. Current framework metadata cannot establish mandatory disclosures, statutory completeness or audit assurance.
 
 **Constraint:** Do not calculate schedules, invent content, infer applicable disclosures, certify completeness, issue audit opinions, or render/file reports from this module. Financial Reporting does not depend on Notes and Disclosures; the new module consumes its public report contracts.
+
+## ADR-044 — Jurisdiction and pack selection use exact effective-dated versions
+
+**Decision:** Jurisdiction definitions, subject relationships, and accounting-pack manifests are immutable and effective-dated. Parent references and pack scopes identify exact jurisdiction versions. Pack selection requires an exact pack ID/version, API contract version, caller-resolved jurisdiction ancestry, entity class, and reporting period; it never infers legal applicability or selects the latest version. Framework adoption, regulatory/prudential, recordkeeping, industry, and reporting/export packs remain distinct metadata kinds.
+
+**Reason:** Jurisdiction applicability is multi-valued and can change over time. Explicit scope and exact historical versions make reports reproducible without inferring accounting or legal policy from locale, currency, address, or entity form.
+
+## ADR-045 — Accounting Actuals must prove journal-to-ledger completeness
+
+**Decision:** The Accounting Actuals reader captures explicit context, chart, as-of date, and Trial Balance stage. It pages complete journal and General Ledger histories under stable revisions, rebuilds the expected projection from authoritative posted journal snapshots, and compares each persisted ledger line before returning a complete snapshot. The result contains posted actuals and lineage only; budgets, forecasts, and peer-engine callbacks remain outside Accounting Engine.
+
+**Reason:** A downstream consumer must not mistake partial or stale projections for posted actuals. Verifying complete source history and projection identity at read time provides a reproducible provider-neutral contract without introducing a Budget Engine dependency or claiming durable-provider guarantees.

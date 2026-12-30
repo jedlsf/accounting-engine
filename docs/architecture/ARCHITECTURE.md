@@ -259,7 +259,7 @@ Metadata-only catalogues do not implement standards. Output manifests bind an ar
 
 ## 19. Reporting, audit and reconciliation architecture
 
-The current Financial Reporting APIs produce four mapped statement families: Statement of Financial Position, Income Statement, Cash Flow Statement and Statement of Changes in Equity. Trial Balance is implemented separately. Cash-flow inputs remain explicitly source-classified; note objects retain metadata/source links only; existing bank/subledger reconciliation functions are bounded primitives. A full Notes and Disclosures, Audit Support, unified Reconciliation and MIS Reporting layer is planned. A generated report or internally reconciled balance is not an independent audit opinion. See [REPORTING_AND_ASSURANCE.md](REPORTING_AND_ASSURANCE.md).
+The current Financial Reporting APIs produce four mapped statement families: Statement of Financial Position, Income Statement, Cash Flow Statement and Statement of Changes in Equity. Trial Balance is implemented separately. Cash-flow inputs remain explicitly source-classified; Notes and Disclosures and Audit Support provide bounded structured-assembly/evidence-register foundations; existing bank/subledger reconciliation functions are bounded primitives. Framework-aware disclosure completeness, unified Reconciliation and MIS Reporting remain planned. A generated report or internally reconciled balance is not an independent audit opinion. See [REPORTING_AND_ASSURANCE.md](REPORTING_AND_ASSURANCE.md).
 
 The ten-report target, including Budget Report ownership, is captured in that design. Budget Engine remains the owner of budget records/calculations and depends on Accounting Engine for posted actuals. No reverse integration API is permitted in this package.
 
