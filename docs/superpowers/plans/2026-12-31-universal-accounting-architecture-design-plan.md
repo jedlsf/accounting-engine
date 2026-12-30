@@ -40,11 +40,11 @@
 - Create: `docs/architecture/REPORTING_AND_ASSURANCE.md`
 - Create: `docs/architecture/JURISDICTION_AND_FRAMEWORK_PACKS.md`
 
-- [ ] Include the three approaches considered and why the one-way pack/adapter model is selected.
-- [ ] Document that Accounting Engine exposes processed posted actuals and helpers, while Budget Engine imports/consumes Accounting Engine.
-- [ ] Document that any optional bridge/adapter is Budget-side or application-owned, never a callback hosted by Accounting Engine.
-- [ ] Document the ten report deliverables with current capability status and limits.
-- [ ] Document jurisdiction, persistence, framework-pack and adapter-conformance acceptance requirements.
+- [x] Include the three approaches considered and why the one-way pack/adapter model is selected.
+- [x] Document that Accounting Engine exposes processed posted actuals and helpers, while Budget Engine imports/consumes Accounting Engine.
+- [x] Document that any optional bridge/adapter is Budget-side or application-owned, never a callback hosted by Accounting Engine.
+- [x] Document the ten report deliverables with current capability status and limits.
+- [x] Document jurisdiction, persistence, framework-pack and adapter-conformance acceptance requirements.
 
 ### Task 2: Align strategic product documents
 
@@ -52,10 +52,10 @@
 - Modify: `MASTERPLAN.md`
 - Modify: `ROADMAP.md`
 
-- [ ] Correct the current Wave D status to reflect merged PR #11 and the intentionally internal/unpublished prototype boundary.
-- [ ] Add audit support, notes/disclosures, unified reconciliation, MIS and accounting actuals to the target scope.
-- [ ] Sequence new milestones for reporting/assurance, jurisdiction/framework-pack architecture and production/ecosystem composition.
-- [ ] Keep Budget Engine as a downstream consumer and outside Accounting Engine ownership.
+- [x] Correct the current Wave D status to reflect merged PR #11 and the intentionally internal/unpublished prototype boundary.
+- [x] Add audit support, notes/disclosures, unified reconciliation, MIS and accounting actuals to the target scope.
+- [x] Sequence new milestones for reporting/assurance, jurisdiction/framework-pack architecture and production/ecosystem composition.
+- [x] Keep Budget Engine as a downstream consumer and outside Accounting Engine ownership.
 
 ### Task 3: Align technical roadmap and acceptance checklist
 
@@ -63,12 +63,12 @@
 - Modify: `docs/architecture/IMPLEMENTATION_ROADMAP.md`
 - Modify: `CHECKLIST.md`
 
-- [ ] Add detailed phases for reporting/assurance and reconciliation completeness.
-- [ ] Add hierarchical jurisdiction and independently versioned framework/industry-pack requirements.
-- [ ] Add provider persistence expansion and adapter conformance acceptance.
-- [ ] Add a downstream Budget Engine consumer contract and tests for actuals scope/provenance.
-- [ ] Add report-specific acceptance criteria for the ten deliverables.
-- [ ] Keep new, unimplemented work unchecked.
+- [x] Add detailed phases for reporting/assurance and reconciliation completeness.
+- [x] Add hierarchical jurisdiction and independently versioned framework/industry-pack requirements.
+- [x] Add provider persistence expansion and adapter conformance acceptance.
+- [x] Add a downstream Budget Engine consumer contract and tests for actuals scope/provenance to the future implementation checklist.
+- [x] Add report-specific acceptance criteria for the ten deliverables.
+- [x] Keep new, unimplemented work unchecked.
 
 ### Task 4: Align public and agent-facing documentation
 
@@ -84,22 +84,22 @@
 - Modify: `src/core/management-accounting/README.md`
 - Modify: `src/core/persistence/README.md`
 
-- [ ] Make report coverage and implementation status consistent across API, README and domain docs.
-- [ ] Add domain routing for Audit Support, Notes and Disclosures, Reconciliation and MIS as planned capabilities.
-- [ ] Clarify accounting actuals versus budget/forecast ownership.
-- [ ] State that persistence expansion is a target and current repositories remain limited to existing exports.
-- [ ] Record architecture decisions for one-way Budget Engine consumption, jurisdiction hierarchy and reporting/assurance separation.
+- [x] Make report coverage and implementation status consistent across API, README and domain docs.
+- [x] Add domain routing for Audit Support, Notes and Disclosures, Reconciliation and MIS as planned capabilities.
+- [x] Clarify accounting actuals versus budget/forecast ownership.
+- [x] State that persistence expansion is a target and current repositories remain limited to existing exports.
+- [x] Record architecture decisions for one-way Budget Engine consumption, jurisdiction hierarchy and reporting/assurance separation.
 
 ### Task 5: Documentation verification
 
 **Files:** All changed Markdown documents.
 
-- [ ] Check internal relative links and anchors added by this change.
-- [ ] Search for contradictory statements that Wave D is unmerged or that the current branch still has missing prototype barrels that were already corrected by PR #11.
-- [ ] Search for any reverse Budget Engine dependency, callback, or ownership ambiguity.
-- [ ] Search for inaccurate "audited", "compliant", "implemented" and "complete" claims.
-- [ ] Confirm no source code, package exports, dependencies, package version or runtime APIs changed.
-- [ ] Record the exact changed file list and PR scope.
+- [x] Check internal relative links and anchors added by this change.
+- [x] Search for contradictory statements that Wave D is unmerged or that the current branch still has missing prototype barrels that were already corrected by PR #11.
+- [x] Search for any reverse Budget Engine dependency, callback, or ownership ambiguity.
+- [x] Search for inaccurate "audited", "compliant", "implemented" and "complete" claims.
+- [x] Confirm no source code, package exports, dependencies, package version or runtime APIs changed.
+- [x] Record the exact changed file list and PR scope.
 
 ---
 
@@ -109,7 +109,20 @@ Run Markdown/link and repository-specific checks available in the environment. I
 
 ## PR completion
 
-- [ ] Create one consolidated PR from the documentation branch.
-- [ ] Summarize architecture decisions and report coverage in the PR body.
-- [ ] Explicitly state that Budget Engine is a downstream consumer and remains out of this package's dependencies.
-- [ ] Request review; do not merge as part of this task.
+- [x] Create one consolidated PR from the documentation branch: PR #12.
+- [x] Summarize architecture decisions and report coverage in the PR body.
+- [x] Explicitly state that Budget Engine is a downstream consumer and remains out of this package's dependencies.
+- [x] Leave PR #12 open for review; it has not been merged.
+
+
+## Execution and verification record
+
+- **Branch:** `docs/universal-accounting-architecture-plan`
+- **Commit:** `ac40012dc710b91b2030a792c54363767ade5854b700876ceb461e7f41d90e28` (initial consolidated documentation commit; follow-up structural fixes are included in the PR branch).
+- **Pull request:** [#12](https://github.com/jedlsf/accounting-engine/pull/12), open and not merged.
+- **Scope:** 23 Markdown files changed in the initial compare; follow-up changes are limited to four Markdown README/module-map files. No TypeScript source, package exports, dependency declarations, package version, or runtime API changed.
+- **Link review:** Relative documentation links added or referenced by the changes were checked against the branch tree; the new architecture/spec/plan targets exist.
+- **Architecture review:** The Budget Engine dependency is one-way (`Budget Engine -> Accounting Engine`). No Accounting Engine callback/class/function adapter is designed. Budget Engine consumes processed posted actuals and accounting context through its own adapter/application composition.
+- **Status review:** Wave D PR #11 is recorded as merged, while prototypes remain internal/unexported and unverified. Current persistence scope is accurately limited to journal, General Ledger and period-control repositories. Planned work remains unchecked in the development checklist.
+- **Runtime verification:** `npm run check`, typecheck, tests and build were not run because this session used the remote GitHub editing interface without a local repository checkout. No passing result is claimed.
+- **Final review:** Author self-review against the approved design and changed-file diff; no independent reviewer/subagent tool was available. Heading-order issues found in module READMEs were corrected. PR is left open for the repository owner's review.

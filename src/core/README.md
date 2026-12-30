@@ -35,11 +35,11 @@ Wave D Milestones 10–13 were merged in PR #11. `specialized-accounting/foundat
 
 Other Wave D domain folders remain planned README-only scopes unless explicitly identified as prototypes above. Full typecheck/test/build, packed-consumer verification, provider guarantees and professional review remain separate gates.
 
-## Planned domain scaffolds
-
 ## Planned reporting and integration capabilities
 
 The following reporting workstreams are design targets and do not currently have public runtime APIs: Notes and Disclosures, Audit Support, unified Reconciliation Framework, MIS Reporting composition, and a complete Accounting Actuals read contract for downstream consumers. Budget Engine is a downstream consumer of Accounting Engine and owns budgets/forecasts; no Budget Engine adapter or callback is hosted in this package. See [REPORTING_AND_ASSURANCE.md](../../docs/architecture/REPORTING_AND_ASSURANCE.md) and [ACCOUNTING_TO_BUDGET_ENGINE.md](../../docs/architecture/ACCOUNTING_TO_BUDGET_ENGINE.md).
+
+## Planned domain scaffolds
 
 The remaining folders below are intentional README-only ownership boundaries. They are not runtime implementations, are not exported, and must remain that way until their roadmap phase is implemented.
 
