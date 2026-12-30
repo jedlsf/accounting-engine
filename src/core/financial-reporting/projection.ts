@@ -209,8 +209,9 @@ function validatePeriodInput(
     if (movementIds.has(movement.id)) add(issues, "duplicate", movementPath + ".id", "Cash-flow movement IDs must be unique.");
     movementIds.add(movement.id);
     const line = lines.get(movement.lineId);
-    if (line === undefined || line.statementType !== "cash-flow-statement" ||
-        !["operating", "investing", "financing"].includes(line.cashFlowRole ?? "")) {
+    const isActivityLine = line?.statementType === "cash-flow-statement" &&
+      (line.cashFlowRole === "operating" || line.cashFlowRole === "investing" || line.cashFlowRole === "financing");
+    if (!isActivityLine) {
       add(issues, "inconsistent", movementPath + ".lineId", "Cash-flow movement must target an operating, investing, or financing line.");
     }
     if (!(movement.amount instanceof MajikMoney) || movement.amount.toMinorBigInt() <= 0n ||
