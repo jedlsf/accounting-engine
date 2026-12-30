@@ -102,6 +102,7 @@ export function prepareGeneralLedgerProjectionBatch(
   }
   if (issues.length > 0) throw new GeneralLedgerValidationError(issues);
   if (bookId === undefined) throw new GeneralLedgerValidationError([issue("bookId", "A ledger book is required.")]);
+  postings.sort(comparePostings);
 
   const fingerprint = createGeneralLedgerProjectionFingerprint({
     id: result.batchId,
@@ -139,13 +140,9 @@ export function prepareGeneralLedgerRebuild(
     issues.push(issue("sourceHistoryRevision", "Journal history revision must be a non-negative safe integer."));
   }
   const byId = indexJournalHistory(journalHistory, bookId, issues);
+  const currentJournals = [...byId.values()].sort((left, right) => left.id.localeCompare(right.id));
   const postings: GeneralLedgerPosting[] = [];
-  for (const [journalIndex, journal] of journalHistory.entries()) {
-    if (journal.bookId !== bookId) {
-      issues.push(issue(`journals[${journalIndex}].bookId`, "Rebuild history contains a journal from another book."));
-      continue;
-    }
-    if (journal.status !== "posted" && journal.status !== "reversed") continue;
+  for (const [journalIndex, journal] of currentJournals.entries()) {
     if (journal.posting === undefined) {
       issues.push(issue(`journals[${journalIndex}].posting`, "Posted journal history must include posting metadata."));
       continue;
@@ -193,11 +190,7 @@ export function prepareGeneralLedgerRebuild(
   postings.sort(comparePostings);
   const sourceHistoryFingerprint = stableJson({
     bookId,
-    journals: [...journalHistory]
-      .filter((journal) => journal.bookId === bookId &&
-        (journal.status === "posted" || journal.status === "reversed"))
-      .sort((left, right) => left.id.localeCompare(right.id))
-      .map(fullJournalSnapshotPayload),
+    journals: currentJournals.map(fullJournalSnapshotPayload),
   });
   return Object.freeze({
     bookId,
