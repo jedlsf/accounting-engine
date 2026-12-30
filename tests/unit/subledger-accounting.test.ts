@@ -6,6 +6,7 @@ import {
   calculateOpenItemAging,
   calculateProjectAccountingView,
   calculateReceivableControlBalances,
+  calculateReceivableAging,
   createAccountingIdentifier,
   createReceivable,
   createSubledgerControlBalance,
@@ -215,4 +216,25 @@ describe("Wave C — Subledger Accounting", () => {
     expect(balance?.balanceMinorUnits).toBe("2500");
     expect(balance?.sourceReferences[0]?.recordId).toBe("invoice:2001");
   });
+  it("excludes future-dated open items from aging and control balances", () => {
+    const { context, chart } = phase3Fixture();
+    const cash = chart.accounts.find((account) => account.code === "1010");
+    if (cash === undefined) throw new Error("Expected fixture cash account.");
+    const futureItem = createReceivable({
+      id: "ar:future-invoice",
+      bookId: context.ledgerBook.id,
+      entityId: context.entity.id,
+      accountingBasisId: context.accountingBasis.id,
+      controlAccountId: cash.id,
+      partyReference: { system: "crm", type: "customer", identifier: "customer-future" },
+      documentReference: "INV-FUTURE",
+      documentDate: parseAccountingDate("2026-12-31"),
+      dueDate: parseAccountingDate("2027-01-30"),
+      amount: MajikMoney.fromMinor("5000", "PHP"),
+      provenance: provenance("invoice:future"),
+    });
+    expect(calculateReceivableAging([futureItem], context.accountingDate)).toEqual([]);
+    expect(calculateReceivableControlBalances([futureItem], context.accountingDate)).toEqual([]);
+  });
+
 });

@@ -105,6 +105,7 @@ export function calculateOpenItemAging<Domain extends "accounts-receivable" | "a
     if (item.domain !== items[0]?.domain || item.currencyCode !== item.outstandingAmount.currency.code) {
       throw new SubledgerValidationError([issue(`items[${index}]`, "Aging input must contain one subledger domain and internally consistent currencies.")]);
     }
+    if (item.documentDate > asOfDate) continue;
     const key = item.currencyCode;
     let group = grouped.get(key);
     if (group === undefined) {
