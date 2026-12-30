@@ -29,7 +29,11 @@ This directory contains Accounting Engine's independently reusable accounting do
 | [Project Accounting](project-accounting/README.md) | Project revenue, costs, WIP, contribution, and source-line provenance | Wave C implementation in this branch; runtime verification pending |
 | [Persistence Adapter](persistence/README.md) | Provider-neutral journal, ledger, and period repositories; store factory; atomic period posting gate; isolated in-memory adapter | Phases 3–4 merged; durable-provider guarantees remain consumer responsibilities |
 
-Phases 0–6 are merged, including Wave B framework selection in PR #9. Wave C adds the shared subledger-to-GL reconciliation contract, receivable/payable open items, cash statement matching, asset/inventory/revenue/expense schedules, and provenance-preserving management/cost/project views. These are bounded accounting-side APIs, not complete operational systems; caller-supplied policy and source records remain explicit. Full typecheck/test/build, packed-consumer verification, provider guarantees, and professional review remain separate gates in the repository [checklist](../../CHECKLIST.md).
+Phases 0–6 are merged, including Wave B framework selection in PR #9. Wave C Milestones 7–9 are merged in PR #10 and add shared subledger-to-GL reconciliation, receivable/payable open items, cash statement matching, asset/inventory/revenue/expense schedules, and provenance-preserving management/cost/project views. These are bounded accounting-side APIs, not complete operational systems; caller-supplied policy and source records remain explicit.
+
+Wave D is in progress. One shared file, `specialized-accounting/wave-d.ts`, contains prototypes for selected FX, lease, intercompany, fund, tax/government evidence, specialist aggregation and metadata-catalogue behavior. It is not yet a valid public module: `specialized-accounting/index.ts` and supporting policy/error dependencies are missing, other planned Wave D barrels are absent, and current core/package exports reference those absent targets. The focused Wave D tests also need API-name/type alignment. Do not treat the prototypes as stable or consumer-importable until the [Wave D checklist](../../CHECKLIST.md) is complete.
+
+Other Wave D domain folders remain planned README-only scopes unless explicitly identified as prototypes above. Full typecheck/test/build, packed-consumer verification, provider guarantees and professional review remain separate gates.
 
 ## Planned domain scaffolds
 

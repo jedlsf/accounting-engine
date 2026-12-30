@@ -34,6 +34,13 @@
 - [Cost Accounting](../src/core/cost-accounting/README.md) — actual posted cost classifications and exact standard/actual variance.
 - [Project Accounting](../src/core/project-accounting/README.md) — project actuals by dimension with source-line evidence.
 
+## Wave D implementation-in-progress
+
+- [Wave D scope and delivery criteria](architecture/IMPLEMENTATION_ROADMAP.md#phase-10--advanced-accounting-foreign-currency-leases-financial-instruments-and-tax) — milestone-level runtime scope, explicit non-goals and exit criteria.
+- [Wave D source/effective-date strategy](architecture/FRAMEWORK_SUPPORT.md#wave-d-source-and-pack-composition-contract) — framework profiles, regulator overlays, provenance, versioning and review gates.
+- [Wave D domain status](architecture/ACCOUNTING_DOMAIN_MAP.md#wave-d-implementation-status-and-domain-boundaries) — current shared prototypes versus outstanding module behavior.
+- [Specialized Accounting prototype](../src/core/specialized-accounting/README.md) — current non-public shared contract file and integration blockers.
+
 ## Developer guidance
 
 - [Repository instructions](../AGENTS.md)
