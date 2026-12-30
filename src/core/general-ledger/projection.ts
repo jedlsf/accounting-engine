@@ -1,5 +1,5 @@
 import { MajikMoney } from "@thezelijah/majik-money";
-import { GeneralLedgerValidationError } from "./errors.js";
+import { GeneralLedgerProjectionContractError, GeneralLedgerValidationError } from "./errors.js";
 import type {
   GeneralLedgerPosting,
   LedgerAccountBalance,
@@ -7,6 +7,7 @@ import type {
   PreparedGeneralLedgerRebuild,
 } from "./types.js";
 import type { JournalPostingCommitResult } from "../journal-accounting/types.js";
+import type { GeneralLedgerProjectionPort, GeneralLedgerProjectionCommitResult } from "./types.js";
 import type { JournalEntry, JournalEntryType } from "../journal-accounting/types.js";
 import type { AccountingValidationIssue } from "../common/types.js";
 import type { LedgerBookId } from "../accounting-foundations/types.js";
@@ -380,4 +381,50 @@ function sortKeys(value: unknown): unknown {
 
 function issue(path: string, message: string): AccountingValidationIssue {
   return { code: "inconsistent", path, message };
+}
+
+
+/**
+ * Commits a prepared General Ledger projection and validates the adapter read-back.
+ *
+ * Durable idempotency and transactionality remain responsibilities of the adapter.
+ * This function verifies that the adapter returned the complete prepared rows in the
+ * same order, not merely matching batch identifiers or row counts.
+ *
+ * @param batch Complete immutable projection payload.
+ * @param port Provider-neutral General Ledger projection port.
+ */
+export async function commitGeneralLedgerProjectionBatch(
+  batch: PreparedGeneralLedgerProjectionBatch,
+  port: GeneralLedgerProjectionPort,
+): Promise<GeneralLedgerProjectionCommitResult> {
+  const result = await port.appendBatch(batch);
+  if ((result.outcome !== "committed" && result.outcome !== "replayed") ||
+      result.batchId !== batch.id ||
+      result.requestFingerprint !== batch.requestFingerprint ||
+      result.postings.length !== batch.postings.length ||
+      result.postings.some((posting, index) => {
+        const expected = batch.postings[index];
+        return expected === undefined ||
+          stableJson(postingPayload(posting)) !== stableJson(postingPayload(expected));
+      })) {
+    throw new GeneralLedgerProjectionContractError(batch.id);
+  }
+  const postings = result.postings.map((posting) => clonePosting(posting));
+  return Object.freeze({
+    ...result,
+    postings: Object.freeze(postings),
+  });
+}
+
+function clonePosting(posting: GeneralLedgerPosting): GeneralLedgerPosting {
+  const amount = MajikMoney.fromMinor(posting.amount.toMinorString(), posting.currencyCode);
+  Object.freeze(amount);
+  return Object.freeze({
+    ...posting,
+    id: Object.freeze({ ...posting.id }),
+    amount,
+    dimensions: Object.freeze(posting.dimensions.map((assignment) => Object.freeze({ ...assignment }))),
+    postedBy: Object.freeze({ ...posting.postedBy }),
+  });
 }
