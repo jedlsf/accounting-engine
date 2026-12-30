@@ -23,6 +23,12 @@ const assertPolicy = (policy: AccountingPolicyReference, date: string, scopeCode
   });
 };
 
+const assertProvenance = (provenance: SubledgerProvenance, path: string): void => {
+  const issues: AccountingValidationIssue[] = [];
+  validateProvenance(provenance, path, issues);
+  if (issues.length > 0) throw new SpecializedAccountingValidationError(issues);
+};
+
 /** Explicit rational FX quote, expressed as target minor units per source minor unit. */
 export interface ForeignCurrencyExchangeRateQuote {
   readonly id: string; readonly sourceCurrencyCode: AccountingCurrencyCode; readonly targetCurrencyCode: AccountingCurrencyCode;
@@ -55,7 +61,7 @@ export function createForeignCurrencyExchangeRateQuote(input: ForeignCurrencyExc
       !isValidAccountingDate(input.rateDate) || !/^[1-9]\d*$/.test(input.targetMinorNumerator) ||
       !/^[1-9]\d*$/.test(input.sourceMinorDenominator) || input.targetMinorNumerator.length > 80 ||
       input.sourceMinorDenominator.length > 80) throw new SpecializedAccountingValidationError([invalid("quote", "FX quote identity, currencies, date and positive rational rate are required.")]);
-  validateProvenance(input.provenance, "provenance", []);
+  assertProvenance(input.provenance, "provenance");
   assertPolicy(input.policy, input.rateDate, "foreign-currency-accounting");
   return cloneAndFreeze(input);
 }
@@ -86,7 +92,7 @@ export function calculateForeignCurrencyRemeasurement(position: ForeignCurrencyP
       !isValidAccountingDate(asOfDate) || asOfDate < position.measurementDate) {
     throw new SpecializedAccountingValidationError([invalid("remeasurement", "Conversion must match the position amount/currencies and valid as-of date.")]);
   }
-  validateProvenance(provenance, "provenance", []);
+  assertProvenance(provenance, "provenance");
   const delta = conversion.targetAmount.toMinorBigInt() - position.functionalCarryingAmount.toMinorBigInt();
   const absolute = delta < 0n ? -delta : delta;
   const isGain = position.itemSide === "asset" ? delta > 0n : delta < 0n;
@@ -129,7 +135,7 @@ export function createLeaseAccountingRecord(input: Omit<LeaseAccountingRecord, "
     throw new SpecializedAccountingValidationError([invalid("policy", "Lease policy must match the entity, book and accounting basis.")]);
   }
   assertPolicy(input.policy, input.commencementDate, "lease-accounting");
-  validateProvenance(input.provenance, "provenance", []);
+  assertProvenance(input.provenance, "provenance");
   const currency = input.leaseLiabilityInitialAmount.currency.code;
   const ids = new Set<string>();
   let prior = "";
@@ -189,7 +195,7 @@ export function createIntercompanyBalanceSnapshot(input: IntercompanyBalanceSnap
       !isValidAccountingDate(input.accountingDate) || !(input.amount instanceof MajikMoney) || input.amount.toMinorBigInt() <= 0n) {
     throw new SpecializedAccountingValidationError([invalid("balance", "Intercompany ID, reciprocal entities, date and positive amount are required.")]);
   }
-  validateProvenance(input.sourceReference, "sourceReference", []);
+  assertProvenance(input.sourceReference, "sourceReference");
   return cloneAndFreeze({ ...input, amount: cloneMoney(input.amount) });
 }
 /** Matches only reciprocal parties, transaction ID, opposite balance direction and same currency. */
@@ -264,7 +270,7 @@ export function createConsolidationScope(input: ConsolidationScope): Consolidati
       throw new SpecializedAccountingValidationError([invalid(`entities[${index}]`, "Consolidation membership must be unique, effective at the as-of date and have a valid method/ownership percentage.")]);
     }
     seen.add(entity.entityId);
-    validateProvenance(entity.sourceReference, `entities[${index}].sourceReference`, []);
+    assertProvenance(entity.sourceReference, `entities[${index}].sourceReference`);
     return cloneAndFreeze(entity);
   });
   const parent = entities.find((entity) => entity.entityId === input.parentEntityId);
@@ -283,7 +289,7 @@ export function createConsolidationScope(input: ConsolidationScope): Consolidati
     throw new SpecializedAccountingValidationError([invalid("policy", "Consolidation policy must match the parent entity, consolidation book and basis.")]);
   }
   assertPolicy(input.policy, input.asOfDate, "consolidation-accounting");
-  validateProvenance(input.provenance, "provenance", []);
+  assertProvenance(input.provenance, "provenance");
   return cloneAndFreeze({ ...input, entities, policy: cloneAndFreeze(input.policy), provenance: cloneAndFreeze(input.provenance) });
 }
 
@@ -357,7 +363,7 @@ export function projectConsolidatedBalances(
       throw new SpecializedAccountingValidationError([invalid(`components[${index}]`, "Consolidation component must belong to the effective scope, be pre-translated/method-applied and contain canonical amounts within the reporting period.")]);
     }
     componentIds.add(component.id);
-    validateProvenance(component.sourceReference, `components[${index}].sourceReference`, []);
+    assertProvenance(component.sourceReference, `components[${index}].sourceReference`);
     let group = groups.get(component.consolidationAccountId);
     if (group === undefined) {
       group = { total: 0n, components: [], eliminations: [] };
@@ -394,7 +400,7 @@ export function projectConsolidatedBalances(
       throw new SpecializedAccountingValidationError([invalid(`eliminations[${index}]`, "Elimination must identify in-scope entities and match its posted consolidation journal context, side and amount.")]);
     }
     eliminationIds.add(elimination.id);
-    validateProvenance(elimination.sourceReference, `eliminations[${index}].sourceReference`, []);
+    assertProvenance(elimination.sourceReference, `eliminations[${index}].sourceReference`);
     let group = groups.get(elimination.consolidationAccountId);
     if (group === undefined) {
       group = { total: 0n, components: [], eliminations: [] };
@@ -427,7 +433,7 @@ export function createFundDefinition(input: FundDefinition): FundDefinition {
     throw new SpecializedAccountingValidationError([invalid("policy", "Fund policy must match the entity, book and accounting basis.")]);
   }
   assertPolicy(input.policy, input.policy.effectiveFrom, "fund-accounting");
-  validateProvenance(input.provenance, "provenance", []);
+  assertProvenance(input.provenance, "provenance");
   return Object.freeze({ ...input, openingBalance: cloneMoney(input.openingBalance), policy:cloneAndFreeze(input.policy),provenance:cloneAndFreeze(input.provenance) });
 }
 /** Exact fund closing balance from source-backed posted movements. */
@@ -485,7 +491,7 @@ export function createReportingArtifactManifest(input:ReportingArtifactManifest)
  if(!isNonEmptyString(input.id,256)||!isNonEmptyString(input.artifactSystem,128)||!isNonEmptyString(input.artifactReference,512)||!isNonEmptyString(input.mediaType,128)||!isNonEmptyString(input.contentFingerprint,256)||
  !isValidAccountingDate(input.periodStartDateInclusive)||!isValidAccountingDate(input.periodEndDateExclusive)||!isValidAccountingDate(input.asOfDate)||input.periodStartDateInclusive>=input.periodEndDateExclusive||input.asOfDate<input.periodStartDateInclusive||input.asOfDate>=input.periodEndDateExclusive||
  !input.limitations.length||input.sourceReferences.length>100000||(input.status!=="prepared"&&!isNonEmptyString(input.evidenceReference??"",512)))throw new SpecializedAccountingValidationError([invalid("manifest","Artifact identifiers, fingerprint, valid period, sources, limitations and external status evidence are required.")]);
- for(const [i,s]of input.sourceReferences.entries())validateProvenance(s,`sourceReferences[${i}]`,[]);
+ for(const [i,s]of input.sourceReferences.entries())assertProvenance(s,`sourceReferences[${i}]`);
  return cloneAndFreeze(input);
 }
 
@@ -550,7 +556,7 @@ export function recordTaxAssessmentResult(
   ) {
     throw new SpecializedAccountingValidationError([invalid("taxAssessment", "Assessment identity, period, positive expense, fingerprint, event and recording date are required.")]);
   }
-  validateProvenance(assessment.sourceReference, "sourceReference", []);
+  assertProvenance(assessment.sourceReference, "sourceReference");
   let debits = 0n;
   let credits = 0n;
   for (const [index, link] of event.journalLinks.entries()) {
@@ -583,7 +589,7 @@ export interface GovernmentAccountingEffect {readonly id:string;readonly transac
 /** Validates a government transaction against the journal line that posted its accounting effect. */
 export function createGovernmentAccountingEffect(x:GovernmentAccountingEffect):GovernmentAccountingEffect{
  const l=x.journalLink;if(!isNonEmptyString(x.id,256)||!isNonEmptyString(x.transactionReference,256)||!isNonEmptyString(x.authorityReference,512)||!isValidAccountingDate(x.accountingDate)||!(x.amount instanceof MajikMoney)||x.amount.toMinorBigInt()<=0n||l.domain!=="government-accounting"||l.entityId!==x.entityId||l.bookId!==x.bookId||l.accountingBasisId!==x.accountingBasisId||l.accountId!==x.accountId||l.amount.currency.code!==x.amount.currency.code||l.amount.toMinorBigInt()!==x.amount.toMinorBigInt()||l.provenance.eventId!==x.sourceReference.eventId)throw new SpecializedAccountingValidationError([invalid("governmentEffect","Government effect must match authority, source and posted journal context.")]);
- validateProvenance(x.sourceReference,"sourceReference",[]);return cloneAndFreeze({...x,amount:cloneMoney(x.amount)});
+ assertProvenance(x.sourceReference,"sourceReference");return cloneAndFreeze({...x,amount:cloneMoney(x.amount)});
 }
 
 /** Supported broad industry families for caller-supplied measurement facts. */
@@ -651,7 +657,7 @@ export function createGovernmentBudgetControlSnapshot(input: GovernmentBudgetCon
     throw new SpecializedAccountingValidationError([invalid("policy", "Government budget policy must match the entity, book and accounting basis.")]);
   }
   assertPolicy(input.policy, input.asOfDate, "government-accounting");
-  validateProvenance(input.sourceReference, "sourceReference", []);
+  assertProvenance(input.sourceReference, "sourceReference");
   return cloneAndFreeze({
     ...input,
     appropriation: cloneMoney(input.appropriation),
@@ -706,7 +712,7 @@ export function summarizeSpecializedIndustryMeasurements(
       throw new SpecializedAccountingValidationError([invalid(`items[${index}]`, "Industry measurement identity, sector, fact kind, monetary value and date are required.")]);
     }
     ids.add(item.id);
-    validateProvenance(item.sourceReference, `items[${index}].sourceReference`, []);
+    assertProvenance(item.sourceReference, `items[${index}].sourceReference`);
     const key = [item.entityId, item.sector, item.factKind, item.measuredAmount.currency.code].join("|");
     let group = groups.get(key);
     if (group === undefined) {
