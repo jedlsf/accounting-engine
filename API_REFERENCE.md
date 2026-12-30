@@ -464,7 +464,7 @@ All initial catalogue entries are metadata-only. They do not establish entity el
 
 ## Adapter contracts
 
-`AccountingFoundationsReader` and `ChartOfAccountsReader` are read-only ports. They do not prescribe storage technology. Implementations remain responsible for persistence, authorization, transactionality, concurrent uniqueness, idempotent writes, overlapping effective-version selection, and access control.
+`AccountingFoundationsReader` and `ChartOfAccountsReader` are read-only ports. Persistence and source adapters use documented accounting-owned contracts; they do not prescribe one storage technology or external system. First-party adapters are delivered in this repository/package through opt-in subpaths, not separate official adapter packages by default. Optional provider/source SDKs must not be loaded by the root facade. Implementations remain responsible for persistence, authorization, transactionality, concurrent uniqueness, idempotent writes, overlapping effective-version selection, source-version checks, and access control.
 
 ## Failure handling
 
@@ -472,7 +472,7 @@ Validation issues expose a stable code, property path, and safe message. Common 
 
 ## Scope exclusions
 
-Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D prototypes exist on the development branch but are not yet a supported public API: module barrels, type contracts, tests, package subpaths and packed-consumer verification remain incomplete. Do not import or rely on Wave D prototype helpers until the roadmap/checklist gates are satisfied. Framework interpretation, tax computation, full consolidation, regulator filing and unreviewed sector treatment remain outside the verified API.
+Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D prototype source, an internal barrel, and focused tests are present but deliberately are not exposed through the root or package subpaths. Do not import or rely on these internal helpers as supported public APIs until the roadmap/checklist gates are satisfied. Framework interpretation, tax computation, full consolidation, regulator filing and unreviewed sector treatment remain outside the verified API.
 
 
 ## General Ledger
@@ -576,7 +576,7 @@ const balance = await store.getAccountBalance({
 
 This reads every matching posting page and returns MajikMoney debit/credit totals, ending balance, and signed minor-unit position. The context supplies the ledger book and functional currency.
 
-The core does not bundle IndexedDB, SQLite, Supabase/PostgreSQL, MongoDB, or other provider dependencies. Separate provider packages implement the same interfaces and can be selected without changing accounting-domain code. Interface compatibility alone does not prove durability or transaction guarantees; one store uses one composite adapter.
+The core does not bundle IndexedDB, SQLite, Supabase/PostgreSQL, MongoDB, or other provider dependencies. First-party durable adapters are planned as opt-in subpaths in this same repository/package, not separate official adapter packages by default. Consumer-owned custom providers remain supported. Interface compatibility alone does not prove durability or transaction guarantees; one store uses one composite adapter.
 
 ### Repository semantics
 

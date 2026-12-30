@@ -2,7 +2,7 @@
 
 This document is the domain-routing index for Accounting Engine. It defines what the package owns, how accounting domains relate, which industries and workflows benefit, and where to start when a task crosses boundaries.
 
-The map is both a domain-routing index and a status-aware architecture reference, not a claim that every planned domain is implemented. Waves A–C and Wave D Milestones 10–13 were merged through PRs #9–#11. Wave D prototypes remain internal/unexported and are not full accounting treatments or release-verified APIs. Package verification, provider guarantees and qualified professional review remain separate gates. The initial framework registry remains metadata-only. Per-domain status and limitations are governed by the roadmap and each domain README.
+The map is both a domain-routing index and a status-aware architecture reference, not a claim that every planned domain is implemented. Waves A–C are merged. Wave D has internal, non-public specialist prototypes. Wave E has Notes and Disclosures, Audit Support, Accounting Actuals, and MIS composition foundations; unified Reconciliation and disclosure completeness remain open. Wave F has effective-dated jurisdiction/relationship, exact-version pack-manifest, and actuals-reader foundations. Durable-provider conformance, first-party in-package adapters, source revalidation, and qualified professional review remain separate gates. Per-domain status and limitations are governed by the roadmap and each domain README.
 
 ## Domain selection principles
 
@@ -92,6 +92,26 @@ Wave D was merged in PR #11. Its shared prototypes now live in `src/core/special
 
 Do not interpret this table as API documentation or a statement that the branch builds. The authoritative module ownership and roadmap acceptance criteria remain in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) and [CHECKLIST.md](../../CHECKLIST.md).
 
+## Wave E and Wave F implementation status
+
+### Wave E — reporting, audit, reconciliation and MIS
+
+- **Notes and Disclosures:** structured caller-supplied assembly is implemented. Framework/industry applicability, mandatory-note catalogues, and complete disclosure coverage are not assessed.
+- **Audit Support:** immutable evidence-register snapshots are implemented. Evidence authenticity, auditor identity/independence, audit procedures, and assurance remain external and unverified.
+- **Accounting Actuals:** a revision-pinned reader verifies the General Ledger projection against posted journal history and rejects incomplete/mismatched histories.
+- **MIS Reporting:** composes a complete actuals snapshot with caller-supplied external series. It does not calculate operational KPIs, budgets, commitments, forecasts, or scenarios.
+- **Unified Reconciliation:** planned. Existing subledger-to-GL, bank-candidate, and statement-equation functions remain bounded primitives rather than one complete reconciliation workflow.
+
+### Wave F — jurisdiction, packs and downstream actuals
+
+- **Jurisdiction and Accounting Packs:** runtime contracts resolve exact effective-dated jurisdiction paths and multiple active subject relationships; pack manifests are exact-version metadata selections.
+- **Applicability and accounting behavior:** not inferred or implemented by metadata selection alone. Every claim requires authoritative sources, entity scope, effective dates, conformance tests, and qualified review.
+- **Downstream consumers:** Accounting Actuals is a read contract. The Budget Engine consumer adapter belongs in Budget Engine or application composition, not this package.
+
+### First-party adapter placement
+
+First-party adapters for supported accounting domains belong in this repository/npm package, under their owning domain or a focused in-package integration/provider module. Expose optional adapters through deliberate subpaths and isolate optional peer SDKs. Do not create separate official first-party adapter repositories or packages by default. Consumer-owned custom providers/adapters remain supported.
+
 ## Related domains outside Accounting Engine
 
 See [Accounting-to-Budget Engine Boundary](ACCOUNTING_TO_BUDGET_ENGINE.md), [Reporting and Assurance](REPORTING_AND_ASSURANCE.md), and [Jurisdiction and Framework-Pack Architecture](JURISDICTION_AND_FRAMEWORK_PACKS.md) for the expanded target contracts.
@@ -106,7 +126,7 @@ See [Accounting-to-Budget Engine Boundary](ACCOUNTING_TO_BUDGET_ENGINE.md), [Rep
 | Budget versions, proposals, approvals, commitments, transfers, forecasts and budget-versus-actual calculations | Budget Engine | Budget Engine depends on Accounting Engine and consumes its public posted-actual/accounting-context APIs. Accounting Engine has no reverse dependency, callback or Budget Engine adapter host. |
 | Forecast assumptions, scenario models, forward projections | Financial Modeling Engine | Provide actual ledger data; forecasts must not be posted as actuals. |
 | Bank account source, payment processing, settlement | Banks and payment systems | Import and reconcile authorized statements and settlement records. |
-| Product/service/subscription definitions and lifecycle | MajikProduct, MajikService, MajikSubscription | Consume source references and actual transaction posting instructions through optional adapters. |
+| Product/service/subscription definitions and lifecycle | MajikProduct, MajikService, MajikSubscription | Consume source references and actual transaction posting instructions through optional in-package adapters when implemented; no separate official adapter package is required. |
 
 ## Agent routing checklist
 

@@ -123,7 +123,7 @@ This file records the decisions that govern the Accounting Engine architecture. 
 
 ## ADR-020 — Provider-neutral accounting persistence with an isolated memory default
 
-**Decision:** Accounting Engine defines provider-neutral journal and General Ledger repository contracts. `createAccountingStore()` creates a fresh, instance-scoped in-memory adapter when no adapter is supplied. Optional provider packages for IndexedDB, SQLite, Supabase/PostgreSQL, MongoDB, or other databases implement the same public contracts outside the core package. One store uses one composite adapter; cross-provider distributed transactions are not promised.
+**Decision:** Accounting Engine defines provider-neutral journal and General Ledger repository contracts. `createAccountingStore()` creates a fresh, instance-scoped in-memory adapter when no adapter is supplied. First-party durable provider adapters are maintained in this repository/package as opt-in subpaths by default; consumer-owned custom adapters may be implemented externally. One store uses one composite adapter; cross-provider distributed transactions are not promised.
 
 **Reason:** Consumers can select storage without coupling accounting logic to one database SDK or requiring provider dependencies. In-memory storage gives tests and ephemeral workflows a zero-configuration implementation while making its process-local lifetime explicit.
 
@@ -219,25 +219,25 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Reason:** Internal performance views must be reproducible from actual ledger facts. Explicit mappings prevent silent account semantics, and retained lineage enables drill-through, reconciliation, and audit support.
 
 
-## ADR-032 — Specialized accounting policies are exact-version and effective-dated
+## ADR-046 — Specialized accounting policies are exact-version and effective-dated
 
 **Decision:** Specialized accounting workflows use explicit policy IDs/versions, authority/source references, jurisdiction, scope and half-open effective dates. No latest-version fallback or implicit framework selection is permitted.
 
 **Reason:** Recognition, measurement and statutory applicability differ by jurisdiction, effective date and entity facts. An explicit immutable policy snapshot allows historical reproduction without claiming standards interpretation.
 
-## ADR-033 — Foreign-currency rates and rounding are caller-selected evidence
+## ADR-047 — Foreign-currency rates and rounding are caller-selected evidence
 
 **Decision:** FX conversion accepts an explicit source/target quote represented as a rational ratio of minor units, quote date/type, source provenance and rounding mode. Remeasurement records preserve the quote and explicit P&L/OCI classification.
 
 **Reason:** Rate sources, rate choice, exchangeability and rounding depend on the applicable policy and facts. The accounting core must not silently choose a rate or introduce floating-point monetary arithmetic.
 
-## ADR-034 — Advanced accounting measurements remain explicit caller inputs
+## ADR-048 — Advanced accounting measurements remain explicit caller inputs
 
 **Decision:** Lease, financial-instrument and tax modules capture caller-valued amounts/schedules or external model results, exact policy/source references and matching posted journal links. They do not select accounting treatment, calculate present value/ECL/tax, or interpret standards.
 
 **Reason:** Those decisions rely on legal terms, source facts, valuation models, tax legislation and qualified professional judgement. Capturing results preserves accounting provenance while keeping peer calculation engines independent.
 
-## ADR-035 — Consolidation components must be pre-adjusted and eliminations journal-backed
+## ADR-049 — Consolidation components must be pre-adjusted and eliminations journal-backed
 
 **Decision:** Consolidation scopes explicitly identify parent/component entities, books, bases, ownership, methods and effective windows. Component balances must carry an assertion that the caller applied the selected method/ownership treatment and any required translation. Each elimination must match a committed journal link in the group book.
 
@@ -305,3 +305,16 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** The Accounting Actuals reader captures explicit context, chart, as-of date, and Trial Balance stage. It pages complete journal and General Ledger histories under stable revisions, rebuilds the expected projection from authoritative posted journal snapshots, and compares each persisted ledger line before returning a complete snapshot. The result contains posted actuals and lineage only; budgets, forecasts, and peer-engine callbacks remain outside Accounting Engine.
 
 **Reason:** A downstream consumer must not mistake partial or stale projections for posted actuals. Verifying complete source history and projection identity at read time provides a reproducible provider-neutral contract without introducing a Budget Engine dependency or claiming durable-provider guarantees.
+
+
+## ADR-050 — First-party adapters ship inside the Accounting Engine package
+
+**Decision:** First-party persistence, source-system, reporting/export, and other Accounting Engine adapters are implemented in this repository and shipped as opt-in subpaths of `@thezelijah/accounting-engine`. They are not split into separate official adapter repositories or npm packages by default. Domain-owned adapters live with their owning domain; cross-domain integrations and persistence providers use focused in-package modules. Optional third-party SDKs are isolated behind optional peer dependencies and must not be eagerly loaded by the package root. Consumer-owned custom adapters remain supported through public ports.
+
+**Reason:** Keeping first-party adapters in this repository and package reduces release fragmentation and keeps adapter behavior versioned with the contracts it implements, while explicit subpaths preserve modular installation and avoid forcing optional provider/source SDKs on core consumers.
+
+**Constraints:**
+- Never add an optional SDK as a mandatory dependency solely for an adapter.
+- The package root must remain importable without optional SDKs.
+- Add each adapter subpath only when the adapter, tests, documentation, compatibility range, and failure behavior are complete.
+- Do not reverse peer-engine ownership. In particular, the Budget Engine consumer adapter belongs in Budget Engine or application composition, not Accounting Engine.

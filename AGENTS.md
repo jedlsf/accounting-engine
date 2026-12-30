@@ -32,7 +32,7 @@ Runtime dependencies:
 - @thezelijah/majik-money
 - @thezelijah/quanti-fi
 
-Do not add a dependency on MajikProduct, MajikService, MajikSubscription, Tax Engine, Costing Engine, Payroll Engine, Budget Engine, or another peer engine to the core package merely to simplify an integration. Use engine-owned ports and optional adapters in separate integration packages or suite composition.
+Do not add a dependency on MajikProduct, MajikService, MajikSubscription, Tax Engine, Costing Engine, Payroll Engine, Budget Engine, or another peer engine to the core package merely to simplify an integration. Use engine-owned ports and first-party optional adapters shipped inside this repository/package. Do not create separate official first-party adapter repositories or npm packages by default. Consumer-owned custom adapters may remain external.
 
 Never:
 - introduce circular dependencies;
@@ -86,7 +86,7 @@ Never:
 
 ## Persistence adapter rules
 
-- Persistence is provider-neutral. Core code depends only on the public adapter contracts; provider SDKs belong in optional external packages or consuming applications.
+- Persistence is provider-neutral. Core code depends only on public adapter contracts. First-party provider adapters belong in this repository/package as opt-in subpaths; consumer-owned custom providers may remain external.
 - `createAccountingStore()` creates a fresh, instance-scoped in-memory adapter when no adapter is supplied. Never use a module-level singleton or shared global storage map.
 - Use accounting-specific repository semantics: `createDraft`, `appendSnapshot`, `get`, `query`, `commitBatch`, `appendBatch`, and explicit `replaceProjection` for derived read-model rebuilds.
 - Do not add generic `put`, `update`, or `delete` operations for posted journals or General Ledger postings.
@@ -94,6 +94,7 @@ Never:
 - General Ledger projection writes are idempotent by source journal posting batch and must reject conflicting payloads.
 - Query pages are bounded, deterministic, and cursor-based. Cursors bind to filter and collection generation; stale cursors must fail rather than silently skip or duplicate results.
 - A custom adapter must implement the complete atomicity, concurrency, immutability, revision, and replay contract; interface conformance alone does not prove its database transaction behavior.
+- Optional first-party provider SDKs must be isolated behind optional peer dependencies and opt-in subpaths; the package root must not eagerly import them.
 - The in-memory adapter is ephemeral and intended for tests, prototypes, and short-lived workflows. It is not durable production persistence.
 
 ## Frameworks and jurisdiction packs
@@ -194,7 +195,7 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 - Add runnable examples only for APIs that actually exist.
 - Do not document planned capabilities as implemented.
 - Do not add empty folders, speculative adapters, placeholder runtime APIs, or unsupported compliance claims. README-only planned domain scaffolds are allowed when explicitly requested and must remain unexported until implementation.
-- Keep root facades stable and update package exports intentionally.
+- Keep root facades stable and update package exports intentionally. Optional adapter modules use explicit opt-in subpaths and are not re-exported from the root if doing so would eagerly load an optional SDK.
 - Run npm run check before proposing a merge.
 
 ## Master planning documents

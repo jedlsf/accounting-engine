@@ -1,6 +1,6 @@
 # Accounting Engine Architecture
 
-> Status: Waves A–C and Wave D Milestones 10–13 were merged in PRs #9–#11. Wave D specialized prototypes remain internal/unexported and are not complete domain treatments or release-verified public APIs. Full verification, source revalidation and professional review remain open.
+> Status: Waves A–C are merged. Wave D has internal, non-public prototypes. Wave E has Notes and Disclosures, Audit Support, Accounting Actuals, and MIS composition foundations; unified Reconciliation and disclosure completeness remain open. Wave F has jurisdiction/pack metadata and actuals-reader foundations. Wave G provider, adapter, CI, persistence, and release gates remain open.
 > Package: @thezelijah/accounting-engine
 > Upstream calculation foundation: @thezelijah/quanti-fi
 > Money foundation: @thezelijah/majik-money
@@ -66,10 +66,10 @@ Trade-off: appears convenient for consumers but contradicts the ecosystem owners
 1. Calculation and money foundations: QuantiFi and MajikMoney.
 2. Accounting core: accounting entities, records, invariants, accounting policy contracts, application use cases, ports, and domain events.
 3. Framework packs: global and jurisdictional accounting-framework requirements, editions, effective dates, transitions, and presentation/disclosure mappings.
-4. Regulatory overlays and adapters: regulator-specific formats, schedules, bookkeeping records, and external-system mappings.
-5. Suite/application composition: persistence adapters, authorization, tenant provisioning, APIs, jobs, user interfaces, deployment, and cross-engine orchestration.
+4. **In-package adapters:** domain-owned persistence, source-system, reporting/export, and framework integration adapters, exposed through explicit opt-in subpaths.
+5. **Suite/application composition:** authorization, tenant provisioning, APIs, jobs, user interfaces, deployment, and cross-engine orchestration.
 
-The initial package contains the accounting core and public framework extension contracts. Concrete infrastructure adapters remain optional and are not required to use the domain engine.
+The package root remains usable with only mandatory QuantiFi and MajikMoney dependencies. First-party adapters are shipped in this repository/package rather than separate official adapter repositories or npm packages by default. Optional provider/source SDKs are isolated behind opt-in subpaths and optional peer dependencies; no optional SDK is eagerly loaded by the root facade.
 
 ## 7. Source layout
 
@@ -81,7 +81,7 @@ All accounting core implementation must remain under src/core. The initial repos
 
 Future domain modules are organized by capability within src/core. A domain can contain its own domain logic, application use cases, contracts, policies, and ports. This vertical structure keeps related behavior together while preserving the requirement that all core accounting implementation lives under src/core.
 
-Optional infrastructure and external-system adapters may be introduced outside src/core only when there is a real consumer and a clear dependency boundary. They must not leak provider or transport dependencies into domain logic.
+First-party adapters are maintained inside this repository/package. Place domain-owned adapters with their owning domain, durable providers under persistence, reporting/export adapters under reporting-adapters, and cross-domain sources in a focused in-package integration module. Expose them through opt-in subpaths rather than separate official packages. Optional third-party SDKs must not leak into mandatory core dependencies or be eagerly loaded by the root facade. Consumer-owned custom adapters remain supported.
 
 ## 8. Accounting ownership
 
@@ -125,7 +125,7 @@ Generic policy and mapping metadata are not an implementation of PFRS, IFRS, US 
 Allowed:
 - Accounting Engine depends directly on QuantiFi and MajikMoney.
 - Consuming applications depend on Accounting Engine public exports.
-- Optional adapters translate external records to accounting-owned posting contracts.
+- First-party adapters translate external records to accounting-owned posting contracts and are shipped as opt-in modules in this package.
 - Suite composition may use multiple independently installed engines.
 - Framework packs may depend on the stable public contracts of the accounting core.
 
@@ -259,7 +259,7 @@ Metadata-only catalogues do not implement standards. Output manifests bind an ar
 
 ## 19. Reporting, audit and reconciliation architecture
 
-The current Financial Reporting APIs produce four mapped statement families: Statement of Financial Position, Income Statement, Cash Flow Statement and Statement of Changes in Equity. Trial Balance is implemented separately. Cash-flow inputs remain explicitly source-classified; Notes and Disclosures and Audit Support provide bounded structured-assembly/evidence-register foundations; MIS Reporting composes revision-pinned actuals with explicitly sourced external series. Existing bank/subledger reconciliation functions are bounded primitives. Framework-aware disclosure completeness and unified Reconciliation remain planned; external MIS adapters/calculations remain downstream. A generated report or internally reconciled balance is not an independent audit opinion. See [REPORTING_AND_ASSURANCE.md](REPORTING_AND_ASSURANCE.md).
+The current Financial Reporting APIs produce four mapped statement families: Statement of Financial Position, Income Statement, Cash Flow Statement and Statement of Changes in Equity. Trial Balance is implemented separately. Notes and Disclosures provides structured assembly; Audit Support provides immutable evidence-register foundations; Accounting Actuals supplies a revision-pinned complete posted-facts snapshot; and MIS Reporting composes those actuals with explicitly sourced external series. Existing bank/subledger reconciliation functions remain bounded primitives. Framework-aware disclosure completeness and unified Reconciliation remain planned. First-party adapters for supported accounting domains are planned as in-package modules; operational source adapters/calculations remain explicit integration work. A generated report or internally reconciled balance is not an independent audit opinion. See [REPORTING_AND_ASSURANCE.md](REPORTING_AND_ASSURANCE.md).
 
 The ten-report target, including Budget Report ownership, is captured in that design. Budget Engine remains the owner of budget records/calculations and depends on Accounting Engine for posted actuals. No reverse integration API is permitted in this package.
 

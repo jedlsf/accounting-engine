@@ -28,6 +28,10 @@
 - [Financial Accounting](../src/core/financial-accounting/README.md) — effective-dated recognition/measurement policy references and approval lifecycle (Phase 5 merged in PR #7).
 - [Financial Reporting](../src/core/financial-reporting/README.md) — explicit statement mappings, four-statement projections, comparatives, framework/basis version snapshots, cash-flow movement inputs, and reconciliation lineage.
 - [Notes and Disclosures](../src/core/notes-and-disclosures/README.md) — structured disclosure sections, evidence links, unsupported items, preparer/reviewer state and explicit non-completeness boundaries.
+- [Accounting Actuals](../src/core/accounting-actuals/README.md) — revision-pinned complete posted actuals and journal/ledger consistency checks.
+- [Audit Support](../src/core/audit-support/README.md) — immutable source-linked evidence registers and explicit assurance boundaries.
+- [MIS Reporting](../src/core/mis-reporting/README.md) — composition of complete actuals with externally sourced operational series.
+- [Jurisdiction and Accounting Packs](../src/core/jurisdiction-and-packs/README.md) — exact effective-dated jurisdiction and metadata-manifest selection.
 - [Framework Support](../src/core/framework-support/README.md) — immutable Philippine PFRS/SME/SE and global IFRS profile metadata, exact version selection, effective-date posture, and source attestations.
 - [Shared Subledger Accounting](../src/core/subledger-accounting/README.md) — source provenance, subledger-to-GL control-account reconciliation, and shared open-item mechanics.
 - [Accounts Receivable](../src/core/accounts-receivable/README.md) — receivables, receipt allocations, aging, and control balances.
@@ -41,12 +45,13 @@
 - [Cost Accounting](../src/core/cost-accounting/README.md) — actual posted cost classifications and exact standard/actual variance.
 - [Project Accounting](../src/core/project-accounting/README.md) — project actuals by dimension with source-line evidence.
 
-## Wave D implementation-in-progress
+## Wave D implementation-in-progress and Wave E/F foundations
 
 - [Wave D scope and delivery criteria](architecture/IMPLEMENTATION_ROADMAP.md#phase-10--advanced-accounting-foreign-currency-leases-financial-instruments-and-tax) — milestone-level runtime scope, explicit non-goals and exit criteria.
 - [Wave D source/effective-date strategy](architecture/FRAMEWORK_SUPPORT.md#wave-d-source-and-pack-composition-contract) — framework profiles, regulator overlays, provenance, versioning and review gates.
 - [Wave D domain status](architecture/ACCOUNTING_DOMAIN_MAP.md#wave-d-implementation-status-and-domain-boundaries) — current shared prototypes versus outstanding module behavior.
-- [Specialized Accounting prototype](../src/core/specialized-accounting/README.md) — current non-public shared contract file and integration blockers.
+- [Specialized Accounting prototype](../src/core/specialized-accounting/README.md) — current non-public shared contract file and remaining domain-splitting work.
+- [Wave E and F status](architecture/IMPLEMENTATION_ROADMAP.md#phase-14--reporting-audit-and-reconciliation-completeness) — Notes, Audit Support, Accounting Actuals, MIS, jurisdiction/pack foundations, and remaining reconciliation/adapter work.
 
 ## Developer guidance
 

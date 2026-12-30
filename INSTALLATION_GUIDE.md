@@ -87,6 +87,10 @@ const balance = await store.getAccountBalance({
 
 The store instance does not share its in-memory records with another call to `createAccountingStore()`. Memory contents are lost when the store/process is discarded. Use this default for tests, examples, prototypes, and ephemeral workflows—not as durable production storage.
 
+## First-party adapter packaging
+
+The current package provides the in-memory persistence adapter and provider-neutral contracts; it does not yet ship a durable database provider. First-party provider, source-system, and reporting adapters are planned as opt-in subpaths in this same package rather than separate official adapter packages. Optional provider SDKs remain isolated from the package-root import. Consumer-owned custom adapters can implement the documented interfaces in the meantime.
+
 ## Attach a custom persistence provider
 
 A provider implements the public `AccountingPersistenceAdapter` contract and is injected into the factory:
