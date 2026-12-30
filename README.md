@@ -24,11 +24,13 @@ The governing separation is:
 - **Framework packs define reporting requirements.** Frameworks and editions are explicitly selected, versioned, and effective-dated.
 - **Applications compose engines.** Databases, transport, authentication, authorization, user interfaces, and deployment topology belong to consuming applications or adapters.
 
+General Ledger is a rebuildable projection of committed journal history, not a competing source of truth. The persistence contract is provider-neutral: use the default per-store in-memory adapter for tests and lightweight workflows, or inject a custom IndexedDB, SQLite, Supabase, PostgreSQL, or other provider implementation. Provider packages are not required by the core SDK.
+
 Read the [Architecture](docs/architecture/ARCHITECTURE.md), [Accounting Domain Map](docs/architecture/ACCOUNTING_DOMAIN_MAP.md), [Framework Support Strategy](docs/architecture/FRAMEWORK_SUPPORT.md), [Philippine Accounting Landscape](docs/architecture/PHILIPPINES_ACCOUNTING_LANDSCAPE.md), and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 ## Current repository status
 
-Phase 1 (Accounting Foundations and Chart of Accounts) is merged. Phase 2 adds Journal Accounting contracts and workflows: functional-currency journal lines, exact debit/credit validation, immutable draft/review/approval/rejection/reversal snapshots, and atomic posting-batch preparation through an idempotent adapter port. General Ledger, Trial Balance, period close, financial statements, tax computation, and framework/regulatory implementations remain later milestones. Phase 2 code and tests are in the current draft PR; package execution and consumer verification are pending.
+Phases 1 and 2 are merged: Accounting Foundations, Chart of Accounts, and Journal Accounting with exact double-entry validation, immutable lifecycle snapshots, reversals, and atomic idempotent journal posting contracts. Phase 3 adds a journal-derived append-only General Ledger projection, account activity/balance queries, opening-balance carry-forward, and unadjusted/adjusted/post-closing Trial Balances. It also adds provider-neutral persistence contracts and a fresh in-memory default through `createAccountingStore()`. The Phase 3 implementation is in the current draft PR; `npm run check` and packed-consumer verification remain pending.
 
 ## Install
 
@@ -40,7 +42,7 @@ QuantiFi and MajikMoney are direct package dependencies and are installed automa
 
 ## Public entrypoints
 
-The package root is src/index.ts. The public accounting-engine facade is src/accounting-engine.ts. Implemented domain subpaths are @thezelijah/accounting-engine/accounting-foundations, @thezelijah/accounting-engine/chart-of-accounts, and @thezelijah/accounting-engine/journal-accounting. Domain implementations and shared accounting logic belong under src/core. The core module map contains README-only planned scaffolds for later domains; those folders do not expose runtime APIs.
+The package root is `src/index.ts`; the curated public facade is `src/accounting-engine.ts`. Implemented subpaths are `@thezelijah/accounting-engine/accounting-foundations`, `chart-of-accounts`, `journal-accounting`, `general-ledger`, `trial-balance`, and `persistence`. All accounting runtime implementation belongs under `src/core`; other domain folders remain README-only planned scaffolds until their roadmap phases are implemented.
 
 See [API Reference](API_REFERENCE.md) and [Installation Guide](INSTALLATION_GUIDE.md).
 
