@@ -275,7 +275,7 @@ Exit criteria:
 
 ## Phase 10 — Advanced accounting: foreign currency, leases, financial instruments, and tax
 
-> Implementation status: Partial prototype. FX conversion/remeasurement and caller-valued lease schedule/recognition contracts exist in `src/core/specialized-accounting/wave-d.ts`. A tax-assessment posting recorder exists, but its complete public input contract and dedicated domain module are not integrated. Financial-instrument accounting is not implemented.
+> Implementation status: Partial prototype. FX conversion/remeasurement and caller-valued lease schedule/recognition contracts exist in `src/core/specialized-accounting/foundations.ts`. A tax-assessment posting recorder exists, but its complete public input contract and dedicated domain module are not integrated. Financial-instrument accounting is not implemented.
 
 ### Foreign currency accounting
 
