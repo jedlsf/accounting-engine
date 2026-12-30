@@ -1,7 +1,7 @@
 # General Ledger
 
 > Status: Implemented in Phase 3; full package verification is pending.
-> Package subpath: \`@thezelijah/accounting-engine/general-ledger\`
+> Package subpath: `@thezelijah/accounting-engine/general-ledger`
 
 ## Purpose and ownership
 
@@ -11,16 +11,16 @@ Each committed journal line projects to one General Ledger posting. The posting 
 
 ## Public surface
 
-- \`LedgerPostingId\`, \`GeneralLedgerPosting\`, \`LedgerAccountBalance\`
-- \`PreparedGeneralLedgerProjectionBatch\`, \`GeneralLedgerProjectionCommitResult\`, \`GeneralLedgerProjectionPort\`
-- \`PreparedGeneralLedgerRebuild\`, \`GeneralLedgerRebuildResult\`
-- \`prepareGeneralLedgerProjectionBatch(result, journalHistory?)\`
-- \`createGeneralLedgerProjectionFingerprint(input)\`
-- \`commitGeneralLedgerProjectionBatch(batch, port)\`
-- \`prepareGeneralLedgerRebuild(journalHistory, bookId, sourceHistoryRevision)\`
-- \`calculateAccountBalance(postings, functionalCurrencyCode)\`
+- `LedgerPostingId`, `GeneralLedgerPosting`, `LedgerAccountBalance`
+- `PreparedGeneralLedgerProjectionBatch`, `GeneralLedgerProjectionCommitResult`, `GeneralLedgerProjectionPort`
+- `PreparedGeneralLedgerRebuild`, `GeneralLedgerRebuildResult`
+- `prepareGeneralLedgerProjectionBatch(result, journalHistory?)`
+- `createGeneralLedgerProjectionFingerprint(input)`
+- `commitGeneralLedgerProjectionBatch(batch, port)`
+- `prepareGeneralLedgerRebuild(journalHistory, bookId, sourceHistoryRevision)`
+- `calculateAccountBalance(postings, functionalCurrencyCode)`
 
-The persistence-facing query and storage interfaces are in [Persistence](../persistence/README.md): \`GeneralLedgerRepository\` supports \`appendBatch\`, \`getPosting\`, \`queryPostings\`, \`getProjectionRevision\`, and \`replaceProjection\`.
+The persistence-facing query and storage interfaces are in [Persistence](../persistence/README.md): `GeneralLedgerRepository` supports `appendBatch`, `getPosting`, `queryPostings`, `getProjectionRevision`, and `replaceProjection`.
 
 ## Projection and replay rules
 
@@ -29,7 +29,7 @@ Projection preparation is pure and deterministic. It creates one posting for eve
 A provider must:
 - atomically append all rows or none;
 - enforce uniqueness of the source journal batch within the ledger book;
-- return the original result as \`replayed\` for an identical request;
+- return the original result as `replayed` for an identical request;
 - reject the same source batch with different content;
 - prevent duplicate journal-line posting identities.
 
@@ -37,7 +37,7 @@ Projection read-back is checked against the complete prepared rows, not merely I
 
 ## Reversals and rebuilding
 
-A reversal posting keeps its source type as \`reversal\` and also stores an \`effectiveJournalType\` resolved through the original journal chain. This lets Trial Balance classify a reversal in the same reporting stage as the original entry. Missing, cross-book, or cyclic reversal lineage is rejected.
+A reversal posting keeps its source type as `reversal` and also stores an `effectiveJournalType` resolved through the original journal chain. This lets Trial Balance classify a reversal in the same reporting stage as the original entry. Missing, cross-book, or cyclic reversal lineage is rejected.
 
 A full-book rebuild uses the latest posted/reversed journal snapshot per journal ID from authoritative history. It replaces only the derived General Ledger rows for that book. It never edits, deletes, or recreates journal records. The adapter must compare both source-journal and target-projection revisions so concurrent changes cannot be silently overwritten.
 
