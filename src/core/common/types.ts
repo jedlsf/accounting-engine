@@ -27,7 +27,12 @@ export type AccountingIdentifierKind =
   | "period-control"
   | "period-authorization"
   | "period-checklist"
-  | "recurring-journal-schedule";
+  | "recurring-journal-schedule"
+  | "accounting-policy"
+  | "financial-statement-mapping"
+  | "financial-statement-line"
+  | "financial-statement-note"
+  | "financial-statement-movement";
 
 /** Branded identifier that prevents accidental interchange of unrelated accounting IDs. */
 export type AccountingIdentifier<
