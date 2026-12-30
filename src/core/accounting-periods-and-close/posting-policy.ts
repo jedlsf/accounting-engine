@@ -28,6 +28,10 @@ export function assertJournalPostingAllowed(input: PeriodPostingPolicyInput): vo
         checklist.bookId !== journal.bookId || checklist.periodId !== journal.accountingPeriodId) {
       blocked("Closing journals require soft close and an approved checklist for this exact book and period.", journal.id);
     }
+    const approvalEvent = checklist.events[checklist.events.length - 1];
+    if (!approvalEvent || approvalEvent.type !== "approved" || Date.parse(approvalEvent.occurredAt) > Date.parse(input.occurredAt)) {
+      blocked("Close checklist must reach approved state before the closing journal is posted.", journal.id);
+    }
     return;
   }
 
@@ -40,6 +44,20 @@ export function assertJournalPostingAllowed(input: PeriodPostingPolicyInput): vo
         authorization.bookId !== journal.bookId || authorization.periodId !== journal.accountingPeriodId ||
         !authorization.journalIds.includes(journal.id)) {
       blocked("An approved period authorization must name this exact journal and period.", journal.id);
+    }
+    const approvalEvent = authorization.events[authorization.events.length - 1];
+    if (!approvalEvent || approvalEvent.type !== "approved" || Date.parse(approvalEvent.occurredAt) > Date.parse(input.occurredAt)) {
+      blocked("Adjustment authorization must be approved before the journal posting request.", journal.id);
+    }
+    if (authorization.kind === "late-entry" &&
+        (authorization.sourceAccountingDate === undefined || authorization.sourcePeriodId === undefined ||
+         !validateLateEntryDates({
+           sourceAccountingDate: authorization.sourceAccountingDate,
+           targetAccountingDate: String(input.journal.accountingPeriodId) === "" ? "" : String((input.journal as { accountingDate?: string }).accountingDate ?? ""),
+           periodStartDate: control.period.startDateInclusive,
+           periodEndDateExclusive: control.period.endDateExclusive,
+         }))) {
+      blocked("Late-entry authorization must preserve a valid earlier source date and target date within this period.", journal.id);
     }
   }
   if (normalCutoffPassed && !adjustment) blocked("Normal posting cutoff has passed.", journal.id);

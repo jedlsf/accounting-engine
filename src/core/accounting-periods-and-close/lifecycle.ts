@@ -30,6 +30,10 @@ export function closeAccountingPeriod(control: AccountingPeriodControl, command:
   if (!checklist || checklist.status !== "approved" || checklist.bookId !== control.bookId || checklist.periodId !== control.period.id) {
     fail("Hard close requires an approved checklist for the same book and period.", control.period.id);
   }
+  const lastApproval = checklist.approvals[checklist.approvals.length - 1];
+  if (!lastApproval || Date.parse(lastApproval.occurredAt) > Date.parse(command.occurredAt)) {
+    fail("The close checklist must be approved before the period hard-close event.", control.period.id);
+  }
   if (!command.reason?.trim()) fail("Hard close requires a reason.", control.period.id);
   return validateControl({
     ...control,
@@ -51,6 +55,8 @@ export function closeAccountingPeriod(control: AccountingPeriodControl, command:
 export function reopenAccountingPeriod(control: AccountingPeriodControl, command: AccountingPeriodCommand): AccountingPeriodControl {
   if (control.status === "open") fail("An open period cannot be reopened.", control.period.id);
   assertCommand(command);
+  const previous = control.events[control.events.length - 1];
+  if (previous && Date.parse(command.occurredAt) < Date.parse(previous.occurredAt)) fail("Period event timestamps must be chronological.", control.period.id);
   if (!command.reason?.trim() || !command.authorizationSource) fail("Reopen requires a reason and authorization source.", control.period.id);
   return validateControl({
     ...control,
@@ -185,7 +191,7 @@ function assertChecklistOpen(checklist: PeriodCloseChecklist): void {
   if (checklist.status !== "open") fail("Checklist tasks can only change while the checklist is open.", checklist.id);
 }
 function assertCommand(command: Pick<AccountingPeriodCommand, "actor" | "occurredAt">): void {
-  if (!command.actor.id.trim() || !isValidAccountingInstant(command.occurredAt)) failValidation("A valid actor and RFC 3339 timestamp are required.", "command");
+  if (!command.actor.id.trim() || !["user", "system", "service", "integration"].includes(command.actor.kind) || !isValidAccountingInstant(command.occurredAt)) failValidation("A valid actor and RFC 3339 timestamp are required.", "command");
 }
 function validateControl(control: AccountingPeriodControl): AccountingPeriodControl {
   const issues = validateAccountingPeriodControl(control);

@@ -1,5 +1,5 @@
 import { isAccountingIdentifier } from "../common/identifiers.js";
-import { isValidAccountingDate, isValidAccountingInstant } from "../common/validation.js";
+import { isValidAccountingDate, isValidAccountingInstant, validateAuditMetadata } from "../common/validation.js";
 import type { AccountingValidationIssue } from "../common/types.js";
 import type { AccountingPeriodControl, PeriodAdjustmentAuthorization, PeriodCloseChecklist, RecurringJournalSchedule } from "./types.js";
 
@@ -20,9 +20,20 @@ export function validateAccountingPeriodControl(control: AccountingPeriodControl
   if (control.events.length !== control.version || control.events[0]?.type !== "created" || control.events[0]?.toStatus !== "open") {
     add(issues, "inconsistent", "events", "Period control must start with its creation event and version must equal event count.");
   }
+  issues.push(...validateAuditMetadata(control.audit, "audit"));
   checkChronology(control.events.map((event) => event.occurredAt), "events", issues);
-  const last = control.events[control.events.length - 1];
-  if (last && last.toStatus !== control.status) add(issues, "inconsistent", "status", "Current status must match the latest lifecycle event.");
+  const expectedStates: Array<"open" | "soft-closed" | "closed"> = ["open"];
+  for (let index = 1; index < control.events.length; index += 1) {
+    const event = control.events[index];
+    const previous = expectedStates[expectedStates.length - 1];
+    if (!event || !previous) continue;
+    const valid = event.type === "soft-closed" && previous === "open" && event.fromStatus === "open" && event.toStatus === "soft-closed"
+      || event.type === "closed" && previous === "soft-closed" && event.fromStatus === "soft-closed" && event.toStatus === "closed"
+      || event.type === "reopened" && (previous === "soft-closed" || previous === "closed") && event.fromStatus === previous && event.toStatus === "open";
+    if (!valid) add(issues, "inconsistent", "events[" + index + "]", "Period lifecycle event is not a valid transition from its preceding state.");
+    expectedStates.push(event.toStatus);
+  }
+  if (expectedStates[expectedStates.length - 1] !== control.status) add(issues, "inconsistent", "status", "Current status must match the latest lifecycle state.");
   return Object.freeze(issues);
 }
 
@@ -52,9 +63,15 @@ export function validatePeriodCloseChecklist(checklist: PeriodCloseChecklist): r
   const approvers = new Set(checklist.approvals.map((approval) => approval.actor.kind + ":" + approval.actor.id));
   if (approvers.size !== checklist.approvals.length) add(issues, "duplicate", "approvals", "Each actor may approve only once.");
   checkChronology(checklist.events.map((event) => event.occurredAt), "events", issues);
+  issues.push(...validateAuditMetadata(checklist.audit, "audit"));
   const last = checklist.events[checklist.events.length - 1];
-  if (last?.type === "approved" && checklist.approvals.length < checklist.minimumApprovals) add(issues, "inconsistent", "approvals", "Approval event requires the configured approval threshold.");
-  if (checklist.status === "approved" && checklist.approvals.length < checklist.minimumApprovals) add(issues, "inconsistent", "status", "Checklist cannot be approved before reaching its approval threshold.");
+  if (checklist.status === "approved" && (checklist.approvals.length < checklist.minimumApprovals || last?.type !== "approved")) {
+    add(issues, "inconsistent", "status", "Approved checklist requires the approval threshold and a final approval event.");
+  }
+  if (checklist.status === "rejected" && last?.type !== "rejected") add(issues, "inconsistent", "status", "Rejected checklist requires a final rejection event.");
+  if (checklist.status === "open" && checklist.events.some((event) => event.type === "submitted" || event.type === "approved" || event.type === "rejected")) {
+    add(issues, "inconsistent", "status", "An open checklist cannot contain submitted or decision events.");
+  }
   return Object.freeze(issues);
 }
 
@@ -71,9 +88,17 @@ export function validatePeriodAdjustmentAuthorization(authorization: PeriodAdjus
   if (authorization.evidence.length > 20) add(issues, "resource-limit", "evidence", "At most 20 evidence references are allowed.");
   if (authorization.version !== authorization.events.length || authorization.version < 1) add(issues, "inconsistent", "version", "Authorization version must equal the event count.");
   checkChronology(authorization.events.map((event) => event.occurredAt), "events", issues);
+  issues.push(...validateAuditMetadata(authorization.audit, "audit"));
+  if (authorization.sourceAccountingDate !== undefined && !isValidAccountingDate(authorization.sourceAccountingDate)) {
+    add(issues, "invalid-format", "sourceAccountingDate", "Source accounting date must be a valid accounting date.");
+  }
+  if (authorization.kind === "late-entry" && (authorization.sourceAccountingDate === undefined || authorization.sourcePeriodId === undefined)) {
+    add(issues, "required", "sourceAccountingDate", "Late-entry authorization requires the original accounting date and source period.");
+  }
   const last = authorization.events[authorization.events.length - 1];
   if (authorization.status === "approved" && last?.type !== "approved") add(issues, "inconsistent", "status", "Approved status requires an approval event.");
   if (authorization.status === "rejected" && last?.type !== "rejected") add(issues, "inconsistent", "status", "Rejected status requires a rejection event.");
+  if (authorization.status === "pending" && last?.type !== "created") add(issues, "inconsistent", "status", "Pending status must end with the creation event.");
   return Object.freeze(issues);
 }
 
@@ -89,7 +114,10 @@ export function validateRecurringJournalSchedule(schedule: RecurringJournalSched
     add(issues, "out-of-range", "endDateExclusive", "Exclusive end date must be valid and after the start date.");
   }
   if (schedule.version !== schedule.events.length || schedule.version < 1) add(issues, "inconsistent", "version", "Schedule version must equal its event count.");
+  issues.push(...validateAuditMetadata(schedule.audit, "audit"));
   checkChronology(schedule.events.map((event) => event.occurredAt), "events", issues);
+  const last = schedule.events[schedule.events.length - 1];
+  if (last && last.type !== "created" && last.type !== schedule.status) add(issues, "inconsistent", "status", "Schedule status must match its latest lifecycle event.");
   return Object.freeze(issues);
 }
 

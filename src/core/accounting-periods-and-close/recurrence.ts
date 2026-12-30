@@ -1,5 +1,6 @@
 import { cloneAndFreeze } from "../common/immutable.js";
 import { isValidAccountingDate, isValidAccountingInstant } from "../common/validation.js";
+import type { AccountingDate } from "../common/types.js";
 import { AccountingPeriodTransitionError, AccountingPeriodValidationError } from "./errors.js";
 import { MAX_RECURRING_OCCURRENCES_PER_REQUEST } from "./types.js";
 import type { RecurringJournalOccurrence, RecurringJournalSchedule, RecurringJournalScheduleEvent } from "./types.js";
@@ -25,21 +26,26 @@ export function listRecurringJournalOccurrences(
 
   const occurrences: RecurringJournalOccurrence[] = [];
   let index = 0;
-  let candidate = schedule.startDate;
-  for (let iterations = 0; candidate < end && iterations < 200_000; iterations += 1) {
+  let candidate: string = schedule.startDate;
+  let iterations = 0;
+  for (; candidate < end && iterations < 200_000; iterations += 1) {
     if (candidate >= input.fromDateInclusive) {
       if (occurrences.length >= limit) failValidation("Occurrence result exceeds the configured limit; narrow the date range.", "limit");
       occurrences.push(Object.freeze({
         scheduleId: schedule.id,
         occurrenceKey: String(schedule.id) + ":" + candidate,
-        accountingDate: candidate,
+        accountingDate: candidate as AccountingDate,
       }));
     }
-    index += 1;
-    candidate = nextDate(schedule, index);
-    if (candidate === "") break;
+    const next = nextDate(schedule, index + 1);
+    if (!next) {
+      candidate = "";
+      break;
+    }
+    index = next.index;
+    candidate = next.date;
   }
-  if (candidate !== "" && candidate < end && index >= 200_000) failValidation("Occurrence generation exceeded its iteration bound.", "schedule");
+  if (candidate !== "" && candidate < end && iterations >= 200_000) failValidation("Occurrence generation exceeded its iteration bound.", "schedule");
   return Object.freeze(occurrences);
 }
 
@@ -72,14 +78,18 @@ function transition(schedule: RecurringJournalSchedule, expected: RecurringJourn
   return cloneAndFreeze({ ...schedule, status, version: schedule.version + 1, events: [...schedule.events, event] });
 }
 
-function nextDate(schedule: RecurringJournalSchedule, index: number): string {
+function nextDate(schedule: RecurringJournalSchedule, requestedIndex: number): { readonly date: string; readonly index: number } | undefined {
   const base = parseDate(schedule.startDate);
-  if (schedule.frequency === "daily") return formatDate(addDays(base, index * schedule.interval));
-  if (schedule.frequency === "weekly") return formatDate(addDays(base, index * schedule.interval * 7));
+  if (schedule.frequency === "daily") {
+    return { date: formatDate(addDays(base, requestedIndex * schedule.interval)), index: requestedIndex };
+  }
+  if (schedule.frequency === "weekly") {
+    return { date: formatDate(addDays(base, requestedIndex * schedule.interval * 7)), index: requestedIndex };
+  }
   const months = schedule.frequency === "monthly" ? schedule.interval
     : schedule.frequency === "quarterly" ? schedule.interval * 3
       : schedule.interval * 12;
-  let candidateIndex = index;
+  let candidateIndex = requestedIndex;
   for (let attempts = 0; attempts < 10_000; attempts += 1) {
     const monthIndex = base.year * 12 + base.month - 1 + candidateIndex * months;
     const year = Math.floor(monthIndex / 12);
@@ -87,10 +97,10 @@ function nextDate(schedule: RecurringJournalSchedule, index: number): string {
     const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const day = base.day <= lastDay ? base.day
       : schedule.monthEndPolicy === "clamp-to-last-day" ? lastDay : 0;
-    if (day > 0) return formatDate({ year, month, day });
+    if (day > 0) return { date: formatDate({ year, month, day }), index: candidateIndex };
     candidateIndex += 1;
   }
-  return "";
+  return undefined;
 }
 
 interface DateParts { readonly year: number; readonly month: number; readonly day: number }
