@@ -461,7 +461,7 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
       for (const posting of prepared) {
         ledgerPostings.set(postingKey(posting.bookId, posting.id), posting);
       }
-      const batchPrefix = `${rebuild.bookId}\\u0000`;
+      const batchPrefix = `${rebuild.bookId}\u0000`;
       for (const key of projectionBatches.keys()) {
         if (key.startsWith(batchPrefix)) projectionBatches.delete(key);
       }
