@@ -175,6 +175,7 @@ function assertGeneralLedgerProjectionComplete(
   postings: readonly GeneralLedgerPosting[],
 ): void {
   const expected = new Map<string, { readonly journal: JournalEntry; readonly line: JournalEntry["lines"][number] }>();
+  const journalsById = new Map(journalHistory.map((journal) => [journal.id, journal] as const));
   for (const journal of journalHistory) {
     if (journal.bookId !== bookId) {
       throw new AccountingPersistenceConflictError("Journal repository returned a journal from another ledger book.", {
@@ -218,6 +219,20 @@ function assertGeneralLedgerProjectionComplete(
     actual.add(key);
     const { journal, line } = source;
     const journalPosting = journal.posting;
+    if (posting.journalType === "reversal") {
+      const original = posting.reversalOfJournalId === undefined
+        ? undefined
+        : journalsById.get(posting.reversalOfJournalId);
+      if (original === undefined ||
+          original.status !== "reversed" ||
+          original.reversedByJournalId !== posting.journalId) {
+        throw new AccountingPersistenceConflictError("A reversal ledger posting must link to its current reversed original journal snapshot.", {
+          bookId,
+          journalId: posting.journalId,
+          originalJournalId: posting.reversalOfJournalId,
+        });
+      }
+    }
     if (journalPosting === undefined ||
         !(line.amount instanceof MajikMoney) ||
         !(posting.amount instanceof MajikMoney) ||
