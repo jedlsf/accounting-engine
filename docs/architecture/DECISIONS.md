@@ -123,13 +123,13 @@ This file records the decisions that govern the Accounting Engine architecture. 
 
 ## ADR-020 — Provider-neutral accounting persistence with an isolated memory default
 
-**Decision:** Accounting Engine defines provider-neutral journal and General Ledger repository contracts. \`createAccountingStore()\` creates a fresh, instance-scoped in-memory adapter when no adapter is supplied. Durable providers such as IndexedDB, SQLite, Supabase/PostgreSQL, or other databases implement the same public contracts outside the core package.
+**Decision:** Accounting Engine defines provider-neutral journal and General Ledger repository contracts. `createAccountingStore()` creates a fresh, instance-scoped in-memory adapter when no adapter is supplied. Durable providers such as IndexedDB, SQLite, Supabase/PostgreSQL, or other databases implement the same public contracts outside the core package.
 
 **Reason:** Consumers can select storage without coupling accounting logic to one database SDK or requiring provider dependencies. In-memory storage gives tests and ephemeral workflows a zero-configuration implementation while making its process-local lifetime explicit.
 
 ## ADR-021 — Persistence operations preserve posted accounting immutability
 
-**Decision:** Persistence uses accounting-specific operations such as \`createDraft\`, \`appendSnapshot\`, \`commitBatch\`, \`appendBatch\`, and explicit \`replaceProjection\`. Generic \`put\`, \`update\`, or \`delete\` operations are not exposed for posted journals or individual General Ledger postings. Journal posting/reversal writes are atomic; ledger projection append is idempotent by source journal batch.
+**Decision:** Persistence uses accounting-specific operations such as `createDraft`, `appendSnapshot`, `commitBatch`, `appendBatch`, and explicit `replaceProjection`. Generic `put`, `update`, or `delete` operations are not exposed for posted journals or individual General Ledger postings. Journal posting/reversal writes are atomic; ledger projection append is idempotent by source journal batch.
 
 **Reason:** Generic mutable CRUD semantics are unsafe for posted accounting facts. Corrections belong in new journals and reversals; only derived read models can be replaced through an explicit, revision-protected rebuild.
 
