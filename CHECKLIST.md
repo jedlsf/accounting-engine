@@ -208,9 +208,9 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [x] Establish the four-milestone Wave D scope and separate accounting frameworks from regulatory/recordkeeping overlays.
 - [x] Preserve MajikMoney for monetary values and reuse Wave C source provenance/journal-link contracts.
 - [x] Add source-backed metadata-only framework and regulator-overlay catalogue structures with explicit implementation limitations.
-- [ ] Implement the policy-reference contract/resolver and specialized validation error dependencies imported by `wave-d.ts`.
+- [ ] Implement the policy-reference contract/resolver and specialized validation error dependencies imported by `foundations.ts`.
 - [ ] Define all referenced but undeclared Wave D types, including tax-assessment and specialist-measurement contracts.
-- [ ] Align `tests/unit/wave-d-domains.test.ts` imports and expected fields with the actual public function/type names.
+- [ ] Align `tests/unit/specialized-accounting-foundations.test.ts` imports and expected fields with the actual public function/type names.
 - [ ] Add missing domain `index.ts` barrels before retaining corresponding `src/core/index.ts` or package export-map entries.
 - [ ] Remove premature core re-exports/package subpaths or implement and verify each target before publishing it.
 - [ ] Add JSDoc, domain READMEs and API Reference entries only for stable, genuinely exported contracts.

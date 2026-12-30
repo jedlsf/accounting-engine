@@ -101,7 +101,7 @@ Framework requirements:
 
 ## Wave D implementation guardrails
 
-- Treat `src/core/specialized-accounting/wave-d.ts` as in-progress prototype code until its imports, referenced types, tests, module barrel, core exports, package subpaths and packed consumer all agree.
+- Treat `src/core/specialized-accounting/foundations.ts` as in-progress prototype code until its imports, referenced types, tests, module barrel, core exports, package subpaths and packed consumer all agree.
 - Foreign-currency rates must be explicit, source-backed and versioned. Distinguish transaction, functional and presentation currency; never fetch/select a rate implicitly or treat a rational quote helper as a full PAS 21 implementation.
 - Lease schedules accept caller-valued assumptions. Do not infer lease identification, discount rates, renewal options, modification treatment or compliance with PFRS 16/IFRS 16.
 - Tax accounting may record externally computed results only. Tax Engine/authorized professionals own tax-law interpretation, classification, rates, assessment computation, return preparation and filing.
