@@ -89,6 +89,9 @@ function isSupportedSubledgerDomain(value: AccountingSubledgerDomain): boolean {
     "accounts-receivable", "accounts-payable", "cash-and-bank-accounting",
     "fixed-asset-accounting", "inventory-accounting", "revenue-recognition",
     "expense-accounting", "management-accounting", "cost-accounting", "project-accounting",
+    "foreign-currency-accounting", "lease-accounting", "financial-instrument-accounting", "tax-accounting",
+    "intercompany-accounting", "consolidation-accounting", "fund-accounting", "nonprofit-accounting",
+    "cooperative-accounting", "government-accounting", "specialized-industry-accounting",
   ].includes(value);
 }
 
