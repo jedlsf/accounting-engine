@@ -248,6 +248,8 @@ Import from the package root or `@thezelijah/accounting-engine/trial-balance`.
 
 The query requires a resolved `AccountingContext`, matching `ChartOfAccountsDefinition`, an explicit `asOfDate` inside the selected period, and complete General Ledger history for the book. The pure calculation API accepts the same query plus `postings`; `AccountingStore.queryTrialBalance` reads the history through its configured persistence adapter.
 
+The provider-backed store query reads both current journal snapshots and General Ledger postings, checks source and projection revisions, and verifies one-to-one journal-line projection completeness before calculating the Trial Balance. A stale or incomplete read model fails with a persistence conflict instead of returning a silently partial Trial Balance.
+
 Opening balances aggregate all posted activity strictly before the selected period start. Current-period activity begins at `startDateInclusive` and includes the selected `asOfDate`; `endDateExclusive` is never included. Stage rules:
 
 - **Unadjusted:** excludes adjusting and closing journals.
@@ -269,8 +271,11 @@ Import from the package root or `@thezelijah/accounting-engine/persistence`.
 - `AccountingStore` and `AccountingStoreOptions`
 - `AccountingPersistenceAdapter`
 - `JournalRepository` and `GeneralLedgerRepository`
+- `GeneralLedgerAccountBalanceQuery`
 - `AccountingPageRequest`, `AccountingPage<T>`, `JournalQueryFilter`, and `GeneralLedgerQueryFilter`
 - `AccountingPersistenceValidationError`, `AccountingPersistenceConflictError`, and `AccountingPersistenceCursorError`
+
+The store exposes `journals` and `generalLedger` repositories, plus `getAccountBalance`, `projectJournalBatch`, `rebuildGeneralLedger`, and `queryTrialBalance` orchestration methods.
 
 The default creates a new in-memory adapter for every store instance:
 
@@ -283,6 +288,18 @@ Inject any provider that implements the public persistence contract:
 ```ts
 const store = createAccountingStore({ adapter: myAccountingPersistenceAdapter });
 ```
+
+Use the provider-backed account balance convenience when you need a complete exact balance rather than a single page of activity:
+
+```ts
+const balance = await store.getAccountBalance({
+  context,
+  accountId: cashAccountId,
+  accountingPeriodId: context.accountingPeriod.id,
+});
+```
+
+This reads every matching posting page and returns MajikMoney debit/credit totals, ending balance, and signed minor-unit position. The context supplies the ledger book and functional currency.
 
 The core does not bundle IndexedDB, SQLite, Supabase, PostgreSQL, or other provider dependencies. A provider package implements the same interfaces and can be swapped without changing accounting-domain code.
 
