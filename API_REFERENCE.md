@@ -373,7 +373,7 @@ Validation issues expose a stable code, property path, and safe message. Common 
 
 ## Scope exclusions
 
-Phases 1–3 supply accounting context, chart definitions, double-entry journals, the General Ledger projection, Trial Balance calculations, and provider-neutral persistence. Phase 4 adds period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Financial statements, accounting-standard interpretation, foreign-currency accounting, tax calculations, and regulatory filing remain later milestones.
+Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D prototypes exist on the development branch but are not yet a supported public API: module barrels, type contracts, tests, package subpaths and packed-consumer verification remain incomplete. Do not import or rely on Wave D prototype helpers until the roadmap/checklist gates are satisfied. Framework interpretation, tax computation, full consolidation, regulator filing and unreviewed sector treatment remain outside the verified API.
 
 
 ## General Ledger
