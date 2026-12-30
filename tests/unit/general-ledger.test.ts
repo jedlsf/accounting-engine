@@ -58,6 +58,15 @@ describe("General Ledger", () => {
     expect(balance.debitBalance.toMinorBigInt()).toBe(BigInt(large));
     expect(balance.netBalanceMinorUnits).toBe(large);
     expect(balance.balanceSide).toBe("debit");
+
+    const queriedBalance = await store.getAccountBalance({
+      context,
+      accountId: cash.id,
+      accountingPeriodId: context.accountingPeriod.id,
+    });
+    expect(queriedBalance.debitTotal.toMinorBigInt()).toBe(BigInt(large));
+    expect(queriedBalance.debitBalance.toMinorBigInt()).toBe(BigInt(large));
+    expect(queriedBalance.netBalanceMinorUnits).toBe(large);
   });
 
   it("rebuilds a book's derived projection from immutable journal history", async () => {
