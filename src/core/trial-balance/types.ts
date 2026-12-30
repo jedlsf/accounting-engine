@@ -37,7 +37,7 @@ export interface TrialBalanceQuery {
   /** Unadjusted, adjusted, or post-closing balance stage. */
   readonly stage: TrialBalanceStage;
   /** Optional account restriction. */
-  readonly accountIds?: readonly string[];
+  readonly accountIds?: readonly AccountDefinition["id"][];
   /** Every assignment must match for a posting to be included. */
   readonly dimensionFilters?: readonly AccountingDimensionAssignment[];
   /** Dimensions to split each account row by; missing assignments form an unassigned bucket. */
