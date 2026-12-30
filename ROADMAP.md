@@ -1,6 +1,6 @@
 # Accounting Engine Roadmap
 
-> **Status:** Phases 0–5 are implemented and merged. Phase 5 Financial Accounting and Reporting landed in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). Package-level verification evidence and accounting-domain review remain tracked as release gates in [CHECKLIST.md](CHECKLIST.md).  
+> **Status:** Phases 0–5 are implemented and merged. The Wave B Milestone 6 framework-selection integration and per-period reporting-basis snapshots are proposed in the current branch; package verification and qualified professional review remain release gates in [CHECKLIST.md](CHECKLIST.md).  
 > **Detailed source of truth:** [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md)
 
 This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine`. It is a milestone view, not a dated delivery commitment. Sequence may be adjusted when dependencies, framework changes, or validated customer needs justify it.
@@ -15,7 +15,7 @@ This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine
 | 3. General ledger and trial balance | Append-only ledger, account activity, opening balances, trial balance, provider-neutral persistence | Reconciled accounting facts, balance reporting, swappable persistence adapter | Merged (PR #4); package verification evidence pending |
 | 4. Period close | Period-control lifecycle, posting cutoffs, authorized adjustments and late entries, recurring schedules, close checklist/evidence/approvals, reopen | Repeatable and traceable period close with adapter-enforced posting gates | Merged (PR #5); package verification evidence pending |
 | 5. Financial accounting and reporting | Effective-dated policy references, explicit statement mappings, four statement projections, comparatives, notes, and reconciliation | Merged (PR #7); package verification and domain review tracked separately |
-| 6. Initial framework profiles | Full PFRS, PFRS for SMEs, PFRS for SEs, IFRS/IAS adoption metadata | Versioned local and global reporting bases |
+| 6. Initial framework profiles | Full PFRS, PFRS for SMEs, PFRS for SEs, and global IFRS metadata profiles; explicit effective-date selection and report snapshots | Versioned local and global reporting bases with reproducible historical period selections | In review in the Wave B branch |
 | 7. Receivables, payables, cash | Accounting subledgers, aging, allocations, bank reconciliation | Reconciled supporting ledgers and cash accounting |
 | 8. Asset, inventory, revenue, expense accounting | Depreciation, inventory valuation, recognition and supporting schedules | Operationally useful accounting subledgers |
 | 9. Management and project accounting | Cost/profit centers, variance, project dimensions, accounting-side costing | Internal performance and accountability reporting |
