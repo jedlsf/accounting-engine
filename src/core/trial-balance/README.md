@@ -61,7 +61,7 @@ The result includes total ending debit and credit balances and `balanced`. If th
 
 ## Monetary precision
 
-All currency-bearing row and total values use MajikMoney in the book's functional currency. Aggregation uses BigInt minor units; no JavaScript number conversion, implicit rounding, or exchange-rate selection occurs.
+All currency-bearing row and total values use MajikMoney in the book's functional currency. Aggregation uses BigInt minor units; no JavaScript number conversion, implicit rounding, or exchange-rate selection occurs. One pure calculation is limited to 1,000,000 postings, and reversal lineage traversal is limited to 128 links.
 
 ## Related modules
 
