@@ -166,6 +166,14 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
 
     async commitBatch(batch: PreparedJournalPostingBatch) {
       const batchKey = journalBatchKey(batch.bookId, batch.idempotencyKey);
+      for (const [storedKey, storedBatch] of journalBatches.entries()) {
+        if (storedKey !== batchKey && storedBatch.result.batchId === batch.id) {
+          throw new AccountingPersistenceConflictError("A posting batch identifier cannot be reused with another idempotency key.", {
+            bookId: batch.bookId,
+            batchId: batch.id,
+          });
+        }
+      }
       const prior = journalBatches.get(batchKey);
       if (prior !== undefined) {
         const sameBatchPayload =
@@ -201,10 +209,21 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
         }
         seenJournalIds.add(posted.id);
         const existing = journals.get(journalKey(batch.bookId, posted.id));
+        const postedEvent = posted.lifecycleEvents[posted.lifecycleEvents.length - 1];
         if (existing === undefined ||
             existing.status !== "approved" ||
             existing.version + 1 !== posted.version ||
-            journalContentFingerprint(existing) !== journalContentFingerprint(posted)) {
+            journalContentFingerprint(existing) !== journalContentFingerprint(posted) ||
+            posted.lifecycleEvents.length !== existing.lifecycleEvents.length + 1 ||
+            !sameJson(posted.lifecycleEvents.slice(0, -1), existing.lifecycleEvents) ||
+            postedEvent?.type !== "posted" ||
+            postedEvent.fromStatus !== "approved" ||
+            postedEvent.toStatus !== "posted" ||
+            postedEvent.postingBatchId !== batch.id ||
+            postedEvent.occurredAt !== posted.posting.postedAt ||
+            !sameJson(postedEvent.actor, posted.posting.postedBy) ||
+            posted.posting.postedAt !== batch.occurredAt ||
+            !sameJson(posted.posting.postedBy, batch.actor)) {
           throw new AccountingPersistenceConflictError("The journal is not at the approved version expected by the posting batch.", {
             bookId: batch.bookId,
             journalId: posted.id,
