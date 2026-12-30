@@ -153,7 +153,7 @@ export interface FinancialStatementMappingSet {
 }
 
 /** Input for a new statement mapping-set version. */
-export type FinancialStatementMappingSetInput = Omit<FinancialStatementMappingSet, "version">;
+export type FinancialStatementMappingSetInput = FinancialStatementMappingSet;
 
 /** One externally sourced cash receipt/payment supplied to the reporting projection. */
 export interface FinancialStatementCashFlowMovement {
@@ -219,7 +219,7 @@ export interface FinancialStatementAmount {
   readonly magnitude: MajikMoney;
   /** Sign of the signed amount. */
   readonly sign: "positive" | "negative" | "zero";
-  /** Exact signed debit-positive minor-unit amount. */
+  /** Exact signed minor-unit presentation amount after applying the explicit mapping side. */
   readonly signedMinorUnits: string;
 }
 

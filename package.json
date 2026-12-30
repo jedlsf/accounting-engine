@@ -48,6 +48,16 @@
       "types": "./dist/core/accounting-periods-and-close/index.d.ts",
       "import": "./dist/core/accounting-periods-and-close/index.js",
       "default": "./dist/core/accounting-periods-and-close/index.js"
+    },
+    "./financial-accounting": {
+      "types": "./dist/core/financial-accounting/index.d.ts",
+      "import": "./dist/core/financial-accounting/index.js",
+      "default": "./dist/core/financial-accounting/index.js"
+    },
+    "./financial-reporting": {
+      "types": "./dist/core/financial-reporting/index.d.ts",
+      "import": "./dist/core/financial-reporting/index.js",
+      "default": "./dist/core/financial-reporting/index.js"
     }
   },
   "files": [
