@@ -16,13 +16,15 @@ The package is an accounting domain engine, not an all-in-one ERP, tax, payroll,
 
 ## Current implementation state
 
-The implementation is delivered through consolidated vertical-slice PRs. Phases 0–5 are merged: repository foundation; Accounting Foundations and Chart of Accounts; Journal Accounting and Double-Entry Posting; General Ledger, Trial Balance, and provider-neutral Persistence; Accounting Periods, Adjustments, and Close; and Financial Accounting and Financial Reporting ([Phase 5 PR #7](https://github.com/jedlsf/accounting-engine/pull/7)). Wave B / Milestone 6 is also merged in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9), adding metadata-only profiles for Philippine PFRS Accounting Standards, PFRS for SMEs, PFRS for SEs, and a global IFRS reference. Each comparative column retains its explicit profile and accounting-basis versions, period dates, and application posture. It does not interpret standards, decide entity eligibility, calculate transition adjustments, generate dual-book journals, or claim statutory compliance.
+The current implementation is delivered through phased vertical-slice PRs:
 
-The Wave C implementation was merged in [PR #10](https://github.com/jedlsf/accounting-engine/pull/10): shared subledger provenance and exact GL control-account reconciliation; receivable/payable open items, allocation, aging and control balances; cash statement import/matching; fixed-asset and depreciation schedules; inventory valuation/issue records; revenue and expense schedules; and ledger-derived management, cost, and project views. These are bounded accounting-side contracts: operational source systems own their source data, while valuation, recognition, account classification, and period amounts remain explicit caller inputs.
+- **Waves A–C are merged.** PRs #1–#10 establish the package, Accounting Foundations, Chart of Accounts, journals/posting, General Ledger, Trial Balance, period controls/close, financial accounting/reporting, and accounting-side subledgers and management views.
+- **Wave D is partial.** PR #11 adds an internal shared prototype for selected FX, lease, intercompany, fund, government/tax evidence, consolidation, specialist measurement, and framework/regulatory metadata. The module is deliberately not exported as a supported package API. Financial instruments, complete FX/lease/tax workflows, full consolidation, local framework behavior, and professional review remain open.
+- **Wave E has initial runtime foundations.** PR #13 added structured Notes and Disclosures assembly. The current main tree also contains Audit Support evidence registers, Accounting Actuals, and MIS Reporting composition. These modules preserve evidence and explicit source ownership, but do not authenticate external evidence, assess assurance, calculate operational metrics, or determine disclosure completeness. Unified Reconciliation and framework-aware disclosure coverage remain open.
+- **Wave F has initial runtime foundations.** The current main tree contains effective-dated jurisdiction definitions/relationships, exact-version extension-pack manifests/selection, and a revision-pinned Accounting Actuals reader that validates complete journal/General Ledger history. These metadata contracts do not establish legal applicability or implement framework accounting rules.
+- **Wave G remains open.** Durable persistence beyond journals/ledger/period controls, provider conformance, in-package first-party adapters, CI/security automation, migrations, recovery, observability, and release evidence remain future work.
 
-Wave D Milestones 10–13 were consolidated in [PR #11](https://github.com/jedlsf/accounting-engine/pull/11). The PR added bounded, internal prototypes for foreign-currency conversion/remeasurement, caller-valued lease schedules, reciprocal intercompany matching, fund balances, selected tax/government accounting evidence, consolidation scope and pretranslated balance projection, industry measurement aggregation, and metadata-only framework/regulatory catalogues. The specialized-accounting barrel remains internal and is deliberately absent from the root exports and package subpaths. These prototypes are not complete accounting treatments or verified public APIs. Financial instruments, full consolidation workflows, nonprofit/cooperative behavior, authoritative government budget execution, regulator schedules, complete sector treatments and additional local framework rules remain open. PR #11 records that final typecheck/test/build and packed-consumer verification were not run on that PR head; do not treat merge status as verification evidence. See the [implementation roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md) and [checklist](CHECKLIST.md).
-
-Wave E now includes bounded Notes and Disclosures assembly and an immutable Audit Support evidence-register foundation. Initial Wave F runtime foundations include exact-version effective-dated jurisdiction definitions and relationships, metadata-only extension-pack manifests/selection, and a revision-pinned Accounting Actuals reader that verifies the General Ledger projection against posted journal history. These contracts do not establish legal applicability, standards compliance, evidence authenticity, durable-provider conformance, or Budget Engine integration. Remaining Wave E reporting/reconciliation work and Wave F/G consumer, persistence, security, provider, and professional-review gates remain open.
+The current main checklist marks `npm run check` and packed-tarball consumer verification complete following the latest implementation work. Conventional GitHub Actions CI is currently absent; the latest automated check is a successful Socket Security project report, not a conventional CI run. Repeat checks on each final PR head and restore repeatable CI before release readiness.
 
 ## 2. Governing principle
 
@@ -118,7 +120,7 @@ It does not become the owner of:
 - Cash-provider accounts, payment execution, or settlement infrastructure.
 - Product, service, subscription, invoice, order, procurement, or inventory-quantity source records.
 
-Peer systems integrate through narrow, documented contracts and optional adapters. Accounting records the accounting effect; it does not silently take over the source domain.
+Peer systems integrate through narrow, documented contracts and optional first-party adapters shipped inside this repository/package. Accounting records the accounting effect; it does not silently take over the source domain. First-party adapters are opt-in subpaths with optional peer dependencies, not separate official repositories or npm packages by default.
 
 ### One-way peer-engine dependency: Budget Engine
 
@@ -147,14 +149,16 @@ Jurisdiction support must be hierarchical and effective-dated (global/supranatio
 ## 8. Package and repository conventions
 
 - Package name: `@thezelijah/accounting-engine`.
-- Direct runtime dependencies: `@thezelijah/majik-money` and `@thezelijah/quanti-fi`.
-- All accounting core implementation belongs under `src/core`.
-- Root public facades are `src/index.ts` and `src/accounting-engine.ts`.
+- Mandatory runtime dependencies: `@thezelijah/majik-money` and `@thezelijah/quanti-fi`.
+- All accounting core implementation, including first-party adapters, belongs in this repository and npm package.
+- Place domain-owned adapters under their owning domain; cross-domain source integrations in a focused in-package integration module; durable providers under persistence; and report/export adapters under reporting-adapters.
+- Expose optional adapters through explicit opt-in package subpaths. Do not create separate official first-party adapter repositories or npm packages by default.
+- Keep optional external SDKs out of mandatory core dependencies. Isolate them behind optional peer dependencies; the package root must be usable without them and must not eagerly load them.
+- Keep consumer-owned custom adapters supported through the documented public ports.
+- All domain implementation lives under `src/core`; root facades are `src/index.ts` and `src/accounting-engine.ts`.
 - Public exports are curated; internal deep imports are unsupported.
 - Every implemented domain has a dedicated README with ownership, workflows, API, non-goals, related domains, and agent-routing guidance.
-- Vitest is the test runner.
-- Database, provider, transport, UI, and cloud adapters are optional and must not leak into the domain core.
-- Development plans and internal checklists remain repository documentation rather than accidental runtime APIs.
+- Development plans and internal checklists remain repository documentation rather than runtime APIs.
 
 ## 9. Delivery strategy
 
