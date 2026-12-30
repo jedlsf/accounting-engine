@@ -380,4 +380,83 @@ describe("Financial Reporting", () => {
       ],
     })).toThrow(FinancialStatementValidationError);
   });
+  it("rejects dimension-filtered Trial Balance input instead of emitting a partial report", () => {
+    const context = makeReportingContext();
+    const { chart, accounts } = makeReportingChart(context);
+    const trialBalance = makeTrialBalance(context, chart, {
+      queryScope: {
+        accountFilterApplied: false,
+        dimensionFilterCount: 1,
+        groupByDimensionIds: [],
+        includeZeroBalances: false,
+      },
+    });
+
+    expect(() => projectFinancialStatements({
+      mappingSet: makeMappingSet(context, chart, accounts),
+      periods: [makePeriodInput(context, chart, trialBalance)],
+    })).toThrow(FinancialStatementValidationError);
+  });
+
+  it("requires every postable chart account to be mapped or explicitly excluded", () => {
+    const context = makeReportingContext();
+    const { chart, accounts } = makeReportingChart(context);
+    const completeMapping = makeMappingSet(context, chart, accounts);
+    const incompleteMapping = createFinancialStatementMappingSet({
+      ...completeMapping,
+      accountMappings: completeMapping.accountMappings.filter((mapping) => mapping.accountId !== accounts.expense),
+    });
+
+    expect(() => projectFinancialStatements({
+      mappingSet: incompleteMapping,
+      periods: [makePeriodInput(context, chart, makeTrialBalance(context, chart))],
+    })).toThrow(FinancialStatementValidationError);
+  });
+
+  it("retains exact statement amounts above Number.MAX_SAFE_INTEGER", () => {
+    const context = makeReportingContext();
+    const { chart, accounts } = makeReportingChart(context);
+    const base = makeTrialBalance(context, chart);
+    const large = "9007199254740993123456789";
+    const delta = BigInt(large) - 4_000n;
+    const cash = base.rows.find((row) => row.accountId === accounts.cash);
+    const revenue = base.rows.find((row) => row.accountId === accounts.revenue);
+    if (!cash || !revenue) throw new Error("Expected cash and revenue rows.");
+
+    const rows = base.rows.map((row) => {
+      if (row.accountId === accounts.cash) {
+        return {
+          ...row,
+          periodDebitMovements: money((row.periodDebitMovements.toMinorBigInt() + delta).toString()),
+          debitBalance: money((row.debitBalance.toMinorBigInt() + delta).toString()),
+          netBalanceMinorUnits: (BigInt(row.netBalanceMinorUnits) + delta).toString(),
+        };
+      }
+      if (row.accountId === accounts.revenue) {
+        return {
+          ...row,
+          periodCreditMovements: money(large),
+          creditBalance: money(large),
+          netBalanceMinorUnits: (-BigInt(large)).toString(),
+        };
+      }
+      return row;
+    });
+    const revisedTotal = base.totalDebitBalance.toMinorBigInt() + delta;
+    const trialBalance = makeTrialBalance(context, chart, {
+      rows,
+      totalDebitBalance: money(revisedTotal.toString()),
+      totalCreditBalance: money(revisedTotal.toString()),
+      balanced: true,
+    });
+    const projection = projectFinancialStatements({
+      mappingSet: makeMappingSet(context, chart, accounts),
+      periods: [makePeriodInput(context, chart, trialBalance)],
+    });
+    const income = projection.columns[0]?.statements.find((statement) => statement.statementType === "income-statement");
+    const revenueLine = income?.lines.find((line) => line.code === "revenue");
+
+    expect(revenueLine?.amount?.signedMinorUnits).toBe(large);
+  });
+
 });
