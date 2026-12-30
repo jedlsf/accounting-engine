@@ -104,7 +104,7 @@
 
 **Interfaces:**
 - Consumes: Task 1 GeneralLedgerPosting; Task 2 repositories; Task 3 store.
-- Produces: TrialBalanceStage, TrialBalanceQuery, TrialBalanceRow, TrialBalance, calculateTrialBalance, AccountingStore.queryTrialBalance.
+- Produces: TrialBalanceStage, TrialBalanceQuery, TrialBalanceRow, TrialBalance, calculateTrialBalance, AccountingStore.getAccountBalance and AccountingStore.queryTrialBalance.
 
 - [ ] Write tests for opening balance carry-forward, period boundaries, stage inclusion, closing entries, reversal classification, dimension filters/grouping, zero balances, and exact balancing beyond JS safe integer limits.
 - [ ] Run Trial Balance tests and confirm expected missing APIs.
