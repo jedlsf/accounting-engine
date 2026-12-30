@@ -1,6 +1,6 @@
 # Accounting Engine Architecture
 
-> Status: Architecture baseline updated for merged Phases 0–3 and Phase 4 implementation in draft PR #5.
+> Status: Architecture baseline updated for merged Phases 0–4; period controls, close workflows, and atomic posting gates landed in PR #5.
 > Package: @thezelijah/accounting-engine
 > Upstream calculation foundation: @thezelijah/quanti-fi
 > Money foundation: @thezelijah/majik-money

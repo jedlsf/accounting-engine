@@ -18,7 +18,6 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/trial-balance` | Unadjusted, adjusted, and post-closing Trial Balance projections |
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral repositories, Accounting Store, and the in-memory default |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
-| `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
 
 The shared `common` kernel is re-exported through the root package only. Internal source files are not public import paths.
 
@@ -195,128 +194,59 @@ Journal Accounting does not own operational period-control state or close workfl
 
 ## Accounting Periods and Close
 
-Import from the package root or \`@thezelijah/accounting-engine/accounting-periods-and-close\`.
+Import from the package root or `@thezelijah/accounting-engine/accounting-periods-and-close`.
 
 ### Public contracts
 
-- \`AccountingPeriodControl\`, \`AccountingPeriodStatus\`, \`AccountingPeriodCutoffPolicy\`, and \`AccountingPeriodLifecycleEvent\`
-- \`PeriodAdjustmentAuthorization\`, \`PeriodAdjustmentKind\`, and \`PeriodAdjustmentAuthorizationStatus\`
-- \`PeriodCloseChecklist\`, \`PeriodCloseChecklistItem\`, \`PeriodCloseApproval\`, and \`PeriodCloseChecklistStatus\`
-- \`RecurringJournalSchedule\`, \`RecurringJournalFrequency\`, \`RecurrenceMonthEndPolicy\`, and \`RecurringJournalOccurrence\`
-- \`AccountingPeriodRepository\` (also exported by the persistence subpath)
+- `AccountingPeriodControl`, `AccountingPeriodStatus`, `AccountingPeriodCutoffPolicy`, and `AccountingPeriodLifecycleEvent`
+- `PeriodAdjustmentAuthorization`, `PeriodAdjustmentKind`, and `PeriodAdjustmentAuthorizationStatus`
+- `PeriodCloseChecklist`, `PeriodCloseChecklistItem`, `PeriodCloseApproval`, and `PeriodCloseChecklistStatus`
+- `RecurringJournalSchedule`, `RecurringJournalFrequency`, `RecurrenceMonthEndPolicy`, and `RecurringJournalOccurrence`
+- `AccountingPeriodRepository` (also exported by the persistence subpath)
 
 ### Period controls and lifecycle
 
-- \`createAccountingPeriodControl({ id, period, cutoffs?, audit })\`
-- \`softCloseAccountingPeriod(control, command)\`
-- \`closeAccountingPeriod(control, command)\`
-- \`reopenAccountingPeriod(control, command)\`
-- \`validateAccountingPeriodControl(control)\`
+- `createAccountingPeriodControl({ id, period, cutoffs?, audit })`
+- `softCloseAccountingPeriod(control, command)`
+- `closeAccountingPeriod(control, command)`
+- `reopenAccountingPeriod(control, command)`
+- `validateAccountingPeriodControl(control)`
 
-The control is a separate operational snapshot keyed by the same book and period as an immutable \`AccountingPeriodReference\`. Its lifecycle is \`open\` → \`soft-closed\` → \`closed\`; reopening a soft-closed or closed period requires a reason and an \`authorizationSource\`. Every transition creates a new version and appends an actor/time event. Normal and adjustment cutoffs are explicit RFC 3339 instants with a timezone; the engine does not change period status automatically when a cutoff passes.
-
-### Adjustment authorization
-
-- \`createPeriodAdjustmentAuthorization(input)\`
-- \`approvePeriodAdjustmentAuthorization(authorization, input, adjustmentCutoffAt?)\`
-- \`rejectPeriodAdjustmentAuthorization(authorization, input)\`
-- \`assertJournalPostingAllowed(input)\`
-- \`validateLateEntryDates(input)\`
-
-An authorization names a specific book, period, adjustment kind, reason, evidence, and exact journal IDs. Late-entry authorizations require a source accounting date and source period. The journal target accounting date remains governed by its own period context; the source date is retained as separate provenance. The engine does not calculate accrual/deferral amounts or infer recognition/measurement decisions.
-
-Journal posting items may include \`periodAdjustmentAuthorizationId\` or \`periodCloseChecklistId\`. Those references participate in the prepared batch request fingerprint and are enforced by the persistence adapter during commit.
-
-### Close checklist and approval
-
-- \`createPeriodCloseChecklist(input)\`
-- \`completePeriodCloseChecklistItem(checklist, itemId, evidence, command)\`
-- \`waivePeriodCloseChecklistItem(checklist, itemId, reason, command)\`
-- \`submitPeriodCloseChecklist(checklist, command)\`
-- \`approvePeriodCloseChecklist(checklist, reason, command)\`
-- \`rejectPeriodCloseChecklist(checklist, reason, command)\`
-
-A checklist is scoped to one book/period. Completed tasks require evidence; waived tasks require a reason. Submission is rejected while required tasks are pending. Approval requires distinct actors and the configured \`minimumApprovals\` threshold. A hard close requires an approved checklist for the same book and period. A closing journal can be posted only in soft-close and with an approved matching checklist.
-
-### Recurring journal schedules
-
-- \`createRecurringJournalSchedule(input)\`
-- \`listRecurringJournalOccurrences(schedule, { fromDateInclusive, toDateExclusive, limit? })\`
-- \`pauseRecurringJournalSchedule(schedule, command)\`
-- \`resumeRecurringJournalSchedule(schedule, command)\`
-- \`completeRecurringJournalSchedule(schedule, command)\`
-- \`MAX_RECURRING_OCCURRENCES_PER_REQUEST\`
-
-Schedule generation supports daily, weekly, monthly, quarterly, and annual calendar frequencies with explicit interval, end date, and \`clamp-to-last-day\` or \`skip\` month-end behavior. Occurrences have deterministic schedule/date keys, are bounded to 500 per request, and do not create journal entries or post automatically.
-
-### Posting-policy behavior
-
-- A registered open period accepts normal journals until the configured normal posting cutoff.
-- After normal cutoff, adjusting/reversal journals require an approved authorization naming that exact journal and period.
-- A soft-closed period accepts only those authorized adjusting/reversal journals, or closing journals with a matching approved checklist.
-- A hard-closed period rejects every new posting. Reopen requires a reason and an external authorization source.
-- Periods without a registered control preserve legacy posting behavior and do not provide cutoff/close guarantees.
-- Custom persistence providers must enforce the same rules inside their atomic posting transaction; a preflight check outside that transaction is insufficient.
-
-### Limits and non-goals
-
-Control/checklist/authorization/schedule records use versioned append-only snapshots. Checklist tasks are limited to 100, approvals to 10, authorization journal IDs to 100, adjustment evidence references to 20, and generated occurrences to 500 per request. Recurrence generates descriptors only. No automatic journal creation/posting, recognition/measurement engine, tax computation, FX remeasurement, database provider, authentication, RBAC, or approval UI is included.
-
-## Accounting Periods and Close
-
-Import from the package root or \`@thezelijah/accounting-engine/accounting-periods-and-close\`.
-
-### Public contracts
-
-- \`AccountingPeriodControl\`, \`AccountingPeriodStatus\`, \`AccountingPeriodCutoffPolicy\`, and \`AccountingPeriodLifecycleEvent\`
-- \`PeriodAdjustmentAuthorization\`, \`PeriodAdjustmentKind\`, and \`PeriodAdjustmentAuthorizationStatus\`
-- \`PeriodCloseChecklist\`, \`PeriodCloseChecklistItem\`, \`PeriodCloseApproval\`, and \`PeriodCloseChecklistStatus\`
-- \`RecurringJournalSchedule\`, \`RecurringJournalFrequency\`, \`RecurrenceMonthEndPolicy\`, and \`RecurringJournalOccurrence\`
-- \`AccountingPeriodRepository\` (also exported by the persistence subpath)
-
-### Period controls and lifecycle
-
-- \`createAccountingPeriodControl({ id, period, cutoffs?, audit })\`
-- \`softCloseAccountingPeriod(control, command)\`
-- \`closeAccountingPeriod(control, command)\`
-- \`reopenAccountingPeriod(control, command)\`
-- \`validateAccountingPeriodControl(control)\`
-
-The control is a separate operational snapshot keyed by the same book and period as an immutable \`AccountingPeriodReference\`. Its lifecycle is \`open\` → \`soft-closed\` → \`closed\`; reopening a soft-closed or closed period requires a reason and an \`authorizationSource\`. Every transition creates a new version and appends an actor/time event. Normal and adjustment cutoffs are explicit RFC 3339 instants with a timezone; the engine does not change period status automatically when a cutoff passes.
+The control is a separate operational snapshot keyed by the same book and period as an immutable `AccountingPeriodReference`. Its lifecycle is `open` → `soft-closed` → `closed`; reopening a soft-closed or closed period requires a reason and an `authorizationSource`. Every transition creates a new version and appends an actor/time event. Normal and adjustment cutoffs are explicit RFC 3339 instants with a timezone; the engine does not change period status automatically when a cutoff passes.
 
 ### Adjustment authorization
 
-- \`createPeriodAdjustmentAuthorization(input)\`
-- \`approvePeriodAdjustmentAuthorization(authorization, input, adjustmentCutoffAt?)\`
-- \`rejectPeriodAdjustmentAuthorization(authorization, input)\`
-- \`assertJournalPostingAllowed(input)\`
-- \`validateLateEntryDates(input)\`
+- `createPeriodAdjustmentAuthorization(input)`
+- `approvePeriodAdjustmentAuthorization(authorization, input, adjustmentCutoffAt?)`
+- `rejectPeriodAdjustmentAuthorization(authorization, input)`
+- `assertJournalPostingAllowed(input)`
+- `validateLateEntryDates(input)`
 
 An authorization names a specific book, period, adjustment kind, reason, evidence, and exact journal IDs. Late-entry authorizations require a source accounting date and source period. The journal target accounting date remains governed by its own period context; the source date is retained as separate provenance. The engine does not calculate accrual/deferral amounts or infer recognition/measurement decisions.
 
-Journal posting items may include \`periodAdjustmentAuthorizationId\` or \`periodCloseChecklistId\`. Those references participate in the prepared batch request fingerprint and are enforced by the persistence adapter during commit.
+Journal posting items may include `periodAdjustmentAuthorizationId` or `periodCloseChecklistId`. Those references participate in the prepared batch request fingerprint and are enforced by the persistence adapter during commit.
 
 ### Close checklist and approval
 
-- \`createPeriodCloseChecklist(input)\`
-- \`completePeriodCloseChecklistItem(checklist, itemId, evidence, command)\`
-- \`waivePeriodCloseChecklistItem(checklist, itemId, reason, command)\`
-- \`submitPeriodCloseChecklist(checklist, command)\`
-- \`approvePeriodCloseChecklist(checklist, reason, command)\`
-- \`rejectPeriodCloseChecklist(checklist, reason, command)\`
+- `createPeriodCloseChecklist(input)`
+- `completePeriodCloseChecklistItem(checklist, itemId, evidence, command)`
+- `waivePeriodCloseChecklistItem(checklist, itemId, reason, command)`
+- `submitPeriodCloseChecklist(checklist, command)`
+- `approvePeriodCloseChecklist(checklist, reason, command)`
+- `rejectPeriodCloseChecklist(checklist, reason, command)`
 
-A checklist is scoped to one book/period. Completed tasks require evidence; waived tasks require a reason. Submission is rejected while required tasks are pending. Approval requires distinct actors and the configured \`minimumApprovals\` threshold. A hard close requires an approved checklist for the same book and period. A closing journal can be posted only in soft-close and with an approved matching checklist.
+A checklist is scoped to one book/period. Completed tasks require evidence; waived tasks require a reason. Submission is rejected while required tasks are pending. Approval requires distinct actors and the configured `minimumApprovals` threshold. A hard close requires an approved checklist for the same book and period. A closing journal can be posted only in soft-close and with an approved matching checklist.
 
 ### Recurring journal schedules
 
-- \`createRecurringJournalSchedule(input)\`
-- \`listRecurringJournalOccurrences(schedule, { fromDateInclusive, toDateExclusive, limit? })\`
-- \`pauseRecurringJournalSchedule(schedule, command)\`
-- \`resumeRecurringJournalSchedule(schedule, command)\`
-- \`completeRecurringJournalSchedule(schedule, command)\`
-- \`MAX_RECURRING_OCCURRENCES_PER_REQUEST\`
+- `createRecurringJournalSchedule(input)`
+- `listRecurringJournalOccurrences(schedule, { fromDateInclusive, toDateExclusive, limit? })`
+- `pauseRecurringJournalSchedule(schedule, command)`
+- `resumeRecurringJournalSchedule(schedule, command)`
+- `completeRecurringJournalSchedule(schedule, command)`
+- `MAX_RECURRING_OCCURRENCES_PER_REQUEST`
 
-Schedule generation supports daily, weekly, monthly, quarterly, and annual calendar frequencies with explicit interval, end date, and \`clamp-to-last-day\` or \`skip\` month-end behavior. Occurrences have deterministic schedule/date keys, are bounded to 500 per request, and do not create journal entries or post automatically.
+Schedule generation supports daily, weekly, monthly, quarterly, and annual calendar frequencies with explicit interval, end date, and `clamp-to-last-day` or `skip` month-end behavior. Occurrences have deterministic schedule/date keys, are bounded to 500 per request, and do not create journal entries or post automatically.
 
 ### Posting-policy behavior
 

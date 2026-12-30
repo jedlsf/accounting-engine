@@ -99,10 +99,10 @@
 - [x] Add provider-neutral period repository contracts and isolated in-memory storage with expected-version appends.
 - [x] Enforce period policy in the same in-memory adapter commit boundary as journal/reversal writes.
 - [x] Add focused tests for hard-close no-partial-commit, soft-close authorized adjustments, checklist approvals, reopen, and recurrence boundaries.
-- [ ] Run Phase 4 and full regression \`npm run check\`; retain actual output.
-- [ ] Verify built root and \`accounting-periods-and-close\` subpath imports through a packed-tarball consumer.
+- [ ] Run Phase 4 and full regression `npm run check`; retain actual output.
+- [ ] Verify built root and `accounting-periods-and-close` subpath imports through a packed-tarball consumer.
 - [ ] Review durable adapter contract changes for serializable transaction/locking implementations before production use.
-- [ ] Resolve all typecheck, test, build, package/export, and documentation review feedback before marking PR #5 ready.
+- [ ] Resolve all typecheck, test, build, package/export, and documentation review feedback before declaring the package release-verified.
 
 ## 7. Subledger and workflow acceptance
 

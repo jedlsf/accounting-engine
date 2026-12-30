@@ -12,9 +12,10 @@ This directory contains Accounting Engine's independently reusable accounting do
 | [Journal Accounting](journal-accounting/README.md) | Journal lines, exact double-entry validation, lifecycle, reversal lineage, and atomic posting batches | Phase 2 merged; production adapter verification remains an application responsibility |
 | [General Ledger](general-ledger/README.md) | Append-only journal-derived postings, account activity, balances, idempotent projection, and rebuild | Phase 3 merged; package verification evidence pending |
 | [Trial Balance](trial-balance/README.md) | Opening balances, account-level movements, unadjusted/adjusted/post-closing projections, and reconciliation | Phase 3 merged; package verification evidence pending |
-| [Persistence Adapter](persistence/README.md) | Provider-neutral journal, ledger, and period repositories; store factory; atomic period posting gate; isolated in-memory adapter | Phase 3 merged; Phase 4 period repository extension in draft PR #5 |
+| [Accounting Periods and Close](accounting-periods-and-close/README.md) | Versioned operational period controls, cutoff policy, adjustment authorization, late-entry provenance, close checklist/evidence/approvals, recurring occurrence generation, and reopen workflow | Phase 4 merged (PR #5); package verification evidence pending |
+| [Persistence Adapter](persistence/README.md) | Provider-neutral journal, ledger, and period repositories; store factory; atomic period posting gate; isolated in-memory adapter | Phases 3–4 merged; durable-provider guarantees remain consumer responsibilities |
 
-Phases 0–3 are merged. Phase 4 is being delivered as consolidated draft PR #5; its implementation and regression tests are authored, while typecheck, full Vitest, build, and packed-consumer verification remain pending.
+Phases 0–4 are merged. Phase 4 landed in consolidated PR #5. Typecheck, full Vitest, build, and packed-consumer verification still require recorded evidence before release readiness is claimed.
 
 ## Planned domain scaffolds
 
@@ -22,7 +23,6 @@ The folders below are intentional README-only ownership boundaries. They are not
 
 | Folder | Domain | Planned scope |
 |---|---|---|
-| `accounting-periods-and-close` | Accounting Periods and Close | Draft PR #5 adds period controls, cutoff enforcement, authorized adjustments, close evidence/approvals, recurring occurrence generation, and reopen controls |
 | `financial-accounting` | Financial Accounting | Accruals, deferrals, estimates, and recognition schedules |
 | `financial-reporting` | Financial Reporting | Financial statements, disclosures, comparatives, and lineage |
 | `management-accounting` | Management Accounting | Cost/profit centers and internal decision reports |

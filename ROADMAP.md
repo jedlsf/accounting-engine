@@ -1,6 +1,6 @@
 # Accounting Engine Roadmap
 
-> **Status:** Phases 0–3 are merged. Phase 4 Accounting Periods, Adjustments, and Close is in draft PR #5; implementation review and package verification remain in progress. Later milestones remain planned.  
+> **Status:** Phases 0–4 are merged. Phase 4 Accounting Periods, Adjustments, and Close landed in PR #5. Package typecheck, full test, build, and packed-consumer evidence still need to be recorded; later milestones remain planned.  
 > **Detailed source of truth:** [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md)
 
 This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine`. It is a milestone view, not a dated delivery commitment. Sequence may be adjusted when dependencies, framework changes, or validated customer needs justify it.
@@ -13,7 +13,7 @@ This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine
 | 1. Accounting foundations | Entity/book context, accounting basis, periods, fiscal calendars, chart of accounts | Configurable accounting context and account structure | Merged; package verification pending |
 | 2. Journals and posting | Journal lifecycle, validation, approvals, double-entry controls, idempotent posting | Controlled and auditable posting workflow | Merged; provider transaction verification pending |
 | 3. General ledger and trial balance | Append-only ledger, account activity, opening balances, trial balance, provider-neutral persistence | Reconciled accounting facts, balance reporting, swappable persistence adapter | Merged (PR #4); package verification evidence pending |
-| 4. Period close | Period-control lifecycle, posting cutoffs, authorized adjustments and late entries, recurring schedules, close checklist/evidence/approvals, reopen | Repeatable and traceable period close with adapter-enforced posting gates | Draft PR #5; implementation and verification in progress |
+| 4. Period close | Period-control lifecycle, posting cutoffs, authorized adjustments and late entries, recurring schedules, close checklist/evidence/approvals, reopen | Repeatable and traceable period close with adapter-enforced posting gates | Merged (PR #5); package verification evidence pending |
 | 5. Financial accounting and reporting | Accounting policy references, core financial statements, comparative reporting | Framework-aware financial reporting foundations |
 | 6. Initial framework profiles | Full PFRS, PFRS for SMEs, PFRS for SEs, IFRS/IAS adoption metadata | Versioned local and global reporting bases |
 | 7. Receivables, payables, cash | Accounting subledgers, aging, allocations, bank reconciliation | Reconciled supporting ledgers and cash accounting |

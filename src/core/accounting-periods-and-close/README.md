@@ -1,19 +1,19 @@
 # Accounting Periods and Close
 
-> Status: Implemented in Phase 4 (PR #5). See the [implementation roadmap](../../../docs/architecture/IMPLEMENTATION_ROADMAP.md) and the [Phase 4 design](../../../docs/superpowers/specs/2026-12-30-accounting-periods-adjustments-close-design.md).
+> Status: Phase 4 implementation merged in PR #5; package verification evidence pending. See the [implementation roadmap](../../../docs/architecture/IMPLEMENTATION_ROADMAP.md) and the [Phase 4 design](../../../docs/superpowers/specs/2026-12-30-accounting-periods-adjustments-close-design.md).
 
 ## Ownership
 
 This domain owns period-control status, cutoffs, close tasks, approvals, period adjustment permissions, and recurring journal schedules. It does not own fiscal period dates or journal facts.
 
-- Accounting Foundations owns the immutable \`AccountingPeriodReference\`.
+- Accounting Foundations owns the immutable `AccountingPeriodReference`.
 - Journal Accounting owns journal content, workflow, posting, and reversal.
 - General Ledger remains derived from committed journal history.
 - Trial Balance remains a derived reporting projection.
 
 ## Period-control lifecycle
 
-A period control is registered for a book/period pair and begins in \`open\`. It may transition to \`soft-closed\`, then \`closed\`, or be explicitly reopened with a reason and source authorization reference. Status changes append immutable events and increment the aggregate version.
+A period control is registered for a book/period pair and begins in `open`. It may transition to `soft-closed`, then `closed`, or be explicitly reopened with a reason and source authorization reference. Status changes append immutable events and increment the aggregate version.
 
 A period can define a normal posting cutoff and a later adjustment cutoff. These are explicit RFC 3339 instants. The engine does not silently change period state as wall-clock time advances.
 
@@ -35,11 +35,11 @@ A recurring schedule references an application-owned journal template. Pure occu
 
 ## Persistence contract
 
-The provider-neutral \`AccountingPeriodRepository\` stores immutable versioned controls, checklists, authorizations, and schedules. Snapshot append operations require the expected version. The in-memory adapter validates current period state and authorization references inside the same synchronous commit boundary that writes posted journals and reversal snapshots. Durable adapters must provide equivalent transactional isolation.
+The provider-neutral `AccountingPeriodRepository` stores immutable versioned controls, checklists, authorizations, and schedules. Snapshot append operations require the expected version. The in-memory adapter validates current period state and authorization references inside the same synchronous commit boundary that writes posted journals and reversal snapshots. Durable adapters must provide equivalent transactional isolation.
 
 ## Public API
 
-Import from \`@thezelijah/accounting-engine/accounting-periods-and-close\` or the package root. Main contracts include \`AccountingPeriodControl\`, \`PeriodAdjustmentAuthorization\`, \`PeriodCloseChecklist\`, \`RecurringJournalSchedule\`, lifecycle/approval functions, recurrence generation, and \`assertJournalPostingAllowed\`.
+Import from `@thezelijah/accounting-engine/accounting-periods-and-close` or the package root. Main contracts include `AccountingPeriodControl`, `PeriodAdjustmentAuthorization`, `PeriodCloseChecklist`, `RecurringJournalSchedule`, lifecycle/approval functions, recurrence generation, and `assertJournalPostingAllowed`.
 
 ## Limits and non-goals
 

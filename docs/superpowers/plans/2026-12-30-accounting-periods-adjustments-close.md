@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Use the Superpowers test-driven-development workflow. Each behavior begins with a failing real-behavior test, then the minimum implementation, then full-suite verification.
 
-**Goal:** Deliver the entire Phase 4 milestone described in \`docs/superpowers/specs/2026-12-30-accounting-periods-adjustments-close-design.md\`.
+**Goal:** Deliver the entire Phase 4 milestone described in `docs/superpowers/specs/2026-12-30-accounting-periods-adjustments-close-design.md`.
 
 **Architecture:** Accounting Foundations remains the owner of immutable period references; Phase 4 adds versioned period-control snapshots and related close/adjustment records. The journal repository enforces period posting permission inside its atomic commit boundary. General Ledger and Trial Balance remain derived from committed journal history.
 
@@ -10,10 +10,10 @@
 
 ## Global constraints
 
-- All runtime code stays under \`src/core\`.
+- All runtime code stays under `src/core`.
 - Keep runtime dependencies limited to MajikMoney and QuantiFi.
-- Preserve strict TypeScript and \`exactOptionalPropertyTypes\`; no explicit or inferred \`any\`.
-- Use ESM relative imports with \`.js\` extensions.
+- Preserve strict TypeScript and `exactOptionalPropertyTypes`; no explicit or inferred `any`.
+- Use ESM relative imports with `.js` extensions.
 - Use MajikMoney for all monetary values; do not perform monetary calculations in this phase.
 - Never mutate/delete posted journals or ledger postings.
 - Keep adapters provider-neutral and all operations bounded.
@@ -25,13 +25,13 @@
 ### Task 1 — Period control and close contracts
 
 **Files**
-- Create: \`src/core/accounting-periods-and-close/types.ts\`
-- Create: \`src/core/accounting-periods-and-close/errors.ts\`
-- Create: \`src/core/accounting-periods-and-close/validation.ts\`
-- Create: \`src/core/accounting-periods-and-close/factory.ts\`
-- Create: \`src/core/accounting-periods-and-close/lifecycle.ts\`
-- Create: \`src/core/accounting-periods-and-close/index.ts\`
-- Test: \`tests/unit/accounting-periods-and-close.test.ts\`
+- Create: `src/core/accounting-periods-and-close/types.ts`
+- Create: `src/core/accounting-periods-and-close/errors.ts`
+- Create: `src/core/accounting-periods-and-close/validation.ts`
+- Create: `src/core/accounting-periods-and-close/factory.ts`
+- Create: `src/core/accounting-periods-and-close/lifecycle.ts`
+- Create: `src/core/accounting-periods-and-close/index.ts`
+- Test: `tests/unit/accounting-periods-and-close.test.ts`
 
 **Behaviors**
 - Create period controls only from a matching, valid foundation period and audit metadata.
@@ -42,10 +42,10 @@
 ### Task 2 — Close checklist and approvals
 
 **Files**
-- Extend: \`src/core/accounting-periods-and-close/types.ts\`
-- Extend: \`src/core/accounting-periods-and-close/factory.ts\`
-- Extend: \`src/core/accounting-periods-and-close/lifecycle.ts\`
-- Extend: \`tests/unit/accounting-periods-and-close.test.ts\`
+- Extend: `src/core/accounting-periods-and-close/types.ts`
+- Extend: `src/core/accounting-periods-and-close/factory.ts`
+- Extend: `src/core/accounting-periods-and-close/lifecycle.ts`
+- Extend: `tests/unit/accounting-periods-and-close.test.ts`
 
 **Behaviors**
 - Create bounded checklists and required tasks.
@@ -57,12 +57,12 @@
 ### Task 3 — Period adjustments, authorization, and late entries
 
 **Files**
-- Create: \`src/core/accounting-periods-and-close/adjustments.ts\`
-- Create: \`src/core/accounting-periods-and-close/posting-policy.ts\`
-- Modify: \`src/core/journal-accounting/types.ts\`
-- Modify: \`src/core/journal-accounting/posting.ts\`
-- Modify: \`src/core/common/types.ts\`
-- Test: \`tests/unit/accounting-periods-and-close.test.ts\`
+- Create: `src/core/accounting-periods-and-close/adjustments.ts`
+- Create: `src/core/accounting-periods-and-close/posting-policy.ts`
+- Modify: `src/core/journal-accounting/types.ts`
+- Modify: `src/core/journal-accounting/posting.ts`
+- Modify: `src/core/common/types.ts`
+- Test: `tests/unit/accounting-periods-and-close.test.ts`
 
 **Behaviors**
 - Model accrual, deferral, correction, late-entry, recurring, closing, manual-adjustment, and reversal authorizations.
@@ -75,9 +75,9 @@
 ### Task 4 — Recurring journal schedules
 
 **Files**
-- Create: \`src/core/accounting-periods-and-close/recurrence.ts\`
-- Extend: \`src/core/accounting-periods-and-close/types.ts\`
-- Extend: \`tests/unit/accounting-periods-and-close.test.ts\`
+- Create: `src/core/accounting-periods-and-close/recurrence.ts`
+- Extend: `src/core/accounting-periods-and-close/types.ts`
+- Extend: `tests/unit/accounting-periods-and-close.test.ts`
 
 **Behaviors**
 - Define immutable reusable templates with explicit MajikMoney line values.
@@ -89,12 +89,12 @@
 ### Task 5 — Provider-neutral persistence and store integration
 
 **Files**
-- Modify: \`src/core/persistence/types.ts\`
-- Modify: \`src/core/persistence/in-memory.ts\`
-- Modify: \`src/core/persistence/factory.ts\`
-- Modify: \`src/core/persistence/index.ts\`
-- Modify: \`tests/unit/persistence.test.ts\`
-- Modify: \`tests/unit/accounting-periods-and-close.test.ts\`
+- Modify: `src/core/persistence/types.ts`
+- Modify: `src/core/persistence/in-memory.ts`
+- Modify: `src/core/persistence/factory.ts`
+- Modify: `src/core/persistence/index.ts`
+- Modify: `tests/unit/persistence.test.ts`
+- Modify: `tests/unit/accounting-periods-and-close.test.ts`
 
 **Behaviors**
 - Add period-control, checklist, authorization, and schedule repositories with optimistic expected-version appends.
@@ -106,24 +106,24 @@
 ### Task 6 — Public exports, documentation, and repository planning
 
 **Files**
-- Modify: \`src/core/index.ts\`
-- Modify: \`package.json\`
-- Modify: \`README.md\`
-- Modify: \`API_REFERENCE.md\`
-- Modify: \`INSTALLATION_GUIDE.md\`
-- Modify: \`AGENTS.md\`
-- Modify: \`CHECKLIST.md\`
-- Modify: \`ROADMAP.md\`
-- Modify: \`MASTERPLAN.md\`
-- Modify: \`docs/README.md\`
-- Modify: \`docs/architecture/ACCOUNTING_DOMAIN_MAP.md\`
-- Modify: \`docs/architecture/ARCHITECTURE.md\`
-- Modify: \`docs/architecture/DECISIONS.md\`
-- Modify: \`docs/architecture/IMPLEMENTATION_ROADMAP.md\`
-- Modify: \`src/core/README.md\`
-- Modify: \`src/core/accounting-periods-and-close/README.md\`
-- Modify: \`src/core/journal-accounting/README.md\`
-- Modify: \`src/core/persistence/README.md\`
+- Modify: `src/core/index.ts`
+- Modify: `package.json`
+- Modify: `README.md`
+- Modify: `API_REFERENCE.md`
+- Modify: `INSTALLATION_GUIDE.md`
+- Modify: `AGENTS.md`
+- Modify: `CHECKLIST.md`
+- Modify: `ROADMAP.md`
+- Modify: `MASTERPLAN.md`
+- Modify: `docs/README.md`
+- Modify: `docs/architecture/ACCOUNTING_DOMAIN_MAP.md`
+- Modify: `docs/architecture/ARCHITECTURE.md`
+- Modify: `docs/architecture/DECISIONS.md`
+- Modify: `docs/architecture/IMPLEMENTATION_ROADMAP.md`
+- Modify: `src/core/README.md`
+- Modify: `src/core/accounting-periods-and-close/README.md`
+- Modify: `src/core/journal-accounting/README.md`
+- Modify: `src/core/persistence/README.md`
 - Create: this specification and implementation plan.
 
 **Behaviors**
@@ -135,4 +135,4 @@
 
 ## Final review
 
-Review state transitions, cutoff instants, authorization matching, close checklist evidence, approval thresholds, optimistic versions, recurrence dates/keys, adapter atomicity, and compatibility with Phases 1–3. Run the full \`npm run check\` and packed-tarball consumer verification in a network-enabled development environment. Keep the PR in draft while those checks remain outstanding.
+Review state transitions, cutoff instants, authorization matching, close checklist evidence, approval thresholds, optimistic versions, recurrence dates/keys, adapter atomicity, and compatibility with Phases 1–3. Run the full `npm run check` and packed-tarball consumer verification in a network-enabled development environment. Phase 4 was merged in PR #5. Keep the release checklist open until those checks have actual passing evidence.

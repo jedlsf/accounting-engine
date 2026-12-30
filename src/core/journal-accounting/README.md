@@ -1,6 +1,6 @@
 # Journal Accounting
 
-> **Status:** Phase 2 merged; Phase 4 adds optional period-authorization/checklist references to posting requests. Package verification evidence remains pending.
+> **Status:** Phases 2 and 4 merged; posting items support optional period-authorization/checklist references enforced by persistence. Package verification evidence remains pending.
 > **Roadmap:** Phase 2 — Journal accounting and double-entry posting.
 
 ## Purpose and source-of-truth ownership
@@ -85,7 +85,7 @@ Validation is deterministic and returns path-addressable issues. Factory and wor
 - [Accounting Foundations](../accounting-foundations/README.md) supplies the legal entity, book, basis, period, dimensions, and functional currency.
 - [Chart of Accounts](../chart-of-accounts/README.md) supplies account types, account hierarchy, postable account controls, and chart versions.
 - [General Ledger](../general-ledger/README.md) owns the append-only ledger projections derived from committed journal postings.
-- [Accounting Periods and Close](../accounting-periods-and-close/README.md) owns operational period controls, cutoffs, adjustment authorizations, close checklists, and reopen rules (Phase 4 draft PR #5).
+- [Accounting Periods and Close](../accounting-periods-and-close/README.md) owns operational period controls, cutoffs, adjustment authorizations, close checklists, and reopen rules (Phase 4 merged in PR #5).
 - QuantiFi remains the calculation layer; MajikMoney remains the currency and exact-arithmetic layer.
 
 ## Explicit non-goals
