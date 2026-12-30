@@ -276,6 +276,8 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
             reversedEvent.fromStatus !== "posted" ||
             reversedEvent.toStatus !== "reversed" ||
             reversedEvent.relatedJournalId !== reversalJournal.id ||
+            reversedEvent.occurredAt !== batch.occurredAt ||
+            !sameJson(reversedEvent.actor, batch.actor) ||
             journalContentFingerprint(current) !== journalContentFingerprint(reversed) ||
             seenOriginals.has(reversed.id)) {
           throw new AccountingPersistenceConflictError("A reversal requires the current posted original journal and its next reversed snapshot.", {
@@ -622,7 +624,10 @@ function cloneLedgerCommitResult(
 
 function isValidPostedJournal(journal: JournalEntry): boolean {
   const supportedTypes = ["general", "adjusting", "opening", "closing", "reversal", "system"];
-  if (!supportedTypes.includes(journal.journalType) ||
+  if (journal.status !== "posted" ||
+      journal.posting === undefined ||
+      journal.reversedByJournalId !== undefined ||
+      !supportedTypes.includes(journal.journalType) ||
       journal.lines.length < 2 ||
       journal.lines.length > 5_000 ||
       journal.lifecycleEvents.length < 2) {
