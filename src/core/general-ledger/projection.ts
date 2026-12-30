@@ -197,7 +197,8 @@ export function prepareGeneralLedgerRebuild(
   const sourceHistoryFingerprint = stableJson({
     bookId,
     journals: [...journalHistory]
-      .filter((journal) => journal.bookId === bookId)
+      .filter((journal) => journal.bookId === bookId &&
+        (journal.status === "posted" || journal.status === "reversed"))
       .sort((left, right) => left.id.localeCompare(right.id))
       .map(fullJournalSnapshotPayload),
   });
