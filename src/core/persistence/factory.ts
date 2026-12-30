@@ -1,3 +1,4 @@
+import { MajikMoney } from "@thezelijah/majik-money";
 import {
   prepareGeneralLedgerProjectionBatch,
   prepareGeneralLedgerRebuild,
@@ -85,16 +86,29 @@ export function createAccountingStore(options: AccountingStoreOptions = {}): Acc
     input: TrialBalanceQuery,
   ): Promise<TrialBalance> => {
     const bookId = input.context.ledgerBook.id;
-    const revision = await adapter.generalLedger.getProjectionRevision(bookId);
-    const postings = await readAllPostings(adapter, bookId);
-    const revisionAfterRead = await adapter.generalLedger.getProjectionRevision(bookId);
-    if (revision !== revisionAfterRead) {
-      throw new AccountingPersistenceConflictError("General Ledger changed while the Trial Balance history was being read.", {
+    const [journalRevision, projectionRevision] = await Promise.all([
+      adapter.journals.getRevision(bookId),
+      adapter.generalLedger.getProjectionRevision(bookId),
+    ]);
+    const [journalHistory, postings] = await Promise.all([
+      readAllJournals(adapter, bookId),
+      readAllPostings(adapter, bookId),
+    ]);
+    const [journalRevisionAfterRead, projectionRevisionAfterRead] = await Promise.all([
+      adapter.journals.getRevision(bookId),
+      adapter.generalLedger.getProjectionRevision(bookId),
+    ]);
+    if (journalRevision !== journalRevisionAfterRead ||
+        projectionRevision !== projectionRevisionAfterRead) {
+      throw new AccountingPersistenceConflictError("Journal history or General Ledger changed while the Trial Balance history was being read.", {
         bookId,
-        revision,
-        revisionAfterRead,
+        journalRevision,
+        journalRevisionAfterRead,
+        projectionRevision,
+        projectionRevisionAfterRead,
       });
     }
+    assertGeneralLedgerProjectionComplete(bookId, journalHistory, postings);
     return calculateTrialBalance({ ...input, postings });
   };
 
@@ -105,6 +119,112 @@ export function createAccountingStore(options: AccountingStoreOptions = {}): Acc
     projectJournalBatch,
     rebuildGeneralLedger,
     queryTrialBalance,
+  });
+}
+
+function assertGeneralLedgerProjectionComplete(
+  bookId: LedgerBookId,
+  journalHistory: readonly JournalEntry[],
+  postings: readonly GeneralLedgerPosting[],
+): void {
+  const expected = new Map<string, { readonly journal: JournalEntry; readonly line: JournalEntry["lines"][number] }>();
+  for (const journal of journalHistory) {
+    if (journal.bookId !== bookId) {
+      throw new AccountingPersistenceConflictError("Journal repository returned a journal from another ledger book.", {
+        expectedBookId: bookId,
+        journalId: journal.id,
+        actualBookId: journal.bookId,
+      });
+    }
+    if (journal.status !== "posted" && journal.status !== "reversed") continue;
+    if (journal.posting === undefined) {
+      throw new AccountingPersistenceConflictError("Posted journal history is missing posting metadata.", {
+        bookId,
+        journalId: journal.id,
+      });
+    }
+    for (const line of journal.lines) {
+      const key = ledgerSourceKey(journal.id, line.id);
+      if (expected.has(key)) {
+        throw new AccountingPersistenceConflictError("Journal history contains a duplicate posted journal-line identity.", {
+          bookId,
+          journalId: journal.id,
+          journalLineId: line.id,
+        });
+      }
+      expected.set(key, { journal, line });
+    }
+  }
+
+  const actual = new Set<string>();
+  for (const posting of postings) {
+    const key = ledgerSourceKey(posting.journalId, posting.journalLineId);
+    const source = expected.get(key);
+    if (posting.bookId !== bookId || source === undefined || actual.has(key)) {
+      throw new AccountingPersistenceConflictError("General Ledger contains an orphan, duplicate, or cross-book posting.", {
+        bookId,
+        journalId: posting.journalId,
+        journalLineId: posting.journalLineId,
+        postingBookId: posting.bookId,
+      });
+    }
+    actual.add(key);
+    const { journal, line } = source;
+    const journalPosting = journal.posting;
+    if (journalPosting === undefined ||
+        !(line.amount instanceof MajikMoney) ||
+        !(posting.amount instanceof MajikMoney) ||
+        posting.entityId !== journal.entityId ||
+        posting.accountingBasisId !== journal.accountingBasisId ||
+        posting.accountingPeriodId !== journal.accountingPeriodId ||
+        posting.chartOfAccountsId !== journal.chartOfAccountsId ||
+        posting.accountId !== line.accountId ||
+        posting.lineNumber !== line.lineNumber ||
+        posting.side !== line.side ||
+        posting.accountingDate !== journal.accountingDate ||
+        posting.journalType !== journal.journalType ||
+        posting.reversalOfJournalId !== journal.reversalOfJournalId ||
+        posting.currencyCode !== line.amount.currency.code ||
+        posting.amount.currency.code !== line.amount.currency.code ||
+        posting.amount.toMinorBigInt() !== line.amount.toMinorBigInt() ||
+        posting.sourceJournalBatchId !== journalPosting.batchId ||
+        posting.sourceJournalRequestFingerprint !== journalPosting.requestFingerprint ||
+        posting.postedAt !== journalPosting.postedAt ||
+        posting.postedBy.id !== journalPosting.postedBy.id ||
+        posting.postedBy.kind !== journalPosting.postedBy.kind ||
+        posting.postedBy.displayName !== journalPosting.postedBy.displayName ||
+        !sameDimensionAssignments(posting.dimensions, line.dimensions ?? [])) {
+      throw new AccountingPersistenceConflictError("General Ledger posting does not match its authoritative posted journal line.", {
+        bookId,
+        journalId: journal.id,
+        journalLineId: line.id,
+      });
+    }
+  }
+
+  if (actual.size !== expected.size) {
+    throw new AccountingPersistenceConflictError("General Ledger projection is incomplete; every posted journal line must have exactly one ledger posting.", {
+      bookId,
+      expectedPostingCount: expected.size,
+      actualPostingCount: actual.size,
+    });
+  }
+}
+
+function ledgerSourceKey(journalId: string, journalLineId: string): string {
+  return journalId + "\u0000" + journalLineId;
+}
+
+function sameDimensionAssignments(
+  left: GeneralLedgerPosting["dimensions"],
+  right: NonNullable<JournalEntry["lines"][number]["dimensions"]>,
+): boolean {
+  return left.length === right.length && left.every((assignment, index) => {
+    const expected = right[index];
+    return expected !== undefined &&
+      assignment.dimensionId === expected.dimensionId &&
+      assignment.valueCode === expected.valueCode &&
+      assignment.valueLabel === expected.valueLabel;
   });
 }
 
