@@ -89,28 +89,43 @@ export function createAccountingStore(options: AccountingStoreOptions = {}): Acc
     input: GeneralLedgerAccountBalanceQuery,
   ): Promise<LedgerAccountBalance> => {
     const bookId = input.context.ledgerBook.id;
-    const revision = await adapter.generalLedger.getProjectionRevision(bookId);
-    const postings = await readAllPostings(adapter, {
-      bookId,
-      accountIds: [input.accountId],
-      ...(input.accountingPeriodId === undefined ? {} : { accountingPeriodId: input.accountingPeriodId }),
-      ...(input.accountingDateFromInclusive === undefined ? {} : {
-        accountingDateFromInclusive: input.accountingDateFromInclusive,
-      }),
-      ...(input.accountingDateToExclusive === undefined ? {} : {
-        accountingDateToExclusive: input.accountingDateToExclusive,
-      }),
-      ...(input.dimensionFilters === undefined ? {} : { dimensionFilters: input.dimensionFilters }),
-    });
-    const revisionAfterRead = await adapter.generalLedger.getProjectionRevision(bookId);
-    if (revision !== revisionAfterRead) {
-      throw new AccountingPersistenceConflictError("General Ledger changed while the account balance history was being read.", {
+    const [journalRevision, projectionRevision] = await Promise.all([
+      adapter.journals.getRevision(bookId),
+      adapter.generalLedger.getProjectionRevision(bookId),
+    ]);
+    const [journalHistory, allPostings] = await Promise.all([
+      readAllJournals(adapter, bookId),
+      readAllPostings(adapter, { bookId }),
+    ]);
+    const [journalRevisionAfterRead, projectionRevisionAfterRead] = await Promise.all([
+      adapter.journals.getRevision(bookId),
+      adapter.generalLedger.getProjectionRevision(bookId),
+    ]);
+    if (journalRevision !== journalRevisionAfterRead ||
+        projectionRevision !== projectionRevisionAfterRead) {
+      throw new AccountingPersistenceConflictError("Journal history or General Ledger changed while the account balance history was being read.", {
         bookId,
-        revision,
-        revisionAfterRead,
+        journalRevision,
+        journalRevisionAfterRead,
+        projectionRevision,
+        projectionRevisionAfterRead,
       });
     }
-    return calculateAccountBalance(postings, input.context.ledgerBook.functionalCurrencyCode);
+    assertGeneralLedgerProjectionComplete(bookId, journalHistory, allPostings);
+    const selectedPostings = allPostings.filter((posting) =>
+      posting.accountId === input.accountId &&
+      (input.accountingPeriodId === undefined || posting.accountingPeriodId === input.accountingPeriodId) &&
+      (input.accountingDateFromInclusive === undefined ||
+        posting.accountingDate >= input.accountingDateFromInclusive) &&
+      (input.accountingDateToExclusive === undefined ||
+        posting.accountingDate < input.accountingDateToExclusive) &&
+      (input.dimensionFilters === undefined || input.dimensionFilters.every((filter) =>
+        posting.dimensions.some((assignment) =>
+          assignment.dimensionId === filter.dimensionId && assignment.valueCode === filter.valueCode))));
+    return calculateAccountBalance(
+      selectedPostings,
+      input.context.ledgerBook.functionalCurrencyCode,
+    );
   };
 
   const queryTrialBalance = async (
