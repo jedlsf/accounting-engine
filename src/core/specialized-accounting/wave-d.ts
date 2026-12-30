@@ -264,3 +264,33 @@ export function createWaveDReportingArtifactManifest(input:WaveDReportingArtifac
  for(const [i,s]of input.sourceReferences.entries())validateProvenance(s,`sourceReferences[${i}]`,[]);
  return cloneAndFreeze(input);
 }
+
+/** Posted tax journal snapshot; the tax assessment itself remains an external source result. */
+export function recordWaveDTaxAssessment(assessment:WaveDTaxAssessment,event:{readonly eventId:string;readonly journalLinks:readonly SubledgerJournalLink[]},recordedAt:string):{readonly assessment:WaveDTaxAssessment;readonly journalLinks:readonly SubledgerJournalLink[];readonly recordedAt:string}{
+ if(!isNonEmptyString(event.eventId,256)||!isValidAccountingDate(recordedAt)||recordedAt<assessment.accountingDate||!event.journalLinks.length||event.journalLinks.length>50)throw new SpecializedAccountingValidationError([invalid("taxPosting","Tax posting event/date/journal list is invalid.")]);
+ for(const [i,l]of event.journalLinks.entries())if(l.domain!=="tax-accounting"||l.entityId!==assessment.entityId||l.bookId!==assessment.bookId||l.accountingBasisId!==assessment.accountingBasisId||l.amount.currency.code!==assessment.taxExpense.currency.code||l.provenance.eventId!==event.eventId)throw new SpecializedAccountingValidationError([invalid(`journalLinks[${i}]`,"Tax posted journal context/currency/event differs from assessment.")]);
+ return Object.freeze({assessment:cloneAndFreeze(assessment),journalLinks:Object.freeze(event.journalLinks.map(x=>cloneAndFreeze(x))),recordedAt});
+}
+
+/** Source-linked government accounting effect. */
+export interface WaveDGovernmentAccountingEffect {readonly id:string;readonly transactionReference:string;readonly entityId:AccountingEntityId;readonly bookId:LedgerBookId;readonly accountingBasisId:AccountingBasisId;readonly kind:"appropriation"|"allotment"|"obligation"|"disbursement"|"adjustment"|"reversion";readonly amount:MajikMoney;readonly accountingDate:string;readonly authorityReference:string;readonly accountId:AccountingIdentifier<"account">;readonly journalLink:SubledgerJournalLink;readonly sourceReference:SubledgerProvenance;}
+/** Validates a government transaction against the journal line that posted its accounting effect. */
+export function createWaveDGovernmentAccountingEffect(x:WaveDGovernmentAccountingEffect):WaveDGovernmentAccountingEffect{
+ const l=x.journalLink;if(!isNonEmptyString(x.id,256)||!isNonEmptyString(x.transactionReference,256)||!isNonEmptyString(x.authorityReference,512)||!isValidAccountingDate(x.accountingDate)||!(x.amount instanceof MajikMoney)||x.amount.toMinorBigInt()<=0n||l.domain!=="government-accounting"||l.entityId!==x.entityId||l.bookId!==x.bookId||l.accountingBasisId!==x.accountingBasisId||l.accountId!==x.accountId||l.amount.currency.code!==x.amount.currency.code||l.amount.toMinorBigInt()!==x.amount.toMinorBigInt()||l.provenance.eventId!==x.sourceReference.eventId)throw new SpecializedAccountingValidationError([invalid("governmentEffect","Government effect must match authority, source and posted journal context.")]);
+ validateProvenance(x.sourceReference,"sourceReference",[]);return cloneAndFreeze({...x,amount:cloneMoney(x.amount)});
+}
+
+/** Groups caller-valued specialist measurements by sector, fact type and currency. */
+export function summarizeWaveDSpecializedIndustryMeasurements(items:readonly WaveDSpecializedIndustryMeasurement[]):readonly {readonly sector:WaveDSpecializedIndustryMeasurement["sector"];readonly factKind:WaveDSpecializedIndustryMeasurement["factKind"];readonly currencyCode:string;readonly totalMinorUnits:string;readonly sources:readonly WaveDSpecializedIndustryMeasurement[]}[]{
+ if(items.length>100000)throw new SpecializedAccountingValidationError([invalid("items","Specialist measurement count exceeds the supported limit.")]);
+ const map=new Map<string,{first:WaveDSpecializedIndustryMeasurement;total:bigint;sources:WaveDSpecializedIndustryMeasurement[]}>(),ids=new Set<string>();
+ for(const item of items){if(ids.has(item.id))throw new SpecializedAccountingValidationError([invalid("id","Duplicate industry measurement ID.")]);ids.add(item.id);const k=[item.sector,item.factKind,item.measuredAmount.currency.code].join("|");let g=map.get(k);if(!g){g={first:item,total:0n,sources:[]};map.set(k,g);}g.total+=item.measuredAmount.toMinorBigInt();g.sources.push(cloneAndFreeze(item));}
+ return Object.freeze([...map.values()].map(g=>Object.freeze({sector:g.first.sector,factKind:g.first.factKind,currencyCode:g.first.measuredAmount.currency.code,totalMinorUnits:g.total.toString(),sources:Object.freeze(g.sources)})));
+}
+
+/** Metadata-only framework sources included in the Wave D catalogue. */
+export const WAVE_D_SOURCE_REGISTER = Object.freeze({
+ reviewDate: WAVE_D_SOURCE_REVIEW_DATE,
+ frameworkIds: Object.freeze(WAVE_D_SPECIALIZED_FRAMEWORKS.map(x=>x.id)),
+ overlayIds: Object.freeze(WAVE_D_REGULATORY_OVERLAYS.map(x=>x.id)),
+});
