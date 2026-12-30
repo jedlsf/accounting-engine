@@ -253,6 +253,12 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
       posting.accountingDate < period.startDateInclusive ||
       (posting.accountingPeriodId === period.id &&
        isIncludedInStage(effectiveTypes.get(posting.journalId), input.stage))).length,
+    queryScope: Object.freeze({
+      accountFilterApplied: input.accountIds !== undefined,
+      dimensionFilterCount: filters.length,
+      groupByDimensionIds: Object.freeze([...groupIds]),
+      includeZeroBalances: input.includeZeroBalances === true,
+    }),
   });
 }
 

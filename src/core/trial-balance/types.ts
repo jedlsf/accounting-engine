@@ -26,6 +26,18 @@ export interface TrialBalanceDimensionValue {
   readonly valueLabel?: string;
 }
 
+/** Scope metadata retained so downstream reports can detect partial Trial Balance inputs. */
+export interface TrialBalanceQueryScope {
+  /** True when the caller restricted the calculation to explicit account IDs. */
+  readonly accountFilterApplied: boolean;
+  /** Number of dimension predicates applied to the calculation. */
+  readonly dimensionFilterCount: number;
+  /** Dimensions used to group output rows; grouping does not reduce source coverage. */
+  readonly groupByDimensionIds: readonly AccountingDimensionId[];
+  /** Whether postable accounts with no included activity were added as zero rows. */
+  readonly includeZeroBalances: boolean;
+}
+
 /** Input for a deterministic Trial Balance calculation. */
 export interface TrialBalanceQuery {
   /** Fully resolved accounting context for the selected book and period. */
@@ -108,4 +120,6 @@ export interface TrialBalance {
   readonly balanced: boolean;
   /** Number of source General Ledger postings included in this projection. */
   readonly includedPostingCount: number;
+  /** Immutable query options required to assess whether the result is complete for reporting. */
+  readonly queryScope: TrialBalanceQueryScope;
 }
