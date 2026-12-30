@@ -144,3 +144,21 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** Unadjusted Trial Balance excludes adjusting and closing journals; adjusted Trial Balance adds adjusting journals; post-closing Trial Balance adds only actual posted closing journals. Opening balances derive from all posted activity strictly before the selected period start. Reversals inherit the effective classification of their original journal. The engine never synthesizes a closing journal.
 
 **Reason:** Trial Balance is a deterministic view of posted history rather than a posting workflow. Explicit stage and period rules avoid silently applying closing entries, treating reversals as ordinary journals, or seeding balances outside auditable journal history.
+
+## ADR-024 — Operational period control is separate from fiscal-period definition
+
+**Decision:** Accounting Foundations remains the source of truth for immutable fiscal period dates. Accounting Periods and Close stores a separate, versioned operational control keyed by book and period, with explicit open/soft-closed/closed state, cutoff policy, and append-only lifecycle events.
+
+**Reason:** A fiscal calendar definition and the operational permission to post are different concepts. Keeping them separate avoids rewriting period boundaries to represent workflow state and lets close/reopen history remain auditable.
+
+## ADR-025 — Period posting policy is enforced inside atomic persistence
+
+**Decision:** The journal persistence adapter must validate the current period control and any referenced adjustment authorization or close checklist inside the same atomic operation that commits posted journals and reversal snapshots. Soft-close and cutoff exceptions require explicit journal-scoped authorization; hard close rejects every new posting. Unregistered periods retain the legacy behavior without implying close protection.
+
+**Reason:** Checking period status only in application code before persistence is vulnerable to a race with a concurrent close. Enforcing the rule at the commit boundary makes the posting decision consistent with the snapshot that is actually written.
+
+## ADR-026 — Recurring journal generation does not create or post accounting facts
+
+**Decision:** Recurring schedule definitions reference an application-owned journal template and generate bounded, deterministic occurrence descriptors with explicit calendar and month-end rules. Journal creation, review, approval, and posting remain explicit workflows.
+
+**Reason:** A recurrence schedule describes when an accounting instruction may be needed; it does not supply source transactions, recognition decisions, or authorization to create posted facts.
