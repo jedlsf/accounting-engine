@@ -1,7 +1,7 @@
 # Persistence Adapter
 
 > Status: Implemented in Phase 3; full package verification is pending.
-> Package subpath: \`@thezelijah/accounting-engine/persistence\`
+> Package subpath: `@thezelijah/accounting-engine/persistence`
 
 ## Purpose and ownership
 
@@ -11,31 +11,31 @@ The package includes a default in-memory adapter. It is intentionally process-lo
 
 ## Public surface
 
-- \`AccountingPersistenceAdapter\` and \`AccountingStore\`
-- \`AccountingStoreOptions\` and \`createAccountingStore(options?)\`
-- \`createInMemoryAccountingPersistenceAdapter()\`
-- \`JournalRepository\`
-- \`GeneralLedgerRepository\`
-- \`AccountingPageRequest\`, \`AccountingPage<T>\`, \`JournalQueryFilter\`, and \`GeneralLedgerQueryFilter\`
-- \`AccountingPersistenceValidationError\`, \`AccountingPersistenceConflictError\`, and \`AccountingPersistenceCursorError\`
+- `AccountingPersistenceAdapter` and `AccountingStore`
+- `AccountingStoreOptions` and `createAccountingStore(options?)`
+- `createInMemoryAccountingPersistenceAdapter()`
+- `JournalRepository`
+- `GeneralLedgerRepository`
+- `AccountingPageRequest`, `AccountingPage<T>`, `JournalQueryFilter`, and `GeneralLedgerQueryFilter`
+- `AccountingPersistenceValidationError`, `AccountingPersistenceConflictError`, and `AccountingPersistenceCursorError`
 
 ## Default and custom providers
 
 A new independent memory adapter is created for every call without an adapter:
 
-\`\`\`ts
+```ts
 const store = createAccountingStore();
-\`\`\`
+```
 
 To use a custom provider:
 
-\`\`\`ts
+```ts
 const store = createAccountingStore({
   adapter: myAccountingPersistenceAdapter,
 });
-\`\`\`
+```
 
-The custom object implements \`AccountingPersistenceAdapter\`, which composes \`journals\` and \`generalLedger\` repositories. The provider can be synchronous internally or asynchronous externally; the public interfaces return Promises.
+The custom object implements `AccountingPersistenceAdapter`, which composes `journals` and `generalLedger` repositories. The provider can be synchronous internally or asynchronous externally; the public interfaces return Promises.
 
 Provider-specific adapters are not included in the core package. They can be published independently and implement these interfaces as optional peer packages.
 
@@ -43,22 +43,22 @@ Provider-specific adapters are not included in the core package. They can be pub
 
 ### JournalRepository
 
-- \`createDraft(journal)\`: create an initial version-one draft with exactly one creation event.
-- \`appendSnapshot(journal, expectedVersion)\`: append a pre-posting lifecycle snapshot if the stored version matches; accounting content must be identical and exactly one allowed workflow event is appended.
-- \`getJournal(bookId, journalId)\`: retrieve the current snapshot.
-- \`queryJournals(filter)\`: bounded, deterministic, cursor-based history query.
-- \`getRevision(bookId)\`: monotonic source-history revision for rebuild consistency.
-- \`commitBatch(batch)\`: inherited from the Phase 2 \`JournalPostingPort\`; atomically persists posted journals and original-journal reversal updates.
+- `createDraft(journal)`: create an initial version-one draft with exactly one creation event.
+- `appendSnapshot(journal, expectedVersion)`: append a pre-posting lifecycle snapshot if the stored version matches; accounting content must be identical and exactly one allowed workflow event is appended.
+- `getJournal(bookId, journalId)`: retrieve the current snapshot.
+- `queryJournals(filter)`: bounded, deterministic, cursor-based history query.
+- `getRevision(bookId)`: monotonic source-history revision for rebuild consistency.
+- `commitBatch(batch)`: inherited from the Phase 2 `JournalPostingPort`; atomically persists posted journals and original-journal reversal updates.
 
-Drafts and workflow snapshots are versioned. Posted journals cannot be changed through \`appendSnapshot\`. Posting and reversal status updates are committed only via the atomic posting batch.
+Drafts and workflow snapshots are versioned. Posted journals cannot be changed through `appendSnapshot`. Posting and reversal status updates are committed only via the atomic posting batch.
 
 ### GeneralLedgerRepository
 
-- \`appendBatch(batch)\`: append an entire derived projection with source-batch idempotency and replay/conflict behavior.
-- \`getPosting(bookId, id)\`: retrieve a posting by composite \`journalId\` + \`journalLineId\` identity.
-- \`queryPostings(filter)\`: bounded, deterministic, cursor-based account activity query.
-- \`getProjectionRevision(bookId)\`: current derived projection revision.
-- \`replaceProjection(input)\`: atomic whole-book replacement of the derived read model after source-history and projection revision checks.
+- `appendBatch(batch)`: append an entire derived projection with source-batch idempotency and replay/conflict behavior.
+- `getPosting(bookId, id)`: retrieve a posting by composite `journalId` + `journalLineId` identity.
+- `queryPostings(filter)`: bounded, deterministic, cursor-based account activity query.
+- `getProjectionRevision(bookId)`: current derived projection revision.
+- `replaceProjection(input)`: atomic whole-book replacement of the derived read model after source-history and projection revision checks.
 
 A rebuild never updates or deletes journal history. It replaces only the derived General Ledger projection. The adapter should serialize replacement against concurrent appends and must reject stale source or projection revisions.
 
@@ -75,13 +75,13 @@ The adapter intentionally does not offer a generic CRUD surface for posted accou
 | Replace | Not permitted for journal history | Explicit full-book rebuild of derived projection only |
 | Update/delete | Not exposed | Not exposed for individual postings |
 
-A user-facing \`set\`, generic \`put\`, or \`delete\` method would imply that a posted accounting fact can be overwritten or erased. Corrections must instead be represented by a new journal and reversal/adjustment postings.
+A user-facing `set`, generic `put`, or `delete` method would imply that a posted accounting fact can be overwritten or erased. Corrections must instead be represented by a new journal and reversal/adjustment postings.
 
 ## Pagination and concurrency
 
 - Page default: 100; maximum: 500.
 - Cursors are opaque and bound to the original query filters and collection generation.
-- A changed collection invalidates an outstanding cursor; the adapter throws \`AccountingPersistenceCursorError\`.
+- A changed collection invalidates an outstanding cursor; the adapter throws `AccountingPersistenceCursorError`.
 - Journal workflow appends use optimistic expected-version protection.
 - Journal posting batches require atomic persistence and idempotency keyed by ledger book + caller key.
 - Ledger projection append is unique by ledger book + source journal posting batch.
