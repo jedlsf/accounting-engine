@@ -41,3 +41,21 @@
 - [Installation Guide](../INSTALLATION_GUIDE.md)
 - [Security](../SECURITY.md)
 - [Contributing](../CONTRIBUTING.md)
+
+## Wave D domains
+
+- [Specialized Accounting](../src/core/specialized-accounting/README.md) — Versioned policy references and effective-date selection.
+- [Foreign Currency Accounting](../src/core/foreign-currency-accounting/README.md) — Explicit FX rates, exact conversion and remeasurement.
+- [Lease Accounting](../src/core/lease-accounting/README.md) — Caller-valued lease schedules and journal-linked recognition.
+- [Financial Instrument Accounting](../src/core/financial-instrument-accounting/README.md) — Instrument classification and supplied valuation/ECL snapshots.
+- [Tax Accounting](../src/core/tax-accounting/README.md) — External tax assessment result capture.
+- [Intercompany Accounting](../src/core/intercompany-accounting/README.md) — Reciprocal balance matching and confirmation.
+- [Consolidation Accounting](../src/core/consolidation-accounting/README.md) — Explicit group scope, component aggregation and posted eliminations.
+- [Fund Accounting](../src/core/fund-accounting/README.md) — Fund restrictions, posted movements and exact balances.
+- [Nonprofit Accounting](../src/core/nonprofit-accounting/README.md) — Donor/grant restrictions and activity/function summaries.
+- [Cooperative Accounting](../src/core/cooperative-accounting/README.md) — Member share-capital and patronage records.
+- [Government Accounting](../src/core/government-accounting/README.md) — Budget-control snapshots and availability calculations.
+- [Specialized Industry Accounting](../src/core/specialized-industry-accounting/README.md) — Caller-valued sector measurement records.
+- [Specialized Framework Support](../src/core/specialized-framework-support/README.md) — Metadata-only specialized framework sources.
+- [Regulatory Overlays](../src/core/regulatory-overlays/README.md) — Metadata-only regulator/prudential/recordkeeping sources.
+- [Reporting Adapters](../src/core/reporting-adapters/README.md) — Output manifests bound to source and policy evidence.
