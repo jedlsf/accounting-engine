@@ -7,20 +7,22 @@ This directory contains Accounting Engine's independently reusable accounting do
 | Domain | Scope | Status |
 |---|---|---|
 | [Shared Kernel](common/README.md) | Stable identifiers, date-only values, audit provenance, errors, boundary validation, immutable snapshots | Implemented |
-| [Accounting Foundations](accounting-foundations/README.md) | Entity, accounting basis, fiscal calendar, period, dimensions, ledger book, and resolved context | Phase 1 implementation; verification pending |
-| [Chart of Accounts](chart-of-accounts/README.md) | Versioned account hierarchy, account classification, normal balance, posting behavior, and mappings | Phase 1 merged |
-| [Journal Accounting](journal-accounting/README.md) | Journal lines, exact double-entry validation, lifecycle, reversal lineage, and posting batches | Phase 2 implementation; verification pending |
+| [Accounting Foundations](accounting-foundations/README.md) | Entity, accounting basis, fiscal calendar, period, dimensions, ledger book, and resolved context | Phase 1 merged; package verification pending |
+| [Chart of Accounts](chart-of-accounts/README.md) | Versioned account hierarchy, account classification, normal balance, posting behavior, and mappings | Phase 1 merged; package verification pending |
+| [Journal Accounting](journal-accounting/README.md) | Journal lines, exact double-entry validation, lifecycle, reversal lineage, and atomic posting batches | Phase 2 merged; production adapter verification remains an application responsibility |
+| [General Ledger](general-ledger/README.md) | Append-only journal-derived postings, account activity, balances, idempotent projection, and rebuild | Phase 3 implementation in current draft PR |
+| [Trial Balance](trial-balance/README.md) | Opening balances, account-level movements, unadjusted/adjusted/post-closing projections, and reconciliation | Phase 3 implementation in current draft PR |
+| [Persistence Adapter](persistence/README.md) | Provider-neutral journal/ledger repositories, store factory, and isolated in-memory adapter | Phase 3 implementation in current draft PR |
+
+Phase 1 and Phase 2 are merged. The Phase 3 implementation is grouped in one draft PR; runtime checks and packed-consumer verification remain pending.
 
 ## Complete subdomain directory scaffold
 
-The remaining folders below, other than the implemented modules listed above, are intentional README-only ownership boundaries. They are not runtime implementations, are not exported, and must remain that way until their roadmap phase is implemented.
+The folders below are intentional README-only ownership boundaries. They are not runtime implementations, are not exported, and must remain that way until their roadmap phase is implemented.
 
 | Folder | Domain | Planned scope |
 |---|---|---|
-| `journal-accounting` | Journal Accounting | Implemented: journal definitions, review, approval, reversal, exact balancing, and posting-batch port |
-| `general-ledger` | General Ledger | Append-only posted facts, account activity, and balances |
-| `trial-balance` | Trial Balance | Account totals, adjusted and post-closing trial balances |
-| `accounting-periods-and-close` | Accounting Periods and Close | Cutoff, adjustments, close status, evidence, and carry-forward |
+| `accounting-periods-and-close` | Accounting Periods and Close | Cutoff, adjustments, close status, evidence, and carry-forward controls |
 | `financial-accounting` | Financial Accounting | Accruals, deferrals, estimates, and recognition schedules |
 | `financial-reporting` | Financial Reporting | Financial statements, disclosures, comparatives, and lineage |
 | `management-accounting` | Management Accounting | Cost/profit centers and internal decision reports |
