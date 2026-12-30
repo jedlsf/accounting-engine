@@ -1,0 +1,150 @@
+import type { JournalPostingPort } from "../journal-accounting/interfaces.js";
+import type { JournalEntry, JournalEntryId, JournalStatus } from "../journal-accounting/types.js";
+import type {
+  GeneralLedgerPosting,
+  GeneralLedgerProjectionCommitResult,
+  GeneralLedgerProjectionPort,
+  GeneralLedgerRebuildResult,
+  LedgerPostingId,
+  PreparedGeneralLedgerRebuild,
+} from "../general-ledger/types.js";
+import type {
+  AccountingDate,
+  AccountingValidationIssue,
+} from "../common/types.js";
+import type {
+  AccountingDimensionAssignment,
+  AccountingDimensionDefinition,
+  AccountingPeriodId,
+  LedgerBookId,
+} from "../accounting-foundations/types.js";
+import type { TrialBalance, TrialBalanceQuery } from "../trial-balance/types.js";
+
+/** Opaque cursor and bounded page size shared by accounting repositories. */
+export interface AccountingPageRequest {
+  /** Maximum number of records to return. Defaults to 100; maximum is 500. */
+  readonly limit?: number;
+  /** Opaque continuation cursor issued by the same repository and filter. */
+  readonly cursor?: string;
+}
+
+/** One bounded page of accounting records. */
+export interface AccountingPage<T> {
+  /** Immutable records in deterministic order. */
+  readonly items: readonly T[];
+  /** Opaque cursor for the next page, omitted when no more records exist. */
+  readonly nextCursor?: string;
+}
+
+/** Filters for journal history queries. */
+export interface JournalQueryFilter extends AccountingPageRequest {
+  /** Ledger book whose journals are queried. */
+  readonly bookId: LedgerBookId;
+  /** Optional period restriction. */
+  readonly accountingPeriodId?: AccountingPeriodId;
+  /** Optional current journal status restriction. */
+  readonly statuses?: readonly JournalStatus[];
+  /** Optional inclusive start date. */
+  readonly accountingDateFromInclusive?: AccountingDate;
+  /** Optional exclusive end date. */
+  readonly accountingDateToExclusive?: AccountingDate;
+}
+
+/** Filters for posted General Ledger activity queries. */
+export interface GeneralLedgerQueryFilter extends AccountingPageRequest {
+  /** Ledger book whose postings are queried. */
+  readonly bookId: LedgerBookId;
+  /** Optional accounting period restriction. */
+  readonly accountingPeriodId?: AccountingPeriodId;
+  /** Optional account restriction; omitted means every account. */
+  readonly accountIds?: readonly string[];
+  /** Optional inclusive start date. */
+  readonly accountingDateFromInclusive?: AccountingDate;
+  /** Optional exclusive end date. */
+  readonly accountingDateToExclusive?: AccountingDate;
+  /** Every supplied assignment must be present on a returned posting. */
+  readonly dimensionFilters?: readonly AccountingDimensionAssignment[];
+}
+
+/** Journal history store with immutable snapshot and atomic posting semantics. */
+export interface JournalRepository extends JournalPostingPort {
+  /**
+   * Persists an initial version-one draft journal.
+   * @param journal Immutable draft returned by createJournalEntry.
+   */
+  createDraft(journal: JournalEntry): Promise<JournalEntry>;
+  /**
+   * Appends a workflow snapshot only when expectedVersion matches the stored head.
+   * Accounting content must remain unchanged; posted/reversed states use commitBatch.
+   * @param journal New immutable lifecycle snapshot.
+   * @param expectedVersion Version of the stored snapshot being transitioned.
+   */
+  appendSnapshot(journal: JournalEntry, expectedVersion: number): Promise<JournalEntry>;
+  /** Retrieves the current immutable journal snapshot. */
+  getJournal(bookId: LedgerBookId, journalId: JournalEntryId): Promise<JournalEntry | undefined>;
+  /** Returns a bounded, stable page of journal snapshots. */
+  queryJournals(filter: JournalQueryFilter): Promise<AccountingPage<JournalEntry>>;
+  /** Monotonic book-scoped source-history revision used to protect projection rebuilds. */
+  getRevision(bookId: LedgerBookId): Promise<number>;
+}
+
+/** Input for replacing one book's rebuildable General Ledger read model. */
+export interface ReplaceGeneralLedgerProjectionInput {
+  /** Complete projection created from immutable posted journal history. */
+  readonly rebuild: PreparedGeneralLedgerRebuild;
+  /** Current General Ledger revision read immediately before preparing the replacement. */
+  readonly expectedProjectionRevision: number;
+}
+
+/** Provider-neutral General Ledger repository. */
+export interface GeneralLedgerRepository extends GeneralLedgerProjectionPort {
+  /** Retrieves one immutable ledger posting by its composite source identity. */
+  getPosting(bookId: LedgerBookId, id: LedgerPostingId): Promise<GeneralLedgerPosting | undefined>;
+  /** Returns a bounded, stable page of ledger activity. */
+  queryPostings(filter: GeneralLedgerQueryFilter): Promise<AccountingPage<GeneralLedgerPosting>>;
+  /** Current book-scoped revision of the derived ledger projection. */
+  getProjectionRevision(bookId: LedgerBookId): Promise<number>;
+  /**
+   * Atomically replaces the derived projection for one book.
+   * Implementations must verify sourceHistoryRevision against the current journal
+   * repository revision and expectedProjectionRevision against the current ledger
+   * revision within the provider's serialization boundary.
+   */
+  replaceProjection(input: ReplaceGeneralLedgerProjectionInput): Promise<GeneralLedgerRebuildResult>;
+}
+
+/** Composite provider boundary for the accounting records implemented in this phase. */
+export interface AccountingPersistenceAdapter {
+  /** Journal history, snapshot transitions, posting and reversal commits. */
+  readonly journals: JournalRepository;
+  /** Journal-derived General Ledger projection and account activity. */
+  readonly generalLedger: GeneralLedgerRepository;
+}
+
+/** Facade returned by createAccountingStore. Every instance owns its adapter reference. */
+export interface AccountingStore {
+  /** Selected adapter; memory-backed when no adapter was supplied. */
+  readonly adapter: AccountingPersistenceAdapter;
+  /** Journal repository for create/read/query/append and committed posting workflows. */
+  readonly journals: JournalRepository;
+  /** General Ledger repository for projected postings and account activity. */
+  readonly generalLedger: GeneralLedgerRepository;
+  /** Projects one committed journal batch and atomically appends its ledger rows. */
+  projectJournalBatch(result: import("../journal-accounting/types.js").JournalPostingCommitResult): Promise<GeneralLedgerProjectionCommitResult>;
+  /** Rebuilds one book's ledger read model from complete stored posted journal history. */
+  rebuildGeneralLedger(bookId: LedgerBookId): Promise<GeneralLedgerRebuildResult>;
+  /** Queries and calculates a Trial Balance from the selected book's ledger history. */
+  queryTrialBalance(input: TrialBalanceQuery): Promise<TrialBalance>;
+}
+
+/** Optional store configuration. An omitted adapter creates an isolated in-memory adapter. */
+export interface AccountingStoreOptions {
+  /** Provider implementation; omit to use a fresh in-memory store. */
+  readonly adapter?: AccountingPersistenceAdapter;
+}
+
+/** Validation findings helper type for repository adapter implementations. */
+export type PersistenceValidationIssues = readonly AccountingValidationIssue[];
+
+/** Optional dimension catalogue passed to Trial Balance calculation. */
+export type PersistenceDimensionDefinitions = readonly AccountingDimensionDefinition[];
