@@ -3,7 +3,7 @@ import { TrialBalanceValidationError } from "./errors.js";
 import type {
   TrialBalance,
   TrialBalanceDimensionValue,
-  TrialBalanceQuery,
+  TrialBalanceCalculationInput,
   TrialBalanceRow,
   TrialBalanceStage,
 } from "./types.js";
@@ -23,7 +23,7 @@ import type { AccountDefinition } from "../chart-of-accounts/types.js";
  * @throws TrialBalanceValidationError If the selected context, chart, posting history,
  * or reversal lineage is inconsistent.
  */
-export function calculateTrialBalance(input: TrialBalanceQuery): TrialBalance {
+export function calculateTrialBalance(input: TrialBalanceCalculationInput): TrialBalance {
   const { context, chart } = input;
   const period = context.accountingPeriod;
   const currencyCode = context.ledgerBook.functionalCurrencyCode;
