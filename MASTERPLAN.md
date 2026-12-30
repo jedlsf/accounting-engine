@@ -20,7 +20,7 @@ The implementation is delivered through consolidated vertical-slice PRs. Phases 
 
 The Wave C implementation was merged in [PR #10](https://github.com/jedlsf/accounting-engine/pull/10): shared subledger provenance and exact GL control-account reconciliation; receivable/payable open items, allocation, aging and control balances; cash statement import/matching; fixed-asset and depreciation schedules; inventory valuation/issue records; revenue and expense schedules; and ledger-derived management, cost, and project views. These are bounded accounting-side contracts: operational source systems own their source data, while valuation, recognition, account classification, and period amounts remain explicit caller inputs.
 
-Wave D is in progress on the feature branch. The shared contract file prototypes FX conversion/remeasurement, caller-valued lease recognition, reciprocal intercompany matching, fund balances, selected tax/government journal evidence, sector measurement aggregation, report manifests, and metadata-only framework/overlay catalogues. These are not yet complete domain modules or a verified public API: financial instruments, full consolidation, nonprofit/cooperative behavior, actual regulator schedules, and additional local-framework rule engines remain open. Missing module barrels/type contracts and test/API naming mismatches block typecheck/build/test/consumer verification. The [implementation roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md) and [checklist](CHECKLIST.md) distinguish prototypes from remaining work.
+Wave D Milestones 10–13 were consolidated in [PR #11](https://github.com/jedlsf/accounting-engine/pull/11). The PR added bounded, internal prototypes for foreign-currency conversion/remeasurement, caller-valued lease schedules, reciprocal intercompany matching, fund balances, selected tax/government accounting evidence, consolidation scope and pretranslated balance projection, industry measurement aggregation, and metadata-only framework/regulatory catalogues. The specialized-accounting barrel remains internal and is deliberately absent from the root exports and package subpaths. These prototypes are not complete accounting treatments or verified public APIs. Financial instruments, full consolidation workflows, nonprofit/cooperative behavior, authoritative government budget execution, regulator schedules, complete sector treatments and additional local framework rules remain open. PR #11 records that final typecheck/test/build and packed-consumer verification were not run on that PR head; do not treat merge status as verification evidence. See the [implementation roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md) and [checklist](CHECKLIST.md).
 
 ## 2. Governing principle
 
@@ -54,12 +54,18 @@ The long-term domain map includes:
 - **Core bookkeeping:** chart of accounts, journals, double-entry validation, posting, general ledger, opening balances, and trial balance.
 - **Period accounting:** accruals, deferrals, adjustments, reversals, recurring journals, closing, and carry-forward.
 - **Financial accounting:** recognition and measurement workflows, estimates, provisions, depreciation, amortization, impairment, and other accounting schedules.
-- **Financial reporting:** statement of financial position, income statement, cash-flow statement, changes in equity, comparative statements, and disclosure metadata.
-- **Management accounting:** cost centers, profit centers, responsibility accounting, segment dimensions, internal reporting, and variance analysis.
-- **Accounting subledgers:** receivables, payables, fixed assets, inventory accounting, cash/bank accounting, and supporting reconciliations.
+- **Financial reporting:** statement of financial position, income statement, cash-flow statement, changes in equity, comparative and consolidated statements, structured notes/disclosures, report artifacts, and exact reconciliation outcomes.
+- **Management accounting and MIS:** cost centers, profit centers, responsibility accounting, segment dimensions, ledger-derived financial actuals, internal MIS reporting and variance analysis. MIS may compose external operational KPIs; budget/forecast values remain Budget Engine outputs.
+- **Accounting subledgers and reconciliation:** receivables, payables, fixed assets, inventory accounting, cash/bank accounting, control-account reconciliation, bank matching, cross-domain reconciliation and exception evidence.
 - **Specialized accounting:** foreign currency, leases, tax accounting, financial instruments, intercompany, consolidation, project, fund, cooperative, nonprofit, government, insurance, and other bounded industry extensions.
 
 See [ACCOUNTING_DOMAIN_MAP.md](docs/architecture/ACCOUNTING_DOMAIN_MAP.md) for domain ownership, use cases, boundaries, and routing guidance. This masterplan describes intended scope; it does not imply that these domains are already implemented.
+
+### Reporting, audit and assurance scope
+
+The target reporting ecosystem includes Trial Balance; Statement of Financial Position (Balance Sheet); Income Statement (Profit and Loss); Cash Flow Statement; Statement of Changes in Equity; notes and disclosures; audit-support schedules and evidence; management information reports; and reconciliation statements. Existing projections must retain their current boundaries: notes are metadata/source references today, cash-flow movements are explicitly supplied, MIS actuals are bounded, and reconciliation primitives are not yet a unified workflow. A report prepared by the SDK is not an independent audit opinion. Audit Support must preserve external auditor evidence and sign-off without self-certification.
+
+Budget reports are deliberately outside Accounting Engine ownership. The Budget Engine depends on Accounting Engine and consumes posted actuals and accounting context through public APIs. Accounting Engine does not depend on, import, call or host a Budget Engine adapter/callback.
 
 ## 5. Framework and jurisdiction strategy
 
@@ -105,12 +111,20 @@ It does not become the owner of:
 - Tax rules, tax classifications, tax assessments, or tax filings (Tax Engine).
 - Enterprise cost objects, cost pools, allocation drivers, or complete cost models (Costing Engine).
 - Employee master records, timekeeping, compensation, or payroll calculations (HRIS / Payroll Engine).
-- Approved budgets, commitments, or budget authority (Budget Management Engine).
+- Budgets, budget versions, approvals, transfers, commitments, forecasts, scenarios and budget-versus-actual calculations (Budget Engine, which depends on Accounting Engine). Accounting Engine supplies compatible posted actuals and accounting context only; it has no reverse dependency or callback into Budget Engine.
 - Forecast models, assumptions, or scenario history (Financial Modeling Engine).
 - Cash-provider accounts, payment execution, or settlement infrastructure.
 - Product, service, subscription, invoice, order, procurement, or inventory-quantity source records.
 
 Peer systems integrate through narrow, documented contracts and optional adapters. Accounting records the accounting effect; it does not silently take over the source domain.
+
+### One-way peer-engine dependency: Budget Engine
+
+The dependency is `Budget Engine -> Accounting Engine`. Budget Engine may import Accounting Engine's stable public actuals, Trial Balance, General Ledger, account, dimension, currency and period contracts. Accounting Engine must never import Budget Engine or accept a Budget Engine class/function/callback. If application composition needs a bridge, it belongs in the consuming application or a separate Budget-side integration package. Actuals are committed posted facts only; budget, commitment and forecast values remain separately owned.
+
+### Jurisdiction and extension strategy
+
+Jurisdiction support must be hierarchical and effective-dated (global/supranational, country, subnational, territorial and local scopes). An entity, establishment, transaction, asset or report may have multiple applicable jurisdictions. Framework adoption, regulatory overlays, recordkeeping requirements, specialist industry packs and report serializers remain distinct, independently versioned extension types. Applicability is explicit and source-backed, never inferred solely from locale, currency or registered address.
 
 ## 7. Non-negotiable accounting and engineering principles
 
@@ -146,7 +160,7 @@ Start with a reliable vertical slice: accounting context and chart of accounts, 
 
 Framework packs and regulator overlays are delivered as bounded, reviewed vertical slices. Each release must state its supported edition, reporting period, entity scope, source authority, limitations, and review evidence.
 
-The high-level milestones are summarized in [ROADMAP.md](ROADMAP.md). The detailed phase deliverables and exit criteria are maintained in [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md).
+The high-level delivery sequence is summarized in [ROADMAP.md](ROADMAP.md): Wave E completes reporting, audit support and reconciliation; Wave F expands jurisdiction/framework packs and downstream accounting-actuals integrations; Wave G completes production hardening and ecosystem composition. The detailed phase deliverables and exit criteria are maintained in [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 ## 10. Definition of a mature release
 
@@ -157,7 +171,7 @@ A mature capability is not complete merely because its calculation exists. It mu
 - JSDoc and a domain README.
 - Deliberate public exports and package compatibility checks.
 - Provenance, idempotency, and audit semantics where state changes occur.
-- Reproducible reports and framework/version metadata where applicable.
+- Reproducible reports and framework/version metadata where applicable; clear actual-versus-budget/forecast semantics; complete source evidence and externally attributable audit sign-off where claimed.
 - Clear limitations and no unsupported compliance claims.
 - Verified build, typecheck, test, package, and consumer-install evidence.
 

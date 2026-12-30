@@ -1,6 +1,6 @@
 # Financial Reporting
 
-> Status: Phase 5 implementation merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). Wave B adds required per-period framework/basis selection snapshots in this branch. These snapshots identify the selected basis/version; they do not establish framework compliance or statutory publication.
+> Status: Financial statement projection was merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7); per-period framework/basis selection was added in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9). The public projection supports four mapped statement families. It does not establish framework compliance, statutory publication, independent audit assurance or filing.
 
 ## Ownership
 
@@ -8,7 +8,7 @@ Financial Reporting owns:
 - chart-version-specific mapping of postable accounts to statement lines;
 - statement of financial position, income statement, cash-flow statement, and statement of changes in equity projections;
 - comparative period columns, account-level lineage, and Trial Balance source metadata;
-- external note/disclosure metadata;
+- note/disclosure metadata and external source links only (not complete disclosure content generation);
 - exact reconciliation results.
 
 It consumes complete Trial Balance snapshots, resolved Accounting Context, an effective chart version, caller-supplied account mappings, explicit cash-flow movements, approved policy references, and an explicit Framework Support selection for each reporting period. Each comparative column retains the selected framework profile/version and Accounting Basis snapshot/version. It does not mutate journals, General Ledger, or Trial Balance history.
@@ -28,6 +28,19 @@ Import from the package root or the financial-reporting subpath.
 - validateFinancialStatementMappingSet(mappingSet)
 - projectFinancialStatements(input)
 - FINANCIAL_REPORTING_LIMITS
+
+## Supported report deliverables
+
+- **Trial Balance:** owned by the separate Trial Balance module and consumed here as a complete source snapshot.
+- **Balance Sheet:** projected as the Statement of Financial Position using ending balances.
+- **Cash Flow Statement:** projected from explicit source-classified movements; direct/indirect reconstruction is not generally inferred.
+- **Profit and Loss:** projected as the Income Statement using period movements.
+- **Statement of Changes in Equity:** projected from explicit opening, period-movement and ending mappings.
+- **Audited Balance Sheet:** not certified by this module. Accounting data can support audit preparation; independent auditor opinion/sign-off is external evidence and future Audit Support owns its evidence workflow.
+- **Notes to Accounts:** current `FinancialStatementNote` retains metadata, source, related lines and policy references; full framework-aware Notes and Disclosures generation is planned.
+- **Budget Report:** owned by Budget Engine. Accounting Engine supplies committed actuals/accounting context only; Budget Engine depends on Accounting Engine.
+- **MIS Report:** current management/cost/project actuals are inputs; complete MIS composition with external operational KPIs is planned.
+- **Reconciliation Statement:** this module supports explicit statement equations and cash-flow reconciliation; broader reconciliation workflows live in existing subledger/bank primitives and a future unified Reconciliation Framework.
 
 ## Statement source rules
 
@@ -50,13 +63,13 @@ Caller-defined reconciliation equations are evaluated as supplied. Cash-flow ope
 
 Notes carry a stable number/title and an external source reference to their content, related statement-line IDs, and selected policy-reference IDs. Each comparative column retains its exact framework profile ID/version, accounting-basis ID/version, application mode, jurisdiction, reporting-period boundaries, book, as-of date, Trial Balance stage, chart version, currency, and posting count. Every detail line retains the account mappings that contributed to it; cash-flow lines retain movement source references.
 
-The engine stores note metadata and lineage, not statutory disclosure prose or a journal-line audit export.
+The engine stores note metadata and lineage, not statutory disclosure prose or a journal-line audit export. A separate Notes and Disclosures capability is planned to assemble framework-selected structured schedules and externally sourced narratives without inventing missing disclosures.
 
 ## Limits and non-goals
 
 The mapping set supports up to 500 statement lines, 10,000 account mappings, 2,000 account exclusions, and 50 reconciliation rules. One report supports 1–5 periods. Each period is bounded to 10,000 cash-flow movements, 200 note references, and 100 policy references. A note may reference up to 50 lines and 50 policies; statement hierarchies are limited to 32 levels.
 
-No PFRS/IFRS/US GAAP/IPSAS interpretation, recognition or measurement calculation, transition adjustment calculation, automatic framework conversion, dual-book journal creation, direct/indirect cash-flow reconstruction, financial statement publication/filing, automatic disclosure text, database persistence, regulatory-compliance claim, management reporting, consolidation, or tax computation is included.
+No PFRS/IFRS/US GAAP/IPSAS interpretation, recognition or measurement calculation, transition adjustment calculation, automatic framework conversion, dual-book journal creation, general direct/indirect cash-flow reconstruction, financial statement publication/filing, automatic disclosure text, independent audit opinion, database persistence, regulatory-compliance claim, complete MIS, budget calculations, full consolidation, or tax computation is included.
 
 ## Related domains
 

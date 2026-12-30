@@ -254,3 +254,34 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** Fund, nonprofit, cooperative, government and sector-specific records capture explicitly classified external source data, versioned policy and posted journal evidence. Reporting manifests bind output fingerprints to period, jurisdiction, framework/overlay IDs, policy and source references.
 
 **Reason:** The accounting SDK must retain an auditable bridge from specialized source facts to booked effects and generated artefacts without taking ownership of external legal, actuarial, donor, budget, operational or regulator decisions.
+
+
+## ADR-038 — Budget Engine depends on Accounting Engine in one direction
+
+**Decision:** Budget Engine depends on Accounting Engine and consumes its public posted-actual and accounting-context APIs. Accounting Engine must not import Budget Engine, declare it as a dependency, accept a Budget Engine class/function/callback, invoke budget workflows or host a Budget Engine adapter/plugin. Any bridge belongs in Budget Engine or the consuming application.
+
+**Reason:** Accounting Engine is the authoritative owner of posted accounting facts; Budget Engine owns budgets, versions, approvals, commitments, forecasts and budget-versus-actual calculations. One-way consumption keeps actuals reusable and avoids circular coupling.
+
+## ADR-039 — Jurisdiction applicability is hierarchical, multi-valued and effective-dated
+
+**Decision:** Jurisdiction is not represented solely by a single country code on a legal entity. The target registry supports hierarchical global/supranational, country, subnational, territorial and local scopes, and multiple explicit effective-dated jurisdiction relationships for entities, establishments, transactions, assets, tax events and reporting artifacts.
+
+**Reason:** Legal registration, transaction tax, property, regulatory supervision and reporting jurisdiction may differ. Explicit source-backed scope is safer than inferring applicability from address, currency or locale.
+
+## ADR-040 — Audit support and audited assurance are separate states
+
+**Decision:** Accounting Engine may prepare reproducible financial statements, audit schedules, evidence registers and external auditor references. It must not characterize its own report as independently audited without external auditor opinion/sign-off evidence.
+
+**Reason:** Internal approval, reconciliation and evidence completeness do not constitute an independent audit opinion or certification.
+
+## ADR-041 — Accounting actuals are a stable downstream read model
+
+**Decision:** The target Accounting Actuals contract exposes only committed posted accounting facts with explicit entity/book/basis/period/stage/account/chart/dimension/currency scope, journal/reversal/source lineage, completeness and reconciliation metadata. Draft and unposted journals are excluded; incomplete queries cannot masquerade as complete snapshots.
+
+**Reason:** Budget Engine and other consumers need consistent, reproducible actuals without direct database access or hidden account/date assumptions.
+
+## ADR-042 — Persistence expansion follows supported aggregate ownership
+
+**Decision:** The current persistence contract must be described accurately as journal, General Ledger and period-control repositories. Future persistence expansion is accepted domain by domain to cover supported foundations, charts, policies/framework selections, subledgers, cash/bank records, asset/inventory/recognition schedules, reconciliations, disclosure/audit artifacts and report records. Authoritative records remain immutable; derived read models have explicit rebuild semantics.
+
+**Reason:** A producer factory or in-memory object is not a complete persistent workflow. Provider-neutral contracts should cover every supported aggregate without implying that durable transaction guarantees are supplied by the core.

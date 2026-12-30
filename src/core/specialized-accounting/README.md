@@ -1,6 +1,6 @@
 # Specialized Accounting Foundations
 
-> **Status:** In progress; not a supported public API. The directory now has an internal `index.ts` barrel, a specialized validation error and integration with the existing approved/effective-dated Financial Accounting policy-reference resolver. The barrel is intentionally not re-exported from the root or package export map. Typecheck, tests, build and packed-consumer checks still require execution on the final branch head.
+> **Status:** PR #11 merged bounded prototype foundations. This remains in progress and is not a supported public API. The directory has an internal `index.ts` barrel, specialized validation error and integration with the existing approved/effective-dated Financial Accounting policy-reference resolver. The barrel is intentionally not re-exported from the root or package export map. PR #11 did not record final typecheck, tests, build or packed-consumer checks on its final head.
 
 ## Purpose
 

@@ -44,6 +44,15 @@ Never:
 - treat a quote, estimate, catalogue definition, or forecast as an actual transaction;
 - infer tax law, accounting framework, eligibility, or recognition policy from locale alone.
 
+## One-way peer-engine dependency rules
+
+- Budget Engine depends on Accounting Engine; the direction must remain `Budget Engine -> Accounting Engine`.
+- Accounting Engine exposes processed, compatible, provenance-preserving posted actuals and accounting context through its own public APIs.
+- Do not import Budget Engine packages/types, add Budget Engine as a dependency, accept a Budget Engine class/function/callback, invoke budget workflows, or host a Budget Engine plugin in Accounting Engine.
+- Budget Engine owns budget records, versions, approvals, transfers, commitments, forecasts, scenarios, execution controls and budget-versus-actual calculations.
+- A bridge that composes both engines belongs in Budget Engine or a separate application/integration package and must not reverse the package dependency.
+- Accounting actuals include committed posted facts only and must declare book/entity/basis/period/as-of/stage/currency/account/dimension scope and source/reversal lineage. Draft or unposted entries are not actuals.
+
 ## Accounting integrity
 
 - Journal submission, approval, and posting must enforce balanced debit/credit totals within the defined book and currency rules. Functional-currency-only posting is the Phase 2 scope; foreign-currency processing requires explicit later-phase policy.
@@ -129,6 +138,8 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 | Statement of financial position, income statement, cash-flow statement, changes in equity, comparative columns, notes, and reconciliation | Financial Reporting + Trial Balance + explicit mappings |
 | Concrete PFRS/IFRS/US GAAP/IPSAS presentation or disclosure rules | Selected implemented Framework Pack; never infer from generic mapping metadata |
 | Cost center, profit center, variance, responsibility reporting | Management Accounting |
+| Budget actuals consumed by Budget Engine | Accounting Engine public actuals/read APIs; Budget Engine owns the downstream adapter and all budget calculations |
+| Notes, disclosures, audit evidence, unified reconciliation and MIS reports | Reporting and Assurance architecture; planned domain modules until implemented |
 | Enterprise cost pools, allocation drivers, detailed cost model | Costing Engine through a documented integration port |
 | Tax law, rate selection, taxable classification, tax assessment | Independent Tax Engine; Accounting Engine records resulting accounting effects |
 | Customer and supplier balance control | Accounts Receivable / Accounts Payable subledgers |
@@ -148,6 +159,16 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 | Group elimination and consolidated statements | Intercompany and Consolidation Accounting |
 | Philippine PFRS/SME/SE/Cooperative/Government reporting | Framework Support and Philippine Framework Packs |
 | BIR records or regulator schedules | Regulatory reporting / records adapters, not the general-ledger core |
+
+## Reporting, assurance and data ownership
+
+- Financial Reporting owns mapped statement projections; Notes and Disclosures, Audit Support, unified Reconciliation and MIS Reporting are planned capabilities until implemented and exported.
+- Current note metadata is not a full disclosure generator. Cash-flow statement projection requires explicit source-classified movements. Management/cost/project actual views are not a complete MIS, budget or forecast engine.
+- A report generated or reconciled by Accounting Engine is not an independent auditor opinion. Preserve external auditor evidence and sign-off; never self-certify an output as audited.
+- Distinguish accounting frameworks from local adoption, regulatory, prudential, recordkeeping and reporting/export overlays.
+- Jurisdiction applicability must be explicit, hierarchical, effective-dated and source-backed; do not infer it from a single country field, locale, currency or registered address.
+- Expand persistence contracts deliberately for each supported aggregate. Document current repositories separately from future targets; interface conformance does not prove durable transaction guarantees.
+- Every report/actuals result must retain complete source scope, posting lineage, policy/framework versions, currency, period/stage, completeness and reconciliation status.
 
 ## TypeScript and quality
 

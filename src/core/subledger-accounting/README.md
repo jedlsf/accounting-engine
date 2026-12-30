@@ -22,6 +22,10 @@ Shared accounting contracts for source provenance, subledger control balances, j
 - Duplicate journal-line identities and inconsistent matching context are rejected.
 - Inputs are bounded; reconciliation is a calculation contract, not a persistence adapter.
 
+## Reconciliation Framework boundary
+
+The current reconciler is an exact subledger-control-account comparison over caller-supplied complete General Ledger history. It is not yet the unified Reconciliation Framework described in [Reporting and Assurance](../../../docs/architecture/REPORTING_AND_ASSURANCE.md). Bank matching, statement equations and future asset/inventory/intercompany/migration reconciliations have separate contracts and must retain their domain-specific sources and exceptions.
+
 ## Non-goals
 
 No generic journal creation, automatic control-account discovery, currency conversion, bank connectivity, collection/payment execution, entity eligibility, accounting-policy interpretation, or database persistence.

@@ -201,7 +201,7 @@ Wave B's exit condition is met by report-level identification and immutable rete
 
 ## 7C. Wave D — Specialized accounting and group reporting (Milestones 10–13)
 
-> **Status at this branch base:** shared Wave D prototypes now have an internal module barrel, use the existing Financial Accounting policy-reference lifecycle, and have focused tests aligned to implemented APIs. The module remains intentionally absent from root/package exports; typecheck, tests, build, packed-consumer verification and professional review remain open. Checkboxes below distinguish prototype work from complete domain delivery.
+> **Status:** Wave D was merged in PR #11. The specialized-accounting prototype barrel remains internal and intentionally absent from root/package exports. Focused tests were authored, but PR #11 did not record final typecheck/test/build or packed-consumer verification. Checkboxes below distinguish prototypes from complete domain delivery.
 
 ### Cross-cutting governance and integration
 
@@ -320,6 +320,59 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [ ] Qualified professional review is recorded before any framework/regulatory compliance claim.
 
 **Wave D boundary:** a source catalogue, helper calculation, journal-link validator or artifact manifest does not prove standards compliance, entity eligibility, regulator approval, submission, filing or tax compliance.
+## 7D. Wave E — Reporting, audit, reconciliation and MIS completeness (Milestone 14)
+
+> **Status:** Planned. Existing statements and reconciliation primitives are listed accurately below; new work remains unchecked until implemented, tested, exported and reviewed.
+
+### Report coverage and extension requirements
+
+- [ ] Preserve Trial Balance unadjusted/adjusted/post-closing reports with complete source-history and projection-consistency checks.
+- [ ] Preserve Balance Sheet generation as Statement of Financial Position using explicit chart-version mappings and ending balances.
+- [ ] Complete Cash Flow Statement support for the selected direct/indirect presentation methods, non-cash adjustments, working-capital movements and foreign-currency effects; source classification and reconciliation remain explicit.
+- [ ] Preserve Profit and Loss generation as Income Statement with configurable reviewed presentation profiles and comparative outputs.
+- [ ] Implement Audit Support evidence registers, audit requests, working-paper references, findings, exceptions, proposed audit adjustments, responses and externally attributable auditor sign-off/opinion evidence.
+- [ ] Do not label a report as independently audited without external independent-auditor opinion/sign-off evidence; internal approval and reconciliation are not an audit opinion.
+- [ ] Implement complete Notes and Disclosures assembly from selected framework/industry packs; distinguish computed schedules, external-source facts, narrative judgments and unsupported disclosures.
+- [ ] Preserve Statement of Changes in Equity mapping and add explicitly sourced equity movement workflows where supported; never synthesize owner, reserve, OCI or distribution facts.
+- [ ] Keep Budget Report generation and all budget planning/execution calculations in Budget Engine; Accounting Engine only supplies posted actuals and accounting context.
+- [ ] Implement MIS Reporting composition for financial actuals plus explicitly sourced external operational KPIs; distinguish actuals, budgets, commitments, forecasts and scenarios.
+- [ ] Implement a unified Reconciliation Framework for bank, AR/AP, inventory, fixed assets, payroll/tax integrations, intercompany, suspense/clearing, opening balances and financial statements as applicable.
+- [ ] Preserve reconciliation variances, matched/unmatched records, evidence, exception resolution, approval history and exact source lineage; never silently force a balance.
+- [ ] Add sample outputs, adversarial tests, source-lineage tests, mapping-completeness tests and qualified accounting-professional review for each supported statement/disclosure scope.
+
+### One-way Budget Engine consumer contract (Milestone 15 dependency)
+
+- [ ] Define a stable Accounting Actuals read contract for posted actuals, account/chart versions, periods, dimensions, functional currency, Trial Balance stage and source/reversal lineage.
+- [ ] Require complete book/entity/basis/date scope, source-history/projection revision and reconciliation/completeness metadata for actuals snapshots.
+- [ ] Exclude draft, submitted, rejected and unposted journal records from posted actuals; preserve posted adjustment/reversal lineage.
+- [ ] Make filtered/partial actuals explicit and prevent them from being represented as complete entity/book snapshots.
+- [ ] Ensure Budget Engine consumes Accounting Engine's public API and depends on the Accounting Engine package.
+- [ ] Prohibit Budget Engine imports, dependencies, callbacks, class hooks, adapters and plugin hosts in Accounting Engine.
+- [ ] Place any bridge in Budget Engine or the consuming application; test the package dependency graph for one-way direction.
+- [ ] Keep budgets, versions, proposals, approvals, commitments, transfers, forecasts and budget-versus-actual calculations outside Accounting Engine.
+
+## 7E. Wave F — Jurisdiction, framework packs and persistence/adapter architecture (Milestone 15)
+
+- [ ] Introduce a hierarchical jurisdiction registry for global/supranational, country, subnational, territorial and local scopes.
+- [ ] Support multiple effective-dated jurisdiction relationships for entities, establishments, transactions, assets, tax events and reporting artifacts.
+- [ ] Preserve authority, official codes, aliases, parent/child relationships, source references, versions, effective ranges and supersession.
+- [ ] Keep accounting-framework adoption, regulatory/prudential overlays, recordkeeping overlays, industry packs and reporting/export adapters distinct.
+- [ ] Define framework/industry pack manifests with API compatibility, authority, version, jurisdiction/entity scope, effective/transition dates, topics implemented, limitations, tests and professional-review evidence.
+- [ ] Retain exact historical pack versions; never select the latest pack implicitly.
+- [ ] Expand provider-neutral persistence contracts to every supported aggregate: foundations, charts, policies/framework selections, subledgers, cash/bank records, assets, inventory, schedules, reconciliations, disclosures, audit evidence and report artifacts.
+- [ ] Keep provider implementations external; do not claim full durable persistence until provider conformance and transaction guarantees are demonstrated.
+- [ ] Add adapter conformance suites for isolation, atomicity, concurrency, idempotency, replay conflicts, versioning, cursor correctness, recovery and source provenance.
+
+## 7F. Wave G — Production and ecosystem finalization (Milestone 16)
+
+- [ ] Verify the complete package with typecheck, tests, build and packed-consumer root/subpath imports on the final revision.
+- [ ] Establish required CI checks, protected main-branch merge gates and dependency/security scanning.
+- [ ] Demonstrate at least one durable provider adapter with transactionality, concurrency, idempotency, recovery and migration evidence.
+- [ ] Demonstrate one-way Budget Engine consumption using a consumer-side adapter or application composition without a reverse dependency.
+- [ ] Complete tenant isolation, authorization integration, segregation-of-duties and access-audit guidance.
+- [ ] Complete reproducible report artifact, export and retention/recovery guidance.
+- [ ] Record accounting, audit and regulatory professional review for every claimed supported scope.
+
 ## 8. Subledger and workflow acceptance
 
 - [ ] Subledger balances reconcile to their general-ledger control accounts.

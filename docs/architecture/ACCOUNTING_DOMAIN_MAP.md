@@ -2,7 +2,7 @@
 
 This document is the domain-routing index for Accounting Engine. It defines what the package owns, how accounting domains relate, which industries and workflows benefit, and where to start when a task crosses boundaries.
 
-The map is both a domain-routing index and a status-aware architecture reference, not a claim that every planned domain is implemented. Phases 0–6 are merged, including Wave B framework selection in PR #9. The Wave C branch implements bounded accounting APIs for Milestones 7–9; package/runtime verification and qualified professional review remain separate gates. The initial framework registry remains metadata-only. Per-domain status and limitations are governed by the roadmap and each domain README.
+The map is both a domain-routing index and a status-aware architecture reference, not a claim that every planned domain is implemented. Waves A–C and Wave D Milestones 10–13 were merged through PRs #9–#11. Wave D prototypes remain internal/unexported and are not full accounting treatments or release-verified APIs. Package verification, provider guarantees and qualified professional review remain separate gates. The initial framework registry remains metadata-only. Per-domain status and limitations are governed by the roadmap and each domain README.
 
 ## Domain selection principles
 
@@ -21,10 +21,15 @@ The map is both a domain-routing index and a status-aware architecture reference
 | Journal Accounting | General journals, adjusting journals, recurring journals, opening entries, reversing entries, journal validation, review, approval, and posting lifecycle. | Bookkeeping, financial close, controllers, shared service centers, and ERP integrations. | Start here when a source transaction or accountant action needs to become a controlled journal. |
 | General Ledger | Posted journal lines, account activity, balances, posting batches, period/account dimensions, and append-only posting history. | Every accounting entity. | Start here for posted accounting facts and account balance queries. |
 | Trial Balance | Unadjusted, adjusted, post-closing, comparative, and dimension-specific trial balances. | Bookkeeping, audit preparation, period close, and financial statement preparation. | Start here when validating ledger completeness and debit/credit equality. |
-| Persistence Adapter | Provider-neutral journal, General Ledger, and period repositories; immutable snapshot operations, idempotent writes, bounded cursor queries, and rebuild boundaries. | Every consumer selecting in-memory, browser, embedded, hosted, or enterprise database persistence. | Start here when constructing an `AccountingStore`, injecting a storage provider, or implementing a persistence adapter. |
+| Persistence Adapter | Current contracts cover journal, General Ledger and period-control repositories; the target architecture extends persistence to every supported accounting aggregate and report/evidence record. | Every consumer selecting in-memory, browser, embedded, hosted, or enterprise database persistence. | Start here when constructing an `AccountingStore`, injecting a storage provider, or implementing a persistence adapter. Provider conformance and durable transaction guarantees are separate requirements. |
 | Accounting Periods and Close | Versioned operational period controls, normal/adjustment cutoffs, soft/hard close, reasoned reopen, journal-scoped adjustment permissions, late-entry provenance, close checklist/evidence/approvals, and recurring schedule occurrences. | Monthly, quarterly, annual, and statutory close across businesses and multi-book organizations. | Start here for period lifecycle, cutoff enforcement, period-scoped adjustments, close readiness, and reopen workflows. Journal Accounting owns journal facts; Persistence enforces the period gate atomically. |
 | Financial Accounting | Caller-supplied effective-dated recognition/measurement policy references, approval events, source lineage, and exact-scope resolution. Does not determine or calculate the accounting treatment. | Corporations, partnerships, SMEs, and other entities maintaining policy references for financial accounting judgements. | Start here when storing or resolving an approved policy reference for an exact entity/book/basis/subject/date scope. |
 | Financial Reporting | Explicit chart-version account mappings, statement of financial position, income statement, cash-flow statement, changes in equity, comparative columns, per-period framework/basis version snapshots, note metadata, source lineage, and exact reconciliations. | Financial reporting preparation, audit support, lender/owner reporting, and multi-period analysis. | Start here when projecting statements from complete Trial Balances, explicit source-classified cash movements, and a resolved framework selection for each period. Framework treatment and disclosure rules remain separate. |
+| Notes and Disclosures (planned) | Structured framework-aware disclosure schedules, source-linked note content, policy explanations, and statement cross-references. | Financial statement preparation and statutory/management reporting. | Start here for note assembly; the existing `FinancialStatementNote` currently stores metadata and external content references only. |
+| Audit Support (planned) | Audit requests, evidence registers, working-paper references, audit findings, proposed adjustments, management responses and externally supplied auditor opinion/sign-off evidence. | Audit preparation and financial statement assurance workflows. | Start here to prepare reproducible audit evidence; independent auditor judgment and opinion remain external. |
+| Reconciliation Framework (planned) | Unified bank, subledger, asset, inventory, payroll/tax-integration, intercompany, suspense, opening-balance and statement reconciliation workflows. | Period close, financial control, audit preparation and multi-entity operations. | Start here for matched/unmatched records, variances, exception resolution and evidence; current modules expose bounded primitives. |
+| MIS Reporting (planned) | Composition of ledger-derived financial actuals with explicitly sourced operational KPIs and management dimensions. | CFO, controller, departmental and executive reporting. | Start here for historical actuals and operational KPI composition; budget and forecast values remain external. |
+| Accounting Actuals Read Contract (planned) | Complete, provenance-preserving posted actuals with book/entity/basis/period/stage/account/dimension/currency and completeness metadata. | Budget Engine and other downstream consumers. | Downstream engines consume this public accounting data; Accounting Engine does not call peer-engine workflows. |
 | Framework Support | Immutable, versioned metadata profiles and explicit selection for Full PFRS, PFRS for SMEs, PFRS for SEs, and global IFRS; jurisdiction, reporting dates, early-application posture, source attestations, and basis snapshots. | Philippine entities selecting financial reporting bases and applications retaining an international reference framework. | Start here when selecting and preserving an exact framework profile/version for a reporting period. Use a separately implemented professional-reviewed pack for accounting rules; do not infer compliance from profile metadata. |
 | Management Accounting | Cost centers, profit centers, responsibility centers, segment dimensions, internal performance views, and management reports. | Manufacturing, retail, services, SaaS, distribution, and group operations. | Start here for internal decision-making and accountability rather than external statements. |
 | Cost Accounting | Accounting-side cost classifications, cost-center postings, work-in-process and finished-goods ledger treatment, standard/actual cost variances, and cost-of-sales reporting. | Manufacturing, project delivery, logistics, services, and inventory businesses. | Start here for accounting records and reporting of cost. Use the independent Costing Engine for enterprise cost pools, allocation models, and drivers. |
@@ -49,7 +54,7 @@ The map is both a domain-routing index and a status-aware architecture reference
 
 ## Wave C implementation scope
 
-The current consolidated Wave C branch adds these accounting-side capabilities:
+Wave C Milestones 7–9 were merged in PR #10 and add these bounded accounting-side capabilities:
 
 | Milestone | Implemented domains | Runtime contracts | Explicitly outside the current scope |
 |---|---|---|---|
@@ -67,7 +72,7 @@ Management, cost, and project outputs use explicit account classifications, posi
 
 ## Wave D implementation status and domain boundaries
 
-Wave D currently has a shared prototype source file at `src/core/specialized-accounting/foundations.ts`. It is not yet a coherent public module: the local policy/error barrel it imports is absent, several referenced contracts are unresolved, the Wave D test imports do not align with the current helper names, and the public core/package export maps point to multiple domain barrels that are not present in the reviewed tree. Treat all listed functionality below as in progress and not consumer-verified.
+Wave D was merged in PR #11. Its shared prototypes now live in `src/core/specialized-accounting/foundations.ts` with an internal barrel and focused tests. The module is deliberately absent from root exports and package subpaths. The prototypes are not complete domain modules or a verified public API; final typecheck/test/build, packed-consumer verification and professional review were not recorded on the PR #11 head. Treat the following as bounded prototype scope, not completed standards or regulatory behavior.
 
 | Milestone | Domain | Prototype present in shared file | Not yet implemented / ownership boundary |
 |---|---|---|---|
@@ -76,10 +81,10 @@ Wave D currently has a shared prototype source file at `src/core/specialized-acc
 | 10 | Financial instruments | None | Classification/measurement, ECL, fair value, derecognition, hedge accounting and disclosures; valuation/risk models remain external or separately reviewed. |
 | 10 | Tax accounting | Recorder for externally computed tax assessment and journal-link context | Complete tax-assessment contract/module; no tax law, computation, assessment, return or filing. Tax Engine remains owner. |
 | 11 | Intercompany | Reciprocal receivable/payable balance record and matching result | Full book/basis/account/period scoping, confirmations, partial settlement, idempotency and group workflow. |
-| 11 | Consolidation | None in the shared runtime file | Group-scope snapshots, elimination layer, translation, NCI and consolidated-report projection. Subsidiary books remain immutable. |
+| 11 | Consolidation | Effective-dated scope-membership snapshot and projection of caller-pretranslated, scope-method-applied components with separately posted elimination evidence | Legal control decisions, ownership/NCI calculations, foreign-operation translation, elimination generation/reversal and consolidated statements remain open. Subsidiary books remain immutable. |
 | 12 | Framework metadata | Metadata-only CDA/COA/IPSASB/US GAAP/IFRS source profiles | No recognition/measurement rules or full government/cooperative framework implementation. CDA MC 2022-25 is currently marked amended by CDA. |
 | 12 | Regulatory overlays | Metadata-only SEC/BSP/IC/BIR overlay entries | No schedule generation, regulator portal, statutory filing, e-invoice issuance, PTI acquisition or regulator acceptance. |
-| 12 | Government accounting | Source-linked validation for a posted government accounting effect | No appropriation/allotment/obligation/disbursement budget-control engine or COA/IPSAS reporting pack. |
+| 12 | Government accounting | Source-linked posted-effect validation and caller-supplied budget-control snapshot arithmetic | No authoritative budget-source integration, budget execution engine, agency/account mapping or COA/IPSAS reporting pack. Budget authority/planning ownership remains with its source system. |
 | 13 | Fund accounting | Fund definition and exact balance aggregation from source-linked posted movements | Restriction-release rules, transfer balancing, fund control-account reconciliation and nonprofit statements. |
 | 13 | Specialist industry | Caller-valued fact aggregation by sector/fact/currency | No sector accounting treatment for insurance, banking, agriculture, extractives, utilities or other industries. |
 | 13 | Nonprofit/cooperative/global | Framework source catalogue metadata only | No nonprofit/cooperative accounting rules, additional local adoption engines or industry-specific standards implementation. |
@@ -88,6 +93,8 @@ Do not interpret this table as API documentation or a statement that the branch 
 
 ## Related domains outside Accounting Engine
 
+See [Accounting-to-Budget Engine Boundary](ACCOUNTING_TO_BUDGET_ENGINE.md), [Reporting and Assurance](REPORTING_AND_ASSURANCE.md), and [Jurisdiction and Framework-Pack Architecture](JURISDICTION_AND_FRAMEWORK_PACKS.md) for the expanded target contracts.
+
 | Problem | Owning engine or system | Accounting Engine interaction |
 |---|---|---|
 | Mathematical formulas, rates, dates, depreciation arithmetic, ratios | QuantiFi | Use published formula APIs; do not duplicate matching methods. |
@@ -95,7 +102,7 @@ Do not interpret this table as API documentation or a statement that the branch 
 | Tax rules, taxable classifications, tax assessments, filings | Tax Engine | Accept selected tax facts/results and post validated accounting effects. |
 | Cost objects, cost pools, allocation models, activity drivers, enterprise costing | Costing Engine | Accept approved cost allocations or valuation results through a port. |
 | Employee master, timekeeping, compensation, payroll runs | HRIS / Payroll Engine | Accept approved payroll journals or posting instructions. |
-| Budget versions, approvals, commitments, authorizations | Budget Management Engine | Expose actual accounting data through documented queries. |
+| Budget versions, proposals, approvals, commitments, transfers, forecasts and budget-versus-actual calculations | Budget Engine | Budget Engine depends on Accounting Engine and consumes its public posted-actual/accounting-context APIs. Accounting Engine has no reverse dependency, callback or Budget Engine adapter host. |
 | Forecast assumptions, scenario models, forward projections | Financial Modeling Engine | Provide actual ledger data; forecasts must not be posted as actuals. |
 | Bank account source, payment processing, settlement | Banks and payment systems | Import and reconcile authorized statements and settlement records. |
 | Product/service/subscription definitions and lifecycle | MajikProduct, MajikService, MajikSubscription | Consume source references and actual transaction posting instructions through optional adapters. |

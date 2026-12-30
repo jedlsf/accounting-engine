@@ -1,6 +1,6 @@
 # Accounting Engine Architecture
 
-> Status: Waves A–C (Milestones 0–9) are implemented and merged (Wave B PR #9, Wave C PR #10). Wave D Milestones 10–13 contract foundations and metadata catalogues are implemented in the current branch; verification, source revalidation and professional review remain open.
+> Status: Waves A–C and Wave D Milestones 10–13 were merged in PRs #9–#11. Wave D specialized prototypes remain internal/unexported and are not complete domain treatments or release-verified public APIs. Full verification, source revalidation and professional review remain open.
 > Package: @thezelijah/accounting-engine
 > Upstream calculation foundation: @thezelijah/quanti-fi
 > Money foundation: @thezelijah/majik-money
@@ -139,10 +139,11 @@ Prohibited:
 - Treating an event stream as a substitute for a documented query or consistency contract.
 
 Peer engines integrate through narrow contracts. Examples:
+Budget Engine consumes accounting actuals from Accounting Engine; the dependency is one-way (`Budget Engine -> Accounting Engine`). Any adapter/bridge that combines both belongs on the Budget Engine side or in consuming-application composition, never as a callback hosted by Accounting Engine.
 - Tax Engine supplies a selected tax result or validated accounting posting instruction; Accounting records tax-related balances but does not choose tax law.
 - Costing Engine supplies cost objects, allocations, or valuation results through a port; Accounting records the resulting accounting effects but does not own the enterprise cost model.
 - Payroll supplies approved pay-run posting instructions; Accounting does not own employee records or payroll calculations.
-- Budget Management consumes accounting actuals through explicit query contracts; Accounting does not own approved budget state.
+- Budget Engine depends on Accounting Engine and consumes processed posted actuals and accounting context through public query contracts; Accounting Engine never imports, calls or hosts Budget Engine classes/functions/adapters.
 - Financial Modeling consumes actual ledger information through documented query contracts; forecasts do not create accounting postings.
 - Commercial SDKs supply transaction context through optional adapters; catalogue definitions and forecasts alone never create postings.
 
@@ -254,3 +255,18 @@ Tax results are sourced from the Tax Engine. ECL, fair-value, actuarial, lease p
 ### Compliance and review boundary
 
 Metadata-only catalogues do not implement standards. Output manifests bind an artifact to sources and policies; they do not attest compliance or regulator acceptance. Any future framework/regulator output requires current authoritative source validation, effective-date and entity-scope rules, executable tests, documentation and qualified professional review.
+
+
+## 19. Reporting, audit and reconciliation architecture
+
+The current Financial Reporting APIs produce four mapped statement families: Statement of Financial Position, Income Statement, Cash Flow Statement and Statement of Changes in Equity. Trial Balance is implemented separately. Cash-flow inputs remain explicitly source-classified; note objects retain metadata/source links only; existing bank/subledger reconciliation functions are bounded primitives. A full Notes and Disclosures, Audit Support, unified Reconciliation and MIS Reporting layer is planned. A generated report or internally reconciled balance is not an independent audit opinion. See [REPORTING_AND_ASSURANCE.md](REPORTING_AND_ASSURANCE.md).
+
+The ten-report target, including Budget Report ownership, is captured in that design. Budget Engine remains the owner of budget records/calculations and depends on Accounting Engine for posted actuals. No reverse integration API is permitted in this package.
+
+## 20. Jurisdiction and framework-pack model
+
+Jurisdiction applicability is hierarchical, multi-valued and effective-dated. Framework adoption, regulatory/prudential overlays, recordkeeping overlays, specialist industry packs and reporting adapters are distinct extensions. Exact pack versions and source/transition evidence must be retained. See [JURISDICTION_AND_FRAMEWORK_PACKS.md](JURISDICTION_AND_FRAMEWORK_PACKS.md).
+
+## 21. Accounting Actuals for downstream consumers
+
+Accounting Engine is the source of processed accounting actuals: committed posted entries, GL/Trial Balance balances and movements, account/chart mappings, dimensions, periods, currencies, reversal lineage, source fingerprints and completeness metadata. Downstream Budget Engine may consume these APIs; it owns budget versions, approvals, commitments, forecasts and budget-versus-actual calculations. Any bridge is Budget-side or application-owned. See [ACCOUNTING_TO_BUDGET_ENGINE.md](ACCOUNTING_TO_BUDGET_ENGINE.md).
