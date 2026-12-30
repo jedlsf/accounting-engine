@@ -8,7 +8,7 @@ Financial Reporting owns:
 - chart-version-specific mapping of postable accounts to statement lines;
 - statement of financial position, income statement, cash-flow statement, and statement of changes in equity projections;
 - comparative period columns, account-level lineage, and Trial Balance source metadata;
-- note/disclosure metadata and external source links only (not complete disclosure content generation);
+- note/disclosure metadata and external source links; structured content assembly is owned by the separate Notes and Disclosures module;
 - exact reconciliation results.
 
 It consumes complete Trial Balance snapshots, resolved Accounting Context, an effective chart version, caller-supplied account mappings, explicit cash-flow movements, approved policy references, and an explicit Framework Support selection for each reporting period. Each comparative column retains the selected framework profile/version and Accounting Basis snapshot/version. It does not mutate journals, General Ledger, or Trial Balance history.
@@ -63,7 +63,7 @@ Caller-defined reconciliation equations are evaluated as supplied. Cash-flow ope
 
 Notes carry a stable number/title and an external source reference to their content, related statement-line IDs, and selected policy-reference IDs. Each comparative column retains its exact framework profile ID/version, accounting-basis ID/version, application mode, jurisdiction, reporting-period boundaries, book, as-of date, Trial Balance stage, chart version, currency, and posting count. Every detail line retains the account mappings that contributed to it; cash-flow lines retain movement source references.
 
-The engine stores note metadata and lineage, not statutory disclosure prose or a journal-line audit export. A separate Notes and Disclosures capability is planned to assemble framework-selected structured schedules and externally sourced narratives without inventing missing disclosures.
+The engine stores note metadata and lineage, not statutory disclosure prose or a journal-line audit export. The separate Notes and Disclosures module assembles caller-supplied structured schedules, externally sourced facts, professional judgments and explicitly unsupported items against a selected report column. It preserves the framework/basis snapshot without determining pack applicability or proving disclosure completeness.
 
 ## Limits and non-goals
 

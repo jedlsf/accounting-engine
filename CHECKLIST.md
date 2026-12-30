@@ -322,7 +322,7 @@ Wave B's exit condition is met by report-level identification and immutable rete
 **Wave D boundary:** a source catalogue, helper calculation, journal-link validator or artifact manifest does not prove standards compliance, entity eligibility, regulator approval, submission, filing or tax compliance.
 ## 7D. Wave E — Reporting, audit, reconciliation and MIS completeness (Milestone 14)
 
-> **Status:** Planned. Existing statements and reconciliation primitives are listed accurately below; new work remains unchecked until implemented, tested, exported and reviewed.
+> **Status:** In progress. The initial structured Notes and Disclosures assembly foundation is implemented in this branch; framework-aware applicability/completeness and the other Phase 14 workstreams remain open.
 
 ### Report coverage and extension requirements
 
@@ -332,7 +332,8 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [ ] Preserve Profit and Loss generation as Income Statement with configurable reviewed presentation profiles and comparative outputs.
 - [ ] Implement Audit Support evidence registers, audit requests, working-paper references, findings, exceptions, proposed audit adjustments, responses and externally attributable auditor sign-off/opinion evidence.
 - [ ] Do not label a report as independently audited without external independent-auditor opinion/sign-off evidence; internal approval and reconciliation are not an audit opinion.
-- [ ] Implement complete Notes and Disclosures assembly from selected framework/industry packs; distinguish computed schedules, external-source facts, narrative judgments and unsupported disclosures.
+- [x] Provide bounded structured assembly for caller-calculated schedules, externally supplied facts, professional judgments and explicitly unsupported disclosures, with report/source/policy links and review state.
+- [ ] Implement complete Notes and Disclosures assembly from selected framework/industry packs; determine applicability and required coverage from authoritative, versioned and professionally reviewed packs.
 - [ ] Preserve Statement of Changes in Equity mapping and add explicitly sourced equity movement workflows where supported; never synthesize owner, reserve, OCI or distribution facts.
 - [ ] Keep Budget Report generation and all budget planning/execution calculations in Budget Engine; Accounting Engine only supplies posted actuals and accounting context.
 - [ ] Implement MIS Reporting composition for financial actuals plus explicitly sourced external operational KPIs; distinguish actuals, budgets, commitments, forecasts and scenarios.
