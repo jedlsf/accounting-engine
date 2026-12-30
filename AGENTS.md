@@ -45,7 +45,8 @@ Never:
 
 ## Accounting integrity
 
-- Journal posting must enforce balanced debit/credit totals within the defined book and currency rules.
+- Journal submission, approval, and posting must enforce balanced debit/credit totals within the defined book and currency rules. Functional-currency-only posting is the Phase 2 scope; foreign-currency processing requires explicit later-phase policy.
+- Production posting adapters must atomically persist a whole batch and enforce unique ledger-book/idempotency-key semantics.
 - Posted accounting history is append-only. Corrections use explicit reversals or adjustment journals.
 - Every state-changing command must have explicit actor, source, timestamp, accounting date, idempotency, and audit semantics where applicable.
 - Distinguish transaction date, effective date, accounting date, document date, and processing timestamp.
@@ -73,7 +74,10 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 
 | Problem or workflow | Start with |
 |---|---|
-| Account structure, journal, posting, ledger balance, trial balance | General Ledger Foundations |
+| Account structure and chart validation | Accounting Foundations and Chart of Accounts |
+| Journal drafting, review, approval, balancing, posting, and reversal | Journal Accounting |
+| Posted account activity and ledger balance queries | General Ledger (later phase) |
+| Trial balance | Trial Balance (later phase) |
 | Period opening, closing, adjustment, reversal | Accounting Periods and Journal Accounting |
 | Financial statements and external reporting | Financial Reporting and selected Framework Pack |
 | Cost center, profit center, variance, responsibility reporting | Management Accounting |

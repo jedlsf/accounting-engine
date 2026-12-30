@@ -8,15 +8,16 @@ This directory contains Accounting Engine's independently reusable accounting do
 |---|---|---|
 | [Shared Kernel](common/README.md) | Stable identifiers, date-only values, audit provenance, errors, boundary validation, immutable snapshots | Implemented |
 | [Accounting Foundations](accounting-foundations/README.md) | Entity, accounting basis, fiscal calendar, period, dimensions, ledger book, and resolved context | Phase 1 implementation; verification pending |
-| [Chart of Accounts](chart-of-accounts/README.md) | Versioned account hierarchy, account classification, normal balance, posting behavior, and mappings | Phase 1 implementation; verification pending |
+| [Chart of Accounts](chart-of-accounts/README.md) | Versioned account hierarchy, account classification, normal balance, posting behavior, and mappings | Phase 1 merged |
+| [Journal Accounting](journal-accounting/README.md) | Journal lines, exact double-entry validation, lifecycle, reversal lineage, and posting batches | Phase 2 implementation; verification pending |
 
 ## Complete subdomain directory scaffold
 
-The remaining folders below are intentional README-only ownership boundaries. They are not runtime implementations, are not exported, and must remain that way until their roadmap phase is implemented.
+The remaining folders below, other than the implemented modules listed above, are intentional README-only ownership boundaries. They are not runtime implementations, are not exported, and must remain that way until their roadmap phase is implemented.
 
 | Folder | Domain | Planned scope |
 |---|---|---|
-| `journal-accounting` | Journal Accounting | Journal definitions, review, approval, and posting lifecycle |
+| `journal-accounting` | Journal Accounting | Implemented: journal definitions, review, approval, reversal, exact balancing, and posting-batch port |
 | `general-ledger` | General Ledger | Append-only posted facts, account activity, and balances |
 | `trial-balance` | Trial Balance | Account totals, adjusted and post-closing trial balances |
 | `accounting-periods-and-close` | Accounting Periods and Close | Cutoff, adjustments, close status, evidence, and carry-forward |

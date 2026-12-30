@@ -14,6 +14,7 @@
 - [Accounting Core Module Map](../src/core/README.md) — implemented Phase 1 domains and README-only planned folders.
 - [Accounting Foundations](../src/core/accounting-foundations/README.md) — entity, book, basis, fiscal calendar, period, dimensions, and context.
 - [Chart of Accounts](../src/core/chart-of-accounts/README.md) — account hierarchy, posting behavior, and mappings.
+- [Journal Accounting](../src/core/journal-accounting/README.md) — journal lifecycle, exact debit/credit balancing, reversals, and posting batches.
 
 ## Developer guidance
 

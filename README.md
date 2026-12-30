@@ -28,7 +28,7 @@ Read the [Architecture](docs/architecture/ARCHITECTURE.md), [Accounting Domain M
 
 ## Current repository status
 
-The architecture foundation has been merged. The first implementation milestone adds Accounting Foundations and Chart of Accounts: typed entity/book/basis/calendar/period/dimension context, audit provenance, date and currency validation, immutable definition factories, account hierarchy validation, and explicit account mappings. Journal creation/posting, General Ledger, Trial Balance, period close, financial statements, tax computation, and framework/regulatory implementations remain later milestones and are not implied by these foundations.
+Phase 1 (Accounting Foundations and Chart of Accounts) is merged. Phase 2 adds Journal Accounting contracts and workflows: functional-currency journal lines, exact debit/credit validation, immutable draft/review/approval/rejection/reversal snapshots, and atomic posting-batch preparation through an idempotent adapter port. General Ledger, Trial Balance, period close, financial statements, tax computation, and framework/regulatory implementations remain later milestones. Phase 2 code and tests are in the current draft PR; package execution and consumer verification are pending.
 
 ## Install
 
@@ -40,7 +40,7 @@ QuantiFi and MajikMoney are direct package dependencies and are installed automa
 
 ## Public entrypoints
 
-The package root is src/index.ts. The public accounting-engine facade is src/accounting-engine.ts. Implemented domain subpaths are @thezelijah/accounting-engine/accounting-foundations and @thezelijah/accounting-engine/chart-of-accounts. Domain implementations and shared accounting logic belong under src/core. The core module map contains README-only planned scaffolds for later domains; those folders do not expose runtime APIs.
+The package root is src/index.ts. The public accounting-engine facade is src/accounting-engine.ts. Implemented domain subpaths are @thezelijah/accounting-engine/accounting-foundations, @thezelijah/accounting-engine/chart-of-accounts, and @thezelijah/accounting-engine/journal-accounting. Domain implementations and shared accounting logic belong under src/core. The core module map contains README-only planned scaffolds for later domains; those folders do not expose runtime APIs.
 
 See [API Reference](API_REFERENCE.md) and [Installation Guide](INSTALLATION_GUIDE.md).
 

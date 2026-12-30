@@ -23,6 +23,11 @@
       "types": "./dist/core/chart-of-accounts/index.d.ts",
       "import": "./dist/core/chart-of-accounts/index.js",
       "default": "./dist/core/chart-of-accounts/index.js"
+    },
+    "./journal-accounting": {
+      "types": "./dist/core/journal-accounting/index.d.ts",
+      "import": "./dist/core/journal-accounting/index.js",
+      "default": "./dist/core/journal-accounting/index.js"
     }
   },
   "files": [
