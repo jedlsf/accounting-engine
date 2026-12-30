@@ -1,6 +1,6 @@
 # Persistence Adapter
 
-> Status: Phase 3 persistence is merged; Phase 4 adds period repositories and atomic posting-policy enforcement in draft PR #5. Package verification evidence remains pending.
+> Status: Phases 3 and 4 persistence are merged (Phase 4 in PR #5). Package typecheck/test/build and packed-consumer evidence remain pending.
 > Package subpath: `@thezelijah/accounting-engine/persistence`
 
 ## Purpose and ownership
@@ -103,7 +103,7 @@ A user-facing `set`, generic `put`, or `delete` method would imply that a posted
 - Ledger projection append is unique by ledger book + source journal posting batch.
 - Whole-book rebuild uses journal-history and General Ledger revisions to reject stale work.
 
-Custom adapters must provide equivalent durable uniqueness, atomic transactions, concurrency protection, replay/conflict handling, and isolation. Merely implementing the TypeScript interface does not demonstrate those database-level guarantees.
+The in-memory adapter checks period state and referenced authorizations/checklists before its first journal/reversal map mutation; no await occurs inside that mutation boundary. Custom adapters must provide equivalent durable uniqueness, serializable transactions or explicit locking, concurrency protection, replay/conflict handling, and isolation. Merely implementing the TypeScript interface does not demonstrate those database-level guarantees.
 
 ## In-memory lifecycle
 
