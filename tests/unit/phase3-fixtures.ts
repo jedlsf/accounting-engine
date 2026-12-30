@@ -23,7 +23,6 @@ import type {
   JournalEntryInput,
   JournalEntryType,
   JournalLifecycleCommand,
-  JournalPostingItem,
   LedgerBookDefinition,
   AccountingStore,
 } from "../../src/index.js";
