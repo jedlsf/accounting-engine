@@ -22,6 +22,7 @@ import {
   createConsolidationScope,
   createGovernmentBudgetControlSnapshot,
   createForeignCurrencyExchangeRateQuote,
+  createGovernmentAccountingEffect,
   createFundDefinition,
   createIntercompanyBalanceSnapshot,
   createReportingArtifactManifest,
@@ -208,8 +209,13 @@ describe("Specialized accounting foundations", () => {
     const right = make("right", subsidiary, context.entity.id, "payable", "10000");
     const mismatch = make("right-2", subsidiary, context.entity.id, "payable", "9000");
 
-    expect(matchIntercompanyBalances(left, right).status).toBe("matched");
-    expect(matchIntercompanyBalances(left, mismatch).varianceMinorUnits).toBe("-1000");
+    const matched = matchIntercompanyBalances(left, right);
+    const outOfBalance = matchIntercompanyBalances(left, mismatch);
+
+    expect(matched.status).toBe("matched");
+    expect(matched.left.amount).toBeInstanceOf(MajikMoney);
+    expect(matched.right.amount).toBeInstanceOf(MajikMoney);
+    expect(outOfBalance.varianceMinorUnits).toBe("-1000");
   });
 
   it("projects pre-translated group balances only with in-scope membership and posted elimination evidence", () => {
@@ -277,6 +283,7 @@ describe("Specialized accounting foundations", () => {
     const [projection] = projectConsolidatedBalances(groupScope, [component], [elimination]);
     expect(projection?.consolidatedBalanceMinorUnits).toBe("8000");
     expect(projection?.eliminationSources).toHaveLength(1);
+    expect(projection?.eliminationSources[0]?.journalLink.amount).toBeInstanceOf(MajikMoney);
   });
 
   it("calculates fund balances from posted movements and exposes source catalogues", () => {
@@ -321,7 +328,27 @@ describe("Specialized accounting foundations", () => {
       policy: policy(context, "government", "government-accounting"),
       sourceReference: source("budget:1"),
     });
+    expect(budget.appropriation).toBeInstanceOf(MajikMoney);
+    expect(budget.allotment).toBeInstanceOf(MajikMoney);
     expect(calculateGovernmentBudgetAvailability(budget).unobligatedAllotmentMinorUnits).toBe("2000");
+
+    const governmentEffect = createGovernmentAccountingEffect({
+      id: "government-effect:1",
+      transactionReference: "GOV-1",
+      entityId: context.entity.id,
+      bookId: context.ledgerBook.id,
+      accountingBasisId: context.accountingBasis.id,
+      kind: "disbursement",
+      amount: MajikMoney.fromMinor("3000", "PHP"),
+      accountingDate: context.accountingDate,
+      authorityReference: "GAA-2026",
+      accountId: account.id,
+      journalLink: link(context, "government-accounting", account.id, "debit", "3000", "government-effect:1"),
+      sourceReference: source("government-effect:1"),
+    });
+    expect(governmentEffect.amount).toBeInstanceOf(MajikMoney);
+    expect(governmentEffect.journalLink.amount).toBeInstanceOf(MajikMoney);
+
     expect(findSpecializedFrameworkProfile("PH-COOP-PFRF-2022-25")?.effectiveDateModel).toBe("publication-and-filing-dependent");
     expect(findRegulatoryOverlayProfile("PH-IC-CL-2025-04-PFRS17-AFS")?.effectiveFrom).toBe("2027-01-01");
 
@@ -377,6 +404,7 @@ describe("Specialized accounting foundations", () => {
       context.accountingDate,
     );
     expect(recorded.journalLinks).toHaveLength(2);
+    expect(recorded.assessment.taxExpense).toBeInstanceOf(MajikMoney);
 
     const measurements = summarizeSpecializedIndustryMeasurements([
       {
@@ -401,5 +429,6 @@ describe("Specialized accounting foundations", () => {
     expect(measurements).toHaveLength(1);
     expect(measurements[0]?.totalMinorUnits).toBe("300");
     expect(measurements[0]?.sources).toHaveLength(2);
+    expect(measurements[0]?.sources[0]?.measuredAmount).toBeInstanceOf(MajikMoney);
   });
 });
