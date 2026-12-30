@@ -5,7 +5,7 @@ import {
 } from "../general-ledger/projection.js";
 import { GeneralLedgerValidationError } from "../general-ledger/errors.js";
 import { calculateTrialBalance } from "../trial-balance/calculation.js";
-import { AccountingPersistenceConflictError } from "./errors.js";
+import { AccountingPersistenceConflictError, AccountingPersistenceValidationError } from "./errors.js";
 import { createInMemoryAccountingPersistenceAdapter } from "./in-memory.js";
 import type {
   AccountingPersistenceAdapter,
@@ -19,6 +19,8 @@ import type { TrialBalance, TrialBalanceQuery } from "../trial-balance/types.js"
 import type { LedgerBookId } from "../accounting-foundations/types.js";
 
 const STORE_PAGE_SIZE = 500;
+const MAX_STORE_JOURNAL_HISTORY = 500_000;
+const MAX_STORE_LEDGER_POSTINGS = 1_000_000;
 
 /**
  * Creates an Accounting Store over a caller-supplied provider or a fresh in-memory adapter.
@@ -119,6 +121,13 @@ async function readAllJournals(
       ...(cursor === undefined ? {} : { cursor }),
     });
     items.push(...page.items);
+    if (items.length > MAX_STORE_JOURNAL_HISTORY) {
+      throw new AccountingPersistenceValidationError([{
+        code: "resource-limit",
+        path: "journalHistory",
+        message: `Full General Ledger projection history may contain at most ${MAX_STORE_JOURNAL_HISTORY} journals per store operation.`,
+      }]);
+    }
     cursor = page.nextCursor;
   } while (cursor !== undefined);
   return Object.freeze(items);
@@ -137,6 +146,13 @@ async function readAllPostings(
       ...(cursor === undefined ? {} : { cursor }),
     });
     items.push(...page.items);
+    if (items.length > MAX_STORE_LEDGER_POSTINGS) {
+      throw new AccountingPersistenceValidationError([{
+        code: "resource-limit",
+        path: "generalLedgerHistory",
+        message: `Trial Balance history may contain at most ${MAX_STORE_LEDGER_POSTINGS} postings per store operation.`,
+      }]);
+    }
     cursor = page.nextCursor;
   } while (cursor !== undefined);
   return Object.freeze(items);
