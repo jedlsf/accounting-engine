@@ -11,18 +11,9 @@ import {
   createJournalEntry,
   createLedgerBookDefinition,
   createLegalEntityReference,
-  createJournalPostingRequestFingerprint,
-  createJournalPostingBatch,
-  createJournalPostingBatchId,
-  createJournalPostingBatchInput,
-  createJournalPostingBatchInput,
-  createJournalPostingBatchInput,
-  createReversalJournal,
   parseAccountingDate,
   parseAccountingInstant,
   prepareJournalPostingBatch,
-  rejectJournalEntry,
-  reopenRejectedJournal,
   submitJournalEntry,
 } from "../../src/index.js";
 import type {
