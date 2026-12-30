@@ -425,7 +425,7 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
       const current = closeChecklists.get(key);
       const immutableCurrent = current === undefined ? undefined : { id: current.id, bookId: current.bookId, periodId: current.periodId, minimumApprovals: current.minimumApprovals, audit: current.audit };
       const immutableNext = { id: checklist.id, bookId: checklist.bookId, periodId: checklist.periodId, minimumApprovals: checklist.minimumApprovals, audit: checklist.audit };
-      if (current === undefined || current.version !== expectedVersion || checklist.version !== expectedVersion + 1 ||
+      if (current === undefined || current.status === "approved" || current.status === "rejected" || current.version !== expectedVersion || checklist.version !== expectedVersion + 1 ||
           !sameJson(checklist.events.slice(0, -1), current.events) || !sameJson(immutableCurrent, immutableNext)) {
         throw new AccountingPersistenceConflictError("Close-checklist snapshot does not match the expected version or immutable definition.", { checklistId: checklist.id, expectedVersion, actualVersion: current?.version });
       }
@@ -451,7 +451,7 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
     async appendAdjustmentAuthorization(authorization, expectedVersion) {
       const key = adjustmentAuthorizationKey(authorization.bookId, authorization.periodId, authorization.id);
       const current = adjustmentAuthorizations.get(key);
-      if (current === undefined || current.version !== expectedVersion || authorization.version !== expectedVersion + 1 ||
+      if (current === undefined || current.status !== "pending" || current.version !== expectedVersion || authorization.version !== expectedVersion + 1 ||
           !sameJson(authorization.events.slice(0, -1), current.events) ||
           !sameJson({ id: current.id, bookId: current.bookId, periodId: current.periodId, kind: current.kind, journalIds: current.journalIds, reason: current.reason, sourceAccountingDate: current.sourceAccountingDate ?? null, sourcePeriodId: current.sourcePeriodId ?? null, evidence: current.evidence, audit: current.audit },
             { id: authorization.id, bookId: authorization.bookId, periodId: authorization.periodId, kind: authorization.kind, journalIds: authorization.journalIds, reason: authorization.reason, sourceAccountingDate: authorization.sourceAccountingDate ?? null, sourcePeriodId: authorization.sourcePeriodId ?? null, evidence: authorization.evidence, audit: authorization.audit })) {

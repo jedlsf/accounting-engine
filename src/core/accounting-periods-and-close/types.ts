@@ -270,6 +270,7 @@ export interface PeriodPostingPolicyInput {
     readonly id: AccountingIdentifier<"journal">;
     readonly bookId: LedgerBookId;
     readonly accountingPeriodId: AccountingPeriodReference["id"];
+    readonly accountingDate: AccountingDate;
     readonly journalType: "general" | "adjusting" | "opening" | "closing" | "reversal" | "system";
   };
   /** Posting batch timestamp. */

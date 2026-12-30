@@ -2,6 +2,7 @@ import { isAccountingIdentifier } from "../common/identifiers.js";
 import { isValidAccountingDate, isValidAccountingInstant, validateAuditMetadata } from "../common/validation.js";
 import type { AccountingValidationIssue } from "../common/types.js";
 import type { AccountingPeriodControl, PeriodAdjustmentAuthorization, PeriodCloseChecklist, RecurringJournalSchedule } from "./types.js";
+import { validateAccountingPeriodReference } from "../accounting-foundations/validation.js";
 
 /** Validates a period-control snapshot and its cutoff/event invariants. */
 export function validateAccountingPeriodControl(control: AccountingPeriodControl): readonly AccountingValidationIssue[] {
@@ -9,6 +10,7 @@ export function validateAccountingPeriodControl(control: AccountingPeriodControl
   if (!isAccountingIdentifier(control.id)) add(issues, "invalid-format", "id", "Control identifier is malformed.");
   if (!isAccountingIdentifier(control.bookId) || control.period.bookId !== control.bookId) add(issues, "inconsistent", "bookId", "Control and foundation period must belong to the same book.");
   if (!isAccountingIdentifier(control.period.id)) add(issues, "invalid-format", "period.id", "Foundation period identifier is malformed.");
+  issues.push(...validateAccountingPeriodReference(control.period).map((entry) => ({ ...entry, path: "period." + entry.path })));
   if (!Number.isSafeInteger(control.version) || control.version < 1) add(issues, "out-of-range", "version", "Version must be a positive safe integer.");
   if (!["open", "soft-closed", "closed"].includes(control.status)) add(issues, "unsupported-value", "status", "Unsupported period status.");
   checkInstant(control.cutoffs.normalPostingCutoffAt, "cutoffs.normalPostingCutoffAt", issues);
@@ -117,7 +119,8 @@ export function validateRecurringJournalSchedule(schedule: RecurringJournalSched
   issues.push(...validateAuditMetadata(schedule.audit, "audit"));
   checkChronology(schedule.events.map((event) => event.occurredAt), "events", issues);
   const last = schedule.events[schedule.events.length - 1];
-  if (last && last.type !== "created" && last.type !== schedule.status) add(issues, "inconsistent", "status", "Schedule status must match its latest lifecycle event.");
+  const latestStatus = last?.type === "resumed" || last?.type === "created" ? "active" : last?.type;
+  if (latestStatus !== undefined && latestStatus !== schedule.status) add(issues, "inconsistent", "status", "Schedule status must match its latest lifecycle event.");
   return Object.freeze(issues);
 }
 

@@ -53,7 +53,7 @@ export function assertJournalPostingAllowed(input: PeriodPostingPolicyInput): vo
         (authorization.sourceAccountingDate === undefined || authorization.sourcePeriodId === undefined ||
          !validateLateEntryDates({
            sourceAccountingDate: authorization.sourceAccountingDate,
-           targetAccountingDate: String(input.journal.accountingPeriodId) === "" ? "" : String((input.journal as { accountingDate?: string }).accountingDate ?? ""),
+           targetAccountingDate: input.journal.accountingDate,
            periodStartDate: control.period.startDateInclusive,
            periodEndDateExclusive: control.period.endDateExclusive,
          }))) {
