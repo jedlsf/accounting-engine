@@ -1,5 +1,7 @@
 # Phase 5 — Financial Accounting and Reporting Implementation Plan
 
+> **Current state:** Core source, focused behavior tests, public exports, domain READMEs, API reference, roadmap, and architecture documentation are authored on the Phase 5 branch. Tests, typecheck, build, and packed-consumer checks have not been executed in this environment. Do not mark verification complete without actual command output.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
 **Goal:** Build immutable recognition/measurement policy references and a comparative four-statement reporting projection over complete Trial Balance snapshots.
@@ -46,11 +48,11 @@
   - TrialBalanceQueryScope { accountFilterApplied: boolean; dimensionFilterCount: number; groupByDimensionIds: readonly AccountingDimensionId[]; includeZeroBalances: boolean }.
   - TrialBalance.queryScope: TrialBalanceQueryScope.
 
-- [ ] Step 1: Add tests named "reports the complete unfiltered Trial Balance scope", "records account and dimension filters in query scope", and "retains grouping dimensions without marking them as filters".
+- [x] Step 1: Add tests named "reports the complete unfiltered Trial Balance scope", "records account and dimension filters in query scope", and "retains grouping dimensions without marking them as filters".
 - [ ] Step 2: Run the Trial Balance test file and confirm the new property assertions fail.
-- [ ] Step 3: Add TrialBalanceQueryScope and return an immutable queryScope object from calculateTrialBalance using the exact input options.
+- [x] Step 3: Add TrialBalanceQueryScope and return an immutable queryScope object from calculateTrialBalance using the exact input options.
 - [ ] Step 4: Run the Trial Balance test file; confirm all old and new tests pass.
-- [ ] Step 5: Commit feat: retain trial balance query scope metadata.
+- [x] Step 5: Commit feat: retain trial balance query scope metadata.
 
 ### Task 2: Implement Financial Accounting policy references
 
@@ -84,11 +86,11 @@
 - Resolver selects exactly one approved exact-scope policy effective on asOfDate. Missing and ambiguous candidates throw distinct typed errors.
 - Tests cover recognition and measurement, exact date boundaries, wrong entity/book/basis, draft/superseded exclusion, duplicate effective matches, chronology, immutable history, and approval requirements.
 
-- [ ] Step 1: Write the failing policy-reference tests, including the effective-from inclusive / effective-to exclusive boundary.
+- [x] Step 1: Write the failing policy-reference tests, including the effective-from inclusive / effective-to exclusive boundary.
 - [ ] Step 2: Run tests and confirm failures are due to the missing policy API.
-- [ ] Step 3: Implement types, typed errors, validation, immutable factory, transitions, and exact-scope resolver.
+- [x] Step 3: Implement types, typed errors, validation, immutable factory, transitions, and exact-scope resolver.
 - [ ] Step 4: Run the Financial Accounting test file and confirm it passes.
-- [ ] Step 5: Commit feat: add effective-dated accounting policy references.
+- [x] Step 5: Commit feat: add effective-dated accounting policy references.
 
 ### Task 3: Implement financial statement mapping contracts and validation
 
@@ -127,9 +129,9 @@
 
 - [ ] Step 1: Write failing mapping-validation tests for hierarchy, duplicate mapping, allowed measure, cash-flow roles, and reconciliation references.
 - [ ] Step 2: Run the reporting test file and confirm the new mapping API is missing.
-- [ ] Step 3: Implement the mapping contracts, limits, validator, factory, and typed error.
+- [x] Step 3: Implement the mapping contracts, limits, validator, factory, and typed error.
 - [ ] Step 4: Run mapping tests and confirm they pass.
-- [ ] Step 5: Commit feat: define financial statement mapping sets.
+- [x] Step 5: Commit feat: define financial statement mapping sets.
 
 ### Task 4: Implement comparative statement projection
 
@@ -159,13 +161,13 @@
 - Return comparative columns with Trial Balance provenance, per-line account/source lineage, applied policies, notes, and reconciliation outcomes.
 - Tests cover filtered Trial Balance rejection, full chart coverage, grouped rows, exact amounts above Number.MAX_SAFE_INTEGER, comparative compatibility, source lineage, hierarchy subtotals, cash-flow reconciliation, equity reconciliation, and malformed notes/policies/movements.
 
-- [ ] Step 1: Write failing projection tests for one-period SFP/income/equity outputs, including explicit signs and subtotals.
+- [x] Step 1: Write failing projection tests for one-period SFP/income/equity outputs, including explicit signs and subtotals.
 - [ ] Step 2: Run tests and confirm projection API is missing.
-- [ ] Step 3: Implement validation and projection using BigInt minor-unit accumulators.
+- [x] Step 3: Implement validation and projection using BigInt minor-unit accumulators.
 - [ ] Step 4: Add failing cash-flow and comparative tests; run to confirm expected failure.
-- [ ] Step 5: Implement explicit cash-flow input, account-derived opening/closing cash, comparative columns, policy/note lineage, and reconciliation results.
+- [x] Step 5: Implement explicit cash-flow input, account-derived opening/closing cash, comparative columns, policy/note lineage, and reconciliation results.
 - [ ] Step 6: Run the full Financial Reporting test file and confirm it passes.
-- [ ] Step 7: Commit feat: project comparative financial statements.
+- [x] Step 7: Commit feat: project comparative financial statements.
 
 ### Task 5: Publish domains and update Phase 5 documentation
 
@@ -185,11 +187,11 @@
 - Document account mapping coverage, comparative constraints, query-scope enforcement, cash-flow inputs, signed amount representation, reconciliation, source lineage, and all non-goals.
 - Mark Phases 0–4 merged and Phase 5 in the consolidated PR. Do not mark package checks as passed without output.
 
-- [ ] Step 1: Add root exports and the two package export-map entries.
-- [ ] Step 2: Update domain READMEs, API reference, installation guide, and agent routing.
-- [ ] Step 3: Update roadmap, checklist, architecture decisions, masterplan, and repo README.
+- [x] Step 1: Add root exports and the two package export-map entries.
+- [x] Step 2: Update domain READMEs, API reference, installation guide, and agent routing.
+- [x] Step 3: Update roadmap, checklist, architecture decisions, masterplan, and repo README.
 - [ ] Step 4: Inspect all changed markdown links and export names.
-- [ ] Step 5: Commit docs: publish phase 5 financial accounting and reporting.
+- [x] Step 5: Commit docs: publish phase 5 financial accounting and reporting.
 
 ## Final verification
 
