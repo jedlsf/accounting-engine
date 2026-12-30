@@ -148,7 +148,10 @@ export interface PeriodCloseChecklist {
 }
 
 /** Input for creating a close checklist; tasks begin pending. */
-export type PeriodCloseChecklistInput = Omit<PeriodCloseChecklist, "status" | "approvals" | "version" | "events">;
+export type PeriodCloseChecklistInput = Omit<PeriodCloseChecklist, "status" | "approvals" | "version" | "events" | "items"> & {
+  /** Tasks to include; every new task begins pending and has no evidence or waiver. */
+  readonly items: readonly Pick<PeriodCloseChecklistItem, "id" | "description" | "required">[];
+};
 
 /** Adjustment category; it does not imply recognition or measurement rules. */
 export type PeriodAdjustmentKind = "accrual" | "deferral" | "correction" | "late-entry" | "manual" | "reversal" | "closing";

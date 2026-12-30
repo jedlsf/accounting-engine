@@ -2,7 +2,7 @@ import { cloneAndFreeze } from "../common/immutable.js";
 import { isValidAccountingInstant } from "../common/validation.js";
 import { AccountingPeriodTransitionError, AccountingPeriodValidationError } from "./errors.js";
 import { validateAccountingPeriodControl, validatePeriodCloseChecklist } from "./validation.js";
-import type { AccountingPeriodCommand, AccountingPeriodControl, AccountingPeriodLifecycleEvent, PeriodCloseApproval, PeriodCloseChecklist } from "./types.js";
+import type { AccountingPeriodCommand, AccountingPeriodControl, PeriodCloseApproval, PeriodCloseChecklist, PeriodCloseChecklistItem } from "./types.js";
 
 /** Soft-closes an open period, preventing ordinary posting. */
 export function softCloseAccountingPeriod(control: AccountingPeriodControl, command: AccountingPeriodCommand): AccountingPeriodControl {
@@ -85,10 +85,17 @@ export function completePeriodCloseChecklistItem(
   assertCommand(command);
   if (evidence.length === 0) failValidation("Completion requires at least one evidence reference.", "evidence");
   if (!checklist.items.some((item) => item.id === itemId)) fail("Checklist task not found.", itemId);
-  const items = checklist.items.map((item) => {
+  const items: PeriodCloseChecklistItem[] = checklist.items.map((item) => {
     if (item.id !== itemId) return item;
-    const { waiverReason: _waiverReason, ...unchanged } = item;
-    return { ...unchanged, status: "completed" as const, evidence, updatedBy: command.actor, updatedAt: command.occurredAt };
+    return {
+      id: item.id,
+      description: item.description,
+      required: item.required,
+      status: "completed",
+      evidence,
+      updatedBy: command.actor,
+      updatedAt: command.occurredAt,
+    };
   });
   return validateChecklist({
     ...checklist,
@@ -109,10 +116,17 @@ export function waivePeriodCloseChecklistItem(
   assertCommand(command);
   if (!reason.trim() || reason.length > 1_000) failValidation("Waiver reason is required and bounded.", "reason");
   if (!checklist.items.some((item) => item.id === itemId)) fail("Checklist task not found.", itemId);
-  const items = checklist.items.map((item) => {
+  const items: PeriodCloseChecklistItem[] = checklist.items.map((item) => {
     if (item.id !== itemId) return item;
-    const { evidence: _evidence, ...unchanged } = item;
-    return { ...unchanged, status: "waived" as const, waiverReason: reason, updatedBy: command.actor, updatedAt: command.occurredAt };
+    return {
+      id: item.id,
+      description: item.description,
+      required: item.required,
+      status: "waived",
+      waiverReason: reason,
+      updatedBy: command.actor,
+      updatedAt: command.occurredAt,
+    };
   });
   return validateChecklist({
     ...checklist,

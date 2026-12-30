@@ -13,6 +13,7 @@ import {
   createAccountingStore,
   listRecurringJournalOccurrences,
   parseAccountingInstant,
+  parseAccountingDate,
   prepareJournalPostingBatch,
   softCloseAccountingPeriod,
   submitPeriodCloseChecklist,
@@ -50,7 +51,7 @@ describe("Accounting periods, adjustments, and close", () => {
       bookId: context.ledgerBook.id,
       periodId: context.accountingPeriod.id,
       minimumApprovals: 1,
-      items: [{ id: "reconcile-bank", description: "Reconcile all bank accounts.", required: true, status: "pending" }],
+      items: [{ id: "reconcile-bank", description: "Reconcile all bank accounts.", required: true }],
       audit: phase3Audit("checklist"),
     });
     const completed = completePeriodCloseChecklistItem(
@@ -112,8 +113,8 @@ describe("Accounting periods, adjustments, and close", () => {
       templateReference: "templates:monthly-accrual",
       frequency: "monthly",
       interval: 1,
-      startDate: "2026-01-31" as never,
-      endDateExclusive: "2026-05-01" as never,
+      startDate: parseAccountingDate("2026-01-31"),
+      endDateExclusive: parseAccountingDate("2026-05-01"),
       monthEndPolicy: "clamp-to-last-day",
       audit: phase3Audit("recurring"),
     });
