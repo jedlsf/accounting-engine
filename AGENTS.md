@@ -85,7 +85,7 @@ Never:
 Read docs/architecture/FRAMEWORK_SUPPORT.md and docs/architecture/PHILIPPINES_ACCOUNTING_LANDSCAPE.md before implementing framework behavior.
 
 Framework requirements:
-- Framework identity, edition, version, authority, source references, effective dates, transition provisions, and supported scope must be explicit.
+- Framework identity, edition, version, authority, source references, effective dates, transition provisions, and supported scope must be explicit.\n- Framework Support resolves only exact profile IDs/versions; never fall back to a latest version or infer a profile from locale.\n- Initial Wave B profiles are metadata-only. Their existence must not be represented as standards interpretation, entity eligibility determination, statutory-report completeness, or compliance evidence.\n- Each Financial Reporting period must carry a resolved immutable Framework Support selection; output columns preserve the selected profile and accounting-basis versions.
 - Do not assume that IFRS and locally adopted PFRS have identical effective dates, endorsement status, reliefs, or regulatory treatment.
 - Keep accounting frameworks distinct from regulatory reporting overlays and recordkeeping requirements.
 - Never hardcode entity-size thresholds or eligibility classifications without a current, authoritative, effective-dated source.
@@ -107,7 +107,7 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 | Period open/soft-close/hard-close, cutoffs, close checklist/evidence/approvals, reopen, recurring occurrence generation | Accounting Periods and Close |
 | Period adjustment authorization, late-entry provenance, adjusting/reversal journal creation and posting | Accounting Periods and Close + Journal Accounting |
 | Immutable fiscal-period dates and accounting context | Accounting Foundations |
-| Recognition/measurement policy references and effective-date resolution | Financial Accounting |
+| Recognition/measurement policy references and effective-date resolution | Financial Accounting |\n| Framework profile identity, exact version resolution, jurisdiction/date posture, eligibility or standard-date evidence | Framework Support |
 | Statement of financial position, income statement, cash-flow statement, changes in equity, comparative columns, notes, and reconciliation | Financial Reporting + Trial Balance + explicit mappings |
 | Concrete PFRS/IFRS/US GAAP/IPSAS presentation or disclosure rules | Selected implemented Framework Pack; never infer from generic mapping metadata |
 | Cost center, profit center, variance, responsibility reporting | Management Accounting |
