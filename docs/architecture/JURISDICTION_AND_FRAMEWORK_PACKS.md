@@ -1,6 +1,6 @@
 # Jurisdiction and Framework-Pack Architecture
 
-> **Status:** Approved target architecture. The current Framework Support catalogue remains metadata-only; this document does not add runtime APIs.
+> **Status:** Approved architecture. The current main tree implements effective-dated jurisdiction definitions/relationships and exact-version metadata pack manifests/selection. Framework Support and pack metadata do not implement accounting rules or determine legal applicability.
 
 ## Design objective
 
@@ -70,6 +70,8 @@ Pack-specific behavior must be explicit, versioned and testable. Any exception o
 
 ## Adapter and package boundaries
 
-The universal core must not import specific country, regulator, database, ERP or industry provider SDKs. Framework/industry logic belongs in independently versioned pack packages. Persistence, source-system and reporting adapters belong in optional provider/integration packages.
+The mandatory Accounting Engine core must not eagerly import country, regulator, database, ERP, or industry provider SDKs. First-party adapters are delivered inside this repository and npm package as opt-in modules under their owning domain or focused integration/provider subpaths. Do not create separate official first-party adapter repositories or npm packages by default.
 
-A consumer should be able to use the universal core with no packs and attach only the reviewed packs/adapters required for its books and reporting obligations.
+Optional provider/source SDKs are isolated behind optional peer dependencies and opt-in subpath imports. The package root must remain usable without those optional SDKs. Framework/industry packs remain exact-versioned extensions; a pack may be represented as an in-package module or reviewed data bundle, but its rules must never be claimed merely because a manifest can be selected.
+
+Consumer-owned custom adapters remain supported through the public ports. The in-package rule applies to first-party adapters maintained as part of Accounting Engine, not to adapters written independently by consuming applications.
