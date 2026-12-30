@@ -1,6 +1,6 @@
 # Accounting Engine Architecture
 
-> Status: Initial architecture baseline.
+> Status: Architecture baseline updated for merged Phases 0–3 and Phase 4 implementation in draft PR #5.
 > Package: @thezelijah/accounting-engine
 > Upstream calculation foundation: @thezelijah/quanti-fi
 > Money foundation: @thezelijah/majik-money
@@ -98,6 +98,16 @@ The accounting core owns:
 
 It does not own invoice, order, employee, bank-account-provider, payment-provider, tax-rule, or inventory-quantity source-of-truth records.
 
+### Period control and posting boundary
+
+Accounting Foundations owns immutable fiscal-period references and their date boundaries. Accounting Periods and Close owns a separate, versioned operational control for a (bookId, periodId) pair. It records open/soft-closed/closed state, explicit cutoff instants, and append-only close/reopen events without mutating the underlying fiscal calendar.
+
+Journal Accounting continues to own journal content, approvals, posting batches, and reversal lineage. A posting request may carry a period-scoped adjustment authorization or approved close-checklist reference. The persistence adapter must read the current period, authorization, and checklist snapshots and enforce the posting policy inside the same atomic commit boundary that writes posted journal and reversal snapshots. An application preflight check alone is insufficient because it can race a concurrent close.
+
+A registered soft-closed period admits only adjusting/reversal journals named by a currently approved authorization, or closing journals backed by an approved checklist for that same book and period. A hard-closed period rejects every new posting. Reopening requires a reason and external source authorization reference. A period with no registered control preserves legacy posting behavior and makes no close/cutoff guarantee; consumers must register controls before relying on them.
+
+Recurring journal schedules are reusable date-generation instructions that point to externally owned templates. The core produces bounded, deterministic occurrence descriptors only; it does not create journal IDs, approve, or post journals. Accrual/deferral amounts and recognition decisions remain explicit caller-supplied accounting inputs.
+
 ## 9. Integration and dependency direction
 
 Allowed:
@@ -138,6 +148,7 @@ Peer engines integrate through narrow contracts. Examples:
 - Framework-specific outputs retain framework edition, effective date, policy version, source references, and assumptions.
 - State-changing operations carry actor, source, correlation, causation, and audit context where applicable.
 - Reconciliation, close, and approval workflows retain status history and evidence references.
+- Registered period controls gate journal posting by cutoff and lifecycle state inside the adapter's atomic commit boundary; a hard close blocks all new postings.
 - Inputs and batch sizes are bounded; untrusted external data is validated at the boundary.
 - Sensitive accounting data is minimized in logs and diagnostics.
 

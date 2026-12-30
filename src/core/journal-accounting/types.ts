@@ -239,6 +239,10 @@ export interface JournalPostingItem {
   readonly dimensionDefinitions?: readonly AccountingDimensionDefinition[];
   /** Original posted journal when this item is a reversal; updated atomically with the reversal. */
   readonly reversesJournal?: JournalEntry;
+  /** Approved period-adjustment authorization that permits posting after cutoff or during soft close. */
+  readonly periodAdjustmentAuthorizationId?: AccountingIdentifier<"period-authorization">;
+  /** Approved close checklist that permits a closing journal during soft close. */
+  readonly periodCloseChecklistId?: AccountingIdentifier<"period-checklist">;
 }
 
 /** Caller request for one atomic, idempotent posting batch. */
@@ -255,6 +259,16 @@ export interface JournalPostingBatchInput {
   readonly source: AccountingSourceReference;
   /** Journals and their authoritative validation contexts. */
   readonly items: readonly JournalPostingItem[];
+}
+
+/** Period-scoped authorization references retained in the atomic posting request. */
+export interface JournalPeriodPostingReference {
+  /** Journal to which the authorization references apply. */
+  readonly journalId: JournalEntryId;
+  /** Optional approved adjustment authorization. */
+  readonly adjustmentAuthorizationId?: AccountingIdentifier<"period-authorization">;
+  /** Optional approved close checklist. */
+  readonly closeChecklistId?: AccountingIdentifier<"period-checklist">;
 }
 
 /** Fully validated batch containing immutable posted journal snapshots awaiting atomic persistence. */
@@ -279,6 +293,8 @@ export interface PreparedJournalPostingBatch {
   readonly journals: readonly JournalEntry[];
   /** Original journal snapshots transitioned to reversed state in the same atomic commit. */
   readonly reversedOriginals: readonly JournalEntry[];
+  /** Period-policy references to be checked atomically by the persistence adapter. */
+  readonly periodPostingReferences: readonly JournalPeriodPostingReference[];
 }
 
 /** Outcome returned by an adapter after atomically committing or replaying a batch. */

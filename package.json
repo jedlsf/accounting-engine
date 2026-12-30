@@ -43,6 +43,11 @@
       "types": "./dist/core/persistence/index.d.ts",
       "import": "./dist/core/persistence/index.js",
       "default": "./dist/core/persistence/index.js"
+    },
+    "./accounting-periods-and-close": {
+      "types": "./dist/core/accounting-periods-and-close/index.d.ts",
+      "import": "./dist/core/accounting-periods-and-close/index.js",
+      "default": "./dist/core/accounting-periods-and-close/index.js"
     }
   },
   "files": [

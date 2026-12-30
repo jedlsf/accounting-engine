@@ -314,6 +314,15 @@ export function prepareJournalPostingBatch(
     source: Object.freeze({ ...input.source }),
     journals: Object.freeze(journals),
     reversedOriginals: Object.freeze(reversedOriginals),
+    periodPostingReferences: Object.freeze(input.items.map((item) => Object.freeze({
+      journalId: item.journal.id,
+      ...(item.periodAdjustmentAuthorizationId === undefined
+        ? {}
+        : { adjustmentAuthorizationId: item.periodAdjustmentAuthorizationId }),
+      ...(item.periodCloseChecklistId === undefined
+        ? {}
+        : { closeChecklistId: item.periodCloseChecklistId }),
+    }))),
   });
 }
 
@@ -394,6 +403,8 @@ function journalFingerprintPayload(item: JournalPostingItem) {
     context: item.context,
     chart: item.chart,
     dimensionDefinitions: item.dimensionDefinitions ?? [],
+    periodAdjustmentAuthorizationId: item.periodAdjustmentAuthorizationId ?? null,
+    periodCloseChecklistId: item.periodCloseChecklistId ?? null,
     reversesJournal: item.reversesJournal === undefined
       ? null
       : {

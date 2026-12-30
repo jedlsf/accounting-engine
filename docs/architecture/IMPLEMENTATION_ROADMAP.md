@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Phases 0–2 are merged. Phase 3 General Ledger, Trial Balance, and provider-neutral persistence implementation is in the current draft PR. Package checks and packed-consumer verification remain pending; later phases remain planned.
+> Status: Phases 0–3 are merged. Phase 4 Accounting Periods, Adjustments, and Close is in draft PR #5. Runtime verification and packed-consumer evidence for the current branch remain outstanding; later phases remain planned.
 
 ## Delivery principles
 
@@ -73,7 +73,7 @@ Exit criteria:
 
 ## Phase 3 — General Ledger, Trial Balance, and provider-neutral persistence
 
-> Implementation status: The consolidated Phase 3 PR adds journal-derived General Ledger postings, account activity/balance queries, opening-balance carry-forward, stage-aware Trial Balances, provider-neutral persistence contracts, and an isolated in-memory default. Unit tests have been authored but not executed in this environment. Keep the PR in draft until `npm run check` and packed-consumer verification are completed.
+> Implementation status: Phase 3 was merged in PR #4. It adds journal-derived General Ledger postings, account activity/balance queries, opening-balance carry-forward, stage-aware Trial Balances, provider-neutral persistence contracts, and an isolated in-memory default. The repository checklist retains package and packed-consumer gates until their evidence is recorded.
 
 Deliver:
 - Append-only General Ledger postings projected one-for-one from committed journal lines.
@@ -101,17 +101,41 @@ Exit criteria:
 
 ## Phase 4 — Accounting periods, adjustments, and close
 
+> Implementation status: Consolidated implementation is in draft PR #5. Period-control, adjustment, checklist, recurrence, and persistence contracts have been added with focused tests. The PR remains draft until the full typecheck, Vitest, build, and packed-consumer gates have actual passing evidence.
+
 Deliver:
-- Period calendar and period status transitions.
-- Cutoff controls and late-entry handling.
-- Accruals, deferrals, recurring/adjusting journals, and reversals.
-- Close checklist metadata, approvals, and evidence references.
-- Reopen/close correction workflows subject to explicit authorization.
+- Separate, versioned operational period-control snapshots keyed to the immutable Accounting Foundations book/period reference.
+- Explicit \`open\`, \`soft-closed\`, and \`closed\` lifecycle states, append-only transitions, reasoned reopen events, actor/time audit, and optimistic versions.
+- RFC 3339 normal-posting and adjustment cutoffs; time passing never silently changes period status.
+- Period-scoped adjustment permissions naming the exact journal IDs, reasons, optional source period/date, evidence, and append-only approvals/rejections.
+- Late-entry provenance that keeps the original/source accounting date separate from the target journal accounting date.
+- Close checklist tasks, evidence references, reasoned waivers, submission, distinct approval thresholds, and hard-close gating.
+- Posting-policy enforcement inside the persistence adapter's atomic journal commit boundary. Soft close admits only specifically authorized adjusting/reversal journals and checklist-approved closing journals; hard close rejects every new posting.
+- Recurring journal schedules with daily, weekly, monthly, quarterly, and annual calendar frequencies, explicit month-end rules, bounded deterministic occurrence keys, and pause/resume/complete lifecycle.
+- Provider-neutral period repository and isolated in-memory persistence with optimistic snapshot versions.
+- Optional authorization/checklist references on journal posting items, included in the canonical request fingerprint.
+- Public subpath/root exports, API documentation, domain README, ADRs, architecture/domain map, agent routing, roadmap, and checklist updates.
+
+Explicit non-goals:
+- Mutating Accounting Foundations period dates or creating a second fiscal calendar.
+- Automatically calculating accrual/deferral amounts or deciding recognition/measurement policy.
+- Automatically creating journal IDs, posting recurring journals, or synthesizing closing/retained-earnings entries.
+- Tax computation, depreciation, impairment, allocation, inventory costing, FX remeasurement, or financial statement preparation.
+- Database-specific implementations, authentication, role-based access control, or approval UI.
 
 Exit criteria:
-- Closed-period posting rules are explicit.
-- Corrections preserve the original history.
-- Close is repeatable, auditable, and testable.
+- Period-control snapshots validate against the exact immutable foundation period and use optimistic append-only transitions.
+- Normal posting cutoff and period status are validated inside the same adapter transaction/mutation boundary as journal and reversal writes.
+- A blocked post leaves all journal, reversal, and period snapshots unchanged.
+- Soft-close adjustment posting requires an approved matching authorization that names the exact journal; authorization approval and posting respect adjustment cutoff.
+- Hard close requires an approved checklist for the same book/period; closing journal posting is permitted only under the documented soft-close rule.
+- Closed periods reject all new postings; reopen requires a reason and source authorization reference.
+- Required close tasks cannot be submitted while pending; completion requires evidence; waiver requires a reason; distinct approvals meet the configured threshold.
+- Late-entry source date and target journal date are validated separately; no automatic amount recognition/measurement is inferred.
+- Recurrence dates are deterministic, bounded, timezone-independent, and tested for month-end, leap-year, interval, and skip/clamp behavior.
+- Provider repositories reject stale versions and preserve immutable record definitions and event history.
+- Phase 1–3 regression suite, Phase 4 tests, typecheck, build, and packed-consumer verification pass with evidence recorded.
+- Durable adapters document/verify their own serializable transaction or locking guarantees; the default in-memory adapter is not represented as production persistence.
 
 ## Phase 5 — Financial accounting and reporting foundation
 

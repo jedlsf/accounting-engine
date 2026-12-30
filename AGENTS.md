@@ -9,6 +9,7 @@ Accounting Engine is an independently installable TypeScript SDK for accounting 
 - QuantiFi calculates. Reuse its public formula and numerical APIs whenever the semantics match.
 - MajikMoney represents all currency-bearing runtime values. Do not define another money class, money interface, currency arithmetic abstraction, or implicit conversion mechanism.
 - Accounting Engine owns accounting records, journal and posting invariants, ledgers, subledgers that are within its scope, accounting-period workflows, accounting policy application, and accounting reporting projections.
+- Accounting Foundations owns immutable fiscal-period date definitions. Accounting Periods and Close owns separate operational period controls, cutoffs, adjustment permissions, close checklists/evidence/approvals, and reopen events.
 - Accounting framework packs are versioned policy/reporting extensions. Do not hardcode a jurisdiction or framework as a universal default.
 - Applications and adapters compose the engine. Core logic must not require a database, network, UI, message broker, cloud provider, or web framework.
 - Peer finance engines integrate through documented public contracts and ports. Never import their source internals or query their databases directly.
@@ -51,6 +52,9 @@ Never:
 - A General Ledger projection batch must be idempotent by source journal batch; a reused batch identity with different payload is a conflict.
 - A whole-book rebuild may replace only the derived General Ledger read model. It must never rewrite journal history and must use source-history/projection revisions to detect concurrent writes.
 - Posted journal and General Ledger history is append-only. Corrections use explicit reversals or adjustment journals; no generic update/delete operation is allowed.
+- Operational period controls are separate, versioned snapshots keyed by book and immutable foundation period; never mutate fiscal period dates to represent close state.
+- When a period control is registered, the persistence adapter must enforce status, cutoff, and referenced authorization/checklist inside the same atomic journal commit that writes posted journals and reversal snapshots. Application preflight alone is insufficient.
+- Soft close permits only approved, journal-scoped adjusting/reversal entries or approved-checklist closing journals. Hard close blocks every new posting. Reopen requires a reason and external source authorization. Unregistered periods preserve legacy behavior without a close guarantee.
 - Every state-changing command must have explicit actor, source, timestamp, accounting date, idempotency, and audit semantics where applicable.
 - Distinguish transaction date, effective date, accounting date, document date, and processing timestamp.
 - Support explicit entity, ledger book, accounting period, functional currency, transaction currency, and reporting currency contexts.
@@ -94,7 +98,9 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 | Posted account activity, ledger balances, and projection recovery | General Ledger |
 | Unadjusted, adjusted, post-closing, or dimension-filtered trial balance | Trial Balance |
 | Provider selection, journal storage, ledger projection storage, or store construction | Persistence adapter / Accounting Store |
-| Period opening, closing, adjustment, reversal | Accounting Periods and Journal Accounting |
+| Period open/soft-close/hard-close, cutoffs, close checklist/evidence/approvals, reopen, recurring occurrence generation | Accounting Periods and Close |
+| Period adjustment authorization, late-entry provenance, adjusting/reversal journal creation and posting | Accounting Periods and Close + Journal Accounting |
+| Immutable fiscal-period dates and accounting context | Accounting Foundations |
 | Financial statements and external reporting | Financial Reporting and selected Framework Pack |
 | Cost center, profit center, variance, responsibility reporting | Management Accounting |
 | Enterprise cost pools, allocation drivers, detailed cost model | Costing Engine through a documented integration port |
@@ -116,6 +122,7 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 - Use Vitest for all unit and integration tests.
 - Add tests before implementing behavior and verify the failing case before the implementation.
 - Public classes, interfaces, types, enums, functions, and methods require useful JSDoc.
+- Recurring schedule generation returns bounded date/key descriptors only; it never creates or posts journal facts. Recognition/measurement choices and accrual/deferral amounts must be explicit caller inputs.
 - Public fields with non-obvious meaning require property-level JSDoc.
 - Document currency, units, dates, assumptions, framework versions, rounding behavior, limits, and failure cases.
 - Keep functions deterministic and side-effect boundaries explicit.

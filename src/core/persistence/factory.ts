@@ -162,6 +162,7 @@ export function createAccountingStore(options: AccountingStoreOptions = {}): Acc
     adapter,
     journals: adapter.journals,
     generalLedger: adapter.generalLedger,
+    periods: adapter.periods,
     projectJournalBatch,
     rebuildGeneralLedger,
     getAccountBalance,

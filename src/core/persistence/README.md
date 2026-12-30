@@ -1,6 +1,6 @@
 # Persistence Adapter
 
-> Status: Implemented in Phase 3; full package verification is pending.
+> Status: Phase 3 persistence is merged; Phase 4 adds period repositories and atomic posting-policy enforcement in draft PR #5. Package verification evidence remains pending.
 > Package subpath: `@thezelijah/accounting-engine/persistence`
 
 ## Purpose and ownership
@@ -16,6 +16,7 @@ The package includes a default in-memory adapter. It is intentionally process-lo
 - `createInMemoryAccountingPersistenceAdapter()`
 - `JournalRepository`
 - `GeneralLedgerRepository`
+- `AccountingPeriodRepository`
 - `GeneralLedgerAccountBalanceQuery`
 - `AccountingPageRequest`, `AccountingPage<T>`, `JournalQueryFilter`, and `GeneralLedgerQueryFilter`
 - `AccountingPersistenceValidationError`, `AccountingPersistenceConflictError`, and `AccountingPersistenceCursorError`
@@ -36,7 +37,7 @@ const store = createAccountingStore({
 });
 ```
 
-The custom object implements `AccountingPersistenceAdapter`, which composes `journals` and `generalLedger` repositories. The provider can be synchronous internally or asynchronous externally; the public interfaces return Promises.
+The custom object implements `AccountingPersistenceAdapter`, which composes `journals`, `generalLedger`, and `periods` repositories. The provider can be synchronous internally or asynchronous externally; the public interfaces return Promises.
 
 Provider-specific adapters are not included in the core package. They can be published independently and implement these interfaces as optional peer packages.
 
@@ -52,6 +53,17 @@ Provider-specific adapters are not included in the core package. They can be pub
 - `commitBatch(batch)`: inherited from the Phase 2 `JournalPostingPort`; atomically persists posted journals and original-journal reversal updates.
 
 Drafts and workflow snapshots are versioned. Posted journals cannot be changed through `appendSnapshot`. Posting and reversal status updates are committed only via the atomic posting batch.
+
+### AccountingPeriodRepository
+
+The Phase 4 repository stores versioned period-control snapshots and their related workflow records:
+
+- createControl, appendControl, and getControl for the operational state associated with an immutable foundation period.
+- createChecklist, appendChecklist, and getChecklist for required close tasks, evidence, waivers, and approvals.
+- createAdjustmentAuthorization, appendAdjustmentAuthorization, and getAdjustmentAuthorization for period-scoped journal permissions.
+- createRecurringSchedule, appendRecurringSchedule, and getRecurringSchedule for reusable recurrence definitions.
+
+Every append uses an expected version and preserves the aggregate's immutable identity/configuration and event history. These workflow records are not journal facts and do not alter the General Ledger.
 
 ### GeneralLedgerRepository
 
@@ -85,6 +97,9 @@ A user-facing `set`, generic `put`, or `delete` method would imply that a posted
 - A changed collection invalidates an outstanding cursor; the adapter throws `AccountingPersistenceCursorError`.
 - Journal workflow appends use optimistic expected-version protection.
 - Journal posting batches require atomic persistence and idempotency keyed by ledger book + caller key.
+- When a period control is registered, commitBatch must read that current control plus referenced adjustment authorization/close checklist and enforce the posting gate in the same provider transaction as journal/reversal writes. An application preflight is not sufficient.
+- Soft-close adjustments/reversals require an approved authorization naming the exact journal and period; closing journals require an approved checklist for that exact book/period; hard close rejects every new posting.
+- Unregistered periods preserve legacy posting behavior and make no cutoff/close guarantee. Consumers must register controls before relying on enforcement.
 - Ledger projection append is unique by ledger book + source journal posting batch.
 - Whole-book rebuild uses journal-history and General Ledger revisions to reject stale work.
 
@@ -118,7 +133,8 @@ Use it for tests, examples, prototypes, and ephemeral workflows. Use a durable c
 - [Journal Accounting](../journal-accounting/README.md) owns journal validation, workflow, posting, reversal, and atomic journal commit contracts.
 - [General Ledger](../general-ledger/README.md) owns immutable journal-derived ledger facts.
 - [Trial Balance](../trial-balance/README.md) calculates reporting-stage summaries from General Ledger.
-- [Accounting Foundations](../accounting-foundations/README.md) supplies entity/book/period context.
+- [Accounting Foundations](../accounting-foundations/README.md) supplies entity/book/immutable period context.
+- [Accounting Periods and Close](../accounting-periods-and-close/README.md) owns period-control state and close workflows.
 
 ## Explicit non-goals
 

@@ -14,6 +14,12 @@ The engine should be useful to Philippine businesses and institutions while reta
 
 The package is an accounting domain engine, not an all-in-one ERP, tax, payroll, banking, or finance suite.
 
+## Current implementation state
+
+The implementation is delivered through consolidated vertical-slice PRs. Phases 0–3 are merged: repository foundation, Accounting Foundations and Chart of Accounts, Journal Accounting and Double-Entry Posting, and General Ledger/Trial Balance/provider-neutral Persistence. Phase 4 is in draft PR #5 and covers operational period controls, cutoffs, authorized adjustment posting, close evidence and approvals, recurring schedule occurrences, and explicit reopen workflows.
+
+Merged source code does not by itself establish a release-ready package. Typecheck, full Vitest, build, and packed-consumer evidence must be recorded for the current package state before a release claim is made. See the [implementation roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md) and [checklist](CHECKLIST.md) for exact status.
+
 ## 2. Governing principle
 
 **QuantiFi calculates. MajikMoney represents money. Accounting Engine owns accounting. The suite composes engines.**

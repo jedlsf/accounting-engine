@@ -30,7 +30,7 @@ Read the [Architecture](docs/architecture/ARCHITECTURE.md), [Accounting Domain M
 
 ## Current repository status
 
-Phases 1 and 2 are merged: Accounting Foundations, Chart of Accounts, and Journal Accounting with exact double-entry validation, immutable lifecycle snapshots, reversals, and atomic idempotent journal posting contracts. Phase 3 adds a journal-derived append-only General Ledger projection, account activity/balance queries, opening-balance carry-forward, and unadjusted/adjusted/post-closing Trial Balances. It also adds provider-neutral persistence contracts and a fresh in-memory default through `createAccountingStore()`. The Phase 3 implementation is in the current draft PR; `npm run check` and packed-consumer verification remain pending.
+Phases 0–3 are merged. Phase 1 established Accounting Foundations and Chart of Accounts; Phase 2 added journal lifecycle, exact double-entry validation, reversals, and atomic idempotent posting contracts; Phase 3 added the journal-derived General Ledger, account balances, opening-balance carry-forward, stage-aware Trial Balances, and provider-neutral persistence. Phase 4 is being developed in [PR #5](https://github.com/jedlsf/accounting-engine/pull/5) and adds period controls, posting cutoffs, period-scoped adjustment permissions, close checklists and approvals, recurring journal occurrence generation, and explicit reopen workflows. Package typecheck, full test, build, and packed-consumer verification must be recorded from actual runs before the Phase 4 PR is ready to merge.
 
 ## Install
 
@@ -42,7 +42,7 @@ QuantiFi and MajikMoney are direct package dependencies and are installed automa
 
 ## Public entrypoints
 
-The package root is `src/index.ts`; the curated public facade is `src/accounting-engine.ts`. Implemented subpaths are `@thezelijah/accounting-engine/accounting-foundations`, `chart-of-accounts`, `journal-accounting`, `general-ledger`, `trial-balance`, and `persistence`. All accounting runtime implementation belongs under `src/core`; other domain folders remain README-only planned scaffolds until their roadmap phases are implemented.
+The package root is `src/index.ts`; the curated public facade is `src/accounting-engine.ts`. Implemented subpaths are `@thezelijah/accounting-engine/accounting-foundations`, `chart-of-accounts`, `journal-accounting`, `general-ledger`, `trial-balance`, `persistence`, and `accounting-periods-and-close`. All accounting runtime implementation belongs under `src/core`; other domain folders remain README-only planned scaffolds until their roadmap phases are implemented.
 
 See [API Reference](API_REFERENCE.md) and [Installation Guide](INSTALLATION_GUIDE.md).
 
