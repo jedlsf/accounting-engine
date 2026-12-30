@@ -206,6 +206,8 @@ function assertGeneralLedgerProjectionComplete(
     if (journalPosting === undefined ||
         !(line.amount instanceof MajikMoney) ||
         !(posting.amount instanceof MajikMoney) ||
+        posting.id.journalId !== posting.journalId ||
+        posting.id.journalLineId !== posting.journalLineId ||
         posting.entityId !== journal.entityId ||
         posting.accountingBasisId !== journal.accountingBasisId ||
         posting.accountingPeriodId !== journal.accountingPeriodId ||
@@ -213,6 +215,7 @@ function assertGeneralLedgerProjectionComplete(
         posting.accountId !== line.accountId ||
         posting.lineNumber !== line.lineNumber ||
         posting.side !== line.side ||
+        posting.description !== line.description ||
         posting.accountingDate !== journal.accountingDate ||
         posting.journalType !== journal.journalType ||
         posting.reversalOfJournalId !== journal.reversalOfJournalId ||
