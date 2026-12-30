@@ -18,6 +18,9 @@ export const MAX_GENERAL_LEDGER_PROJECTION_POSTINGS = 5_000;
 /** Maximum number of historical postings accepted in one full-book rebuild. */
 export const MAX_GENERAL_LEDGER_REBUILD_POSTINGS = 1_000_000;
 
+/** Maximum number of reversal links traversed while resolving effective journal classification. */
+export const MAX_REVERSAL_CHAIN_DEPTH = 128;
+
 /**
  * Prepares one General Ledger posting for every line in a committed journal batch.
  *
@@ -334,6 +337,10 @@ function resolveEffectiveJournalType(
   if (journal.journalType !== "reversal") return journal.journalType;
   if (visiting.has(journal.id)) {
     issues.push(issue(`journalHistory[${journal.id}].reversalOfJournalId`, "Reversal lineage contains a cycle."));
+    return undefined;
+  }
+  if (visiting.size >= MAX_REVERSAL_CHAIN_DEPTH) {
+    issues.push(issue(`journalHistory[${journal.id}].reversalOfJournalId`, `Reversal lineage exceeds the maximum depth of ${MAX_REVERSAL_CHAIN_DEPTH}.`));
     return undefined;
   }
   if (journal.reversalOfJournalId === undefined) {
