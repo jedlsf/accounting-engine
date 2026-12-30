@@ -65,6 +65,17 @@ Receivable and payable modules derive control balances from open items. Other su
 
 Management, cost, and project outputs use explicit account classifications, positive-side conventions, dates, and dimensions. They do not infer semantics from account names, account types, or normal balances. Every included actual line preserves its source journal, line, posting batch, date, side, amount, and source fingerprint.
 
+## Wave D implementation scope
+
+| Milestone | Implemented domains | Bounded contracts | Explicit non-goals |
+|---|---|---|---|
+| 10 | Specialized Accounting, Foreign Currency, Lease, Financial Instrument, Tax | Exact policy selection; rational FX conversion/remeasurement; caller-valued lease schedule recognition; external instrument measurement/ECL; external tax result capture | No automatic rate choice, present-value/ECL/tax calculation, actuarial model or standards interpretation |
+| 11 | Intercompany, Consolidation | Reciprocal balance matching; explicit group scope; pre-adjusted component projections; posted elimination links | No automatic control/ownership method, NCI/acquisition judgement, settlement or elimination journal creation |
+| 12 | Specialized Framework Support, Regulatory Overlays | Metadata-only source registers for CDA, IPSAS/PAG/COA, IPSASB, FASB, IFRS, SEC, BSP, IC and BIR; date semantics | No framework rule engine, regulator report, filing, taxpayer eligibility, system registration or compliance claim |
+| 13 | Fund, Nonprofit, Cooperative, Government, Specialized Industry, Reporting Adapters | Restricted fund balances; nonprofit activity classification; member capital/patronage; budget controls; caller-valued sector measures; output manifests | No donor/legal eligibility, spending authorization, actuarial/sector models, budget authority or regulator acknowledgement |
+
+Every output preserves explicit policy/source context and posted journal evidence where it represents an accounting effect. Full Wave D acceptance is tracked separately in [CHECKLIST.md](../../CHECKLIST.md); the exit condition remains open pending verification, source revalidation and qualified professional review.
+
 ## Related domains outside Accounting Engine
 
 | Problem | Owning engine or system | Accounting Engine interaction |
