@@ -174,20 +174,24 @@ Exit criteria:
 - Record successful Phase 0–5 regression tests, typecheck, build, and packed-consumer verification for the merged package revision before treating the package as release-verified.
 - Record accounting-domain review of statement sign conventions and example output before framework-specific profile claims are introduced.
 
-## Phase 6 — Initial global and Philippine framework packs
+## Phase 6 — Initial global and Philippine framework profiles
 
-Deliver:
-- Full PFRS Accounting Standards profile architecture and selected verified requirements.
-- PFRS for SMEs versioned pack, including the Third Edition from January 1, 2027 and early application metadata.
-- PFRS for SEs profile with explicit applicability inputs.
-- IFRS/IAS reference profile with local adoption metadata.
-- Framework transition and dual-basis reporting workflows.
+Deliver (Wave B implementation scope):
+- Immutable metadata-only profile catalogue for Full PFRS Accounting Standards, PFRS for SMEs Third Edition, PFRS for SEs, and the global IFRS Accounting Standards reference edition.
+- Exact profile ID/version selection with jurisdiction and reporting-period date validation.
+- Explicit early-application election for the PFRS for SMEs Third Edition and source-backed entity-eligibility attestations for PFRS for SMEs and PFRS for SEs.
+- Source-backed standard-specific date review for Full PFRS and global IFRS, where a single profile effective date would be misleading.
+- Financial Reporting integration that requires and retains the framework selection and accounting-basis identity/version separately for each comparative period.
+- Boundary and immutability tests proving historical selections keep the originally selected profile and basis versions.
 
-Exit criteria:
-- Edition selection is effective-dated.
-- Framework differences cannot silently mutate a historical book.
-- Supported requirements and exclusions are documented.
-- Qualified professional review is recorded for released claims.
+Exit criteria for this foundation:
+- Every reporting column identifies its exact reporting profile and accounting-basis version, including its period and application mode.
+- Profile, early-application, and standard-specific effective-date posture are explicit and tested.
+- No latest-version fallback or silent jurisdiction inference occurs.
+- Historical report columns retain immutable framework/basis selection snapshots.
+- Sources and implementation limitations are documented.
+
+Not delivered by this metadata milestone: standards interpretation; entity-eligibility determination; full recognition/measurement/presentation/disclosure requirements; transition adjustment calculations; automatic framework conversion; dual-book journal generation; statutory report completeness; or regulator overlays. Those capabilities require separately scoped framework packs, validated source research, representative accounting cases, and qualified professional review. This PR does not claim PFRS or IFRS compliance.
 
 ## Phase 7 — Receivables, payables, cash, and reconciliation
 
