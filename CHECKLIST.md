@@ -60,12 +60,32 @@
 - [ ] A production persistence adapter demonstrates concurrent duplicate-key protection and atomic no-partial-commit behavior.
 - [x] Posting identifies legal entity, ledger book, accounting period, accounting date, source, and actor as applicable.
 - [ ] Closed-period and future-period posting rules are explicit and tested.
-- [ ] Ledger activity reconciles to posted journal history.
-- [ ] Trial balance totals reconcile and provide traceable account-level balances.
-- [ ] Opening balances, carry-forward, and closing boundaries are covered.
-- [ ] Read models can be reconstructed from authoritative posting history where designed to do so.
+- [x] General Ledger projection preserves one immutable posting per committed journal line with full source identity.
+- [x] Trial Balance calculations expose account-level opening, period movement, ending debit/credit, and reconciliation status.
+- [x] Opening balances and carry-forward are derived from prior posted ledger history; period-exclusive end boundaries are explicit.
+- [x] General Ledger projection can be rebuilt from latest authoritative posted journal snapshots without modifying journals.
+- [ ] Execute the ledger/trial-balance tests and verify reconciliation, stage, and rebuild behavior in a network-enabled environment.
 
-## 5. Subledger and workflow acceptance
+## 5. Phase 3 — General Ledger, Trial Balance, and Persistence
+
+- [x] Define provider-neutral `AccountingPersistenceAdapter`, `JournalRepository`, and `GeneralLedgerRepository` contracts.
+- [x] Implement a fresh, isolated in-memory adapter as the default for each `createAccountingStore()` call.
+- [x] Preserve versioned journal workflow snapshots and use optimistic expected-version checks.
+- [x] Commit journal posting batches and original-journal reversal updates atomically in the in-memory adapter.
+- [x] Project committed journal lines into append-only General Ledger postings with exact source lineage.
+- [x] Define idempotent projection append and same-source/different-payload conflict handling.
+- [x] Implement revision-guarded full-book ledger projection rebuilds that never mutate journal history.
+- [x] Add bounded cursor pagination with filter/generation validation and stale-cursor errors.
+- [x] Implement opening-balance carry-forward and unadjusted/adjusted/post-closing Trial Balance calculations.
+- [x] Add a store-level account balance query with complete, revision-checked pagination.
+- [x] Reject Trial Balance queries when journal history and the General Ledger projection are not complete and one-to-one.
+- [x] Preserve functional-currency amounts and exact BigInt minor-unit calculations throughout the ledger and Trial Balance.
+- [x] Document custom provider integration and IndexedDB/SQLite/Supabase/PostgreSQL as provider examples, not bundled dependencies.
+- [ ] Run `npm run check` and inspect all typecheck, Vitest, and build output.
+- [ ] Run packed-tarball consumer install/import verification.
+- [ ] Demonstrate durable transactionality, concurrent idempotency, and atomic rebuild behavior with a real custom provider before production use.
+
+## 6. Subledger and workflow acceptance
 
 - [ ] Subledger balances reconcile to their general-ledger control accounts.
 - [ ] External source identifiers and version/snapshot provenance are retained.
@@ -75,7 +95,7 @@
 - [ ] Forecasts, estimates, quotes, catalogues, and plans are never treated as actual accounting transactions without an authoritative transaction event.
 - [ ] Approval, reconciliation, and close workflows preserve status and evidence history.
 
-## 6. Accounting framework pack acceptance
+## 7. Accounting framework pack acceptance
 
 - [ ] Framework identifier, family, authority, edition, and version are explicit.
 - [ ] Publication, local adoption, effective-from/effective-to, early application, and transition dates are documented.
@@ -90,7 +110,7 @@
 - [ ] Supported scope and non-supported cases are clear.
 - [ ] Qualified accounting-professional review is recorded before making a compliance claim.
 
-## 7. Philippine framework and overlay acceptance
+## 8. Philippine framework and overlay acceptance
 
 ### Financial reporting frameworks
 
@@ -112,7 +132,7 @@
 - [ ] CDA circulars and cooperative regulatory reporting requirements are checked for subsequent amendments.
 - [ ] All Philippine sources are revalidated against official issuances before release.
 
-## 8. Global framework compatibility
+## 9. Global framework compatibility
 
 - [ ] IFRS/IAS and local jurisdictional adoptions are represented separately where their requirements or effective dates differ.
 - [ ] US GAAP is an independent framework family, not a PFRS option.
@@ -120,7 +140,7 @@
 - [ ] Sector-specific and prudential overlays do not silently replace the base accounting framework.
 - [ ] Multi-book or adjustment-layer mappings are explicit, traceable, and reversible.
 
-## 9. Testing requirements
+## 10. Testing requirements
 
 - [ ] Vitest unit tests cover deterministic domain behavior.
 - [ ] Tests cover valid, invalid, boundary, and adversarial inputs.
@@ -134,7 +154,7 @@
 - [ ] Security tests cover resource bounds, malformed input, tenant scoping at adapter boundaries, and sensitive-data leakage where applicable.
 - [ ] Tests fail before the fix and pass after implementation for bug fixes.
 
-## 10. Documentation and release gates
+## 11. Documentation and release gates
 
 - [ ] Domain README explains purpose, ownership, industry fit, use cases, public APIs, non-goals, and agent routing.
 - [ ] API_REFERENCE.md reflects the actual public API.
@@ -150,7 +170,7 @@
 - [ ] `npm run check` passes.
 - [ ] Release claims do not exceed implemented, tested, and reviewed scope.
 
-## 11. Pull request completion
+## 12. Pull request completion
 
 - [ ] PR summary states the domain and user-facing behavior.
 - [ ] Scope, assumptions, ownership boundaries, and non-goals are explicit.

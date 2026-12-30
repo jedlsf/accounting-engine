@@ -21,7 +21,9 @@ export type AccountingIdentifierKind =
   | "mapping"
   | "journal"
   | "journal-line"
-  | "posting-batch";
+  | "posting-batch"
+  | "ledger-posting"
+  | "ledger-projection-batch";
 
 /** Branded identifier that prevents accidental interchange of unrelated accounting IDs. */
 export type AccountingIdentifier<

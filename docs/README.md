@@ -11,10 +11,13 @@
 
 ## Implemented core domains
 
-- [Accounting Core Module Map](../src/core/README.md) — implemented Phase 1 domains and README-only planned folders.
+- [Accounting Core Module Map](../src/core/README.md) — implemented domains and README-only planned folders.
 - [Accounting Foundations](../src/core/accounting-foundations/README.md) — entity, book, basis, fiscal calendar, period, dimensions, and context.
 - [Chart of Accounts](../src/core/chart-of-accounts/README.md) — account hierarchy, posting behavior, and mappings.
 - [Journal Accounting](../src/core/journal-accounting/README.md) — journal lifecycle, exact debit/credit balancing, reversals, and posting batches.
+- [General Ledger](../src/core/general-ledger/README.md) — journal-derived immutable postings, account activity, balances, and rebuilds.
+- [Trial Balance](../src/core/trial-balance/README.md) — opening balances, reporting stages, dimensions, and reconciliation.
+- [Persistence Adapter](../src/core/persistence/README.md) — provider-neutral storage contracts, custom provider integration, and in-memory default.
 
 ## Developer guidance
 

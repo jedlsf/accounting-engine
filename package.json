@@ -28,6 +28,21 @@
       "types": "./dist/core/journal-accounting/index.d.ts",
       "import": "./dist/core/journal-accounting/index.js",
       "default": "./dist/core/journal-accounting/index.js"
+    },
+    "./general-ledger": {
+      "types": "./dist/core/general-ledger/index.d.ts",
+      "import": "./dist/core/general-ledger/index.js",
+      "default": "./dist/core/general-ledger/index.js"
+    },
+    "./trial-balance": {
+      "types": "./dist/core/trial-balance/index.d.ts",
+      "import": "./dist/core/trial-balance/index.js",
+      "default": "./dist/core/trial-balance/index.js"
+    },
+    "./persistence": {
+      "types": "./dist/core/persistence/index.d.ts",
+      "import": "./dist/core/persistence/index.js",
+      "default": "./dist/core/persistence/index.js"
     }
   },
   "files": [

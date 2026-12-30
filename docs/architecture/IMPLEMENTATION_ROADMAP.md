@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Phase 0 architecture foundation is merged. Phase 1 implementation is present in the current implementation PR; runtime verification and consumer-package verification remain pending. Later phases remain planned.
+> Status: Phases 0–2 are merged. Phase 3 General Ledger, Trial Balance, and provider-neutral persistence implementation is in the current draft PR. Package checks and packed-consumer verification remain pending; later phases remain planned.
 
 ## Delivery principles
 
@@ -32,7 +32,7 @@ Exit criteria:
 
 ## Phase 1 — Accounting foundations and chart of accounts
 
-> Implementation status: Code, domain documentation, public contracts, validation, factories, and unit tests have been added in the Phase 1 PR. Do not mark this phase complete until the full package check and consumer-install verification have run successfully.
+> Implementation status: Phase 1 was merged in PR #2. Code, domain documentation, public contracts, validation, factories, and unit tests are in main. Package typecheck/test/build and packed-consumer verification still need to be run in a network-enabled development environment.
 
 Deliver:
 - Legal-entity and ledger-book references.
@@ -53,7 +53,7 @@ Exit criteria:
 
 ## Phase 2 — Journal accounting and double-entry posting
 
-> Implementation status: Journal contracts, exact balance validation, lifecycle transitions, reversals, posting-batch preparation, and the atomic idempotent adapter port are included in the Phase 2 PR. Keep the phase open until package tests and consumer verification pass, and until a production adapter demonstrates the idempotency contract.
+> Implementation status: Phase 2 was merged in PR #3. Journal contracts, exact balance validation, lifecycle transitions, reversals, posting-batch preparation, and the atomic idempotent JournalPostingPort are in main. The core port does not itself prove durable provider transactionality; provider implementations must demonstrate their own atomicity and concurrent uniqueness.
 
 Deliver:
 - Journal entry and journal line contracts.
@@ -71,20 +71,33 @@ Exit criteria:
 - A posted journal cannot be mutated or deleted.
 - Cross-currency or cross-book balancing follows explicit book policy, never implicit conversion.
 
-## Phase 3 — General ledger and trial balance
+## Phase 3 — General Ledger, Trial Balance, and provider-neutral persistence
+
+> Implementation status: The consolidated Phase 3 PR adds journal-derived General Ledger postings, account activity/balance queries, opening-balance carry-forward, stage-aware Trial Balances, provider-neutral persistence contracts, and an isolated in-memory default. Unit tests have been authored but not executed in this environment. Keep the PR in draft until `npm run check` and packed-consumer verification are completed.
 
 Deliver:
-- Append-only ledger postings.
-- Account activity and balance queries.
-- Opening balances and carry-forward.
-- Unadjusted, adjusted, and post-closing trial balances.
-- Dimension and period filters.
+- Append-only General Ledger postings projected one-for-one from committed journal lines.
+- Idempotent ledger projection append and full-book rebuild from the latest committed journal snapshots.
+- Account activity and balance queries with book, period, date, account, and dimension filters.
+- Opening balances and carry-forward calculated from all posted journal history before the selected period start.
+- Unadjusted, adjusted, and post-closing Trial Balances.
+- Reversal-aware stage classification, exact debit/credit reconciliation, dimension filters, and dimension grouping.
+- Provider-neutral JournalRepository and GeneralLedgerRepository contracts.
+- AccountingPersistenceAdapter and `createAccountingStore({ adapter? })`.
+- Fresh, instance-scoped in-memory persistence by default; custom providers implement the same public contract.
+- Atomic journal posting/reversal persistence, idempotent ledger projection append, bounded cursor pagination, and revision-guarded rebuilds.
+- No provider-specific database SDK or connection dependency in core.
 
 Exit criteria:
-- Ledger totals reconcile to posted journals.
-- Trial balance debit and credit totals reconcile.
-- Opening/closing boundaries are tested.
-- Read models can be rebuilt from immutable posting history.
+- Each committed journal line projects to exactly one General Ledger posting.
+- Ledger projection retries are idempotent; reused source batch IDs with different content conflict.
+- Journal history remains authoritative and posted journal/ledger facts are immutable.
+- Full-book projection rebuild is deterministic, atomic, and revision-guarded.
+- Trial Balance debit and credit totals reconcile exactly when the underlying complete ledger history is balanced.
+- Unadjusted/adjusted/post-closing inclusion rules, opening balance carry-forward, dimension filters, reversals, and period boundaries are covered by tests.
+- Default stores are isolated from one another; custom providers can implement the same repository contracts.
+- Package typecheck, Vitest, build, and packed-consumer verification pass in a network-enabled environment.
+- Durable custom providers demonstrate transactionality and concurrent idempotency; the in-memory implementation is not presented as production persistence.
 
 ## Phase 4 — Accounting periods, adjustments, and close
 

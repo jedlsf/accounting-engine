@@ -2,7 +2,7 @@
 
 This document is the domain-routing index for Accounting Engine. It defines what the package owns, how accounting domains relate, which industries and workflows benefit, and where to start when a task crosses boundaries.
 
-The map is a target architecture, not a claim that every domain is already implemented. Implementation status is governed by the roadmap and each domain's own README.
+The map is a target architecture, not a claim that every domain is already implemented. Phases 1 and 2 are merged; Phase 3 General Ledger, Trial Balance, and Persistence implementation is in the current draft PR. Runtime verification remains pending. Implementation status is governed by the roadmap and each domain's own README.
 
 ## Domain selection principles
 
@@ -21,6 +21,7 @@ The map is a target architecture, not a claim that every domain is already imple
 | Journal Accounting | General journals, adjusting journals, recurring journals, opening entries, reversing entries, journal validation, review, approval, and posting lifecycle. | Bookkeeping, financial close, controllers, shared service centers, and ERP integrations. | Start here when a source transaction or accountant action needs to become a controlled journal. |
 | General Ledger | Posted journal lines, account activity, balances, posting batches, period/account dimensions, and append-only posting history. | Every accounting entity. | Start here for posted accounting facts and account balance queries. |
 | Trial Balance | Unadjusted, adjusted, post-closing, comparative, and dimension-specific trial balances. | Bookkeeping, audit preparation, period close, and financial statement preparation. | Start here when validating ledger completeness and debit/credit equality. |
+| Persistence Adapter | Provider-neutral journal and General Ledger repositories, immutable snapshot operations, idempotent writes, bounded cursor queries, and rebuild boundaries. | Every consumer selecting in-memory, browser, embedded, hosted, or enterprise database persistence. | Start here when constructing an `AccountingStore`, injecting a storage provider, or implementing a persistence adapter. |
 | Accounting Periods and Close | Period status, opening/closing controls, cutoff, adjustment windows, closing journals, carry-forward, and close evidence. | Monthly, quarterly, annual, and statutory close. | Start here for period lifecycle, cutoff, and close workflows. |
 | Financial Accounting | Accruals, deferrals, accounting adjustments, recognition schedules, estimates, provisions, and financial accounting policies. | Corporations, partnerships, SMEs, and other entities preparing general-purpose statements. | Start here when determining the accounting record/workflow for an explicit policy decision. |
 | Financial Reporting | Income statement, statement of financial position, cash-flow statement, changes in equity, notes metadata, and comparative reporting projections. | External reporting, audit support, lenders, owners, and regulators. | Start here when transforming ledger facts into a selected framework's statement structure. |

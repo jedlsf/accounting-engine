@@ -46,14 +46,29 @@ Never:
 ## Accounting integrity
 
 - Journal submission, approval, and posting must enforce balanced debit/credit totals within the defined book and currency rules. Functional-currency-only posting is the Phase 2 scope; foreign-currency processing requires explicit later-phase policy.
-- Production posting adapters must atomically persist a whole batch and enforce unique ledger-book/idempotency-key semantics.
-- Posted accounting history is append-only. Corrections use explicit reversals or adjustment journals.
+- Production journal adapters must atomically persist every posting batch and enforce unique ledger-book/idempotency-key semantics.
+- Committed journals are authoritative accounting history. General Ledger postings are immutable, append-only, rebuildable projections derived from those journals.
+- A General Ledger projection batch must be idempotent by source journal batch; a reused batch identity with different payload is a conflict.
+- A whole-book rebuild may replace only the derived General Ledger read model. It must never rewrite journal history and must use source-history/projection revisions to detect concurrent writes.
+- Posted journal and General Ledger history is append-only. Corrections use explicit reversals or adjustment journals; no generic update/delete operation is allowed.
 - Every state-changing command must have explicit actor, source, timestamp, accounting date, idempotency, and audit semantics where applicable.
 - Distinguish transaction date, effective date, accounting date, document date, and processing timestamp.
 - Support explicit entity, ledger book, accounting period, functional currency, transaction currency, and reporting currency contexts.
 - Preserve source identity and provenance for imported instructions.
 - Calculations and reports must be reproducible from captured inputs, policy/framework versions, and source references.
 - Define transaction and posting limits; reject unsafe or unbounded inputs.
+
+## Persistence adapter rules
+
+- Persistence is provider-neutral. Core code depends only on the public adapter contracts; provider SDKs belong in optional external packages or consuming applications.
+- `createAccountingStore()` creates a fresh, instance-scoped in-memory adapter when no adapter is supplied. Never use a module-level singleton or shared global storage map.
+- Use accounting-specific repository semantics: `createDraft`, `appendSnapshot`, `get`, `query`, `commitBatch`, `appendBatch`, and explicit `replaceProjection` for derived read-model rebuilds.
+- Do not add generic `put`, `update`, or `delete` operations for posted journals or General Ledger postings.
+- Journal lifecycle writes use optimistic expected-version checks. Posting and reversal updates commit atomically.
+- General Ledger projection writes are idempotent by source journal posting batch and must reject conflicting payloads.
+- Query pages are bounded, deterministic, and cursor-based. Cursors bind to filter and collection generation; stale cursors must fail rather than silently skip or duplicate results.
+- A custom adapter must implement the complete atomicity, concurrency, immutability, revision, and replay contract; interface conformance alone does not prove its database transaction behavior.
+- The in-memory adapter is ephemeral and intended for tests, prototypes, and short-lived workflows. It is not durable production persistence.
 
 ## Frameworks and jurisdiction packs
 
@@ -76,8 +91,9 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 |---|---|
 | Account structure and chart validation | Accounting Foundations and Chart of Accounts |
 | Journal drafting, review, approval, balancing, posting, and reversal | Journal Accounting |
-| Posted account activity and ledger balance queries | General Ledger (later phase) |
-| Trial balance | Trial Balance (later phase) |
+| Posted account activity, ledger balances, and projection recovery | General Ledger |
+| Unadjusted, adjusted, post-closing, or dimension-filtered trial balance | Trial Balance |
+| Provider selection, journal storage, ledger projection storage, or store construction | Persistence adapter / Accounting Store |
 | Period opening, closing, adjustment, reversal | Accounting Periods and Journal Accounting |
 | Financial statements and external reporting | Financial Reporting and selected Framework Pack |
 | Cost center, profit center, variance, responsibility reporting | Management Accounting |

@@ -1,18 +1,18 @@
 # Accounting Engine Roadmap
 
-> **Status:** Strategic milestone view. All capabilities remain planned until implemented, tested, documented, and released.  
+> **Status:** Phase 0 architecture and Phases 1–2 implementation PRs are merged. Phase 3 General Ledger, Trial Balance, and Persistence is in one draft PR; package verification and packed-consumer checks remain outstanding. Remaining milestones are planned.  
 > **Detailed source of truth:** [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md)
 
 This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine`. It is a milestone view, not a dated delivery commitment. Sequence may be adjusted when dependencies, framework changes, or validated customer needs justify it.
 
 ## Milestone overview
 
-| Milestone | Focus | Main outcome |
+| Milestone | Focus | Main outcome | Status |
 |---|---|---|
-| 0. Repository foundation | Package identity, strict TypeScript, Vitest, public facades, architecture and framework documentation | Independently buildable SDK foundation |
-| 1. Accounting foundations | Entity/book context, accounting basis, periods, fiscal calendars, chart of accounts | Configurable accounting context and account structure |
-| 2. Journals and posting | Journal lifecycle, validation, approvals, double-entry controls, idempotent posting | Controlled and auditable posting workflow |
-| 3. General ledger and trial balance | Append-only ledger, account activity, opening balances, trial balance | Reconciled accounting facts and balance reporting |
+| 0. Repository foundation | Package identity, strict TypeScript, Vitest, public facades, architecture and framework documentation | Independently buildable SDK foundation | Merged |
+| 1. Accounting foundations | Entity/book context, accounting basis, periods, fiscal calendars, chart of accounts | Configurable accounting context and account structure | Merged; package verification pending |
+| 2. Journals and posting | Journal lifecycle, validation, approvals, double-entry controls, idempotent posting | Controlled and auditable posting workflow | Merged; provider transaction verification pending |
+| 3. General ledger and trial balance | Append-only ledger, account activity, opening balances, trial balance | Reconciled accounting facts, balance reporting, swappable persistence adapter | In draft PR; checks pending |
 | 4. Period close | Cutoff, adjustments, accruals, deferrals, reversals, close evidence | Repeatable and traceable period close |
 | 5. Financial accounting and reporting | Accounting policy references, core financial statements, comparative reporting | Framework-aware financial reporting foundations |
 | 6. Initial framework profiles | Full PFRS, PFRS for SMEs, PFRS for SEs, IFRS/IAS adoption metadata | Versioned local and global reporting bases |

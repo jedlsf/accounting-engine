@@ -1,0 +1,133 @@
+# Persistence Adapter
+
+> Status: Implemented in Phase 3; full package verification is pending.
+> Package subpath: `@thezelijah/accounting-engine/persistence`
+
+## Purpose and ownership
+
+Persistence defines provider-neutral storage ports for Accounting Engine records and read models. It keeps database technology outside the core package so consumers can attach IndexedDB, SQLite, Supabase/PostgreSQL, another database, or a custom repository implementation without changing accounting-domain code.
+
+The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable production database.
+
+## Public surface
+
+- `AccountingPersistenceAdapter` and `AccountingStore`
+- `AccountingStoreOptions` and `createAccountingStore(options?)`
+- `createInMemoryAccountingPersistenceAdapter()`
+- `JournalRepository`
+- `GeneralLedgerRepository`
+- `GeneralLedgerAccountBalanceQuery`
+- `AccountingPageRequest`, `AccountingPage<T>`, `JournalQueryFilter`, and `GeneralLedgerQueryFilter`
+- `AccountingPersistenceValidationError`, `AccountingPersistenceConflictError`, and `AccountingPersistenceCursorError`
+
+## Default and custom providers
+
+A new independent memory adapter is created for every call without an adapter:
+
+```ts
+const store = createAccountingStore();
+```
+
+To use a custom provider:
+
+```ts
+const store = createAccountingStore({
+  adapter: myAccountingPersistenceAdapter,
+});
+```
+
+The custom object implements `AccountingPersistenceAdapter`, which composes `journals` and `generalLedger` repositories. The provider can be synchronous internally or asynchronous externally; the public interfaces return Promises.
+
+Provider-specific adapters are not included in the core package. They can be published independently and implement these interfaces as optional peer packages.
+
+## Repository operations
+
+### JournalRepository
+
+- `createDraft(journal)`: create an initial version-one draft with exactly one creation event.
+- `appendSnapshot(journal, expectedVersion)`: append a pre-posting lifecycle snapshot if the stored version matches; accounting content must be identical and exactly one allowed workflow event is appended.
+- `getJournal(bookId, journalId)`: retrieve the current snapshot.
+- `queryJournals(filter)`: bounded, deterministic, cursor-based query returning the latest snapshot for each journal ID.
+- `getRevision(bookId)`: monotonic source-history revision for rebuild consistency.
+- `commitBatch(batch)`: inherited from the Phase 2 `JournalPostingPort`; atomically persists posted journals and original-journal reversal updates.
+
+Drafts and workflow snapshots are versioned. Posted journals cannot be changed through `appendSnapshot`. Posting and reversal status updates are committed only via the atomic posting batch.
+
+### GeneralLedgerRepository
+
+- `appendBatch(batch)`: append an entire derived projection with source-batch idempotency and replay/conflict behavior.
+- `getPosting(bookId, id)`: retrieve a posting by composite `journalId` + `journalLineId` identity.
+- `queryPostings(filter)`: bounded, deterministic, cursor-based account activity query.
+- `getProjectionRevision(bookId)`: current derived projection revision.
+- `replaceProjection(input)`: atomic whole-book replacement of the derived read model after source-history and projection revision checks.
+
+A rebuild never updates or deletes journal history. It replaces only the derived General Ledger projection. The adapter should serialize replacement against concurrent appends and must reject stale source or projection revisions.
+
+## CRUD semantics and accounting immutability
+
+The adapter intentionally does not offer a generic CRUD surface for posted accounting history.
+
+| Operation | Journal history | General Ledger |
+|---|---|---|
+| Create | Create an initial draft | Not permitted directly; project from committed journals |
+| Read | Get latest snapshot | Get immutable posting |
+| Query | Bounded journal query | Bounded activity query |
+| Append | Append valid versioned pre-posting workflow snapshot; commit posted batch atomically | Append idempotent projection batch |
+| Replace | Not permitted for journal history | Explicit full-book rebuild of derived projection only |
+| Update/delete | Not exposed | Not exposed for individual postings |
+
+A user-facing `set`, generic `put`, or `delete` method would imply that a posted accounting fact can be overwritten or erased. Corrections must instead be represented by a new journal and reversal/adjustment postings.
+
+## Pagination and concurrency
+
+- Page default: 100; maximum: 500.
+- Cursors are opaque and bound to the original query filters and collection generation.
+- A changed collection invalidates an outstanding cursor; the adapter throws `AccountingPersistenceCursorError`.
+- Journal workflow appends use optimistic expected-version protection.
+- Journal posting batches require atomic persistence and idempotency keyed by ledger book + caller key.
+- Ledger projection append is unique by ledger book + source journal posting batch.
+- Whole-book rebuild uses journal-history and General Ledger revisions to reject stale work.
+
+Custom adapters must provide equivalent durable uniqueness, atomic transactions, concurrency protection, replay/conflict handling, and isolation. Merely implementing the TypeScript interface does not demonstrate those database-level guarantees.
+
+## In-memory lifecycle
+
+The default memory adapter:
+- has no module-level singleton or shared global state;
+- creates fresh maps for each store instance;
+- returns detached, frozen records;
+- enforces the same snapshot, idempotency, conflict, and cursor-generation rules as its public contract;
+- loses all data when the store or process is discarded.
+
+Store-level Trial Balance queries compare the latest posted/reversed journal snapshots against projected ledger rows before calculation. Every committed journal line must have exactly one matching posting; missing, duplicate, orphaned, stale, or content-mismatched rows cause a persistence conflict rather than a partial report.
+
+`AccountingStore.getAccountBalance({ context, accountId, ...filters })` reads every matching page, checks the projection revision remained stable, and calculates exact MajikMoney balances. Use `GeneralLedgerRepository.queryPostings` for activity pages; use the store convenience for a complete account balance over the supplied filters.
+
+Use it for tests, examples, prototypes, and ephemeral workflows. Use a durable custom provider for production data retention.
+
+## Limits
+
+- Query page size: 1–500, default 100.
+- Complete journal history read by a store operation: up to 500,000 journals.
+- Complete General Ledger history read by a store operation: up to 1,000,000 postings.
+- General Ledger append batch: 1–5,000 postings.
+- General Ledger full-book rebuild: up to 1,000,000 postings.
+
+## Related modules
+
+- [Journal Accounting](../journal-accounting/README.md) owns journal validation, workflow, posting, reversal, and atomic journal commit contracts.
+- [General Ledger](../general-ledger/README.md) owns immutable journal-derived ledger facts.
+- [Trial Balance](../trial-balance/README.md) calculates reporting-stage summaries from General Ledger.
+- [Accounting Foundations](../accounting-foundations/README.md) supplies entity/book/period context.
+
+## Explicit non-goals
+
+- A bundled IndexedDB, SQLite, Supabase, PostgreSQL, or hosted database client.
+- Database schema migrations, connection pools, credentials, network requests, authentication, or authorization.
+- Multi-provider distributed transactions. Journal posting and ledger projection are intentionally separate commits; projection can be retried or rebuilt from committed journal history.
+- Generic update/delete for posted accounting facts.
+- Durable storage in the default in-memory adapter.
+
+## Agent routing guidance
+
+Use Persistence when constructing an Accounting Store, injecting a database provider, implementing a storage adapter, or reasoning about storage concurrency, idempotency, cursor pagination, and rebuild operations. Do not put database client code inside General Ledger or Trial Balance. Keep provider-specific packages outside core and implement the stable persistence contracts.
