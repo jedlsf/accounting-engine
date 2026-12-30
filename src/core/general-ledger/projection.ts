@@ -53,7 +53,7 @@ export function prepareGeneralLedgerProjectionBatch(
         posting.requestFingerprint !== result.requestFingerprint ||
         journal.bookId !== bookId) {
       issues.push(issue(
-        \`journals[\${journalIndex}]\`,
+        `journals[${journalIndex}]`,
         "Every projected journal must be posted in the committed source batch and the same book.",
       ));
       continue;
@@ -64,7 +64,7 @@ export function prepareGeneralLedgerProjectionBatch(
       if (!(line.amount instanceof MajikMoney) || line.amount.toMinorBigInt() <= 0n ||
           line.amount.currency.code !== journal.lines[0]?.amount.currency.code) {
         issues.push(issue(
-          \`journals[\${journalIndex}].lines[\${lineIndex}].amount\`,
+          `journals[${journalIndex}].lines[${lineIndex}].amount`,
           "Ledger projection requires positive MajikMoney amounts in one journal currency.",
         ));
         continue;
@@ -98,7 +98,7 @@ export function prepareGeneralLedgerProjectionBatch(
     }
   }
   if (postings.length > MAX_GENERAL_LEDGER_PROJECTION_POSTINGS) {
-    issues.push(issue("postings", \`A projection may contain at most \${MAX_GENERAL_LEDGER_PROJECTION_POSTINGS} postings.\`));
+    issues.push(issue("postings", `A projection may contain at most ${MAX_GENERAL_LEDGER_PROJECTION_POSTINGS} postings.`));
   }
   if (issues.length > 0) throw new GeneralLedgerValidationError(issues);
   if (bookId === undefined) throw new GeneralLedgerValidationError([issue("bookId", "A ledger book is required.")]);
@@ -142,15 +142,15 @@ export function prepareGeneralLedgerRebuild(
   const postings: GeneralLedgerPosting[] = [];
   for (const [journalIndex, journal] of journalHistory.entries()) {
     if (journal.bookId !== bookId) {
-      issues.push(issue(\`journals[\${journalIndex}].bookId\`, "Rebuild history contains a journal from another book."));
+      issues.push(issue(`journals[${journalIndex}].bookId`, "Rebuild history contains a journal from another book."));
       continue;
     }
     if (journal.status !== "posted" && journal.status !== "reversed") {
-      issues.push(issue(\`journals[\${journalIndex}].status\`, "Only posted or reversed journals belong in a ledger rebuild."));
+      issues.push(issue(`journals[${journalIndex}].status`, "Only posted or reversed journals belong in a ledger rebuild."));
       continue;
     }
     if (journal.posting === undefined) {
-      issues.push(issue(\`journals[\${journalIndex}].posting\`, "Posted journal history must include posting metadata."));
+      issues.push(issue(`journals[${journalIndex}].posting`, "Posted journal history must include posting metadata."));
       continue;
     }
     const effectiveType = resolveEffectiveJournalType(journal, byId, new Set<string>(), issues);
@@ -158,7 +158,7 @@ export function prepareGeneralLedgerRebuild(
     for (const [lineIndex, line] of journal.lines.entries()) {
       if (!(line.amount instanceof MajikMoney) || line.amount.toMinorBigInt() <= 0n ||
           line.amount.currency.code !== journal.lines[0]?.amount.currency.code) {
-        issues.push(issue(\`journals[\${journalIndex}].lines[\${lineIndex}].amount\`, "Invalid posted MajikMoney amount."));
+        issues.push(issue(`journals[${journalIndex}].lines[${lineIndex}].amount`, "Invalid posted MajikMoney amount."));
         continue;
       }
       const amount = cloneMoney(line.amount);
@@ -316,16 +316,16 @@ function resolveEffectiveJournalType(
 ): JournalEntryType | undefined {
   if (journal.journalType !== "reversal") return journal.journalType;
   if (visiting.has(journal.id)) {
-    issues.push(issue(\`journalHistory[\${journal.id}].reversalOfJournalId\`, "Reversal lineage contains a cycle."));
+    issues.push(issue(`journalHistory[${journal.id}].reversalOfJournalId`, "Reversal lineage contains a cycle."));
     return undefined;
   }
   if (journal.reversalOfJournalId === undefined) {
-    issues.push(issue(\`journalHistory[\${journal.id}].reversalOfJournalId\`, "Reversal journal is missing its original journal reference."));
+    issues.push(issue(`journalHistory[${journal.id}].reversalOfJournalId`, "Reversal journal is missing its original journal reference."));
     return undefined;
   }
   const original = history.get(journal.reversalOfJournalId);
   if (original === undefined || original.bookId !== journal.bookId || original.status !== "reversed") {
-    issues.push(issue(\`journalHistory[\${journal.id}].reversalOfJournalId\`, "Reversal lineage must resolve to the original reversed journal."));
+    issues.push(issue(`journalHistory[${journal.id}].reversalOfJournalId`, "Reversal lineage must resolve to the original reversed journal."));
     return undefined;
   }
   visiting.add(journal.id);
