@@ -54,7 +54,7 @@ Provider-specific adapters are not included in the core package. They can be pub
 
 ## Provider adapter conformance
 
-The core's repository tests exercise the in-memory implementation only. An optional provider package must run equivalent integration tests against its actual database and demonstrate:
+The core's repository tests exercise the in-memory implementation only. Every durable provider implementation—whether first-party and shipped as an opt-in module in this package or consumer-owned—must run equivalent integration tests against its actual database and demonstrate:
 
 - Store/tenant isolation and immutable source lineage.
 - Atomic journal posting and reversal updates, including no partial writes on a late conflict.
@@ -63,7 +63,7 @@ The core's repository tests exercise the in-memory implementation only. An optio
 - Idempotent General Ledger projection, conflict detection, and revision-guarded rebuild/recovery.
 - Schema migration behavior and recovery after interrupted operations.
 
-Passing the in-memory tests, implementing the TypeScript interfaces, or advertising support for a database does not prove a provider's durability or production readiness. Provider packages own database-specific transaction, uniqueness, locking, schema migration, credentials, authentication, and authorization behavior.
+Passing the in-memory tests, implementing the TypeScript interfaces, or advertising support for a database does not prove a provider's durability or production readiness. Provider implementations own database-specific transaction, uniqueness, locking, schema migration, credentials, authentication, and authorization behavior.
 
 ## Repository operations
 
