@@ -102,7 +102,7 @@
 - [ ] Run Phase 4 and full regression `npm run check`; retain actual output.
 - [ ] Verify built root and `accounting-periods-and-close` subpath imports through a packed-tarball consumer.
 - [ ] Review durable adapter contract changes for serializable transaction/locking implementations before production use.
-- [ ] Resolve all typecheck, test, build, package/export, and documentation review feedback before release or production use.
+- [ ] Resolve all typecheck, test, build, package/export, and documentation review feedback before declaring the package release-verified.
 
 ## 7. Subledger and workflow acceptance
 
