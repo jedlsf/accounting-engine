@@ -199,7 +199,7 @@
 - Run npm run check.
 - Verify packed root, financial-accounting, and financial-reporting imports.
 - Inspect all diffs for exactOptionalPropertyTypes, stable ordering, source lineage, account coverage, policy effective dates, comparative constraints, and signed amount arithmetic.
-- Keep the PR draft if typecheck/test/build/packed-consumer commands cannot be run; state the actual verification status.
+- Do not treat the milestone as release-verified until typecheck, full Vitest, build, packed-consumer checks, and the required accounting-domain review have recorded evidence.
 
 
 ## Milestone closeout
