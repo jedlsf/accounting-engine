@@ -45,6 +45,9 @@ export type AccountingIdentifierKind =
   | "audit-adjustment"
   | "audit-response"
   | "auditor-opinion-evidence"
+  | "mis-report"
+  | "mis-series"
+  | "mis-metric"
   | "jurisdiction"
   | "jurisdiction-relationship"
   | "accounting-pack";

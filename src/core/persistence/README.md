@@ -1,11 +1,11 @@
 # Persistence Adapter
 
-> Status: Phases 3 and 4 persistence are merged (Phase 4 in PR #5). Package typecheck/test/build and packed-consumer evidence remain pending.
+> Status: Provider-neutral journal, General Ledger, and period repositories plus an isolated in-memory adapter are implemented and verified. Optional database adapters and provider-specific durable-conformance evidence remain separate.
 > Package subpath: `@thezelijah/accounting-engine/persistence`
 
 ## Purpose and ownership
 
-Persistence defines provider-neutral storage ports for Accounting Engine records and read models. It keeps database technology outside the core package so consumers can attach IndexedDB, SQLite, Supabase/PostgreSQL, another database, or a custom repository implementation without changing accounting-domain code.
+Persistence defines provider-neutral storage ports for Accounting Engine records and read models. It keeps database technology outside the core package so consumers can attach separate IndexedDB, SQLite, PostgreSQL/Supabase, MongoDB, or custom adapter packages without changing accounting-domain code. These are compatible provider targets, not bundled or production-verified implementations.
 
 The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable production database.
 
@@ -20,6 +20,7 @@ These are planned acceptance requirements, not current public repositories or pa
 ## Public surface
 
 - `AccountingPersistenceAdapter` and `AccountingStore`
+- `AbstractAccountingPersistenceAdapter` for class-based provider implementations
 - `AccountingStoreOptions` and `createAccountingStore(options?)`
 - `createInMemoryAccountingPersistenceAdapter()`
 - `JournalRepository`
@@ -47,7 +48,22 @@ const store = createAccountingStore({
 
 The custom object implements `AccountingPersistenceAdapter`, which composes `journals`, `generalLedger`, and `periods` repositories. The provider can be synchronous internally or asynchronous externally; the public interfaces return Promises.
 
-Provider-specific adapters are not included in the core package. They can be published independently and implement these interfaces as optional peer packages.
+Class-based providers may extend `AbstractAccountingPersistenceAdapter` and provide those same repositories. The base class adds no persistence behavior or transaction guarantees; it is a typed extension point for provider packages.
+
+Provider-specific adapters are not included in the core package. They can be published independently and implement these interfaces as optional packages. Each `AccountingStore` receives one composite adapter; splitting repositories across databases does not create cross-provider transaction guarantees.
+
+## Provider adapter conformance
+
+The core's repository tests exercise the in-memory implementation only. An optional provider package must run equivalent integration tests against its actual database and demonstrate:
+
+- Store/tenant isolation and immutable source lineage.
+- Atomic journal posting and reversal updates, including no partial writes on a late conflict.
+- Concurrent idempotent retries, conflicting replay rejection, and optimistic version protection.
+- Bounded cursor pagination with stable filter/revision checks.
+- Idempotent General Ledger projection, conflict detection, and revision-guarded rebuild/recovery.
+- Schema migration behavior and recovery after interrupted operations.
+
+Passing the in-memory tests, implementing the TypeScript interfaces, or advertising support for a database does not prove a provider's durability or production readiness. Provider packages own database-specific transaction, uniqueness, locking, schema migration, credentials, authentication, and authorization behavior.
 
 ## Repository operations
 
@@ -146,7 +162,7 @@ Use it for tests, examples, prototypes, and ephemeral workflows. Use a durable c
 
 ## Explicit non-goals
 
-- A bundled IndexedDB, SQLite, Supabase, PostgreSQL, or hosted database client.
+- A bundled IndexedDB, SQLite, Supabase, PostgreSQL, MongoDB, or hosted database client.
 - Database schema migrations, connection pools, credentials, network requests, authentication, or authorization.
 - Multi-provider distributed transactions. Journal posting and ledger projection are intentionally separate commits; projection can be retried or rebuilt from committed journal history.
 - Generic update/delete for posted accounting facts.

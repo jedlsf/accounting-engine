@@ -9,6 +9,7 @@ export * from "./financial-accounting/index.js";
 export * from "./financial-reporting/index.js";
 export * from "./notes-and-disclosures/index.js";
 export * from "./audit-support/index.js";
+export * from "./mis-reporting/index.js";
 export * from "./accounting-periods-and-close/index.js";
 export * from "./persistence/index.js";
 

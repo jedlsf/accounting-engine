@@ -138,11 +138,17 @@
       "types": "./dist/core/audit-support/index.d.ts",
       "import": "./dist/core/audit-support/index.js",
       "default": "./dist/core/audit-support/index.js"
+    },
+    "./mis-reporting": {
+      "types": "./dist/core/mis-reporting/index.d.ts",
+      "import": "./dist/core/mis-reporting/index.js",
+      "default": "./dist/core/mis-reporting/index.js"
     }
   },
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "API_REFERENCE.md",
     "INSTALLATION_GUIDE.md",

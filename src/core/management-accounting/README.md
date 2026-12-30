@@ -18,7 +18,7 @@ No account type, normal balance, account name, or dimension value is used to inf
 
 ## MIS reporting boundary
 
-This module supplies ledger-derived historical financial actuals grouped by explicit management centers and account classifications. It is a foundation for a future MIS Reporting composition layer, not a complete MIS engine. Operational KPIs (sales volumes, headcount, production/service measures and similar inputs) must arrive through explicit source integrations with provenance. Budgets, budget versions, commitments, forecasts, scenarios and budget-versus-actual calculations belong to Budget Engine. Budget Engine depends on Accounting Engine and consumes its public posted actuals/accounting-context contracts; Accounting Engine has no reverse dependency or Budget Engine callback.
+This module supplies ledger-derived historical financial actuals grouped by explicit management centers and account classifications. The MIS Reporting composition foundation combines a complete revision-pinned Accounting Actuals snapshot with caller-supplied external series; it does not yet adapt these management-center views or operational source systems. Operational KPIs (sales volumes, headcount, production/service measures and similar inputs) must arrive through explicit source integrations with provenance. Budgets, budget versions, commitments, forecasts, scenarios and budget-versus-actual calculations belong to Budget Engine. Budget Engine depends on Accounting Engine and consumes its public posted actuals/accounting-context contracts; Accounting Engine has no reverse dependency or Budget Engine callback.
 
 ## Related domains
 

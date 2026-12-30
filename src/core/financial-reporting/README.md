@@ -39,7 +39,7 @@ Import from the package root or the financial-reporting subpath.
 - **Audited Balance Sheet:** not certified by this module. Accounting data can support audit preparation; independent auditor opinion/sign-off is external evidence and future Audit Support owns its evidence workflow.
 - **Notes to Accounts:** current `FinancialStatementNote` retains metadata, source, related lines and policy references; full framework-aware Notes and Disclosures generation is planned.
 - **Budget Report:** owned by Budget Engine. Accounting Engine supplies committed actuals/accounting context only; Budget Engine depends on Accounting Engine.
-- **MIS Report:** current management/cost/project actuals are inputs; complete MIS composition with external operational KPIs is planned.
+- **MIS Report:** a bounded composition API combines complete Accounting Actuals with explicitly sourced operational/planning series; adapters and calculations remain downstream.
 - **Reconciliation Statement:** this module supports explicit statement equations and cash-flow reconciliation; broader reconciliation workflows live in existing subledger/bank primitives and a future unified Reconciliation Framework.
 
 ## Statement source rules

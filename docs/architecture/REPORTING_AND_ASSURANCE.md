@@ -14,7 +14,7 @@
 | Statement of Changes in Equity | Financial Reporting | Implemented as a generic mapped statement using explicit opening, movement and ending account mappings. The SDK does not synthesize equity journals or infer owner/reserve/OCI events. |
 | Notes to Accounts | Structured assembly foundation | FinancialStatementNote remains the metadata/source contract; Notes and Disclosures assembles four explicit caller-supplied section kinds and preserves line/policy/source references. Framework-specific required-note applicability and completeness are not assessed. |
 | Budget Report | Budget Engine + consuming application | Budget Engine owns budget records, calculations, commitments, forecasts and budget-versus-actual. Accounting Engine supplies posted actuals and accounting context only. |
-| MIS Report | Management Accounting + planned MIS Reporting | Management, cost and project actual views exist. A complete MIS composition layer and operational KPI adapters remain planned. Budget/forecast values remain external. |
+| MIS Report | MIS Reporting + Accounting Actuals | Implemented composition foundation: one complete, revision-pinned actuals snapshot plus explicitly sourced operational KPI, budget, commitment, forecast and scenario series. External adapters/calculations remain out of scope; budget/forecast values remain externally owned. |
 | Reconciliation Statement | Existing reconciliation primitives + planned Reconciliation Framework | Existing subledger-to-GL exact reconciliation, bank statement candidate matching and financial-statement equations are bounded capabilities. A unified statement/workflow across accounting domains is planned. |
 
 ## Financial reporting
@@ -77,9 +77,9 @@ Matching suggestions may assist a user, but candidate selection, tolerance appro
 
 ## MIS and management reporting
 
-Management Accounting, Cost Accounting and Project Accounting currently provide bounded, ledger-derived actual views. A planned MIS Reporting layer should compose these with approved and provenance-carrying operational inputs such as sales, production, headcount, service delivery, customer activity and other KPIs.
+Management Accounting, Cost Accounting and Project Accounting provide bounded, ledger-derived actual views. MIS Reporting composes a complete, revision-pinned Accounting Actuals snapshot with caller-supplied external series. Each series and metric preserves its owner, source revision, source references and kind; metric dates must lie within the actuals period. External inputs may include approved operational measures such as sales, production, headcount, service delivery, customer activity and other KPIs.
 
-MIS outputs may include financial performance, liquidity, working capital, profitability, cost performance, segment/department performance, project contribution and operational metrics. Actual, budget, commitment, forecast and scenario values must be clearly distinguished by source and ownership.
+The composition supports financial actuals and external operational metrics, budgets, commitments, forecasts and scenarios as distinct series. It does not adapt external systems, calculate a management-center projection, calculate budget/forecast values, convert currency, or make recommendations. Money metrics use MajikMoney in the actuals functional currency; quantities require explicit units.
 
 Budget data and budget-versus-actual calculations are consumed from Budget Engine; they are not implemented as Accounting Engine budget modules.
 
@@ -95,6 +95,10 @@ Future report artifacts should be reproducible and immutable, preserving:
 - External submission, auditor or regulator evidence, when supplied.
 
 PDF, spreadsheet, XBRL, regulator-specific or other serializers should live in reporting adapters or separately versioned format packages. Core report models must not require a specific renderer or filing portal.
+
+Retention periods, legal holds, deletion restrictions, and permitted export destinations must be selected by the consuming organization under its applicable legal and contractual obligations; the core does not select a retention rule. A provider or report-artifact service should preserve immutable source snapshots and serializer versions, enforce access controls, document backup/restore procedures, and exercise recovery tests before production use. Exported files and their source references require the same sensitivity controls as the underlying accounting data.
+
+The package does not currently implement a report-artifact repository, PDF/spreadsheet/XBRL serializer, retention scheduler, or backup/restore service. The requirements above are integration guidance, not evidence that an artifact or provider is durable or compliant.
 
 ## Release gates
 

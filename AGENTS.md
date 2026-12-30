@@ -141,7 +141,7 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 | Cost center, profit center, variance, responsibility reporting | Management Accounting |
 | Budget actuals consumed by Budget Engine | Accounting Engine public actuals/read APIs; Budget Engine owns the downstream adapter and all budget calculations |
 | Structured notes and disclosure assembly | Notes and Disclosures module; framework-pack applicability and required-disclosure coverage remain unassessed |
-| Audit evidence, unified reconciliation and MIS reports | Reporting and Assurance architecture; planned domain modules until implemented |
+| Audit evidence, unified reconciliation and MIS reports | Reporting and Assurance architecture; inspect implemented Audit Support/MIS modules and the still-planned unified Reconciliation work |
 | Enterprise cost pools, allocation drivers, detailed cost model | Costing Engine through a documented integration port |
 | Tax law, rate selection, taxable classification, tax assessment | Independent Tax Engine; Accounting Engine records resulting accounting effects |
 | Customer and supplier balance control | Accounts Receivable / Accounts Payable subledgers |
@@ -164,8 +164,8 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 
 ## Reporting, assurance and data ownership
 
-- Financial Reporting owns mapped statement projections; Notes and Disclosures, Audit Support, unified Reconciliation and MIS Reporting are planned capabilities until implemented and exported.
-- Current note metadata is not a full disclosure generator. Cash-flow statement projection requires explicit source-classified movements. Management/cost/project actual views are not a complete MIS, budget or forecast engine.
+- Financial Reporting owns mapped statement projections; Notes and Disclosures, Audit Support and bounded MIS Reporting composition are implemented/exported foundations. Unified Reconciliation remains planned.
+- Notes assembly is not a full disclosure generator. Cash-flow statement projection requires explicit source-classified movements. MIS composition preserves external operational and planning series but does not adapt or calculate them; management/cost/project actual views are not a complete budget or forecast engine.
 - A report generated or reconciled by Accounting Engine is not an independent auditor opinion. Preserve external auditor evidence and sign-off; never self-certify an output as audited.
 - Distinguish accounting frameworks from local adoption, regulatory, prudential, recordkeeping and reporting/export overlays.
 - Jurisdiction applicability must be explicit, hierarchical, effective-dated and source-backed; do not infer it from a single country field, locale, currency or registered address.

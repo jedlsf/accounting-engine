@@ -410,7 +410,7 @@ Exit criteria:
 
 ## Phase 14 — Reporting, audit and reconciliation completeness
 
-> Partially implemented. The bounded Notes and Disclosures assembly and immutable Audit Support evidence-register foundations are implemented. Framework-pack applicability and completeness, expanded Cash Flow, unified Reconciliation and MIS remain planned; existing four-statement projections and bounded reconciliation primitives retain their documented limits.
+> Partially implemented. Bounded Notes and Disclosures assembly, immutable Audit Support evidence-register and MIS composition foundations are implemented. Framework-pack applicability and completeness, expanded Cash Flow, unified Reconciliation, external MIS adapters/calculations and report artifacts remain planned; existing four-statement projections and bounded reconciliation primitives retain their documented limits.
 
 Deliver:
 - Framework/industry-pack disclosure applicability, required-note catalogues and complete disclosure coverage on top of the implemented structured assembly foundation. The foundation already records caller-calculated schedules, externally supplied facts, professional judgments and unsupported items with source and report links.
@@ -418,7 +418,7 @@ Deliver:
 - Reproducible report artifacts with immutable inputs, source fingerprints, policy/framework/chart/mapping versions, generation metadata and reconciliation outcomes.
 - Expanded Cash Flow Statement preparation (direct/indirect methods, non-cash adjustments, working capital and currency effects) only where supported by explicit source facts and reviewed policy.
 - A unified Reconciliation Framework spanning bank, subledgers, assets, inventory, payroll/tax integrations, intercompany, suspense/clearing, migration balances and financial statements.
-- MIS reporting composition for ledger-derived actuals and externally sourced operational KPIs. Budget/forecast results remain downstream Budget Engine data.
+- Extend MIS reporting composition to downstream adapters/calculations for ledger-derived actuals and externally sourced operational KPIs. Budget/forecast results remain downstream Budget Engine data; the current foundation composes explicit series without calculating them.
 
 Exit criteria:
 - Each report type has deterministic fixtures, source-lineage tests, boundary/adversarial tests and clear unsupported cases.

@@ -35,6 +35,7 @@ The package exposes the following entrypoints:
 | `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdiction registry and exact-version extension-pack manifests |
 | `@thezelijah/accounting-engine/accounting-actuals` | Complete posted actuals snapshots for downstream consumers |
 | `@thezelijah/accounting-engine/audit-support` | Immutable, source-linked audit-evidence register snapshots |
+| `@thezelijah/accounting-engine/mis-reporting` | Composition of complete Accounting Actuals with explicitly sourced external management series |
 
 ## Financial accounting and reporting
 
@@ -47,6 +48,10 @@ A cash-flow projection additionally requires caller-supplied, source-referenced 
 ## Audit Support
 
 Audit preparation workflows can use the `audit-support` subpath for caller-supplied requests, schedules, working-paper references, findings, proposed-adjustment evidence, management responses, and external auditor opinion references. These records are not authenticated; the module always reports assurance as not assessed.
+
+## MIS Reporting
+
+Use `createMISReport()` from the package root or `@thezelijah/accounting-engine/mis-reporting` to compose a complete Accounting Actuals snapshot with externally sourced operational KPIs, budgets, commitments, forecasts, and scenarios. Each series preserves its owner, source revision, and source references. Money metrics must use MajikMoney in the actuals functional currency; quantity metrics require an explicit unit. The module performs no budget or forecast calculations and does not replace external source systems.
 
 ## Create an Accounting Store
 
@@ -97,7 +102,7 @@ const store = createAccountingStore({
 });
 ```
 
-A provider can be backed by IndexedDB, SQLite, Supabase/PostgreSQL, another database, or a custom storage service. Provider SDKs and database connection code are not bundled into the core Accounting Engine package; they belong in optional adapter packages or the consuming application.
+A provider can be backed by IndexedDB, SQLite, PostgreSQL/Supabase, MongoDB, another database, or a custom storage service. Each optional provider package implements the public adapter contract; provider SDKs and database connection code are not bundled into the core Accounting Engine package. One store uses one composite adapter, and cross-provider distributed transactions are not implied.
 
 The adapter must honor the same accounting contract regardless of provider:
 - journal workflow snapshots use optimistic version checks;

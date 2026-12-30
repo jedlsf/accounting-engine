@@ -123,7 +123,7 @@ This file records the decisions that govern the Accounting Engine architecture. 
 
 ## ADR-020 — Provider-neutral accounting persistence with an isolated memory default
 
-**Decision:** Accounting Engine defines provider-neutral journal and General Ledger repository contracts. `createAccountingStore()` creates a fresh, instance-scoped in-memory adapter when no adapter is supplied. Durable providers such as IndexedDB, SQLite, Supabase/PostgreSQL, or other databases implement the same public contracts outside the core package.
+**Decision:** Accounting Engine defines provider-neutral journal and General Ledger repository contracts. `createAccountingStore()` creates a fresh, instance-scoped in-memory adapter when no adapter is supplied. Optional provider packages for IndexedDB, SQLite, Supabase/PostgreSQL, MongoDB, or other databases implement the same public contracts outside the core package. One store uses one composite adapter; cross-provider distributed transactions are not promised.
 
 **Reason:** Consumers can select storage without coupling accounting logic to one database SDK or requiring provider dependencies. In-memory storage gives tests and ephemeral workflows a zero-configuration implementation while making its process-local lifetime explicit.
 

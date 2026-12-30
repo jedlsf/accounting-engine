@@ -322,7 +322,7 @@ Wave B's exit condition is met by report-level identification and immutable rete
 **Wave D boundary:** a source catalogue, helper calculation, journal-link validator or artifact manifest does not prove standards compliance, entity eligibility, regulator approval, submission, filing or tax compliance.
 ## 7D. Wave E — Reporting, audit, reconciliation and MIS completeness (Milestone 14)
 
-> **Status:** In progress. Bounded Notes and Disclosures assembly and immutable Audit Support evidence-register foundations are implemented; framework-aware applicability/completeness, unified reconciliation, MIS, and the other Phase 14 workstreams remain open.
+> **Status:** In progress. Bounded Notes and Disclosures assembly, immutable Audit Support evidence-register foundations, and MIS composition of revision-pinned actuals with explicitly sourced series are implemented. Framework-aware applicability/completeness, unified reconciliation, adapters, sample outputs, professional review, and the other Phase 14 workstreams remain open.
 
 ### Report coverage and extension requirements
 
@@ -336,7 +336,7 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [ ] Implement complete Notes and Disclosures assembly from selected framework/industry packs; determine applicability and required coverage from authoritative, versioned and professionally reviewed packs.
 - [ ] Preserve Statement of Changes in Equity mapping and add explicitly sourced equity movement workflows where supported; never synthesize owner, reserve, OCI or distribution facts.
 - [ ] Keep Budget Report generation and all budget planning/execution calculations in Budget Engine; Accounting Engine only supplies posted actuals and accounting context.
-- [ ] Implement MIS Reporting composition for financial actuals plus explicitly sourced external operational KPIs; distinguish actuals, budgets, commitments, forecasts and scenarios.
+- [x] Implement bounded MIS Reporting composition for complete financial actuals plus explicitly sourced external operational KPIs; preserve separate budget, commitment, forecast and scenario series without calculating them.
 - [ ] Implement a unified Reconciliation Framework for bank, AR/AP, inventory, fixed assets, payroll/tax integrations, intercompany, suspense/clearing, opening balances and financial statements as applicable.
 - [ ] Preserve reconciliation variances, matched/unmatched records, evidence, exception resolution, approval history and exact source lineage; never silently force a balance.
 - [ ] Add sample outputs, adversarial tests, source-lineage tests, mapping-completeness tests and qualified accounting-professional review for each supported statement/disclosure scope.
@@ -348,9 +348,9 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [x] Exclude draft, submitted, rejected and unposted journal records from posted actuals; preserve posted adjustment/reversal lineage.
 - [x] Make filtered/partial actuals explicit and prevent them from being represented as complete entity/book snapshots.
 - [ ] Ensure Budget Engine consumes Accounting Engine's public API and depends on the Accounting Engine package.
-- [ ] Prohibit Budget Engine imports, dependencies, callbacks, class hooks, adapters and plugin hosts in Accounting Engine.
+- [x] Prohibit Budget Engine imports, dependencies, callbacks, class hooks, adapters and plugin hosts in Accounting Engine; package/source architecture tests guard reverse dependencies and host symbols.
 - [ ] Place any bridge in Budget Engine or the consuming application; test the package dependency graph for one-way direction.
-- [ ] Keep budgets, versions, proposals, approvals, commitments, transfers, forecasts and budget-versus-actual calculations outside Accounting Engine.
+- [x] Keep budgets, versions, proposals, approvals, commitments, transfers, forecasts and budget-versus-actual calculations outside Accounting Engine; only externally sourced series are composed.
 
 ## 7E. Wave F — Jurisdiction, framework packs and persistence/adapter architecture (Milestone 15)
 
@@ -365,17 +365,21 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [x] Exclude unposted journals; preserve posted reversal and adjustment lines in the read model without silently netting them away.
 - [ ] Demonstrate the Accounting Actuals contract through a consumer-side Budget Engine adapter or application composition; keep all Budget Engine dependencies outside this package.
 - [ ] Expand provider-neutral persistence contracts to every supported aggregate: foundations, charts, policies/framework selections, subledgers, cash/bank records, assets, inventory, schedules, reconciliations, disclosures, audit evidence and report artifacts.
-- [ ] Keep provider implementations external; do not claim full durable persistence until provider conformance and transaction guarantees are demonstrated.
-- [ ] Add adapter conformance suites for isolation, atomicity, concurrency, idempotency, replay conflicts, versioning, cursor correctness, recovery and source provenance.
+- [x] Keep provider implementations external to the core package; optional SQLite, IndexedDB, PostgreSQL/Supabase, MongoDB and other adapters implement the provider-neutral contracts.
+- [x] Cover in-memory adapter isolation, atomicity, concurrent idempotent posting, replay conflicts, versioning, cursor validation, recovery/rebuild and source lineage in core tests.
+- [ ] Demonstrate durable-provider conformance and transaction guarantees; publish/reuse provider-package conformance tests across durable adapters.
 
 ## 7F. Wave G — Production and ecosystem finalization (Milestone 16)
 
 - [x] Verify the complete package with typecheck, tests, build and packed-consumer root/subpath imports on the final revision.
-- [ ] Establish required CI checks, protected main-branch merge gates and dependency/security scanning.
+- [x] Add repository-controlled Node-matrix CI, CodeQL, dependency-audit and Dependabot workflow definitions.
+- [ ] Run required checks successfully in GitHub and configure protected-main required status checks and merge gates.
 - [ ] Demonstrate at least one durable provider adapter with transactionality, concurrency, idempotency, recovery and migration evidence.
 - [ ] Demonstrate one-way Budget Engine consumption using a consumer-side adapter or application composition without a reverse dependency.
-- [ ] Complete tenant isolation, authorization integration, segregation-of-duties and access-audit guidance.
-- [ ] Complete reproducible report artifact, export and retention/recovery guidance.
+- [x] Document tenant isolation, authorization, segregation-of-duties and access-audit requirements at consumer/provider boundaries.
+- [ ] Demonstrate tenant isolation and authorization integration in a durable provider/application; security guidance is not runtime enforcement.
+- [x] Document reproducible report-artifact, export, retention, backup and recovery requirements and current non-implementation.
+- [ ] Implement and restore-test durable reproducible report artifacts, export and retention/recovery workflows.
 - [ ] Record accounting, audit and regulatory professional review for every claimed supported scope.
 
 ## 8. Subledger and workflow acceptance
@@ -453,7 +457,7 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [x] API_REFERENCE.md reflects the actual public API.
 - [ ] README examples compile or execute against the package.
 - [ ] Framework documentation identifies versions, authorities, dates, coverage, and exclusions.
-- [ ] CHANGELOG/release notes identify public API and framework behavior changes.
+- [x] CHANGELOG/release notes identify current public API additions and boundaries; framework behavior changes remain unclaimed.
 - [x] Package exports expose only supported entrypoints.
 - [x] Package tarball contains required runtime files and intended documentation.
 - [x] Consumer install/import smoke test passes.

@@ -24,6 +24,7 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdiction registry, exact hierarchy/relationship resolution, and version-pinned extension-pack manifests |
 | `@thezelijah/accounting-engine/accounting-actuals` | Revision-pinned complete posted actuals snapshots reconciled against authoritative journal history |
 | `@thezelijah/accounting-engine/audit-support` | Immutable audit-evidence registers, external working-paper/schedule references, findings, responses, proposed adjustments and auditor-opinion references |
+| `@thezelijah/accounting-engine/mis-reporting` | Immutable composition of revision-pinned Accounting Actuals with explicitly sourced operational KPI, budget, commitment, forecast and scenario series |
 | `@thezelijah/accounting-engine/subledger-accounting` | Source provenance, open-item primitives, journal links, and subledger-to-GL reconciliation |
 | `@thezelijah/accounting-engine/accounts-receivable` | Receivable records, receipt allocations, aging, and control balances |
 | `@thezelijah/accounting-engine/accounts-payable` | Payable records, payment allocations, aging, and control balances |
@@ -71,6 +72,16 @@ Import from the package root or `@thezelijah/accounting-engine/audit-support`.
 - `AUDIT_SUPPORT_LIMITS` and `AuditSupportValidationError`
 
 The register validates entity/period scope, source references, record bounds, workflow values, and local cross-references, then returns a detached immutable snapshot. Proposed adjustments refer to external records and do not create journals. Auditor identity and opinion details are externally attributed input, not authenticated or verified by the package. Every register reports `assuranceAssessment: "not-assessed"`; an evidence reference does not certify independence, report authenticity, audit scope, or audited financial statements. Persistence and access authorization remain consumer/provider responsibilities.
+
+## MIS Reporting
+
+Import from the package root or `@thezelijah/accounting-engine/mis-reporting`.
+
+- `MISReportInput`, `MISReport`, `MISExternalSeries`, and `MISMetric`
+- `createMISReport(input)` and `validateMISReportInput(input)`
+- `MIS_REPORTING_LIMITS` and `MISReportingValidationError`
+
+MIS Reporting composes one complete, reconciled, unfiltered Accounting Actuals snapshot with caller-supplied external series. Each series and metric retains ownership, source revision, source references, and classification. Money values use MajikMoney in the actuals functional currency; quantity values use bounded decimal strings and explicit units. Dates must fall within the actuals period. Snapshot metadata and Trial Balance consistency are validated, but source authenticity is not authenticated. The module does not calculate financial actuals, operational metrics, budgets, commitments, forecasts, or scenarios, and it does not convert currency or make assurance claims.
 
 ## Package facade
 
@@ -388,10 +399,10 @@ The current public reporting APIs expose the following scope:
 | Statement of Changes in Equity | Implemented as mapped projection | Explicit opening, movement and ending mappings; no equity journal generation is inferred. |
 | Notes to Accounts | Structured assembly foundation | FinancialStatementNote retains metadata; the Notes and Disclosures module assembles four explicit source-linked section kinds. Framework-specific applicability and completeness remain unassessed. |
 | Budget Report | Externally owned | Budget Engine owns budget records and calculations; Accounting Engine supplies posted actuals and accounting context only. |
-| MIS Report | Partial actuals support | Management/cost/project actuals exist; complete MIS composition and operational KPI ingestion are not implemented. |
+| MIS Report | Bounded composition foundation | Complete actuals are composed with explicitly sourced operational and planning series; external ingestion/calculations remain downstream. |
 | Reconciliation Statement | Partial primitives | Subledger-to-GL reconciliation, bank-candidate matching and statement equations exist; a unified workflow is planned. |
 
-The Notes and Disclosures assembly API is now published. Framework-pack disclosure applicability/completeness, Audit Support, unified Reconciliation and MIS Reporting remain planned capabilities. See [Notes and Disclosures](src/core/notes-and-disclosures/README.md) and [Reporting and Assurance](docs/architecture/REPORTING_AND_ASSURANCE.md).
+The Notes and Disclosures, Audit Support and MIS Reporting foundation APIs are published. Framework-pack disclosure applicability/completeness and unified Reconciliation remain planned capabilities. See [Notes and Disclosures](src/core/notes-and-disclosures/README.md), [MIS Reporting](src/core/mis-reporting/README.md) and [Reporting and Assurance](docs/architecture/REPORTING_AND_ASSURANCE.md).
 
 ### Downstream Budget Engine integration
 
@@ -529,9 +540,10 @@ Import from the package root or `@thezelijah/accounting-engine/persistence`.
 
 - `createAccountingStore(options?)`
 - `createInMemoryAccountingPersistenceAdapter()`
+- `AbstractAccountingPersistenceAdapter` for provider-specific classes that implement the repository ports
 - `AccountingStore` and `AccountingStoreOptions`
 - `AccountingPersistenceAdapter`
-- `JournalRepository` and `GeneralLedgerRepository`
+- `JournalRepository`, `GeneralLedgerRepository`, and `AccountingPeriodRepository`
 - `GeneralLedgerAccountBalanceQuery`
 - `AccountingPageRequest`, `AccountingPage<T>`, `JournalQueryFilter`, and `GeneralLedgerQueryFilter`
 - `AccountingPersistenceValidationError`, `AccountingPersistenceConflictError`, and `AccountingPersistenceCursorError`
@@ -550,6 +562,8 @@ Inject any provider that implements the public persistence contract:
 const store = createAccountingStore({ adapter: myAccountingPersistenceAdapter });
 ```
 
+For class-based providers, extend `AbstractAccountingPersistenceAdapter` and supply its `journals`, `generalLedger`, and `periods` repositories. The base class is an extension point only; it does not provide database transactions, durability, tenant isolation, or recovery behavior.
+
 Use the provider-backed account balance convenience when you need a complete exact balance rather than a single page of activity:
 
 ```ts
@@ -562,7 +576,7 @@ const balance = await store.getAccountBalance({
 
 This reads every matching posting page and returns MajikMoney debit/credit totals, ending balance, and signed minor-unit position. The context supplies the ledger book and functional currency.
 
-The core does not bundle IndexedDB, SQLite, Supabase, PostgreSQL, or other provider dependencies. A provider package implements the same interfaces and can be swapped without changing accounting-domain code.
+The core does not bundle IndexedDB, SQLite, Supabase/PostgreSQL, MongoDB, or other provider dependencies. Separate provider packages implement the same interfaces and can be selected without changing accounting-domain code. Interface compatibility alone does not prove durability or transaction guarantees; one store uses one composite adapter.
 
 ### Repository semantics
 

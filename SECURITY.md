@@ -24,4 +24,15 @@ Please report suspected vulnerabilities privately to business@thezelijah.world. 
 
 ## Current status
 
-The initial foundation release does not implement a persistence layer, authentication, authorization, ledger, or regulatory filing integration. Security controls must be assessed again as those capabilities are introduced.
+The package provides an instance-scoped in-memory persistence adapter and provider-neutral journal, General Ledger, and period-workflow ports. It does not ship a durable provider, authenticate actors, authorize reads or writes, isolate tenants, enforce role separation, or maintain a security access log. Book/entity identifiers and accounting audit metadata are domain scope/provenance, not security boundaries or proof of identity.
+
+## Consumer and provider security responsibilities
+
+- Authenticate users and services in the consuming application. Treat actor IDs carried in accounting audit metadata as caller assertions.
+- Apply authorization to every operation and report/export; do not rely on obscurity of entity, book, journal, or cursor identifiers.
+- For multi-tenant storage, enforce tenant scope in provider keys, uniqueness constraints, and every read/write query. Include adversarial cross-tenant access tests; book scope alone does not establish tenant isolation.
+- Enforce segregation of duties in the consumer workflow. Distinct submitted/approved actor values are not proof that the actors are different authenticated principals.
+- Record access decisions, security-sensitive reads/exports, authorization changes, and administrative actions in a tamper-resistant security audit system outside this package. Accounting audit metadata tracks domain events, not access history.
+- Provider packages own database credentials, encryption, key management, transaction isolation, backups, restoration, and schema migration controls. Never place secrets in accounting snapshots or source references.
+
+These are integration requirements, not implemented security controls or a certification of a provider or deployment.
