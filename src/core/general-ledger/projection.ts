@@ -1,0 +1,353 @@
+import { MajikMoney } from "@thezelijah/majik-money";
+import { GeneralLedgerProjectionConflictError, GeneralLedgerValidationError } from "./errors.js";
+import type {
+  GeneralLedgerPosting,
+  LedgerAccountBalance,
+  PreparedGeneralLedgerProjectionBatch,
+  PreparedGeneralLedgerRebuild,
+} from "./types.js";
+import type { JournalPostingCommitResult } from "../journal-accounting/types.js";
+import type { JournalEntry, JournalEntryType } from "../journal-accounting/types.js";
+import type { AccountingValidationIssue } from "../common/types.js";
+import type { LedgerBookId } from "../accounting-foundations/types.js";
+
+/** Maximum number of ledger postings accepted in one projection batch. */
+export const MAX_GENERAL_LEDGER_PROJECTION_POSTINGS = 5_000;
+
+/**
+ * Prepares one General Ledger posting for every line in a committed journal batch.
+ *
+ * Complete journal history may be supplied to resolve reversals of reversals.
+ * The current commit's journal and reversed-original snapshots are always included.
+ *
+ * @param result Durable journal posting result returned by JournalPostingPort.
+ * @param journalHistory Previously committed journal snapshots for the same book.
+ * @returns Detached, immutable, deterministic projection batch.
+ * @throws GeneralLedgerValidationError If source data is incomplete or inconsistent.
+ */
+export function prepareGeneralLedgerProjectionBatch(
+  result: JournalPostingCommitResult,
+  journalHistory: readonly JournalEntry[] = [],
+): PreparedGeneralLedgerProjectionBatch {
+  const history = [
+    ...journalHistory,
+    ...result.reversedOriginals,
+    ...result.journals,
+  ];
+  const bookId = result.journals[0]?.bookId;
+  const issues: AccountingValidationIssue[] = [];
+  if (bookId === undefined || result.journals.length === 0) {
+    issues.push(issue("journals", "A committed journal batch must contain at least one posted journal."));
+  }
+
+  const byId = indexJournalHistory(history, bookId, issues);
+  const postings: GeneralLedgerPosting[] = [];
+  for (const [journalIndex, journal] of result.journals.entries()) {
+    const posting = journal.posting;
+    if (journal.status !== "posted" || posting === undefined ||
+        posting.batchId !== result.batchId ||
+        posting.requestFingerprint !== result.requestFingerprint ||
+        journal.bookId !== bookId) {
+      issues.push(issue(
+        \`journals[\${journalIndex}]\`,
+        "Every projected journal must be posted in the committed source batch and the same book.",
+      ));
+      continue;
+    }
+    const effectiveType = resolveEffectiveJournalType(journal, byId, new Set<string>(), issues);
+    if (effectiveType === undefined) continue;
+    for (const [lineIndex, line] of journal.lines.entries()) {
+      if (!(line.amount instanceof MajikMoney) || line.amount.toMinorBigInt() <= 0n ||
+          line.amount.currency.code !== journal.lines[0]?.amount.currency.code) {
+        issues.push(issue(
+          \`journals[\${journalIndex}].lines[\${lineIndex}].amount\`,
+          "Ledger projection requires positive MajikMoney amounts in one journal currency.",
+        ));
+        continue;
+      }
+      const amount = cloneMoney(line.amount);
+      postings.push(Object.freeze({
+        id: Object.freeze({ journalId: journal.id, journalLineId: line.id }),
+        entityId: journal.entityId,
+        bookId: journal.bookId,
+        accountingBasisId: journal.accountingBasisId,
+        accountingPeriodId: journal.accountingPeriodId,
+        chartOfAccountsId: journal.chartOfAccountsId,
+        journalId: journal.id,
+        journalLineId: line.id,
+        journalType: journal.journalType,
+        ...(journal.reversalOfJournalId === undefined ? {} : { reversalOfJournalId: journal.reversalOfJournalId }),
+        accountingDate: journal.accountingDate,
+        accountId: line.accountId,
+        lineNumber: line.lineNumber,
+        side: line.side,
+        amount,
+        currencyCode: amount.currency.code,
+        ...(line.description === undefined ? {} : { description: line.description }),
+        dimensions: Object.freeze((line.dimensions ?? []).map((assignment) => Object.freeze({ ...assignment }))),
+        sourceJournalBatchId: posting.batchId,
+        sourceJournalRequestFingerprint: posting.requestFingerprint,
+        postedAt: posting.postedAt,
+        postedBy: Object.freeze({ ...posting.postedBy }),
+        effectiveJournalType: effectiveType,
+      }) as GeneralLedgerPosting);
+    }
+  }
+  if (postings.length > MAX_GENERAL_LEDGER_PROJECTION_POSTINGS) {
+    issues.push(issue("postings", \`A projection may contain at most \${MAX_GENERAL_LEDGER_PROJECTION_POSTINGS} postings.\`));
+  }
+  if (issues.length > 0) throw new GeneralLedgerValidationError(issues);
+  if (bookId === undefined) throw new GeneralLedgerValidationError([issue("bookId", "A ledger book is required.")]);
+
+  const fingerprint = stableJson({
+    bookId,
+    sourceJournalBatchId: result.batchId,
+    sourceJournalRequestFingerprint: result.requestFingerprint,
+    postings: postings.map(postingPayload),
+  });
+  return Object.freeze({
+    id: result.batchId,
+    bookId,
+    sourceJournalRequestFingerprint: result.requestFingerprint,
+    requestFingerprint: fingerprint,
+    postings: Object.freeze(postings),
+  });
+}
+
+/**
+ * Rebuilds the complete derived General Ledger projection from posted journal history.
+ *
+ * This function never writes or mutates journals. A persistence adapter must compare
+ * sourceHistoryRevision and replace a book's derived rows atomically.
+ *
+ * @param journalHistory Complete posted/reversed journal snapshots for one book.
+ * @param bookId Target ledger book.
+ * @param sourceHistoryRevision Revision read from the journal repository before the query.
+ * @returns Complete, deterministically ordered rebuild payload.
+ */
+export function prepareGeneralLedgerRebuild(
+  journalHistory: readonly JournalEntry[],
+  bookId: LedgerBookId,
+  sourceHistoryRevision: number,
+): PreparedGeneralLedgerRebuild {
+  const issues: AccountingValidationIssue[] = [];
+  if (!Number.isSafeInteger(sourceHistoryRevision) || sourceHistoryRevision < 0) {
+    issues.push(issue("sourceHistoryRevision", "Journal history revision must be a non-negative safe integer."));
+  }
+  const byId = indexJournalHistory(journalHistory, bookId, issues);
+  const postings: GeneralLedgerPosting[] = [];
+  for (const [journalIndex, journal] of journalHistory.entries()) {
+    if (journal.bookId !== bookId) {
+      issues.push(issue(\`journals[\${journalIndex}].bookId\`, "Rebuild history contains a journal from another book."));
+      continue;
+    }
+    if (journal.status !== "posted" && journal.status !== "reversed") {
+      issues.push(issue(\`journals[\${journalIndex}].status\`, "Only posted or reversed journals belong in a ledger rebuild."));
+      continue;
+    }
+    if (journal.posting === undefined) {
+      issues.push(issue(\`journals[\${journalIndex}].posting\`, "Posted journal history must include posting metadata."));
+      continue;
+    }
+    const effectiveType = resolveEffectiveJournalType(journal, byId, new Set<string>(), issues);
+    if (effectiveType === undefined) continue;
+    for (const [lineIndex, line] of journal.lines.entries()) {
+      if (!(line.amount instanceof MajikMoney) || line.amount.toMinorBigInt() <= 0n ||
+          line.amount.currency.code !== journal.posting.postedBy.kind && false) {
+        issues.push(issue(\`journals[\${journalIndex}].lines[\${lineIndex}].amount\`, "Invalid posted MajikMoney amount."));
+        continue;
+      }
+      const amount = cloneMoney(line.amount);
+      postings.push(Object.freeze({
+        id: Object.freeze({ journalId: journal.id, journalLineId: line.id }),
+        entityId: journal.entityId,
+        bookId: journal.bookId,
+        accountingBasisId: journal.accountingBasisId,
+        accountingPeriodId: journal.accountingPeriodId,
+        chartOfAccountsId: journal.chartOfAccountsId,
+        journalId: journal.id,
+        journalLineId: line.id,
+        journalType: journal.journalType,
+        ...(journal.reversalOfJournalId === undefined ? {} : { reversalOfJournalId: journal.reversalOfJournalId }),
+        accountingDate: journal.accountingDate,
+        accountId: line.accountId,
+        lineNumber: line.lineNumber,
+        side: line.side,
+        amount,
+        currencyCode: amount.currency.code,
+        ...(line.description === undefined ? {} : { description: line.description }),
+        dimensions: Object.freeze((line.dimensions ?? []).map((assignment) => Object.freeze({ ...assignment }))),
+        sourceJournalBatchId: journal.posting.batchId,
+        sourceJournalRequestFingerprint: journal.posting.requestFingerprint,
+        postedAt: journal.posting.postedAt,
+        postedBy: Object.freeze({ ...journal.posting.postedBy }),
+        effectiveJournalType: effectiveType,
+      }) as GeneralLedgerPosting);
+    }
+  }
+  if (postings.length > MAX_GENERAL_LEDGER_PROJECTION_POSTINGS * Math.max(1, journalHistory.length)) {
+    issues.push(issue("postings", "Rebuild projection exceeds the supported bounded history size."));
+  }
+  if (issues.length > 0) throw new GeneralLedgerValidationError(issues);
+  postings.sort(comparePostings);
+  const sourceHistoryFingerprint = stableJson({
+    bookId,
+    journals: [...journalHistory]
+      .sort((left, right) => left.id.localeCompare(right.id))
+      .map((journal) => ({
+        id: journal.id,
+        version: journal.version,
+        status: journal.status,
+        posting: journal.posting ?? null,
+      })),
+  });
+  return Object.freeze({
+    bookId,
+    sourceHistoryRevision,
+    sourceHistoryFingerprint,
+    postings: Object.freeze(postings),
+  });
+}
+
+/**
+ * Calculates exact debit, credit, and net balance values for a set of account postings.
+ * @param postings Ledger postings for one account.
+ * @param functionalCurrencyCode Expected ledger-book functional currency.
+ */
+export function calculateAccountBalance(
+  postings: readonly GeneralLedgerPosting[],
+  functionalCurrencyCode: GeneralLedgerPosting["currencyCode"],
+): LedgerAccountBalance {
+  let debitMinor = 0n;
+  let creditMinor = 0n;
+  for (const posting of postings) {
+    if (posting.currencyCode !== functionalCurrencyCode ||
+        posting.amount.currency.code !== functionalCurrencyCode) {
+      throw new GeneralLedgerValidationError([
+        issue("postings", "Every account posting must use the ledger book functional currency."),
+      ]);
+    }
+    const amount = posting.amount.toMinorBigInt();
+    if (amount <= 0n) {
+      throw new GeneralLedgerValidationError([
+        issue("postings", "General Ledger postings must contain positive amounts."),
+      ]);
+    }
+    if (posting.side === "debit") debitMinor += amount;
+    else if (posting.side === "credit") creditMinor += amount;
+    else throw new GeneralLedgerValidationError([issue("postings.side", "Posting side must be debit or credit.")]);
+  }
+  const net = debitMinor - creditMinor;
+  return Object.freeze({
+    currencyCode: functionalCurrencyCode,
+    debitTotal: MajikMoney.fromMinor(debitMinor.toString(), functionalCurrencyCode),
+    creditTotal: MajikMoney.fromMinor(creditMinor.toString(), functionalCurrencyCode),
+    debitBalance: MajikMoney.fromMinor((net > 0n ? net : 0n).toString(), functionalCurrencyCode),
+    creditBalance: MajikMoney.fromMinor((net < 0n ? -net : 0n).toString(), functionalCurrencyCode),
+    netBalanceMinorUnits: net.toString(),
+    balanceSide: net > 0n ? "debit" : net < 0n ? "credit" : "zero",
+  });
+}
+
+function indexJournalHistory(
+  history: readonly JournalEntry[],
+  bookId: LedgerBookId | undefined,
+  issues: AccountingValidationIssue[],
+): Map<string, JournalEntry> {
+  const result = new Map<string, JournalEntry>();
+  for (const [index, journal] of history.entries()) {
+    if (bookId !== undefined && journal.bookId !== bookId) continue;
+    const existing = result.get(journal.id);
+    if (existing !== undefined && existing.version !== journal.version) {
+      issues.push(issue(\`journalHistory[\${index}].id\`, "Journal history contains conflicting versions of the same journal."));
+      continue;
+    }
+    result.set(journal.id, journal);
+  }
+  return result;
+}
+
+function resolveEffectiveJournalType(
+  journal: JournalEntry,
+  history: ReadonlyMap<string, JournalEntry>,
+  visiting: Set<string>,
+  issues: AccountingValidationIssue[],
+): JournalEntryType | undefined {
+  if (journal.journalType !== "reversal") return journal.journalType;
+  if (visiting.has(journal.id)) {
+    issues.push(issue(\`journalHistory[\${journal.id}].reversalOfJournalId\`, "Reversal lineage contains a cycle."));
+    return undefined;
+  }
+  if (journal.reversalOfJournalId === undefined) {
+    issues.push(issue(\`journalHistory[\${journal.id}].reversalOfJournalId\`, "Reversal journal is missing its original journal reference."));
+    return undefined;
+  }
+  const original = history.get(journal.reversalOfJournalId);
+  if (original === undefined || original.bookId !== journal.bookId || original.status !== "reversed") {
+    issues.push(issue(\`journalHistory[\${journal.id}].reversalOfJournalId\`, "Reversal lineage must resolve to the original reversed journal."));
+    return undefined;
+  }
+  visiting.add(journal.id);
+  const effective = resolveEffectiveJournalType(original, history, visiting, issues);
+  visiting.delete(journal.id);
+  return effective;
+}
+
+function cloneMoney(amount: MajikMoney): MajikMoney {
+  const clone = MajikMoney.fromMinor(amount.toMinorString(), amount.currency.code);
+  Object.freeze(clone);
+  return clone;
+}
+
+function comparePostings(left: GeneralLedgerPosting, right: GeneralLedgerPosting): number {
+  return left.accountingDate.localeCompare(right.accountingDate) ||
+    left.journalId.localeCompare(right.journalId) ||
+    left.lineNumber - right.lineNumber;
+}
+
+function postingPayload(posting: GeneralLedgerPosting) {
+  return {
+    id: posting.id,
+    entityId: posting.entityId,
+    bookId: posting.bookId,
+    accountingBasisId: posting.accountingBasisId,
+    accountingPeriodId: posting.accountingPeriodId,
+    chartOfAccountsId: posting.chartOfAccountsId,
+    journalId: posting.journalId,
+    journalLineId: posting.journalLineId,
+    journalType: posting.journalType,
+    effectiveJournalType: posting.effectiveJournalType,
+    reversalOfJournalId: posting.reversalOfJournalId ?? null,
+    accountingDate: posting.accountingDate,
+    accountId: posting.accountId,
+    lineNumber: posting.lineNumber,
+    side: posting.side,
+    amount: posting.amount.toJSON(),
+    currencyCode: posting.currencyCode,
+    description: posting.description ?? null,
+    dimensions: posting.dimensions,
+    sourceJournalBatchId: posting.sourceJournalBatchId,
+    sourceJournalRequestFingerprint: posting.sourceJournalRequestFingerprint,
+    postedAt: posting.postedAt,
+    postedBy: posting.postedBy,
+  };
+}
+
+function stableJson(value: unknown): string {
+  return JSON.stringify(sortKeys(value));
+}
+
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value !== null && typeof value === "object") {
+    const source = value as Record<string, unknown>;
+    const target: Record<string, unknown> = {};
+    for (const key of Object.keys(source).sort()) target[key] = sortKeys(source[key]);
+    return target;
+  }
+  return value;
+}
+
+function issue(path: string, message: string): AccountingValidationIssue {
+  return { code: "inconsistent", path, message };
+}
