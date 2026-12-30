@@ -60,9 +60,15 @@ export function prepareGeneralLedgerProjectionBatch(
     }
     const effectiveType = resolveEffectiveJournalType(journal, byId, new Set<string>(), issues);
     if (effectiveType === undefined) continue;
+    const firstLineAmount = journal.lines[0]?.amount;
+    if (!(firstLineAmount instanceof MajikMoney)) {
+      issues.push(issue(`journals[${journalIndex}].lines[0].amount`, "The first projected line must contain a MajikMoney amount."));
+      continue;
+    }
+    const expectedCurrencyCode = firstLineAmount.currency.code;
     for (const [lineIndex, line] of journal.lines.entries()) {
       if (!(line.amount instanceof MajikMoney) || line.amount.toMinorBigInt() <= 0n ||
-          line.amount.currency.code !== journal.lines[0]?.amount.currency.code) {
+          line.amount.currency.code !== expectedCurrencyCode) {
         issues.push(issue(
           `journals[${journalIndex}].lines[${lineIndex}].amount`,
           "Ledger projection requires positive MajikMoney amounts in one journal currency.",
@@ -149,9 +155,15 @@ export function prepareGeneralLedgerRebuild(
     }
     const effectiveType = resolveEffectiveJournalType(journal, byId, new Set<string>(), issues);
     if (effectiveType === undefined) continue;
+    const firstLineAmount = journal.lines[0]?.amount;
+    if (!(firstLineAmount instanceof MajikMoney)) {
+      issues.push(issue(`journals[${journalIndex}].lines[0].amount`, "The first rebuilt line must contain a MajikMoney amount."));
+      continue;
+    }
+    const expectedCurrencyCode = firstLineAmount.currency.code;
     for (const [lineIndex, line] of journal.lines.entries()) {
       if (!(line.amount instanceof MajikMoney) || line.amount.toMinorBigInt() <= 0n ||
-          line.amount.currency.code !== journal.lines[0]?.amount.currency.code) {
+          line.amount.currency.code !== expectedCurrencyCode) {
         issues.push(issue(`journals[${journalIndex}].lines[${lineIndex}].amount`, "Invalid posted MajikMoney amount."));
         continue;
       }
