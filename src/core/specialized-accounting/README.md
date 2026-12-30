@@ -11,7 +11,9 @@ This directory is the shared experimental foundation for Wave D specialized acco
 - Rational foreign-currency quote representation, exact BigInt minor-unit conversion with explicit rounding, and remeasurement difference output.
 - Caller-valued lease initial balances and ordered schedule lines, plus recognition validation against supplied journal links.
 - Reciprocal intercompany receivable/payable balance snapshots and matching outcomes.
+- Caller-supplied effective-dated consolidation membership, pretranslated/scope-method-applied balance projection, and posted elimination-link evidence; no legal-control decisions, translation or elimination-journal generation.
 - Restricted/unrestricted fund definition and source-linked movement balance aggregation.
+- Caller-supplied government budget-control snapshots with exact arithmetic over appropriation, allotment, obligation and disbursement balances; no authoritative budget-source integration or COA/PAG reporting.
 - Metadata-only specialized framework and regulatory-overlay catalogues with exact-ID lookups.
 - Report-artifact evidence manifest creation; `submitted-by-consumer` is consumer-provided evidence, not regulator acceptance.
 - Tax-assessment journal recorder for an externally determined assessment, a government-effect/journal validator, and caller-valued sector measurement aggregation.
