@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Phases 0–3 are merged. Phase 4 Accounting Periods, Adjustments, and Close is in draft PR #5. Runtime verification and packed-consumer evidence for the current branch remain outstanding; later phases remain planned.
+> Status: Phases 0–4 are merged. Phase 4 Accounting Periods, Adjustments, and Close landed in PR #5. No GitHub Actions workflow runs or commit-status checks were reported for the merge commit; package typecheck/test/build and packed-consumer evidence remain outstanding; later phases remain planned.
 
 ## Delivery principles
 
@@ -101,11 +101,11 @@ Exit criteria:
 
 ## Phase 4 — Accounting periods, adjustments, and close
 
-> Implementation status: Consolidated implementation is in draft PR #5. Period-control, adjustment, checklist, recurrence, and persistence contracts have been added with focused tests. The PR remains draft until the full typecheck, Vitest, build, and packed-consumer gates have actual passing evidence.
+> Implementation status: Consolidated implementation was merged in PR #5. Period-control, adjustment, checklist, recurrence, and persistence contracts plus focused tests are present in main. Runtime verification is not claimed; the full typecheck, Vitest, build, and packed-consumer gates still require actual evidence.
 
 Deliver:
 - Separate, versioned operational period-control snapshots keyed to the immutable Accounting Foundations book/period reference.
-- Explicit \`open\`, \`soft-closed\`, and \`closed\` lifecycle states, append-only transitions, reasoned reopen events, actor/time audit, and optimistic versions.
+- Explicit `open`, `soft-closed`, and `closed` lifecycle states, append-only transitions, reasoned reopen events, actor/time audit, and optimistic versions.
 - RFC 3339 normal-posting and adjustment cutoffs; time passing never silently changes period status.
 - Period-scoped adjustment permissions naming the exact journal IDs, reasons, optional source period/date, evidence, and append-only approvals/rejections.
 - Late-entry provenance that keeps the original/source accounting date separate from the target journal accounting date.

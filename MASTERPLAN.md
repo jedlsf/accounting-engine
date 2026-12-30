@@ -16,7 +16,7 @@ The package is an accounting domain engine, not an all-in-one ERP, tax, payroll,
 
 ## Current implementation state
 
-The implementation is delivered through consolidated vertical-slice PRs. Phases 0–3 are merged: repository foundation, Accounting Foundations and Chart of Accounts, Journal Accounting and Double-Entry Posting, and General Ledger/Trial Balance/provider-neutral Persistence. Phase 4 is in draft PR #5 and covers operational period controls, cutoffs, authorized adjustment posting, close evidence and approvals, recurring schedule occurrences, and explicit reopen workflows.
+The implementation is delivered through consolidated vertical-slice PRs. Phases 0–4 are merged: repository foundation, Accounting Foundations and Chart of Accounts, Journal Accounting and Double-Entry Posting, General Ledger/Trial Balance/provider-neutral Persistence, and Accounting Periods/Adjustments/Close (PR #5). Phase 4 covers operational period controls, cutoffs, authorized adjustment posting, close evidence and approvals, recurring schedule occurrences, and explicit reopen workflows.
 
 Merged source code does not by itself establish a release-ready package. Typecheck, full Vitest, build, and packed-consumer evidence must be recorded for the current package state before a release claim is made. See the [implementation roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md) and [checklist](CHECKLIST.md) for exact status.
 
