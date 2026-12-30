@@ -218,11 +218,26 @@ export function calculateAccountBalance(
 ): LedgerAccountBalance {
   let debitMinor = 0n;
   let creditMinor = 0n;
+  let accountId: string | undefined;
+  let bookId: LedgerBookId | undefined;
   for (const posting of postings) {
+    if (!(posting.amount instanceof MajikMoney)) {
+      throw new GeneralLedgerValidationError([
+        issue("postings.amount", "Every account posting must contain a MajikMoney instance."),
+      ]);
+    }
     if (posting.currencyCode !== functionalCurrencyCode ||
         posting.amount.currency.code !== functionalCurrencyCode) {
       throw new GeneralLedgerValidationError([
         issue("postings", "Every account posting must use the ledger book functional currency."),
+      ]);
+    }
+    if (accountId === undefined) {
+      accountId = posting.accountId;
+      bookId = posting.bookId;
+    } else if (posting.accountId !== accountId || posting.bookId !== bookId) {
+      throw new GeneralLedgerValidationError([
+        issue("postings", "Account balance calculation accepts postings for one account in one ledger book."),
       ]);
     }
     const amount = posting.amount.toMinorBigInt();
