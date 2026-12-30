@@ -1,6 +1,6 @@
 # Financial Accounting
 
-> Status: Phase 5 implementation in progress. This domain provides effective-dated recognition/measurement policy references; it does not implement a standards rules engine.
+> Status: Phase 5 merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). This domain provides effective-dated recognition/measurement policy references; it does not implement a standards rules engine.
 
 ## Ownership
 

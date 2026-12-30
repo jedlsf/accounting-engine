@@ -1,6 +1,6 @@
 # Financial Reporting
 
-> Status: Phase 5 implementation in progress. The current scope is explicit four-statement projection and comparative reporting, not framework compliance or statutory report publication.
+> Status: Phase 5 merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). The current scope is explicit four-statement projection and comparative reporting, not framework compliance or statutory report publication.
 
 ## Ownership
 
