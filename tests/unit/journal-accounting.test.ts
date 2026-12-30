@@ -463,13 +463,19 @@ describe("Journal Accounting", () => {
       ...journalInput("journal:bad-reversal"),
       journalType: "reversal",
       reversalOfJournalId: original.id,
-      lines: journalInput("journal:bad-reversal").lines.map((line, index) => ({
-        ...line,
-        id: createAccountingIdentifier("journal-line", "journal:bad-reversal:" + index),
-        side: index === 0 ? "credit" as const : "debit" as const,
-        reversesLineId: original.lines[index]?.id,
-        amount: MajikMoney.fromMinor("1", "PHP"),
-      })),
+      lines: journalInput("journal:bad-reversal").lines.map((line, index) => {
+        const originalLine = original.lines[index];
+        if (originalLine === undefined) {
+          throw new Error("Expected an original journal line for every reversal test line.");
+        }
+        return {
+          ...line,
+          id: createAccountingIdentifier("journal-line", "journal:bad-reversal:" + index),
+          side: index === 0 ? "credit" as const : "debit" as const,
+          reversesLineId: originalLine.id,
+          amount: MajikMoney.fromMinor("1", "PHP"),
+        };
+      }),
     }, { context, chart });
     const badSubmitted = submitJournalEntry(badReversal, lifecycleCommand(), { context, chart });
     const badApproved = approveJournalEntry(badSubmitted, lifecycleCommand(), { context, chart });
