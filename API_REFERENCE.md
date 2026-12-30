@@ -19,7 +19,8 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral repositories, Accounting Store, and the in-memory default |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
-| `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, notes metadata, and reconciliation |
+| `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
+| `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
 
 The shared `common` kernel is re-exported through the root package only. Internal source files are not public import paths.
 
@@ -295,7 +296,7 @@ Import from the package root or the financial-reporting subpath.
 - FinancialStatementMappingSet, FinancialStatementMappingSetInput, FinancialStatementMappingSetId
 - FinancialStatementType, FinancialStatementLineDefinition, FinancialStatementLineKind
 - FinancialStatementAccountMapping, FinancialStatementAccountExclusion, FinancialStatementAmountBasis, FinancialStatementPositiveSide
-- FinancialStatementReconciliationRule, FinancialStatementFrameworkReference
+- FinancialStatementReconciliationRule
 - FinancialStatementCashFlowMovement, FinancialStatementNote
 - FinancialStatementPeriodInput, FinancialStatementProjectionInput, FinancialStatementProjection
 - FinancialStatementAmount, FinancialStatementLineValue, FinancialStatementReconciliation
@@ -309,7 +310,7 @@ Import from the package root or the financial-reporting subpath.
 
 A mapping set is scoped to one ledger book and accounting basis. Statement lines are explicitly defined as heading, detail, subtotal, or total. Each postable account in every chart version used in a report must map to a detail line or be explicitly excluded with a reason. The account mapping defines both amount basis (opening balance, period movement, or ending balance) and the side presented as positive (debit or credit). The engine does not infer presentation from the account's type or normal balance.
 
-The projection creates statement of financial position, income statement, cash-flow statement, and statement of changes in equity columns. It accepts one to five periods. The overall output retains the mapping-set ID/version, optional framework/edition metadata, entity, book, basis, functional currency, and Trial Balance stage. Each column retains entity/book/basis/period boundaries/as-of/chart/currency/stage/posting-count provenance and any explicitly excluded chart accounts with their reasons. Every period must use the same entity, ledger book, accounting basis, functional currency, and Trial Balance stage; different chart versions require their own explicit chart mappings. A filtered Trial Balance is rejected. Dimension-grouped rows are aggregated back to account scope.
+The projection creates statement of financial position, income statement, cash-flow statement, and statement of changes in equity columns. It accepts one to five periods. The overall output retains the mapping-set ID/version, entity, book, functional currency, and Trial Balance stage. Each column retains the exact framework profile metadata/version, accounting-basis identity/version, jurisdiction, period boundaries, application mode, attestations, entity/book/period/as-of/chart/currency/stage/posting-count provenance, and any explicitly excluded chart accounts with their reasons. Every period must use the same entity, ledger book, accounting basis, functional currency, and Trial Balance stage; different chart versions require their own explicit chart mappings. A filtered Trial Balance is rejected. Dimension-grouped rows are aggregated back to account scope.
 
 ### Cash-flow inputs
 
@@ -323,7 +324,33 @@ Notes contain an external source reference to disclosure content, related statem
 
 Caller-defined reconciliation equations compare exact sums of specified lines. The automatic cash-flow equation is also included. A failed reconciliation is returned as a failed outcome; the engine never changes or forces a statement amount to balance.
 
-Generic mapping and framework metadata do not implement PFRS, IFRS, US GAAP, IPSAS, or regulator-specific reporting rules. Financial statement publication, statutory disclosure text, filing outputs, recognition/measurement calculations, and cash-flow reconstruction without explicit movement sources remain outside this phase.
+Framework profiles are required per reporting period and are resolved through Framework Support. The initial catalogue is metadata-only: it does not implement PFRS, IFRS, US GAAP, IPSAS, or regulator-specific accounting rules. Financial statement publication, statutory disclosure text, filing outputs, recognition/measurement calculations, and cash-flow reconstruction without explicit movement sources remain outside this phase.
+
+## Framework Support
+
+Import from the package root or the framework-support subpath.
+
+### Public contracts
+
+- AccountingFrameworkProfile, AccountingFrameworkProfileInput, AccountingFrameworkProfileId, and AccountingFrameworkFamily
+- AccountingFrameworkResolutionQuery, AccountingFrameworkSelection, and AccountingFrameworkBasisSnapshot
+- ACCOUNTING_FRAMEWORK_PROFILE_CATALOG, ACCOUNTING_FRAMEWORK_PROFILE_CATALOG_REVIEWED_AT, and ACCOUNTING_FRAMEWORK_LIMITS
+- AccountingFrameworkValidationError and AccountingFrameworkResolutionError
+
+### Catalogue and selection functions
+
+- createAccountingFrameworkProfile(input)
+- resolveAccountingFrameworkProfile(profiles, query)
+- validateAccountingFrameworkProfile(profile)
+- validateAccountingFrameworkSelection(selection)
+
+The initial catalogue separates Philippine Full PFRS Accounting Standards, PFRS for SMEs Third Edition, PFRS for SEs, and the global IFRS Accounting Standards reference. A caller must select the exact profile ID and version, supply the matching accounting-basis definition and entity jurisdiction, and specify the reporting-period boundaries. The resolver never chooses a default or silently falls forward to a newer profile.
+
+PFRS for SMEs and PFRS for SEs require a source-backed eligibility attestation. PFRS for SMEs Third Edition requires an explicit early-application election for a reporting period beginning before 2027-01-01. Full PFRS and global IFRS use standard-specific effective-date review evidence rather than pretending all standards share one effective date.
+
+Every Financial Reporting period input includes the resulting immutable selection. Each comparative output column retains the selected profile and accounting-basis ID/version, period dates, jurisdiction, application mode, and supplied attestations. The snapshot is not re-resolved against a mutable catalogue when an old report is read.
+
+All initial catalogue entries are metadata-only. They do not establish entity eligibility, interpret standards, calculate accounting treatment or transition adjustments, create dual-book journals, prepare complete statutory disclosures, or prove regulatory compliance.
 
 ## Adapter contracts
 

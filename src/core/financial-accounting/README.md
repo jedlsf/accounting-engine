@@ -6,7 +6,7 @@
 
 Financial Accounting owns immutable caller-supplied policy references scoped to a legal entity, ledger book, accounting basis, subject, policy kind, and effective date. It retains the authoritative source, framework references, approval metadata, creation audit, and append-only lifecycle history.
 
-It deliberately does not determine whether a policy is correct, interpret IFRS/PFRS/US GAAP/IPSAS text, calculate recognition or measurement, generate journals, or approve a policy through an external identity provider.
+It deliberately does not determine whether a policy is correct, interpret IFRS/PFRS/US GAAP/IPSAS text, calculate recognition or measurement, generate journals, or approve a policy through an external identity provider. A selected framework profile is separate provenance metadata and does not validate the policy content.
 
 ## Public API
 
@@ -46,7 +46,7 @@ This domain is a policy-reference registry, not an accounting treatment engine. 
 - Accounting Foundations provides legal entity, book, basis, and period context.
 - Journal Accounting owns journal facts, approvals, posting, and reversal.
 - Financial Reporting consumes approved policy references as report lineage.
-- Framework Support remains the future owner of framework profiles and implemented framework-specific reporting requirements.
+- Framework Support owns metadata-only profile identity, version selection, jurisdiction/date posture, and source-backed attestations. It does not provide framework interpretation or accounting-treatment rules.
 
 ## Agent routing
 

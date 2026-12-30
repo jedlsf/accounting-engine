@@ -127,6 +127,26 @@
 - [ ] Verify packed root, `financial-accounting`, and `financial-reporting` imports and retain the consumer-test evidence.
 - [ ] Record accounting-domain review of exact statement-sign conventions and sample statements before making framework-specific claims.
 
+## 7A. Wave B — Financial reporting foundation (Milestones 5–6)
+
+> **Implementation status:** The Phase 5 reporting foundation is merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). The Milestone 6 metadata-selection integration is proposed in the current Wave B branch. These checks record implementation scope, not package release verification or professional approval.
+
+- [x] Add immutable, metadata-only profile records for Full PFRS Accounting Standards, PFRS for SMEs Third Edition, PFRS for SEs, and the global IFRS Accounting Standards reference edition.
+- [x] Keep Philippine adoption profiles distinct from the global IFRS reference and keep regulator overlays outside the universal framework registry.
+- [x] Require exact profile ID/version, accounting-basis definition/version, entity jurisdiction, and reporting-period boundaries during resolution.
+- [x] Require explicit early application for an eligible pre-effective PFRS for SMEs Third Edition reporting period.
+- [x] Require source-backed entity-eligibility attestations for PFRS for SMEs and PFRS for SEs.
+- [x] Require source-backed standard-date review for Full PFRS and global IFRS profiles with standard-specific effective dates.
+- [x] Require every Financial Reporting comparative period to include its selected framework/basis snapshot.
+- [x] Preserve profile version, basis version, application mode, jurisdiction, period boundaries, and supplied evidence in each report column.
+- [x] Test ordinary effective dates, early application, jurisdiction mismatch, missing attestations, exact-version resolution, and immutable historical selection.
+- [ ] Run focused framework/reporting tests and full regression npm test on the final PR head; retain output.
+- [ ] Run npm run check (typecheck, Vitest, and build) on the final PR head; retain output.
+- [ ] Verify packed root, financial-reporting, and framework-support imports through a consumer install.
+- [ ] Record qualified accounting-professional review of profile sources, effective-date posture, eligibility process, and sample reports before making framework compliance claims.
+
+Wave B's exit condition is met by report-level identification and immutable retention of the selected reporting basis/profile version, tested effective-date posture, and historical selection snapshots. Full framework rules, transition-adjustment calculations, automatic framework conversion, dual-book journal workflows, and statutory compliance are separate future deliverables and must not be checked off by this metadata milestone.
+
 ## 8. Subledger and workflow acceptance
 
 - [ ] Subledger balances reconcile to their general-ledger control accounts.

@@ -39,19 +39,6 @@ export function validateFinancialStatementMappingSet(
   if (mappingSet.accountMappings.length > FINANCIAL_REPORTING_LIMITS.maxAccountMappings) add(issues, "resource-limit", "accountMappings", "At most 10,000 account mappings are allowed.");
   if (mappingSet.excludedAccounts.length > FINANCIAL_REPORTING_LIMITS.maxAccountExclusions) add(issues, "resource-limit", "excludedAccounts", "At most 2,000 exclusions are allowed.");
   if (mappingSet.reconciliationRules.length > FINANCIAL_REPORTING_LIMITS.maxReconciliationRules) add(issues, "resource-limit", "reconciliationRules", "At most 50 reconciliation rules are allowed.");
-  if (mappingSet.frameworkReference !== undefined) {
-    const framework = mappingSet.frameworkReference;
-    if (!isNonEmptyString(framework.code, 64)) add(issues, "required", "frameworkReference.code", "Framework code is required.");
-    if (!isNonEmptyString(framework.edition, 128)) add(issues, "required", "frameworkReference.edition", "Framework edition is required.");
-    if (!isNonEmptyString(framework.authority, 128)) add(issues, "required", "frameworkReference.authority", "Framework authority is required.");
-    if (framework.sourceReferences.length > 50) add(issues, "resource-limit", "frameworkReference.sourceReferences", "At most 50 framework sources are allowed.");
-    framework.sourceReferences.forEach((source, index) => {
-      if (!isNonEmptyString(source.system, 128) || !isNonEmptyString(source.type, 128) || !isNonEmptyString(source.identifier, 256)) {
-        add(issues, "invalid-format", "frameworkReference.sourceReferences[" + index + "]", "Framework source reference is incomplete.");
-      }
-    });
-  }
-
   const lineById = new Map<string, FinancialStatementLineDefinition>();
   const lineCodes = new Set<string>();
   mappingSet.lines.forEach((line, index) => {

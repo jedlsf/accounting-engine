@@ -1,6 +1,6 @@
 # Financial Reporting
 
-> Status: Phase 5 merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). The current scope is explicit four-statement projection and comparative reporting, not framework compliance or statutory report publication.
+> Status: Phase 5 implementation merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). Wave B adds required per-period framework/basis selection snapshots in this branch. These snapshots identify the selected basis/version; they do not establish framework compliance or statutory publication.
 
 ## Ownership
 
@@ -11,7 +11,7 @@ Financial Reporting owns:
 - external note/disclosure metadata;
 - exact reconciliation results.
 
-It consumes complete Trial Balance snapshots, resolved Accounting Context, an effective chart version, caller-supplied account mappings, explicit cash-flow movements, and approved policy references. It does not mutate journals, General Ledger, or Trial Balance history.
+It consumes complete Trial Balance snapshots, resolved Accounting Context, an effective chart version, caller-supplied account mappings, explicit cash-flow movements, approved policy references, and an explicit Framework Support selection for each reporting period. Each comparative column retains the selected framework profile/version and Accounting Basis snapshot/version. It does not mutate journals, General Ledger, or Trial Balance history.
 
 ## Public API
 
@@ -22,6 +22,7 @@ Import from the package root or the financial-reporting subpath.
 - FinancialStatementReconciliationRule
 - FinancialStatementCashFlowMovement and FinancialStatementNote
 - FinancialStatementProjectionInput and FinancialStatementProjection
+- AccountingFrameworkSelection, retained per comparative period
 - FinancialStatementAmount, FinancialStatementLineValue, and FinancialStatementReconciliation
 - createFinancialStatementMappingSet(input)
 - validateFinancialStatementMappingSet(mappingSet)
@@ -47,7 +48,7 @@ Caller-defined reconciliation equations are evaluated as supplied. Cash-flow ope
 
 ## Notes and source lineage
 
-Notes carry a stable number/title and an external source reference to their content, related statement-line IDs, and selected policy-reference IDs. Each comparative column retains book, basis, period, as-of date, Trial Balance stage, chart version, currency, and posting count. Every detail line retains the account mappings that contributed to it; cash-flow lines retain movement source references.
+Notes carry a stable number/title and an external source reference to their content, related statement-line IDs, and selected policy-reference IDs. Each comparative column retains its exact framework profile ID/version, accounting-basis ID/version, application mode, jurisdiction, reporting-period boundaries, book, as-of date, Trial Balance stage, chart version, currency, and posting count. Every detail line retains the account mappings that contributed to it; cash-flow lines retain movement source references.
 
 The engine stores note metadata and lineage, not statutory disclosure prose or a journal-line audit export.
 
@@ -55,7 +56,7 @@ The engine stores note metadata and lineage, not statutory disclosure prose or a
 
 The mapping set supports up to 500 statement lines, 10,000 account mappings, 2,000 account exclusions, and 50 reconciliation rules. One report supports 1–5 periods. Each period is bounded to 10,000 cash-flow movements, 200 note references, and 100 policy references. A note may reference up to 50 lines and 50 policies; statement hierarchies are limited to 32 levels.
 
-No PFRS/IFRS/US GAAP/IPSAS interpretation, recognition or measurement calculation, direct/indirect cash-flow reconstruction, financial statement publication/filing, automatic disclosure text, database persistence, regulatory-compliance claim, management reporting, consolidation, or tax computation is included.
+No PFRS/IFRS/US GAAP/IPSAS interpretation, recognition or measurement calculation, transition adjustment calculation, automatic framework conversion, dual-book journal creation, direct/indirect cash-flow reconstruction, financial statement publication/filing, automatic disclosure text, database persistence, regulatory-compliance claim, management reporting, consolidation, or tax computation is included.
 
 ## Related domains
 
@@ -63,7 +64,7 @@ No PFRS/IFRS/US GAAP/IPSAS interpretation, recognition or measurement calculatio
 - Chart of Accounts supplies account identity and posting behavior.
 - Financial Accounting supplies approved effective-dated policy references.
 - Accounting Periods and Close supplies period-control context and close workflows.
-- Framework Support will own concrete framework editions and implemented framework-specific requirements.
+- Framework Support owns immutable profile metadata and explicit period selection. Standards interpretation and framework-specific requirements remain outside this milestone.
 
 ## Agent routing
 

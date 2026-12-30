@@ -3,6 +3,7 @@ import type { AccountingActorReference, AccountingAuditMetadata, AccountingSourc
 import type { AccountingCurrencyCode, AccountingIdentifier } from "../common/types.js";
 import type { AccountingBasisId, AccountingContext, AccountingEntityId, LedgerBookId } from "../accounting-foundations/types.js";
 import type { AccountingPolicyReference, AccountingPolicyReferenceId } from "../financial-accounting/types.js";
+import type { AccountingFrameworkSelection } from "../framework-support/types.js";
 import type { ChartOfAccountsDefinition, AccountId } from "../chart-of-accounts/types.js";
 import type { TrialBalance, TrialBalanceStage } from "../trial-balance/types.js";
 
@@ -29,18 +30,6 @@ export type FinancialStatementAmountBasis = "opening-balance" | "period-movement
 export type FinancialStatementPositiveSide = "debit" | "credit";
 /** Explicit role for a cash-flow statement line. */
 export type FinancialStatementCashFlowRole = "opening-cash" | "operating" | "investing" | "financing" | "closing-cash";
-
-/** Caller-supplied reporting framework/edition identity; not an implementation of that framework. */
-export interface FinancialStatementFrameworkReference {
-  /** Caller-defined framework code. */
-  readonly code: string;
-  /** Explicit edition or adoption identifier. */
-  readonly edition: string;
-  /** Standard setter or adoption authority. */
-  readonly authority: string;
-  /** Authoritative URLs or stable register references. */
-  readonly sourceReferences: readonly AccountingSourceReference[];
-}
 
 /** One statement line and its position within an explicit statement hierarchy. */
 export interface FinancialStatementLineDefinition {
@@ -138,8 +127,6 @@ export interface FinancialStatementMappingSet {
   readonly name: string;
   /** Positive mapping-set version. */
   readonly version: number;
-  /** Optional explicit reporting framework edition. */
-  readonly frameworkReference?: FinancialStatementFrameworkReference;
   /** Statement line definitions. */
   readonly lines: readonly FinancialStatementLineDefinition[];
   /** Chart-version-specific account presentation rules. */
@@ -201,6 +188,8 @@ export interface FinancialStatementPeriodInput {
   readonly notes: readonly FinancialStatementNote[];
   /** Approved recognition/measurement policy references applied to the period. */
   readonly policyReferences: readonly AccountingPolicyReference[];
+  /** Explicit immutable framework profile and accounting-basis version for this period. */
+  readonly frameworkSelection: AccountingFrameworkSelection;
 }
 
 /** Input for a one-to-five-column comparative financial statement projection. */
@@ -307,6 +296,8 @@ export interface FinancialStatementProjectionColumn {
   readonly label: string;
   /** Trial Balance source and reproducibility metadata. */
   readonly trialBalanceSource: FinancialStatementTrialBalanceSource;
+  /** Exact framework profile/version and accounting-basis snapshot selected for this period. */
+  readonly frameworkSelection: AccountingFrameworkSelection;
   /** Four statement projections for this period. */
   readonly statements: readonly FinancialStatementProjectionStatement[];
   /** Note/disclosure references retained for this column. */
@@ -323,8 +314,6 @@ export interface FinancialStatementProjection {
   readonly mappingSetId: FinancialStatementMappingSetId;
   /** Source mapping-set version used for every comparative column. */
   readonly mappingSetVersion: number;
-  /** Explicit framework/edition metadata carried by the mapping set, when supplied. */
-  readonly frameworkReference?: FinancialStatementFrameworkReference;
   /** Common legal entity. */
   readonly entityId: AccountingEntityId;
   /** Common ledger book. */

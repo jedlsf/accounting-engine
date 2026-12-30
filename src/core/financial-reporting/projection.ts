@@ -27,6 +27,7 @@ import type {
 import { FINANCIAL_REPORTING_LIMITS } from "./types.js";
 import { FinancialStatementValidationError } from "./errors.js";
 import { validateFinancialStatementMappingSet } from "./validation.js";
+import { validateAccountingFrameworkSelection } from "../framework-support/validation.js";
 
 const STATEMENT_ORDER: readonly FinancialStatementType[] = [
   "statement-of-financial-position",
@@ -85,7 +86,6 @@ export function projectFinancialStatements(
   const result: FinancialStatementProjection = {
     mappingSetId: mappingSet.id,
     mappingSetVersion: mappingSet.version,
-    ...(mappingSet.frameworkReference === undefined ? {} : { frameworkReference: mappingSet.frameworkReference }),
     entityId: firstPeriod.context.entity.id,
     bookId: mappingSet.bookId,
     accountingBasisId: mappingSet.accountingBasisId,
@@ -107,6 +107,28 @@ function validatePeriodInput(
   const context = period.context;
   const trialBalance = period.trialBalance;
   if (!isNonEmptyString(period.label, 128)) add(issues, "required", path + ".label", "Comparative period label is required and bounded.");
+  const frameworkSelection = (period as {
+    readonly frameworkSelection?: FinancialStatementPeriodInput["frameworkSelection"];
+  }).frameworkSelection;
+  if (frameworkSelection === undefined) {
+    add(issues, "required", path + ".frameworkSelection", "An explicit framework profile and accounting-basis selection is required for each reporting period.");
+  } else {
+    issues.push(...validateAccountingFrameworkSelection(frameworkSelection).map((issue) => ({
+      ...issue,
+      path: path + ".frameworkSelection." + issue.path,
+    })));
+    if (frameworkSelection.accountingBasis.id !== context.accountingBasis.id ||
+        frameworkSelection.accountingBasis.version !== context.accountingBasis.version) {
+      add(issues, "inconsistent", path + ".frameworkSelection.accountingBasis", "Framework selection must snapshot the exact accounting-basis identifier and version resolved in the period context.");
+    }
+    if (frameworkSelection.entityJurisdictionCode !== context.entity.jurisdictionCode) {
+      add(issues, "inconsistent", path + ".frameworkSelection.entityJurisdictionCode", "Framework selection jurisdiction must match the legal entity context.");
+    }
+    if (frameworkSelection.reportingPeriodStartDate !== context.accountingPeriod.startDateInclusive ||
+        frameworkSelection.reportingPeriodEndDateExclusive !== context.accountingPeriod.endDateExclusive) {
+      add(issues, "inconsistent", path + ".frameworkSelection", "Framework selection dates must match the selected accounting period.");
+    }
+  }
   if (period.chart.bookId !== context.ledgerBook.id) add(issues, "inconsistent", path + ".chart.bookId", "Chart must belong to the selected ledger book.");
   if (trialBalance.bookId !== context.ledgerBook.id) add(issues, "inconsistent", path + ".trialBalance.bookId", "Trial Balance must belong to the selected ledger book.");
   if (trialBalance.accountingPeriodId !== context.accountingPeriod.id) add(issues, "inconsistent", path + ".trialBalance.accountingPeriodId", "Trial Balance must represent the selected accounting period.");
@@ -380,6 +402,7 @@ function projectColumn(
   return Object.freeze({
     label: period.label,
     trialBalanceSource: source,
+    frameworkSelection: cloneAndFreeze(period.frameworkSelection),
     statements: Object.freeze(statements),
     notes: Object.freeze(notes),
     excludedAccounts: Object.freeze(mappingSet.excludedAccounts

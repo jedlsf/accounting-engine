@@ -30,7 +30,7 @@ The package exposes the following entrypoints:
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral persistence contracts and Accounting Store |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorization, close checklists, and recurring schedules |
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
-| `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparative columns, and reconciliation |
+| `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparative columns, and reconciliation |\n| `@thezelijah/accounting-engine/framework-support` | Versioned Philippine/global framework profile metadata and explicit reporting-period selection |
 
 ## Financial accounting and reporting
 
@@ -38,7 +38,7 @@ The financial-accounting domain stores explicit policy references; it does not d
 
 Import the APIs from the package root or use the financial-accounting and financial-reporting subpaths.
 
-A cash-flow projection additionally requires caller-supplied, source-referenced operating/investing/financing cash movements. Cash-flow classification is not inferred from Trial Balance account totals.
+A cash-flow projection additionally requires caller-supplied, source-referenced operating/investing/financing cash movements. Cash-flow classification is not inferred from Trial Balance account totals. Each Financial Reporting period also requires an explicit Framework Support selection so the output retains the chosen framework-profile version and accounting-basis version. The initial profiles are metadata-only and do not implement or certify standards compliance.
 
 ## Create an Accounting Store
 

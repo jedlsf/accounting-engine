@@ -180,3 +180,15 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** The cash-flow statement consumes caller-supplied operating/investing/financing movements with direction, positive MajikMoney amounts, and source references. Opening and closing cash balances come from explicit Trial Balance account mappings; reconciliation compares opening cash plus net movements with closing cash.
 
 **Reason:** Trial Balance totals alone cannot reconstruct the nature or classification of cash receipts and payments. The engine must not fabricate cash-flow categories or imply that an incomplete cash-flow statement is complete.
+
+## ADR-030 — Framework profile selection is explicit, versioned, and metadata-only until reviewed
+
+**Decision:** Framework Support stores immutable profile metadata and resolves only an exact profile identifier/version for a caller-supplied accounting basis, entity jurisdiction, and reporting-period range. The initial catalogue distinguishes locally adopted Philippine PFRS profiles from the global IFRS reference. Early application and entity eligibility require explicit evidence where applicable; standard-specific adoption dates require source-backed review. The registry does not infer eligibility or interpret standards.
+
+**Reason:** PFRS and IFRS can differ by adoption timing, local modifications, reliefs, and jurisdictional scope. A metadata resolver provides traceable selection without pretending to automate accounting judgement or compliance.
+
+## ADR-031 — Every comparative reporting column snapshots its selected framework and basis versions
+
+**Decision:** Each Financial Reporting period input must include a resolved framework selection. Each output column retains the immutable profile metadata/version and accounting-basis identity/version together with the reporting-period dates and application posture. The legacy optional freeform framework label on the mapping set is removed in favor of this typed selection.
+
+**Reason:** A report should remain reproducible when a profile or accounting-basis register adds a later version. Each comparative period may have its own historical selection; a mutable registry lookup at report-display time must not rewrite the original report basis.

@@ -1,6 +1,7 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { describe, expect, it } from "vitest";
 import {
+  ACCOUNTING_FRAMEWORK_PROFILE_CATALOG,
   approveAccountingPolicyReference,
   createAccountingIdentifier,
   createAccountingPeriodReference,
@@ -10,6 +11,7 @@ import {
   parseAccountingDate,
   parseAccountingInstant,
   projectFinancialStatements,
+  resolveAccountingFrameworkProfile,
   FinancialStatementValidationError,
 } from "../../src/index.js";
 import { phase3Audit, phase3Fixture } from "./phase3-fixtures.js";
@@ -193,12 +195,6 @@ function makeMappingSet(
     accountingBasisId: context.accountingBasis.id,
     name: "General purpose reporting map",
     version: 1,
-    frameworkReference: {
-      code: "PFRS",
-      edition: "caller-selected-edition",
-      authority: "caller-supplied",
-      sourceReferences: [{ system: "framework-register", type: "edition", identifier: "PFRS-EDITION" }],
-    },
     lines: [
       { id: lineIds.cash, statementType: "statement-of-financial-position", code: "cash", label: "Cash and cash equivalents", kind: "detail", displayOrder: 10 },
       { id: lineIds.payable, statementType: "statement-of-financial-position", code: "payables", label: "Trade payables", kind: "detail", displayOrder: 20 },
@@ -242,9 +238,25 @@ function makePeriodInput(
   chart: ChartOfAccountsDefinition,
   trialBalance: TrialBalance,
 ): FinancialStatementPeriodInput {
+  const frameworkProfile = ACCOUNTING_FRAMEWORK_PROFILE_CATALOG.find((profile) => profile.code === "PH-PFRS-AS");
+  if (frameworkProfile === undefined) throw new Error("Expected the Philippine PFRS Accounting Standards profile.");
+  const frameworkSelection = resolveAccountingFrameworkProfile(ACCOUNTING_FRAMEWORK_PROFILE_CATALOG, {
+    profileId: frameworkProfile.id,
+    profileVersion: frameworkProfile.version,
+    accountingBasis: context.accountingBasis,
+    entityJurisdictionCode: context.entity.jurisdictionCode,
+    reportingPeriodStartDate: context.accountingPeriod.startDateInclusive,
+    reportingPeriodEndDateExclusive: context.accountingPeriod.endDateExclusive,
+    standardDateAttestation: {
+      system: "accounting-professional-review",
+      type: "standard-effective-date-review",
+      identifier: "PFRS-period-effective-date-review",
+    },
+  });
   return {
     label: "FY2026 December",
     context,
+    frameworkSelection,
     chart,
     trialBalance,
     cashFlowMovements: [
@@ -297,7 +309,9 @@ describe("Financial Reporting", () => {
     expect(profit?.amount?.signedMinorUnits).toBe("3300");
     expect(profit?.sourceAccounts).toHaveLength(0);
     expect(projection.mappingSetVersion).toBe(1);
-    expect(projection.frameworkReference?.code).toBe("PFRS");
+    expect(projection.columns[0]?.frameworkSelection.profile.code).toBe("PH-PFRS-AS");
+    expect(projection.columns[0]?.frameworkSelection.profile.version).toBe(1);
+    expect(projection.columns[0]?.frameworkSelection.accountingBasis.version).toBe(context.accountingBasis.version);
     expect(projection.entityId).toBe(context.entity.id);
     expect(column.trialBalanceSource.includedPostingCount).toBe(8);
     expect(column.trialBalanceSource.periodStartDateInclusive).toBe(context.accountingPeriod.startDateInclusive);
@@ -321,6 +335,25 @@ describe("Financial Reporting", () => {
       rightSignedMinorUnits: "11000",
       reconciled: true,
     }));
+  });
+
+
+  it("rejects a framework selection whose captured period does not match the report period", () => {
+    const context = makeReportingContext();
+    const { chart, accounts } = makeReportingChart(context);
+    const period = makePeriodInput(context, chart, makeTrialBalance(context, chart));
+    const inconsistentPeriod: FinancialStatementPeriodInput = {
+      ...period,
+      frameworkSelection: {
+        ...period.frameworkSelection,
+        reportingPeriodStartDate: parseAccountingDate("2025-01-01"),
+      },
+    };
+
+    expect(() => projectFinancialStatements({
+      mappingSet: makeMappingSet(context, chart, accounts),
+      periods: [inconsistentPeriod],
+    })).toThrow(FinancialStatementValidationError);
   });
 
   it("rejects account-filtered Trial Balance input instead of emitting a partial report", () => {
