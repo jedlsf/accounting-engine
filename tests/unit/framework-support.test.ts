@@ -187,11 +187,13 @@ describe("Framework Support", () => {
       }),
     )).toThrow(AccountingFrameworkValidationError);
 
+    const invalidPeriodQuery = queryFor("PH-PFRS-SE", "2026-01-01", "2027-01-01", {
+      eligibilityAttestation: eligibilityEvidence,
+      reportingPeriodEndDateExclusive: parseAccountingDate("2026-01-01"),
+    });
     expect(() => resolveAccountingFrameworkProfile(
       ACCOUNTING_FRAMEWORK_PROFILE_CATALOG,
-      queryFor("PH-PFRS-SE", "2026-01-01", "2026-01-01", {
-        eligibilityAttestation: eligibilityEvidence,
-      }),
+      invalidPeriodQuery,
     )).toThrow(AccountingFrameworkValidationError);
   });
 });
