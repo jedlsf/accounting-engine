@@ -14,6 +14,9 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/accounting-foundations` | Entity, accounting basis, fiscal calendar, period, dimensions, ledger book, and context |
 | `@thezelijah/accounting-engine/chart-of-accounts` | Versioned account definitions, hierarchy, mapping, and validation |
 | `@thezelijah/accounting-engine/journal-accounting` | Journal entries, balance validation, workflow, reversal, and posting-batch contracts |
+| `@thezelijah/accounting-engine/general-ledger` | Journal-derived append-only postings, account balances, projection and rebuild contracts |
+| `@thezelijah/accounting-engine/trial-balance` | Unadjusted, adjusted, and post-closing Trial Balance projections |
+| `@thezelijah/accounting-engine/persistence` | Provider-neutral repositories, Accounting Store, and the in-memory default |
 
 The shared `common` kernel is re-exported through the root package only. Internal source files are not public import paths.
 
@@ -199,3 +202,107 @@ Validation issues expose a stable code, property path, and safe message. Common 
 ## Scope exclusions
 
 Phase 1 supplies accounting context and account definitions. Phase 2 adds functional-currency journal amounts, exact double-entry validation, lifecycle and reversal snapshots, and posting-batch contracts. General Ledger balances, Trial Balance, period lifecycle, reporting statements, accounting-standard rules, foreign-currency accounting, tax calculations, and regulatory filing remain future milestones.
+
+
+## General Ledger
+
+Import from the package root or \`@thezelijah/accounting-engine/general-ledger\`.
+
+### Public contracts
+
+- \`LedgerPostingId\` and \`GeneralLedgerPosting\`
+- \`PreparedGeneralLedgerProjectionBatch\`, \`GeneralLedgerProjectionCommitResult\`, and \`GeneralLedgerProjectionPort\`
+- \`PreparedGeneralLedgerRebuild\` and \`GeneralLedgerRebuildResult\`
+- \`LedgerAccountBalance\`
+- \`MAX_GENERAL_LEDGER_PROJECTION_POSTINGS\` and \`MAX_GENERAL_LEDGER_REBUILD_POSTINGS\`
+
+Each committed journal line produces exactly one General Ledger posting with a composite source identity (\`journalId\` + \`journalLineId\`). The record preserves its entity, book, accounting basis, period, chart version, account, side, MajikMoney amount, dimensions, accounting date, source journal batch, posting fingerprint, timestamp, and actor.
+
+Reversal postings preserve both their own \`journalType\` (\`reversal\`) and an \`effectiveJournalType\` resolved from the original journal's reversal chain. This allows trial-balance stages to include a reversal in the same stage as the entry it counteracts. Missing or cyclic lineage is rejected.
+
+### Projection and balance operations
+
+- \`prepareGeneralLedgerProjectionBatch(result, journalHistory?)\`
+- \`createGeneralLedgerProjectionFingerprint(input)\`
+- \`commitGeneralLedgerProjectionBatch(batch, port)\`
+- \`prepareGeneralLedgerRebuild(journalHistory, bookId, sourceHistoryRevision)\`
+- \`calculateAccountBalance(postings, functionalCurrencyCode)\`
+
+Projection creation is pure and deterministic. A projection batch contains one posting per line in the committed journal batch and has a canonical fingerprint. The adapter must atomically append it, replay identical source-batch requests, and reject reuse of the same source batch with different content.
+
+A full-book rebuild uses the latest journal snapshot for each journal ID from complete posted history. It replaces only the derived General Ledger read model; it never changes journal history. The persistence adapter must verify the source journal revision and current General Ledger revision before atomically replacing a projection.
+
+\`calculateAccountBalance\` accepts postings for one account and one ledger book, validates their functional currency, and returns exact debit/credit totals, ending balances, signed minor-unit balance, and balance side. Amount aggregation uses BigInt minor units; money values are returned as MajikMoney.
+
+## Trial Balance
+
+Import from the package root or \`@thezelijah/accounting-engine/trial-balance\`.
+
+### Public contracts
+
+- \`TrialBalanceStage\`: \`unadjusted\`, \`adjusted\`, or \`post-closing\`
+- \`TrialBalanceQuery\` and \`TrialBalanceCalculationInput\`
+- \`TrialBalanceDimensionValue\`, \`TrialBalanceRow\`, and \`TrialBalance\`
+- \`TrialBalanceValidationError\`
+- \`calculateTrialBalance(input)\`
+
+The query requires a resolved \`AccountingContext\`, matching \`ChartOfAccountsDefinition\`, an explicit \`asOfDate\` inside the selected period, and complete General Ledger history for the book. The pure calculation API accepts the same query plus \`postings\`; \`AccountingStore.queryTrialBalance\` reads the history through its configured persistence adapter.
+
+Opening balances aggregate all posted activity strictly before the selected period start. Current-period activity begins at \`startDateInclusive\` and includes the selected \`asOfDate\`; \`endDateExclusive\` is never included. Stage rules:
+
+- **Unadjusted:** excludes adjusting and closing journals.
+- **Adjusted:** includes adjusting journals but excludes closing journals.
+- **Post-closing:** includes closing journals that were actually posted; no closing journal is synthesized.
+
+Reversal entries inherit the stage classification of their original journal, including reversal chains. Incomplete or cyclic reversal history is an error. Dimension filters use AND semantics; grouping creates separate account/dimension rows and represents unassigned values explicitly. Zero-balance account rows are opt-in.
+
+Each row exposes opening debit/credit balances, current-period debit/credit movements, ending debit/credit balances, and signed exact minor-unit position. The result reports ending debit and credit totals and whether they reconcile. A non-balanced result is returned as a visible \`balanced: false\`; it is never silently corrected.
+
+## Provider-neutral persistence
+
+Import from the package root or \`@thezelijah/accounting-engine/persistence\`.
+
+### Store factory
+
+- \`createAccountingStore(options?)\`
+- \`createInMemoryAccountingPersistenceAdapter()\`
+- \`AccountingStore\` and \`AccountingStoreOptions\`
+- \`AccountingPersistenceAdapter\`
+- \`JournalRepository\` and \`GeneralLedgerRepository\`
+- \`AccountingPageRequest\`, \`AccountingPage<T>\`, \`JournalQueryFilter\`, and \`GeneralLedgerQueryFilter\`
+- \`AccountingPersistenceValidationError\`, \`AccountingPersistenceConflictError\`, and \`AccountingPersistenceCursorError\`
+
+The default creates a new in-memory adapter for every store instance:
+
+\`\`\`ts
+const store = createAccountingStore();
+\`\`\`
+
+Inject any provider that implements the public persistence contract:
+
+\`\`\`ts
+const store = createAccountingStore({ adapter: myAccountingPersistenceAdapter });
+\`\`\`
+
+The core does not bundle IndexedDB, SQLite, Supabase, PostgreSQL, or other provider dependencies. A provider package implements the same interfaces and can be swapped without changing accounting-domain code.
+
+### Repository semantics
+
+Journal repository operations:
+
+- \`createDraft(journal)\`: persist a version-one draft with its creation event.
+- \`appendSnapshot(journal, expectedVersion)\`: append one valid pre-posting workflow snapshot using optimistic version protection. Accounting content must remain unchanged.
+- \`getJournal(bookId, journalId)\` and \`queryJournals(filter)\`: read the latest immutable journal snapshot.
+- \`commitBatch(batch)\`: atomic posting/reversal commit inherited from \`JournalPostingPort\`.
+- \`getRevision(bookId)\`: source-history revision for projection rebuild consistency.
+
+General Ledger repository operations:
+
+- \`appendBatch(batch)\`: idempotently append an entire derived projection.
+- \`getPosting(bookId, id)\` and \`queryPostings(filter)\`: read immutable postings.
+- \`getProjectionRevision(bookId)\`: derived projection revision.
+- \`replaceProjection(input)\`: atomically replace a book's rebuildable derived projection after checking source and projection revisions.
+
+The public persistence API intentionally does not expose a generic \`put\`, \`update\`, or \`delete\` for posted journals or ledger postings. Corrections use new journals and reversals. Only the derived General Ledger projection can be replaced through the explicit full-book rebuild contract.
+
+All query pages default to 100 records and accept a maximum of 500. Cursors are opaque and scoped to their query filter and collection generation; stale cursors are rejected to prevent missing or duplicated records. The default in-memory adapter is isolated per \`createAccountingStore()\` call and loses data when its instance/process is discarded. It is intended for tests, prototypes, and ephemeral workflows, not durable production storage.
