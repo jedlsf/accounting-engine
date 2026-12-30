@@ -13,11 +13,11 @@ This directory contains Accounting Engine's independently reusable accounting do
 | [General Ledger](general-ledger/README.md) | Append-only journal-derived postings, account activity, balances, idempotent projection, and rebuild | Phase 3 merged; package verification evidence pending |
 | [Trial Balance](trial-balance/README.md) | Opening balances, account-level movements, unadjusted/adjusted/post-closing projections, and reconciliation | Phase 3 merged; package verification evidence pending |
 | [Accounting Periods and Close](accounting-periods-and-close/README.md) | Versioned operational period controls, cutoff policy, adjustment authorization, late-entry provenance, close checklist/evidence/approvals, recurring occurrence generation, and reopen workflow | Phase 4 merged (PR #5); package verification evidence pending |
-| [Financial Accounting](financial-accounting/README.md) | Effective-dated recognition/measurement policy references, immutable approvals, and exact-scope resolution | Phase 5 implementation in progress; runtime verification pending |
-| [Financial Reporting](financial-reporting/README.md) | Explicit account mappings, four financial statement projections, comparative columns, cash-flow movements, notes, lineage, and reconciliations | Phase 5 implementation in progress; runtime verification pending |
+| [Financial Accounting](financial-accounting/README.md) | Effective-dated recognition/measurement policy references, immutable approvals, and exact-scope resolution | Phase 5 merged (PR #7); package verification tracked separately |
+| [Financial Reporting](financial-reporting/README.md) | Explicit account mappings, four financial statement projections, comparative columns, cash-flow movements, notes, lineage, and reconciliations | Phase 5 merged (PR #7); package verification and domain review tracked separately |
 | [Persistence Adapter](persistence/README.md) | Provider-neutral journal, ledger, and period repositories; store factory; atomic period posting gate; isolated in-memory adapter | Phases 3–4 merged; durable-provider guarantees remain consumer responsibilities |
 
-Phases 0–4 are merged. Phase 5 financial-accounting and financial-reporting implementation is in progress on the current feature branch. Typecheck, full Vitest, build, and packed-consumer verification still require recorded evidence before release readiness is claimed.
+Phases 0–5 are implemented and merged. Phase 5 Financial Accounting and Financial Reporting landed in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). Package typecheck/test/build evidence, packed-consumer verification, and accounting-domain review remain separate release gates; see the repository [checklist](../../CHECKLIST.md).
 
 ## Planned domain scaffolds
 

@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Phases 0–4 are merged. Phase 4 Accounting Periods, Adjustments, and Close landed in PR #5. No GitHub Actions workflow runs or commit-status checks were reported for the merge commit; package typecheck/test/build and packed-consumer evidence remain outstanding; later phases remain planned.
+> Status: Phases 0–5 are implemented and merged. Phase 4 Accounting Periods, Adjustments, and Close landed in PR #5; Phase 5 Financial Accounting and Reporting landed in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). Package typecheck/test/build evidence, packed-consumer verification, and accounting-domain review remain release gates unless recorded in the checklist; later phases remain planned.
 
 ## Delivery principles
 
@@ -139,7 +139,7 @@ Exit criteria:
 
 ## Phase 5 — Financial accounting and reporting foundation
 
-> Implementation status: Consolidated implementation is in progress on the Phase 5 feature branch. The policy-reference and statement-projection APIs plus focused tests are authored. No typecheck, Vitest, build, or packed-consumer result is claimed until executed.
+> Implementation status: Delivered and merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). The scoped policy-reference and statement-projection APIs, focused tests, public exports, domain documentation, and architecture updates are merged. Runtime verification evidence and accounting-domain review remain separate release gates; merge status alone does not satisfy them.
 
 Deliver:
 - Immutable, effective-dated recognition/measurement policy references scoped to legal entity, book, accounting basis, subject, and policy kind.
@@ -171,8 +171,8 @@ Exit criteria:
 - Statement line aggregation, subtotals, totals, and reconciliation outcomes are deterministic and exact.
 - Cash-flow statements use only explicitly supplied, source-referenced movements and mapped opening/closing cash balances.
 - Notes, policy references, chart mappings, Trial Balance metadata, and cash-flow source references remain available in projection outputs.
-- Phase 0–4 regression tests, Phase 5 tests, typecheck, build, and packed-consumer verification pass with evidence recorded.
-- Accounting-domain review confirms statement sign conventions and example output before framework-specific profile claims are introduced.
+- Record successful Phase 0–5 regression tests, typecheck, build, and packed-consumer verification for the merged package revision before treating the package as release-verified.
+- Record accounting-domain review of statement sign conventions and example output before framework-specific profile claims are introduced.
 
 ## Phase 6 — Initial global and Philippine framework packs
 

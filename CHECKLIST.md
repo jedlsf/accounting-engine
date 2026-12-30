@@ -106,6 +106,8 @@
 
 ## 7. Phase 5 — Financial accounting and reporting foundation
 
+> **Implementation status:** Delivered and merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). All implementation and documentation deliverables below are merged. Runtime verification evidence and accounting-domain review remain separate release gates; do not infer their completion from PR merge status.
+
 - [x] Add immutable, effective-dated recognition/measurement policy references scoped to entity, book, basis, subject, and policy kind.
 - [x] Add draft, approved, and superseded policy lifecycle with actor, timestamp, reason, and append-only event history.
 - [x] Add exact-scope policy resolution with inclusive-start/exclusive-end date matching and missing/ambiguous-match errors.
@@ -120,10 +122,10 @@
 - [x] Evaluate caller-defined reconciliation equations and automatic opening-cash plus net-movement equals closing-cash reconciliation.
 - [x] Export Financial Accounting and Financial Reporting from the package root and dedicated subpaths.
 - [x] Add domain READMEs, API documentation, architecture decisions, agent routing, roadmap, and masterplan updates.
-- [ ] Run focused Phase 5 tests and the complete regression suite; retain actual command output.
-- [ ] Run npm run check; resolve typecheck, Vitest, and build failures.
-- [ ] Verify packed root, financial-accounting, and financial-reporting imports.
-- [ ] Review exact statement-sign conventions and sample statements with an accounting-domain reviewer before making framework-specific claims.
+- [ ] Record successful focused Phase 5 tests and complete regression-suite output for the merged `main` revision.
+- [ ] Record successful `npm run check` output (typecheck, Vitest, and build) for the merged `main` revision.
+- [ ] Verify packed root, `financial-accounting`, and `financial-reporting` imports and retain the consumer-test evidence.
+- [ ] Record accounting-domain review of exact statement-sign conventions and sample statements before making framework-specific claims.
 
 ## 8. Subledger and workflow acceptance
 

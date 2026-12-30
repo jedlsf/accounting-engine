@@ -16,9 +16,9 @@ The package is an accounting domain engine, not an all-in-one ERP, tax, payroll,
 
 ## Current implementation state
 
-The implementation is delivered through consolidated vertical-slice PRs. Phases 0–4 are merged: repository foundation, Accounting Foundations and Chart of Accounts, Journal Accounting and Double-Entry Posting, General Ledger/Trial Balance/provider-neutral Persistence, and Accounting Periods/Adjustments/Close (PR #5). Phase 5 is in implementation and adds effective-dated policy references plus explicit four-statement and comparative reporting projections. It does not interpret frameworks or infer accounting treatments.
+The implementation is delivered through consolidated vertical-slice PRs. Phases 0–5 are implemented and merged: repository foundation; Accounting Foundations and Chart of Accounts; Journal Accounting and Double-Entry Posting; General Ledger, Trial Balance, and provider-neutral Persistence; Accounting Periods, Adjustments, and Close; and Financial Accounting and Financial Reporting ([Phase 5 PR #7](https://github.com/jedlsf/accounting-engine/pull/7)).
 
-Merged source code does not by itself establish a release-ready package. Phase 5 focused tests have been authored but not executed in this environment. Typecheck, full Vitest, build, and packed-consumer evidence must be recorded for the current package state before a release claim is made. See the [implementation roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md) and [checklist](CHECKLIST.md) for exact status.
+Phase 5 adds effective-dated policy references and explicit, chart-versioned four-statement comparative projections. It does not interpret frameworks, infer accounting treatments, or claim statutory compliance. Merged implementation does not by itself establish release readiness. Package-level typecheck/test/build evidence, packed-consumer imports, and accounting-domain review remain tracked as separate gates in the [implementation roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md) and [checklist](CHECKLIST.md).
 
 ## 2. Governing principle
 

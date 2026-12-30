@@ -1,6 +1,6 @@
 # Accounting Engine Roadmap
 
-> **Status:** Phases 0–4 are merged. Phase 5 Financial Accounting and Reporting is being implemented as one consolidated milestone; focused tests are authored but have not been executed in this environment. Full typecheck, test, build, and packed-consumer evidence remain outstanding.  
+> **Status:** Phases 0–5 are implemented and merged. Phase 5 Financial Accounting and Reporting landed in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). Package-level verification evidence and accounting-domain review remain tracked as release gates in [CHECKLIST.md](CHECKLIST.md).  
 > **Detailed source of truth:** [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md)
 
 This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine`. It is a milestone view, not a dated delivery commitment. Sequence may be adjusted when dependencies, framework changes, or validated customer needs justify it.
@@ -14,7 +14,7 @@ This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine
 | 2. Journals and posting | Journal lifecycle, validation, approvals, double-entry controls, idempotent posting | Controlled and auditable posting workflow | Merged; provider transaction verification pending |
 | 3. General ledger and trial balance | Append-only ledger, account activity, opening balances, trial balance, provider-neutral persistence | Reconciled accounting facts, balance reporting, swappable persistence adapter | Merged (PR #4); package verification evidence pending |
 | 4. Period close | Period-control lifecycle, posting cutoffs, authorized adjustments and late entries, recurring schedules, close checklist/evidence/approvals, reopen | Repeatable and traceable period close with adapter-enforced posting gates | Merged (PR #5); package verification evidence pending |
-| 5. Financial accounting and reporting | Effective-dated policy references, explicit statement mappings, four statement projections, comparatives, notes, and reconciliation | Implementation in progress; runtime verification pending |
+| 5. Financial accounting and reporting | Effective-dated policy references, explicit statement mappings, four statement projections, comparatives, notes, and reconciliation | Merged (PR #7); package verification and domain review tracked separately |
 | 6. Initial framework profiles | Full PFRS, PFRS for SMEs, PFRS for SEs, IFRS/IAS adoption metadata | Versioned local and global reporting bases |
 | 7. Receivables, payables, cash | Accounting subledgers, aging, allocations, bank reconciliation | Reconciled supporting ledgers and cash accounting |
 | 8. Asset, inventory, revenue, expense accounting | Depreciation, inventory valuation, recognition and supporting schedules | Operationally useful accounting subledgers |
@@ -79,4 +79,4 @@ Accounting Engine uses QuantiFi and MajikMoney directly. Tax computation, enterp
 - Use [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md) for detailed deliverables and phase exit criteria.
 - Use [docs/architecture/DECISIONS.md](docs/architecture/DECISIONS.md) for architecture decisions and their rationale.
 
-Do not mark a milestone complete because a design document exists. Complete it only when code, tests, docs, package exports, and verification evidence satisfy its exit criteria.
+Milestone implementation status records delivery of the scoped code, tests, documentation, and exports. Package/release readiness is a separate decision: retain outstanding runtime, packed-consumer, provider, and professional-review gates in `CHECKLIST.md` until evidence exists.

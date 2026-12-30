@@ -1,6 +1,6 @@
 # Phase 5 — Financial Accounting and Reporting Implementation Plan
 
-> **Current state:** Core source, focused behavior tests, public exports, domain READMEs, API reference, roadmap, and architecture documentation are authored on the Phase 5 branch. Tests, typecheck, build, and packed-consumer checks have not been executed in this environment. Do not mark verification complete without actual command output.
+> **Current state:** Phase 5 implementation and its authored tests, public exports, domain READMEs, API reference, roadmap, and architecture documentation were merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). This plan records implementation delivery; it is not evidence that package verification or accounting-domain review passed. Keep those release gates open until their actual evidence is recorded.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
@@ -199,4 +199,17 @@
 - Run npm run check.
 - Verify packed root, financial-accounting, and financial-reporting imports.
 - Inspect all diffs for exactOptionalPropertyTypes, stable ordering, source lineage, account coverage, policy effective dates, comparative constraints, and signed amount arithmetic.
-- Keep the PR draft if typecheck/test/build/packed-consumer commands cannot be run; state the actual verification status.
+- Do not treat the milestone as release-verified until typecheck, full Vitest, build, packed-consumer checks, and the required accounting-domain review have recorded evidence.
+
+
+## Milestone closeout
+
+- [x] Phase 5 implementation merged to `main` in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7).
+- [x] Financial Accounting and Financial Reporting public surfaces, tests, package exports, and domain documentation merged.
+- [x] Roadmap, checklist, masterplan, README, architecture roadmap, documentation index, and core domain status synchronized in the follow-up documentation PR.
+- [ ] Record focused and full regression test results for the merged `main` revision.
+- [ ] Record `npm run check` output for the merged `main` revision.
+- [ ] Verify packed root and Phase 5 subpath imports.
+- [ ] Record accounting-domain review of statement signs and example output before framework-specific claims.
+
+The implementation milestone is delivered. Package release verification and professional/domain review are intentionally tracked separately and are not implied by the merge of PR #7.
