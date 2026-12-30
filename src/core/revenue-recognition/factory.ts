@@ -76,9 +76,6 @@ export function recordRevenueRecognition(
       input.eventId !== input.journalLink.provenance.eventId || input.journalLink.amount.toMinorBigInt() !== input.amount.toMinorBigInt() || input.journalLink.amount.currency.code !== input.amount.currency.code || input.amount.toMinorBigInt() <= 0n) {
     throw new SubledgerValidationError([issue("amount", "Recognition amount and posted journal link must match in positive transaction-price currency.")]);
   }
-  const provenanceIssues: AccountingValidationIssue[] = [];
-  validateProvenance(input.provenance, "provenance", provenanceIssues);
-  if (provenanceIssues.length > 0) throw new SubledgerValidationError(provenanceIssues);
   if (schedule.lines.some((entry) => entry.journalLinks.some((link) => link.provenance.eventId === input.eventId))) {
     throw new SubledgerValidationError([issue("eventId", "Recognition event identifier is already recorded.")]);
   }

@@ -141,13 +141,13 @@ export function calculateOpenItemControlBalances<Domain extends "accounts-receiv
   const grouped = new Map<string, { item: OpenItemSnapshot<Domain>; minor: bigint; refs: OpenItemSnapshot<Domain>["provenance"][] }>();
   for (const item of items) {
     if (item.domain !== items[0]?.domain) throw new SubledgerValidationError([issue("items", "A control-balance calculation must contain one subledger domain.")]);
+    if (item.documentDate > asOfDate) continue;
     const key = [item.bookId, item.entityId, item.accountingBasisId, item.controlAccountId, item.currencyCode].join("\u0000");
     let group = grouped.get(key);
     if (group === undefined) {
       group = { item, minor: 0n, refs: [] };
       grouped.set(key, group);
     }
-    if (item.documentDate > asOfDate) continue;
     const balance = item.outstandingAmount.toMinorBigInt();
     group.minor += item.domain === "accounts-receivable" ? balance : -balance;
     group.refs.push(item.provenance);

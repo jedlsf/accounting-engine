@@ -75,7 +75,7 @@ export function recordExpenseRecognition(
     issues.push(issue("journalLink", "Expense recognition link must debit the selected expense account in the same book/entity/basis."));
   }
   if (!(input.amount instanceof MajikMoney) || input.amount.currency.code !== schedule.totalAmount.currency.code ||
-      input.journalLink.amount.toMinorBigInt() !== input.amount.toMinorBigInt() || input.amount.toMinorBigInt() <= 0n) {
+      input.journalLink.amount.toMinorBigInt() !== input.amount.toMinorBigInt() || input.journalLink.amount.currency.code !== input.amount.currency.code || input.amount.toMinorBigInt() <= 0n) {
     issues.push(issue("amount", "Recognized amount and posted journal link must match in positive schedule currency."));
   }
   const index = schedule.lines.findIndex((line) => line.id === input.scheduleLineId);
@@ -84,8 +84,7 @@ export function recordExpenseRecognition(
   if (schedule.lines.some((entry) => entry.journalLinks.some((link) => link.provenance.eventId === input.eventId))) {
     issues.push(issue("eventId", "Expense recognition event identifier is already recorded."));
   }
-  if (schedule.lines.some((entry) => entry.journalLinks.some((link) => link.provenance.eventId === input.eventId))) issues.push(issue("eventId", "Expense recognition event identifier is already recorded."));
-  if (input.eventId !== input.journalLink.provenance.eventId) issues.push(issue("eventId", "Expense event identity must match its posted journal provenance."));
+  if (input.eventId !== input.journalLink.provenance.eventId || input.provenance.eventId !== input.eventId || input.provenance.sourceFingerprint !== input.journalLink.provenance.sourceFingerprint) issues.push(issue("eventId", "Expense event and journal link must retain the same event identity and source fingerprint."));
   if (issues.length > 0) throw new SubledgerValidationError(issues);
   if (line === undefined) throw new SubledgerValidationError([issue("scheduleLineId", "Expense schedule line was not found.")]);
   const recognized = line.recognizedAmount.toMinorBigInt() + input.amount.toMinorBigInt();
