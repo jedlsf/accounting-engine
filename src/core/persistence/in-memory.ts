@@ -2,6 +2,7 @@ import { MajikMoney } from "@thezelijah/majik-money";
 import { freezeJournalEntry } from "../journal-accounting/snapshot.js";
 import { JournalIdempotencyConflictError } from "../journal-accounting/errors.js";
 import { GeneralLedgerProjectionConflictError, GeneralLedgerValidationError } from "../general-ledger/errors.js";
+import { createGeneralLedgerProjectionFingerprint } from "../general-ledger/projection.js";
 import type { JournalEntry, JournalPostingCommitResult, PreparedJournalPostingBatch } from "../journal-accounting/types.js";
 import type { LedgerBookId } from "../accounting-foundations/types.js";
 import type { GeneralLedgerPosting, GeneralLedgerProjectionCommitResult, LedgerPostingId } from "../general-ledger/types.js";
@@ -108,7 +109,8 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
         }]);
       }
       const event = journal.lifecycleEvents[journal.lifecycleEvents.length - 1];
-      if (event === undefined || event.fromStatus !== current.status || event.toStatus !== journal.status) {
+      if (event === undefined || event.fromStatus !== current.status || event.toStatus !== journal.status ||
+          !isAllowedJournalTransition(current.status, journal.status, event.type)) {
         throw new AccountingPersistenceValidationError([{
           code: "inconsistent",
           path: "journal.lifecycleEvents",
@@ -213,10 +215,15 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
       for (const [index, reversed] of batch.reversedOriginals.entries()) {
         const key = journalKey(batch.bookId, reversed.id);
         const current = journals.get(key);
+        const reversalJournal = batch.journals.find((journal) => journal.id === reversed.reversedByJournalId);
         if (current === undefined || current.status !== "posted" ||
+            current.reversedByJournalId !== undefined ||
             reversed.status !== "reversed" ||
             reversed.version !== current.version + 1 ||
             reversed.reversedByJournalId === undefined ||
+            reversalJournal === undefined ||
+            reversalJournal.journalType !== "reversal" ||
+            reversalJournal.reversalOfJournalId !== reversed.id ||
             journalContentFingerprint(current) !== journalContentFingerprint(reversed) ||
             seenOriginals.has(reversed.id)) {
           throw new AccountingPersistenceConflictError("A reversal requires the current posted original journal and its next reversed snapshot.", {
@@ -228,6 +235,14 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
         seenOriginals.add(reversed.id);
       }
 
+      const reversalCount = batch.journals.filter((journal) => journal.journalType === "reversal").length;
+      if (reversalCount !== batch.reversedOriginals.length) {
+        throw new AccountingPersistenceValidationError([{
+          code: "inconsistent",
+          path: "reversedOriginals",
+          message: "Every reversal journal must atomically update exactly one original journal.",
+        }]);
+      }
       const result: JournalPostingCommitResult = Object.freeze({
         outcome: "committed",
         batchId: batch.id,
@@ -434,11 +449,12 @@ function validateProjectionBatch(batch: {
       message: "Every projection posting must match its source batch/book and contain a positive MajikMoney amount.",
     }]);
   }
-  if (batch.requestFingerprint.length === 0 || batch.sourceJournalRequestFingerprint.length === 0) {
+  if (batch.requestFingerprint.length === 0 || batch.sourceJournalRequestFingerprint.length === 0 ||
+      batch.requestFingerprint !== createGeneralLedgerProjectionFingerprint(batch)) {
     throw new AccountingPersistenceValidationError([{
-      code: "required",
+      code: "inconsistent",
       path: "requestFingerprint",
-      message: "Projection and source fingerprints are required.",
+      message: "Projection fingerprint must match the complete canonical posting payload.",
     }]);
   }
 }
@@ -476,6 +492,17 @@ function cloneLedgerCommitResult(
     outcome,
     postings: Object.freeze(result.postings.map(cloneLedgerPosting)),
   });
+}
+
+function isAllowedJournalTransition(
+  fromStatus: JournalEntry["status"],
+  toStatus: JournalEntry["status"],
+  eventType: JournalEntry["lifecycleEvents"][number]["type"],
+): boolean {
+  return (fromStatus === "draft" && toStatus === "submitted" && eventType === "submitted") ||
+    (fromStatus === "submitted" && toStatus === "approved" && eventType === "approved") ||
+    (fromStatus === "submitted" && toStatus === "rejected" && eventType === "rejected") ||
+    (fromStatus === "rejected" && toStatus === "draft" && eventType === "reopened");
 }
 
 function journalContentFingerprint(journal: JournalEntry): string {
@@ -565,7 +592,9 @@ function pageLimit(value: number | undefined): number {
 }
 
 function writeCursor(generation: number, filter: string, after: string): string {
-  return encodeURIComponent(JSON.stringify({ generation, filter, after } satisfies CursorPayload));
+  const serialized = JSON.stringify({ generation, filter, after } satisfies CursorPayload);
+  if (serialized === undefined) throw new TypeError("Persistence cursor could not be serialized.");
+  return encodeURIComponent(serialized);
 }
 
 function readCursor(cursor: string | undefined, generation: number, filter: string): string | undefined {
