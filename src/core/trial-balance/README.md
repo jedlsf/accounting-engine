@@ -1,7 +1,7 @@
 # Trial Balance
 
 > Status: Implemented in Phase 3; full package verification is pending.
-> Package subpath: \`@thezelijah/accounting-engine/trial-balance\`
+> Package subpath: `@thezelijah/accounting-engine/trial-balance`
 
 ## Purpose and ownership
 
@@ -9,21 +9,21 @@ Trial Balance owns account-level debit/credit aggregation over a selected ledger
 
 ## Public surface
 
-- \`TrialBalanceStage\`
-- \`TrialBalanceQuery\` and \`TrialBalanceCalculationInput\`
-- \`TrialBalanceDimensionValue\`, \`TrialBalanceRow\`, and \`TrialBalance\`
-- \`TrialBalanceValidationError\`
-- \`calculateTrialBalance(input)\`
+- `TrialBalanceStage`
+- `TrialBalanceQuery` and `TrialBalanceCalculationInput`
+- `TrialBalanceDimensionValue`, `TrialBalanceRow`, and `TrialBalance`
+- `TrialBalanceValidationError`
+- `calculateTrialBalance(input)`
 
-Use \`AccountingStore.queryTrialBalance(query)\` to read General Ledger history through the configured persistence adapter and calculate the result. Use \`calculateTrialBalance\` directly when the caller already has a complete General Ledger history.
+Use `AccountingStore.queryTrialBalance(query)` to read General Ledger history through the configured persistence adapter and calculate the result. Use `calculateTrialBalance` directly when the caller already has a complete General Ledger history.
 
 ## Trial Balance stages
 
 | Stage | Included journal classifications |
 |---|---|
-| \`unadjusted\` | General, opening, and system activity; excludes adjusting and closing journals |
-| \`adjusted\` | Unadjusted activity plus adjusting journals; excludes closing journals |
-| \`post-closing\` | Adjusted activity plus actual posted closing journals |
+| `unadjusted` | General, opening, and system activity; excludes adjusting and closing journals |
+| `adjusted` | Unadjusted activity plus adjusting journals; excludes closing journals |
+| `post-closing` | Adjusted activity plus actual posted closing journals |
 
 A reversal inherits the effective classification of its original journal. This rule also applies through reversal chains. If the original is missing or lineage is cyclic, the calculation fails instead of guessing.
 
@@ -31,11 +31,11 @@ The engine never synthesizes an income-summary or retained-earnings closing jour
 
 ## Period and opening-balance rules
 
-- The query requires a resolved \`AccountingContext\`, a matching chart-of-accounts version, an explicit \`asOfDate\`, and complete relevant General Ledger history for the book.
-- The selected period is half-open: \`[startDateInclusive, endDateExclusive)\`.
+- The query requires a resolved `AccountingContext`, a matching chart-of-accounts version, an explicit `asOfDate`, and complete relevant General Ledger history for the book.
+- The selected period is half-open: `[startDateInclusive, endDateExclusive)`.
 - Opening balances aggregate all posted activity strictly before the selected period start.
-- Current-period activity includes postings from the period start through \`asOfDate\`, inclusive.
-- A posting on \`endDateExclusive\` is outside the period.
+- Current-period activity includes postings from the period start through `asOfDate`, inclusive.
+- A posting on `endDateExclusive` is outside the period.
 - Opening journals remain ordinary posted journal history; they are not a separate balance-seed bypass.
 
 ## Row and reconciliation semantics
@@ -49,14 +49,14 @@ Each row is keyed by account and optional dimension grouping. It contains:
 
 Balances are raw debit/credit positions. Normal balance is presented for context and does not silently flip or net the reported side.
 
-The result includes total ending debit and credit balances and \`balanced\`. If the included ledger facts do not reconcile, the result reports \`balanced: false\`; it does not silently repair the totals.
+The result includes total ending debit and credit balances and `balanced`. If the included ledger facts do not reconcile, the result reports `balanced: false`; it does not silently repair the totals.
 
 ## Dimension and account filters
 
 - Every supplied dimension filter must match (AND semantics).
-- \`groupByDimensionIds\` splits accounts into distinct dimension combinations.
+- `groupByDimensionIds` splits accounts into distinct dimension combinations.
 - Missing dimension assignments form an explicit unassigned group.
-- Zero-balance accounts are omitted by default and included with \`includeZeroBalances: true\`.
+- Zero-balance accounts are omitted by default and included with `includeZeroBalances: true`.
 - Account filters must resolve to postable accounts in the selected chart.
 
 ## Monetary precision
