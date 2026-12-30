@@ -45,24 +45,24 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
   const journalClassifications = new Map<string, { readonly journalType: GeneralLedgerPosting["journalType"]; readonly reversalOfJournalId?: string }>();
 
   for (const [index, posting] of input.postings.entries()) {
-    const path = \`postings[\${index}]\`;
+    const path = `postings[${index}]`;
     if (posting.bookId !== context.ledgerBook.id ||
         posting.entityId !== context.entity.id ||
         posting.accountingBasisId !== context.accountingBasis.id) {
       issues.push(issue(path, "Ledger posting book, entity, and basis must match the selected context."));
     }
     if (posting.currencyCode !== currencyCode || posting.amount.currency.code !== currencyCode) {
-      issues.push(issue(\`\${path}.amount\`, "Ledger posting currency must match the book functional currency."));
+      issues.push(issue(`${path}.amount`, "Ledger posting currency must match the book functional currency."));
     }
     if (posting.amount.toMinorBigInt() <= 0n) {
-      issues.push(issue(\`\${path}.amount\`, "Ledger posting amount must be positive."));
+      issues.push(issue(`${path}.amount`, "Ledger posting amount must be positive."));
     }
     if (posting.chartOfAccountsId !== chart.id) {
-      issues.push(issue(\`\${path}.chartOfAccountsId\`, "Every included posting must reference the selected chart version."));
+      issues.push(issue(`${path}.chartOfAccountsId`, "Every included posting must reference the selected chart version."));
     }
     const account = accounts.get(posting.accountId);
     if (account === undefined || account.postingBehavior !== "postable") {
-      issues.push(issue(\`\${path}.accountId\`, "Every ledger posting must resolve to a postable account in the selected chart."));
+      issues.push(issue(`${path}.accountId`, "Every ledger posting must resolve to a postable account in the selected chart."));
     }
     const identity = postingKey(posting);
     if (seen.has(identity)) issues.push(issue(path, "Ledger history contains a duplicate journal-line posting."));
@@ -71,10 +71,10 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
     if (posting.accountingDate >= period.startDateInclusive &&
         posting.accountingDate < period.endDateExclusive &&
         posting.accountingPeriodId !== period.id) {
-      issues.push(issue(\`\${path}.accountingPeriodId\`, "A posting dated inside the selected period must reference that period."));
+      issues.push(issue(`${path}.accountingPeriodId`, "A posting dated inside the selected period must reference that period."));
     }
     if (posting.journalType === "reversal" && posting.reversalOfJournalId === undefined) {
-      issues.push(issue(\`\${path}.reversalOfJournalId\`, "Reversal posting is missing its original journal reference."));
+      issues.push(issue(`${path}.reversalOfJournalId`, "Reversal posting is missing its original journal reference."));
     }
     const existing = journalClassifications.get(posting.journalId);
     if (existing !== undefined &&
@@ -95,7 +95,7 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
     if (cached !== undefined) return cached;
     const source = journalClassifications.get(journalId);
     if (source === undefined) {
-      issues.push(issue("postings.reversalOfJournalId", \`Reversal original journal \${journalId} is not present in the supplied ledger history.\`));
+      issues.push(issue("postings.reversalOfJournalId", `Reversal original journal ${journalId} is not present in the supplied ledger history.`));
       return undefined;
     }
     if (source.journalType !== "reversal") {
@@ -273,7 +273,7 @@ function rowKey(accountId: string, dimensions: readonly TrialBalanceDimensionVal
 }
 
 function dimensionSortKey(dimensions: readonly TrialBalanceDimensionValue[]): string {
-  return dimensions.map((item) => \`\${item.dimensionId}=\${item.valueCode ?? ""}\`).join("\u0000");
+  return dimensions.map((item) => `${item.dimensionId}=${item.valueCode ?? ""}`).join("\u0000");
 }
 
 function postingKey(posting: GeneralLedgerPosting): string {
