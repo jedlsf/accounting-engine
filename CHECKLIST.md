@@ -201,17 +201,17 @@ Wave B's exit condition is met by report-level identification and immutable rete
 
 ## 7C. Wave D — Specialized accounting and group reporting (Milestones 10–13)
 
-> **Status at this branch base:** shared Wave D prototypes and a focused test file exist. The implementation is not integrated into valid public barrels and has not been typechecked, tested, built, or consumer-verified. Checkboxes below distinguish prototype work from complete domain delivery.
+> **Status at this branch base:** shared Wave D prototypes now have an internal module barrel, use the existing Financial Accounting policy-reference lifecycle, and have focused tests aligned to implemented APIs. The module remains intentionally absent from root/package exports; typecheck, tests, build, packed-consumer verification and professional review remain open. Checkboxes below distinguish prototype work from complete domain delivery.
 
 ### Cross-cutting governance and integration
 
 - [x] Establish the four-milestone Wave D scope and separate accounting frameworks from regulatory/recordkeeping overlays.
 - [x] Preserve MajikMoney for monetary values and reuse Wave C source provenance/journal-link contracts.
 - [x] Add source-backed metadata-only framework and regulator-overlay catalogue structures with explicit implementation limitations.
-- [ ] Implement the policy-reference contract/resolver and specialized validation error dependencies imported by `foundations.ts`.
-- [ ] Define all referenced but undeclared Wave D types, including tax-assessment and specialist-measurement contracts.
-- [ ] Align `tests/unit/specialized-accounting-foundations.test.ts` imports and expected fields with the actual public function/type names.
-- [ ] Add missing domain `index.ts` barrels before retaining corresponding `src/core/index.ts` or package export-map entries.
+- [x] Reuse the approved, effective-dated `AccountingPolicyReference` resolver and add a specialized-accounting validation error; validate policy scope against lease/fund context.
+- [x] Define the tax-assessment result and specialist monetary-measurement contracts referenced by current prototypes; these are bounded input/result contracts, not tax or sector accounting engines.
+- [x] Align `tests/unit/specialized-accounting-foundations.test.ts` with actual policy, FX, intercompany, fund, tax-recording, industry-aggregation and catalogue APIs.
+- [x] Add `specialized-accounting/index.ts` as an internal barrel; do not add root or package exports until these prototypes are split into supported domain modules.
 - [x] Removed premature Wave D core re-exports and package subpaths; add each back only when its module barrel and packed-consumer check exist.
 - [ ] Add JSDoc, domain READMEs and API Reference entries only for stable, genuinely exported contracts.
 - [ ] Add deterministic unit, adversarial, bounds, effective-date, immutability, replay and serialized-contract tests per module.
@@ -247,9 +247,10 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [ ] Separate external valuation/risk outputs from accounting validation; do not build a market-data, trading, pricing or credit-risk engine.
 - [ ] Scope hedge accounting separately; no hedge-accounting claim without implementation, tests and qualified review.
 
-**Tax accounting — posting recorder prototype only**
-- [x] Add a recorder for an externally determined tax assessment and validate accounting journal-link context.
-- [ ] Define/export the full tax-assessment contract: jurisdiction, entity, tax type, period, tax-basis/temporary differences, external source/version, assumptions, approval and provenance.
+**Tax accounting — external-result posting recorder prototype only**
+- [x] Add a recorder for an externally determined tax assessment and validate accounting journal-link context, exact assessed expense debit, balanced journal links and source provenance.
+- [x] Define the bounded result contract currently consumed by the recorder: jurisdiction, entity/book/basis, tax type, period, accounting date, expense, result fingerprint and provenance.
+- [ ] Extend assessment lineage for tax basis, temporary differences, external source/version, assumptions and approval when the Tax Engine integration contract is designed.
 - [ ] Consume Tax Engine or authorized adviser results only; keep tax-law interpretation, tax classification/rate selection, assessment computation, returns, filing and registration outside Accounting Engine.
 - [ ] Test stale/conflicting result versions, entity/jurisdiction/period/currency mismatch, reversals and exact journal-link behavior.
 
@@ -294,9 +295,10 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [ ] Complete restriction-effective dates, release conditions, interfund transfer balancing and per-fund control-account reconciliation.
 - [ ] Test movement kinds, releases, duplicates, period cutoff, journal-side/account mismatch and replay.
 
-**Specialist industry — aggregation helper only**
-- [x] Group caller-valued measurement facts by sector, fact kind and currency, preserving source rows.
-- [ ] Define separate validated measurement contracts for insurance, banking/financial services, agriculture/biological assets, extractives and utilities.
+**Specialist industry — generic aggregation helper only**
+- [x] Define validated caller-valued monetary measurement facts with bounded sector/fact-kind values, entity scope, measurement date and source provenance.
+- [x] Group by entity, sector, fact kind and currency with exact minor-unit aggregation, preserving source rows.
+- [ ] Define separate validated measurement contracts and accounting behavior for insurance, banking/financial services, agriculture/biological assets, extractives and utilities.
 - [ ] Name the authority, standard/version, entity class, effective dates, supported treatment, exclusions and qualified reviewer for every industry pack.
 - [ ] Do not represent generic aggregation as actuarial, bank prudential, biological-asset, extractive-reserve or utility-tariff accounting.
 
