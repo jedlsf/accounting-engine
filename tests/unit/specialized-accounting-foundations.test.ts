@@ -17,7 +17,10 @@ import type {
 import {
   calculateForeignCurrencyRemeasurement,
   calculateFundBalance,
+  calculateGovernmentBudgetAvailability,
   convertForeignCurrencyAmount,
+  createConsolidationScope,
+  createGovernmentBudgetControlSnapshot,
   createForeignCurrencyExchangeRateQuote,
   createFundDefinition,
   createIntercompanyBalanceSnapshot,
@@ -25,6 +28,7 @@ import {
   findRegulatoryOverlayProfile,
   findSpecializedFrameworkProfile,
   matchIntercompanyBalances,
+  projectConsolidatedBalances,
   recordTaxAssessmentResult,
   summarizeSpecializedIndustryMeasurements,
 } from "../../src/core/specialized-accounting/index.js";
@@ -196,6 +200,73 @@ describe("Specialized accounting foundations", () => {
     expect(matchIntercompanyBalances(left, mismatch).varianceMinorUnits).toBe("-1000");
   });
 
+  it("projects pre-translated group balances only with in-scope membership and posted elimination evidence", () => {
+    const { context, chart } = phase3Fixture();
+    const account = chart.accounts.find((candidate) => candidate.code === "1010");
+    if (!account) throw new Error("Fixture account missing.");
+    const subsidiary = createAccountingIdentifier("entity", "entity:subsidiary");
+    const subsidiaryBook = createAccountingIdentifier("book", "book:subsidiary");
+    const groupScope = createConsolidationScope({
+      id: "group:2026",
+      parentEntityId: context.entity.id,
+      consolidationBookId: context.ledgerBook.id,
+      consolidationBasisId: context.accountingBasis.id,
+      reportingCurrencyCode: "PHP",
+      periodStartDateInclusive: context.accountingPeriod.startDateInclusive,
+      periodEndDateExclusive: context.accountingPeriod.endDateExclusive,
+      asOfDate: context.accountingDate,
+      entities: [
+        {
+          entityId: context.entity.id,
+          bookId: context.ledgerBook.id,
+          accountingBasisId: context.accountingBasis.id,
+          method: "full",
+          ownershipPercentageBasisPoints: 10_000,
+          effectiveFrom: parseAccountingDate("2026-01-01"),
+          sourceReference: source("parent"),
+        },
+        {
+          entityId: subsidiary,
+          bookId: subsidiaryBook,
+          accountingBasisId: context.accountingBasis.id,
+          method: "full",
+          ownershipPercentageBasisPoints: 10_000,
+          effectiveFrom: parseAccountingDate("2026-01-01"),
+          sourceReference: source("subsidiary"),
+        },
+      ],
+      policy: policy(context, "consolidation", "consolidation-accounting"),
+      provenance: source("group"),
+    });
+    const component = {
+      id: "component:cash",
+      entityId: subsidiary,
+      sourceBookId: subsidiaryBook,
+      sourceBasisId: context.accountingBasis.id,
+      sourceAccountId: account.id,
+      consolidationAccountId: account.id,
+      sourceCurrencyCode: "PHP" as const,
+      sourceBalanceMinorUnits: "10000",
+      reportingCurrencyCode: "PHP" as const,
+      translatedBalanceMinorUnits: "10000",
+      scopeMethodApplied: true,
+      accountingDate: context.accountingDate,
+      sourceReference: source("component"),
+    };
+    const elimination = {
+      id: "elim:1",
+      consolidationAccountId: account.id,
+      signedAmountMinorUnits: "-2000",
+      sourceEntityIds: [context.entity.id, subsidiary],
+      sourceReference: source("elim:1"),
+      journalLink: link(context, "consolidation-accounting", account.id, "credit", "2000", "elim:1"),
+    };
+
+    const [projection] = projectConsolidatedBalances(groupScope, [component], [elimination]);
+    expect(projection?.consolidatedBalanceMinorUnits).toBe("8000");
+    expect(projection?.eliminationSources).toHaveLength(1);
+  });
+
   it("calculates fund balances from posted movements and exposes source catalogues", () => {
     const { context, chart } = phase3Fixture();
     const account = chart.accounts.find((candidate) => candidate.code === "1010");
@@ -222,6 +293,23 @@ describe("Specialized accounting foundations", () => {
     };
 
     expect(calculateFundBalance(fund, [movement], context.accountingDate).closingBalanceMinorUnits).toBe("12500");
+
+    const budget = createGovernmentBudgetControlSnapshot({
+      id: "budget:1",
+      agencyReference: "AGENCY",
+      entityId: context.entity.id,
+      bookId: context.ledgerBook.id,
+      accountingBasisId: context.accountingBasis.id,
+      authorityReference: "GAA-2026",
+      appropriation: MajikMoney.fromMinor("10000", "PHP"),
+      allotment: MajikMoney.fromMinor("8000", "PHP"),
+      obligation: MajikMoney.fromMinor("6000", "PHP"),
+      disbursement: MajikMoney.fromMinor("3000", "PHP"),
+      asOfDate: context.accountingDate,
+      policy: policy(context, "government", "government-accounting"),
+      sourceReference: source("budget:1"),
+    });
+    expect(calculateGovernmentBudgetAvailability(budget).unobligatedAllotmentMinorUnits).toBe("2000");
     expect(findSpecializedFrameworkProfile("PH-COOP-PFRF-2022-25")?.effectiveDateModel).toBe("publication-and-filing-dependent");
     expect(findRegulatoryOverlayProfile("PH-IC-CL-2025-04-PFRS17-AFS")?.effectiveFrom).toBe("2027-01-01");
 
