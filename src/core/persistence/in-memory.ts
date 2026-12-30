@@ -425,26 +425,20 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
         });
       }
 
-      const prepared = rebuild.postings.map(cloneLedgerPosting);
+      const prepared: GeneralLedgerPosting[] = [];
       const nextKeys = new Set<string>();
-      for (const posting of prepared) {
-        if (posting.bookId !== rebuild.bookId || nextKeys.has(postingKey(posting.bookId, posting.id))) {
+      for (const posting of rebuild.postings) {
+        const key = postingKey(posting.bookId, posting.id);
+        if (posting.bookId !== rebuild.bookId || nextKeys.has(key) ||
+            !isValidLedgerPosting(posting, rebuild.bookId)) {
           throw new AccountingPersistenceValidationError([{
             code: "inconsistent",
             path: "rebuild.postings",
-            message: "A rebuild must contain unique postings for exactly one ledger book.",
+            message: "A rebuild must contain unique, valid postings for exactly one ledger book.",
           }]);
         }
-        if (!(posting.amount instanceof MajikMoney) ||
-            posting.amount.toMinorBigInt() <= 0n ||
-            posting.amount.currency.code !== posting.currencyCode) {
-          throw new AccountingPersistenceValidationError([{
-            code: "invalid-value",
-            path: "rebuild.postings.amount",
-            message: "A rebuilt posting must contain a positive MajikMoney amount in its declared currency.",
-          }]);
-        }
-        nextKeys.add(postingKey(posting.bookId, posting.id));
+        nextKeys.add(key);
+        prepared.push(cloneLedgerPosting(posting));
       }
 
       // Prepare source-batch replay records before mutating any stored collection.
@@ -513,6 +507,40 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
   });
 }
 
+function isValidLedgerPosting(
+  posting: GeneralLedgerPosting,
+  bookId: LedgerBookId,
+  sourceBatchId?: string,
+): boolean {
+  const supportedTypes = ["general", "adjusting", "opening", "closing", "reversal", "system"];
+  return posting.bookId === bookId &&
+    posting.id.journalId === posting.journalId &&
+    posting.id.journalLineId === posting.journalLineId &&
+    typeof posting.journalId === "string" && posting.journalId.length > 0 &&
+    typeof posting.journalLineId === "string" && posting.journalLineId.length > 0 &&
+    Number.isSafeInteger(posting.lineNumber) && posting.lineNumber >= 1 &&
+    (posting.side === "debit" || posting.side === "credit") &&
+    supportedTypes.includes(posting.journalType) &&
+    supportedTypes.includes(posting.effectiveJournalType) &&
+    (posting.journalType === "reversal"
+      ? posting.reversalOfJournalId !== undefined
+      : posting.reversalOfJournalId === undefined) &&
+    posting.currencyCode.length > 0 &&
+    posting.sourceJournalBatchId.length > 0 &&
+    (sourceBatchId === undefined || posting.sourceJournalBatchId === sourceBatchId) &&
+    posting.sourceJournalRequestFingerprint.length > 0 &&
+    typeof posting.postedAt === "string" && posting.postedAt.length > 0 &&
+    typeof posting.postedBy.id === "string" && posting.postedBy.id.length > 0 &&
+    (posting.postedBy.kind === "user" ||
+      posting.postedBy.kind === "system" ||
+      posting.postedBy.kind === "service" ||
+      posting.postedBy.kind === "integration") &&
+    Array.isArray(posting.dimensions) &&
+    posting.amount instanceof MajikMoney &&
+    posting.amount.toMinorBigInt() > 0n &&
+    posting.amount.currency.code === posting.currencyCode;
+}
+
 function validateProjectionBatch(batch: {
   readonly bookId: LedgerBookId;
   readonly id: PreparedGeneralLedgerProjectionBatch["id"];
@@ -528,12 +556,8 @@ function validateProjectionBatch(batch: {
     }]);
   }
   const invalid = batch.postings.find((posting) =>
-    posting.bookId !== batch.bookId ||
-    posting.sourceJournalBatchId !== batch.id ||
-    posting.sourceJournalRequestFingerprint !== batch.sourceJournalRequestFingerprint ||
-    !(posting.amount instanceof MajikMoney) ||
-    posting.amount.toMinorBigInt() <= 0n ||
-    posting.amount.currency.code !== posting.currencyCode);
+    !isValidLedgerPosting(posting, batch.bookId, batch.id) ||
+    posting.sourceJournalRequestFingerprint !== batch.sourceJournalRequestFingerprint);
   if (invalid !== undefined) {
     throw new AccountingPersistenceValidationError([{
       code: "inconsistent",
