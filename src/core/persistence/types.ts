@@ -19,6 +19,7 @@ import type {
   AccountingPeriodId,
   LedgerBookId,
 } from "../accounting-foundations/types.js";
+import type { AccountDefinition } from "../chart-of-accounts/types.js";
 import type { TrialBalance, TrialBalanceQuery } from "../trial-balance/types.js";
 import type { AccountingContext } from "../accounting-foundations/types.js";
 
