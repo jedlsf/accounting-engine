@@ -53,12 +53,17 @@ Exit criteria:
 
 ## Phase 2 — Journal accounting and double-entry posting
 
+> Implementation status: Journal contracts, exact balance validation, lifecycle transitions, reversals, posting-batch preparation, and the atomic idempotent adapter port are included in the Phase 2 PR. Keep the phase open until package tests and consumer verification pass, and until a production adapter demonstrates the idempotency contract.
+
 Deliver:
 - Journal entry and journal line contracts.
 - Debit/credit classification and balanced journal validation.
 - Draft, submitted, approved, posted, rejected, and reversed lifecycle where applicable.
 - Posting batches and idempotency keys.
 - Source transaction references and posting audit metadata.
+- Immutable lifecycle snapshots and append-only workflow history.
+- Atomic posting-batch port with a ledger-book-scoped idempotency contract.
+- Reversal journal creation with exact line-by-line references to the original.
 
 Exit criteria:
 - Unbalanced journals cannot post.

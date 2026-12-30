@@ -37,8 +37,8 @@
 - [x] Use ESM relative import specifiers with `.js` extensions.
 - [x] Use MajikMoney for every currency-bearing input and output.
 - [x] Reuse QuantiFi formulas when their semantics match; document any deliberate difference.
-- [ ] Do not use JavaScript `number` arithmetic for posted monetary values.
-- [ ] Reject mismatched currencies unless an explicit, validated conversion instruction is supplied.
+- [x] Do not use JavaScript `number` arithmetic for posted monetary values.
+- [x] Reject mismatched currencies unless an explicit, validated conversion instruction is supplied.
 - [x] Validate required fields, enum values, dates, periods, ranges, and collection sizes at boundaries.
 - [x] Keep calculation logic deterministic and avoid mutable global configuration.
 - [x] Preserve immutability for finalized records and versioned policies.
@@ -47,17 +47,18 @@
 - [x] Add public exports only through curated barrels and the package export map.
 
 
-> Phase 1 has no monetary posting arithmetic or cross-currency amount operations. The native-number arithmetic and currency-mismatch acceptance items remain open until Phase 2 introduces journal amounts and posting behavior.
+> Phase 2 uses MajikMoney amounts and exact minor-unit totals. Functional-currency-only posting is supported; foreign-currency conversion and rate selection remain deferred.
 
 ## 4. Journals, postings, and ledger acceptance
 
-- [ ] Journal lines have explicit account, debit/credit side, amount, currency, and required dimensions.
-- [ ] A journal cannot post unless it balances under the selected book and currency rules.
-- [ ] A posted journal cannot be edited or deleted.
-- [ ] Corrections use traceable reversals or adjustment journals.
-- [ ] Posting commands have explicit idempotency semantics.
-- [ ] Replayed or duplicate source instructions do not duplicate postings.
-- [ ] Posting identifies legal entity, ledger book, accounting period, accounting date, source, and actor as applicable.
+- [x] Journal lines have explicit account, debit/credit side, MajikMoney amount, currency, and optional dimensions.
+- [x] Journal submission, approval, and posting preparation require exact debit/credit balance under the selected book functional currency.
+- [x] Posted journal snapshots are immutable; lifecycle transitions append events and return new versions.
+- [x] Corrections use a separately posted reversal journal with traceable line references to the original.
+- [x] Posting batches carry an explicit idempotency key, source, actor, timestamp, and stable request fingerprint.
+- [x] The posting port defines atomic commit, identical replay, and reused-key/different-payload conflict behavior.
+- [ ] A production persistence adapter demonstrates concurrent duplicate-key protection and atomic no-partial-commit behavior.
+- [x] Posting identifies legal entity, ledger book, accounting period, accounting date, source, and actor as applicable.
 - [ ] Closed-period and future-period posting rules are explicit and tested.
 - [ ] Ledger activity reconciles to posted journal history.
 - [ ] Trial balance totals reconcile and provide traceable account-level balances.

@@ -10,7 +10,11 @@ export type AccountingErrorCode =
   | "INVARIANT_VIOLATION"
   | "CONFLICT"
   | "NOT_FOUND"
-  | "RESOURCE_LIMIT_EXCEEDED";
+  | "RESOURCE_LIMIT_EXCEEDED"
+  | "JOURNAL_VALIDATION_FAILED"
+  | "INVALID_JOURNAL_TRANSITION"
+  | "POSTING_IDEMPOTENCY_CONFLICT"
+  | "POSTING_PORT_CONTRACT_VIOLATION";
 
 /** Optional structured diagnostic information for a domain error. */
 export interface AccountingErrorOptions {

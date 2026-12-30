@@ -18,7 +18,10 @@ export type AccountingIdentifierKind =
   | "context"
   | "chart"
   | "account"
-  | "mapping";
+  | "mapping"
+  | "journal"
+  | "journal-line"
+  | "posting-batch";
 
 /** Branded identifier that prevents accidental interchange of unrelated accounting IDs. */
 export type AccountingIdentifier<

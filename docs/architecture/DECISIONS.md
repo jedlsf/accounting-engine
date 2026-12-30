@@ -94,3 +94,22 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** Phase 1 definition factories validate input, deep-clone plain data, and recursively freeze returned snapshots. Read-only ports define adapter-facing resolution without prescribing persistence.
 
 **Reason:** Versioned accounting context and chart definitions should not change through accidental caller mutation, while storage, concurrency, and idempotent writes remain application-adapter concerns.
+
+
+## ADR-016 — Journal posting amounts use MajikMoney
+
+**Decision:** Journal lines carry positive MajikMoney amounts with a separate debit/credit side. Debit and credit totals are accumulated with MajikMoney and compared in exact minor units. Phase 2 supports only the ledger book's functional currency.
+
+**Reason:** Accounting postings must not lose precision through native JavaScript number arithmetic. Foreign-currency conversion and rate selection require separate explicit policy and are deferred to the foreign-currency phase.
+
+## ADR-017 — Journal workflow snapshots are immutable and append-only
+
+**Decision:** Every journal transition returns a detached, frozen snapshot with an incremented version and an appended lifecycle event. Posted journal content is not edited; reversal creates a separate journal and links the original only after the reversal is posted.
+
+**Reason:** Review history, posted accounting content, and corrections must remain reproducible and traceable.
+
+## ADR-018 — Posting idempotency is an atomic adapter contract
+
+**Decision:** The core prepares posted snapshots and a deterministic request fingerprint, while JournalPostingPort requires adapter-level uniqueness on the ledger-book/idempotency-key pair and atomic all-or-nothing persistence. Identical requests replay the original result; a reused key with a different fingerprint is a conflict.
+
+**Reason:** Durable idempotency cannot be guaranteed by a database-independent pure core without ownership of the adapter's transaction and uniqueness boundary.
