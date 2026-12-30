@@ -58,6 +58,11 @@
       "types": "./dist/core/financial-reporting/index.d.ts",
       "import": "./dist/core/financial-reporting/index.js",
       "default": "./dist/core/financial-reporting/index.js"
+    },
+    "./framework-support": {
+      "types": "./dist/core/framework-support/index.d.ts",
+      "import": "./dist/core/framework-support/index.js",
+      "default": "./dist/core/framework-support/index.js"
     }
   },
   "files": [
