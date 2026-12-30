@@ -14,10 +14,11 @@ This directory contains Accounting Engine's independently reusable accounting do
 | [Trial Balance](trial-balance/README.md) | Opening balances, account-level movements, unadjusted/adjusted/post-closing projections, and reconciliation | Phase 3 merged; package verification evidence pending |
 | [Accounting Periods and Close](accounting-periods-and-close/README.md) | Versioned operational period controls, cutoff policy, adjustment authorization, late-entry provenance, close checklist/evidence/approvals, recurring occurrence generation, and reopen workflow | Phase 4 merged (PR #5); package verification evidence pending |
 | [Financial Accounting](financial-accounting/README.md) | Effective-dated recognition/measurement policy references, immutable approvals, and exact-scope resolution | Phase 5 merged (PR #7); package verification tracked separately |
-| [Financial Reporting](financial-reporting/README.md) | Explicit account mappings, four financial statement projections, comparative columns, cash-flow movements, notes, lineage, and reconciliations | Phase 5 merged (PR #7); package verification and domain review tracked separately |
+| [Financial Reporting](financial-reporting/README.md) | Explicit account mappings, four financial statement projections, comparative columns, framework/basis version snapshots, cash-flow movements, notes, lineage, and reconciliations | Phase 5 merged (PR #7); Wave B selection integration implemented in this branch |
+| [Framework Support](framework-support/README.md) | Immutable metadata-only PFRS/SME/SE and global IFRS profiles, exact version selection, effective-date posture, and source-backed attestations | Initial Milestone 6 implementation in this branch; verification and professional review pending |
 | [Persistence Adapter](persistence/README.md) | Provider-neutral journal, ledger, and period repositories; store factory; atomic period posting gate; isolated in-memory adapter | Phases 3–4 merged; durable-provider guarantees remain consumer responsibilities |
 
-Phases 0–5 are implemented and merged. Phase 5 Financial Accounting and Financial Reporting landed in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). Package typecheck/test/build evidence, packed-consumer verification, and accounting-domain review remain separate release gates; see the repository [checklist](../../CHECKLIST.md).
+Phases 0–5 are merged. Wave B combines the Phase 5 reporting foundation with the Milestone 6 framework-selection integration proposed in this branch. Financial Reporting now retains an explicit framework profile and accounting-basis version in each report column. The initial framework catalogue is metadata-only; package verification, packed-consumer checks, and professional review remain separate gates in the repository [checklist](../../CHECKLIST.md).
 
 ## Planned domain scaffolds
 
@@ -45,7 +46,6 @@ The folders below are intentional README-only ownership boundaries. They are not
 | `cooperative-accounting` | Cooperative Accounting | Member capital, patronage/surplus, and cooperative reporting |
 | `government-accounting` | Government Accounting | Public-sector funds, obligations, disbursements, and mappings |
 | `specialized-industry-accounting` | Specialized Industry Accounting | Bounded financial-services, insurance, agriculture, extractive, and utility extensions |
-| `framework-support` | Framework Support | Effective-dated accounting framework profiles and adoption metadata |
 | `regulatory-overlays` | Regulatory Overlays | Separate SEC, BSP, IC, COA, CDA, and BIR reporting/recordkeeping overlays |
 | `reporting-adapters` | Reporting Adapters | Optional external reporting, filing, and export boundaries |
 
