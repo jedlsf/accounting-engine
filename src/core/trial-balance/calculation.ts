@@ -139,7 +139,11 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
   if (issues.length > 0) throw new TrialBalanceValidationError(issues);
 
   const filters = input.dimensionFilters ?? [];
-  const groupIds = [...(input.groupByDimensionIds ?? [])].sort();
+  const requestedGroupIds = input.groupByDimensionIds ?? [];
+  const groupIds = [...new Set(requestedGroupIds)].sort();
+  if (groupIds.length !== requestedGroupIds.length) {
+    issues.push(issue("groupByDimensionIds", "A dimension may appear only once in Trial Balance grouping."));
+  }
   const requestedAccounts = input.accountIds ?? [];
   for (const [index, accountId] of requestedAccounts.entries()) {
     const account = accounts.get(accountId);
@@ -196,10 +200,14 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
     else row.periodCreditMinor += amount;
   }
 
-  if (input.includeZeroBalances === true && groupIds.length === 0) {
+  if (input.includeZeroBalances === true) {
+    const unassignedDimensions: readonly TrialBalanceDimensionValue[] = Object.freeze(groupIds.map((dimensionId) =>
+      Object.freeze({ dimensionId, valueCode: null })));
     for (const account of selectedAccounts) {
-      const key = rowKey(account.id, []);
-      if (!buckets.has(key)) buckets.set(key, newMutableRow(account, [], currencyCode));
+      const key = rowKey(account.id, unassignedDimensions);
+      if (!buckets.has(key)) {
+        buckets.set(key, newMutableRow(account, unassignedDimensions, currencyCode));
+      }
     }
   }
 
