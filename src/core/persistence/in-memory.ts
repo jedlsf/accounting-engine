@@ -406,26 +406,14 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
         nextKeys.add(postingKey(posting.bookId, posting.id));
       }
 
-      // This replaces only derived General Ledger rows. Journal history is untouched.
-      for (const [key, posting] of ledgerPostings.entries()) {
-        if (posting.bookId === rebuild.bookId) ledgerPostings.delete(key);
-      }
-      for (const posting of prepared) {
-        ledgerPostings.set(postingKey(posting.bookId, posting.id), posting);
-      }
-
-      // Reconstruct source-batch replay records from the rebuilt authoritative projection.
-      // The projection ordering is canonical, so the same future append request replays.
-      const batchPrefix = `${rebuild.bookId}\\u0000`;
-      for (const key of projectionBatches.keys()) {
-        if (key.startsWith(batchPrefix)) projectionBatches.delete(key);
-      }
+      // Prepare source-batch replay records before mutating any stored collection.
       const postingsByBatch = new Map<string, GeneralLedgerPosting[]>();
       for (const posting of prepared) {
         const group = postingsByBatch.get(posting.sourceJournalBatchId) ?? [];
         group.push(posting);
         postingsByBatch.set(posting.sourceJournalBatchId, group);
       }
+      const replayRecords: Array<{ readonly key: string; readonly record: StoredProjectionBatch }> = [];
       for (const [batchId, batchPostings] of postingsByBatch.entries()) {
         const first = batchPostings[0];
         if (first === undefined ||
@@ -449,12 +437,26 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
           requestFingerprint,
           postings: Object.freeze(batchPostings.map(cloneLedgerPosting)),
         });
-        projectionBatches.set(projectionBatchKey(rebuild.bookId, batchId), {
-          fingerprint: requestFingerprint,
-          result,
+        replayRecords.push({
+          key: projectionBatchKey(rebuild.bookId, batchId),
+          record: { fingerprint: requestFingerprint, result },
         });
       }
 
+      // This replaces only derived General Ledger rows. Journal history is untouched.
+      for (const [key, posting] of ledgerPostings.entries()) {
+        if (posting.bookId === rebuild.bookId) ledgerPostings.delete(key);
+      }
+      for (const posting of prepared) {
+        ledgerPostings.set(postingKey(posting.bookId, posting.id), posting);
+      }
+      const batchPrefix = `${rebuild.bookId}\\u0000`;
+      for (const key of projectionBatches.keys()) {
+        if (key.startsWith(batchPrefix)) projectionBatches.delete(key);
+      }
+      for (const entry of replayRecords) {
+        projectionBatches.set(entry.key, entry.record);
+      }
       rebuildFingerprints.set(rebuild.bookId, rebuild.sourceHistoryFingerprint);
       const projectionRevision = bump(projectionRevisions, rebuild.bookId);
       return Object.freeze({
