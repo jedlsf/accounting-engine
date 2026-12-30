@@ -93,6 +93,9 @@ The adapter must honor the same accounting contract regardless of provider:
 After a journal batch has been committed through the configured journal repository, pass the returned result to the store projection operation:
 
 ```ts
+import { commitJournalPostingBatch } from "@thezelijah/accounting-engine";
+
+// preparedBatch was created with prepareJournalPostingBatch(...).
 const committed = await commitJournalPostingBatch(preparedBatch, store.journals);
 const projection = await store.projectJournalBatch(committed);
 ```
