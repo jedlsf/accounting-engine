@@ -1,6 +1,6 @@
 # Accounting Engine Roadmap
 
-> **Status:** Phases 0–6 are implemented and merged (Wave B in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9)). Wave C Milestones 7–9 are implemented in the current consolidated branch; runtime verification and professional review remain release gates in [CHECKLIST.md](CHECKLIST.md).  
+> **Status:** Phases 0–6 are merged (Wave B in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9)); Wave C Milestones 7–9 are merged in [PR #10](https://github.com/jedlsf/accounting-engine/pull/10). Wave D Milestones 10–13 are in progress: shared accounting prototypes and metadata catalogues exist, but domain barrels, API/test alignment, remaining domain behavior, and verification are open. See [CHECKLIST.md](CHECKLIST.md).  
 > **Detailed source of truth:** [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md)
 
 This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine`. It is a milestone view, not a dated delivery commitment. Sequence may be adjusted when dependencies, framework changes, or validated customer needs justify it.
@@ -16,13 +16,13 @@ This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine
 | 4. Period close | Period-control lifecycle, posting cutoffs, authorized adjustments and late entries, recurring schedules, close checklist/evidence/approvals, reopen | Repeatable and traceable period close with adapter-enforced posting gates | Merged (PR #5); package verification evidence pending |
 | 5. Financial accounting and reporting | Effective-dated policy references, explicit statement mappings, four statement projections, comparatives, notes, and reconciliation | Merged (PR #7); package verification and domain review tracked separately |
 | 6. Initial framework profiles | Full PFRS, PFRS for SMEs, PFRS for SEs, and global IFRS metadata profiles; explicit effective-date selection and report snapshots | Versioned local and global reporting bases with reproducible historical period selections | Merged (PR #9); metadata-only scope |
-| 7. Receivables, payables, cash | Shared provenance/reconciliation, receivable/payable open items, aging/allocations, bank statement import and exact match contracts | Accounting-side receivable/payable and cash-control records | Wave C branch; verification pending |
-| 8. Asset, inventory, revenue, expense accounting | Asset/depreciation, inventory valuation/issue, revenue recognition, and expense schedules with explicit policies and journal links | Journal-linked accounting schedules with source lineage | Wave C branch; verification pending |
-| 9. Management and project accounting | Ledger-derived management, cost, and project views with explicit account/dimension mapping and source-line provenance | Reproducible internal actuals and project contribution views | Wave C branch; verification pending |
-| 10. Advanced accounting | Foreign currency, leases, financial instruments, tax accounting | Specialized financial accounting workflows |
-| 11. Intercompany and consolidation | Group structure, intercompany balances, eliminations, consolidation reports | Multi-entity and group accounting |
-| 12. Philippine specialized packs | CDA cooperative framework, IPSAS/PAG/COA, BSP, Insurance Commission, BIR records adapters | Philippine sector and regulator-specific reporting extensions |
-| 13. Further specialist and global packs | Nonprofit, fund, government, insurance, agriculture, US GAAP, additional local frameworks | Extensible specialized and international coverage |
+| 7. Receivables, payables, cash | Shared provenance/reconciliation, receivable/payable open items, aging/allocations, bank statement import and exact match contracts | Accounting-side receivable/payable and cash-control records | Merged in PR #10; release verification/review gates remain |
+| 8. Asset, inventory, revenue, expense accounting | Asset/depreciation, inventory valuation/issue, revenue recognition, and expense schedules with explicit policies and journal links | Journal-linked accounting schedules with source lineage | Merged in PR #10; release verification/review gates remain |
+| 9. Management and project accounting | Ledger-derived management, cost, and project views with explicit account/dimension mapping and source-line provenance | Reproducible internal actuals and project contribution views | Merged in PR #10; release verification/review gates remain |
+| 10. Advanced accounting | Foreign currency, leases, financial instruments, current/deferred tax accounting | Versioned specialized schedules and accounting effects | In progress: FX and lease prototypes; tax posting recorder; financial-instrument runtime pending |
+| 11. Intercompany and consolidation | Reciprocal balances, confirmations, group scope, eliminations, translation adjustments, consolidated statements and NCI metadata | Reproducible multi-entity group reporting without mutating subsidiary books | Partial: reciprocal balance matching prototype; consolidation runtime pending |
+| 12. Philippine frameworks and regulatory overlays | CDA, IPSAS/PAG/COA, SEC, BSP FRP/MoA, Insurance Commission, BIR books/records | Separately versioned framework metadata and regulator/recordkeeping adapters | Partial: framework/overlay metadata and government-effect prototype; source expansion and schedules pending |
+| 13. Further specialist and global packs | Fund/nonprofit, industry-specific, public-sector/cooperative extensions, US GAAP and other local frameworks | Independently versioned specialist and jurisdiction coverage | Partial: fund and sector-measurement primitives plus metadata; nonprofit/cooperative/industry rules pending |
 | 14. Production hardening and ecosystem composition | Consumer-install verification, adapters, security, observability, deployment guidance | Production-ready independent engine that can be composed into the Majikah suite |
 
 ## Delivery waves
@@ -41,15 +41,22 @@ Milestones 5–6 establish financial statement projections and explicit framewor
 
 ### Wave C — Subledgers and managerial accounting
 
-Milestones 7–9 extend the ledger into receivables, payables, cash, asset, inventory, revenue, expense, management, cost, and project accounting. The current consolidated Wave C branch adds shared source provenance and exact control-account comparison, AR/AP open-item workflows, statement-line matching, caller-valued asset/inventory/recognition schedules, and ledger-derived management/cost/project projections.
+Milestones 7–9 extend the ledger into receivables, payables, cash, asset, inventory, revenue, expense, management, cost, and project accounting. The consolidated implementation was merged in [PR #10](https://github.com/jedlsf/accounting-engine/pull/10). It adds shared source provenance and exact control-account comparison, AR/AP open-item workflows, statement-line matching, caller-valued asset/inventory/recognition schedules, and ledger-derived management/cost/project projections.
 
-**Exit condition:** accounting subledgers reconcile to general-ledger control accounts and management views preserve source provenance. Wave C code and focused tests are included in the current branch; the exit condition is not declared release-verified until `npm run check`, packed-consumer tests, and control-account integration evidence are recorded.
+**Exit condition:** accounting subledgers reconcile to general-ledger control accounts and management views preserve source provenance. Code and focused tests are merged; the exit condition is not declared release-verified until `npm run check`, packed-consumer tests, control-account integration evidence, and accounting-domain review are recorded.
 
 ### Wave D — Specialized accounting and group reporting
 
-Milestones 10–13 introduce advanced, sector-specific, public-sector, cooperative, and additional global framework capabilities.
+Wave D is a four-milestone delivery, not one general compliance switch:
 
-**Exit condition:** each specialized domain has a bounded scope, explicit authority/source, effective-dated policy, tests, documentation, and professional review where the output claims framework or regulatory coverage.
+- **Milestone 10 — Advanced accounting:** FX quote/conversion and remeasurement prototypes; caller-valued lease schedule/recognition prototype; tax-assessment posting evidence. Financial-instrument classification, measurement, impairment, and hedge-accounting behavior remain unimplemented. Tax computation and legal interpretation remain with Tax Engine/authorized professionals.
+- **Milestone 11 — Intercompany and consolidation:** reciprocal intercompany balance matching is prototyped. Group hierarchy, effective-dated consolidation scope, eliminations, translation adjustments, NCI, and consolidated statement projections remain open.
+- **Milestone 12 — Philippine frameworks and overlays:** metadata-only catalogue entries exist for CDA/COA/IPSAS, US GAAP/IFRS references, IC insurers/reinsurers, BSP bank FRP/MoA, SEC adoption metadata, and selected BIR sources. A government accounting-effect validator exists. This does not implement cooperative/government accounting rules, regulator schedules, portal submission, or filing.
+- **Milestone 13 — Further specialist/global packs:** fund-definition/balance and caller-valued sector-measurement aggregation prototypes exist. Nonprofit, cooperative, sector-specific insurance/banking/agriculture/extractives/utilities, and additional jurisdiction-specific accounting treatments remain open.
+
+**Cross-cutting status:** the shared `foundations.ts` file is not integrated as a coherent public module. It references a missing local barrel/policy dependency and unresolved type contracts; `src/core/index.ts` and `package.json` currently advertise Wave D barrels/subpaths whose `index.ts` implementations are absent. The focused Wave D tests also import names that do not match the current `WaveD`-prefixed implementation. Therefore Wave D is not currently typecheck/build/test/consumer verified.
+
+**Exit condition:** each specialized domain has a bounded owner and non-goals, authoritative source/effective-date model, immutable policy/source evidence, deterministic boundary/adversarial tests, JSDoc/domain documentation, deliberate exports, package consumer verification, and qualified professional review for any framework/regulatory treatment claim.
 
 ### Wave E — Production and ecosystem integration
 

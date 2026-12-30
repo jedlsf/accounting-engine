@@ -217,3 +217,40 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** Management, cost, and project views use only posted General Ledger lines within explicit book/entity/basis/period/dimension/account mappings. Account categories and positive sides are caller-supplied. Every included amount retains source journal, line, posting batch, accounting date, side, signed minor-unit value, and source fingerprint.
 
 **Reason:** Internal performance views must be reproducible from actual ledger facts. Explicit mappings prevent silent account semantics, and retained lineage enables drill-through, reconciliation, and audit support.
+
+
+## ADR-032 — Specialized accounting policies are exact-version and effective-dated
+
+**Decision:** Specialized accounting workflows use explicit policy IDs/versions, authority/source references, jurisdiction, scope and half-open effective dates. No latest-version fallback or implicit framework selection is permitted.
+
+**Reason:** Recognition, measurement and statutory applicability differ by jurisdiction, effective date and entity facts. An explicit immutable policy snapshot allows historical reproduction without claiming standards interpretation.
+
+## ADR-033 — Foreign-currency rates and rounding are caller-selected evidence
+
+**Decision:** FX conversion accepts an explicit source/target quote represented as a rational ratio of minor units, quote date/type, source provenance and rounding mode. Remeasurement records preserve the quote and explicit P&L/OCI classification.
+
+**Reason:** Rate sources, rate choice, exchangeability and rounding depend on the applicable policy and facts. The accounting core must not silently choose a rate or introduce floating-point monetary arithmetic.
+
+## ADR-034 — Advanced accounting measurements remain explicit caller inputs
+
+**Decision:** Lease, financial-instrument and tax modules capture caller-valued amounts/schedules or external model results, exact policy/source references and matching posted journal links. They do not select accounting treatment, calculate present value/ECL/tax, or interpret standards.
+
+**Reason:** Those decisions rely on legal terms, source facts, valuation models, tax legislation and qualified professional judgement. Capturing results preserves accounting provenance while keeping peer calculation engines independent.
+
+## ADR-035 — Consolidation components must be pre-adjusted and eliminations journal-backed
+
+**Decision:** Consolidation scopes explicitly identify parent/component entities, books, bases, ownership, methods and effective windows. Component balances must carry an assertion that the caller applied the selected method/ownership treatment and any required translation. Each elimination must match a committed journal link in the group book.
+
+**Reason:** The SDK cannot determine control, ownership, consolidation method or translation from a balance alone. Requiring upstream method application and posted elimination evidence prevents unsupported group adjustments.
+
+## ADR-036 — Specialized frameworks and regulatory overlays are distinct metadata registers
+
+**Decision:** Specialized framework records and regulator/recordkeeping overlays use separate catalogues and explicit source date models. Issue/publication, effective, early-application, source-as-of, deadline and commencement dates are distinct. Current entries remain metadata-only.
+
+**Reason:** Framework authority and regulator obligations serve different purposes; combining them would misstate the accounting basis. Metadata records do not establish entity applicability, legal effectivity, compliance, filing, approval or accreditation.
+
+## ADR-037 — Specialist sector records and reporting manifests preserve external evidence
+
+**Decision:** Fund, nonprofit, cooperative, government and sector-specific records capture explicitly classified external source data, versioned policy and posted journal evidence. Reporting manifests bind output fingerprints to period, jurisdiction, framework/overlay IDs, policy and source references.
+
+**Reason:** The accounting SDK must retain an auditable bridge from specialized source facts to booked effects and generated artefacts without taking ownership of external legal, actuarial, donor, budget, operational or regulator decisions.

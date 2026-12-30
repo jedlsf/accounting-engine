@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Phases 0–6 are implemented and merged (Wave B in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9)). Wave C Milestones 7–9 are implemented in the current consolidated branch. Package typecheck/test/build evidence, packed-consumer verification, provider guarantees, and accounting-domain review remain release gates unless recorded in the checklist.
+> Status: Phases 0–6 are merged (Wave B in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9)); Wave C Milestones 7–9 are merged in [PR #10](https://github.com/jedlsf/accounting-engine/pull/10). Wave D Milestones 10–13 are in progress: shared prototypes and metadata catalogues exist, but module barrels, API/test alignment, and several domain runtimes remain incomplete. Typecheck/test/build, packed-consumer verification, provider guarantees, and professional review remain open.
 
 ## Delivery principles
 
@@ -197,7 +197,7 @@ Not delivered by this metadata milestone: standards interpretation; entity-eligi
 
 ## Phase 7 — Receivables, payables, cash, and reconciliation
 
-> Implementation status: Wave C branch adds shared subledger provenance and exact control-account reconciliation, AR/AP open-item APIs, and cash statement import/matching. Domain and runtime verification remain pending.
+> Implementation status: Merged in PR #10. Shared subledger provenance/reconciliation, AR/AP open-item APIs, and cash statement import/matching are in the merged Wave C baseline. Package and release verification remains open.
 
 Deliver:
 - Shared `SubledgerProvenance`, `SubledgerControlBalance`, and `SubledgerJournalLink` contracts with bounded validation.
@@ -224,7 +224,7 @@ Exit criteria:
 
 ## Phase 8 — Fixed assets, inventory, revenue, and expense accounting
 
-> Implementation status: Wave C branch adds bounded asset, inventory, revenue, and expense snapshots/schedules with explicit policy references and journal-link evidence. It does not automate framework decisions or generate journals.
+> Implementation status: Merged in PR #10. Bounded asset, inventory, revenue, and expense snapshots/schedules with explicit policy references and journal-link evidence are in the merged Wave C baseline. It does not automate framework decisions or generate journals.
 
 Deliver:
 - Fixed asset register snapshots with explicit gross asset and accumulated depreciation accounts, gross cost, opening accumulated depreciation, residual value, useful life, depreciation method code, policy ID/version, and source provenance.
@@ -250,7 +250,7 @@ Exit criteria:
 
 ## Phase 9 — Management, cost, and project accounting
 
-> Implementation status: Wave C branch adds read-only actuals projections for management centers, classified cost accounts, and project dimensions. Budgets, forecasts, enterprise costing, and operational project execution remain outside this domain.
+> Implementation status: Merged in PR #10. Read-only actuals projections for management centers, classified cost accounts, and project dimensions are in the merged Wave C baseline. Budgets, forecasts, enterprise costing, and operational project execution remain outside this domain.
 
 Deliver:
 - Versioned management centers mapped to explicit accounting dimension values.
@@ -273,58 +273,140 @@ Exit criteria:
 - Tests prove no source line is omitted or duplicated within the selected scope and that provenance survives projection.
 - Full test/typecheck/build/packed-consumer evidence is recorded before the Wave C exit condition is called release-verified.
 
-## Phase 10 — Foreign currency, lease, financial instruments, and tax accounting
+## Phase 10 — Advanced accounting: foreign currency, leases, financial instruments, and tax
+
+> Implementation status: Partial prototype. FX conversion/remeasurement and caller-valued lease schedule/recognition contracts exist in `src/core/specialized-accounting/foundations.ts`. A tax-assessment posting recorder exists, but its complete public input contract and dedicated domain module are not integrated. Financial-instrument accounting is not implemented.
+
+### Foreign currency accounting
 
 Deliver:
-- Foreign currency accounting and explicit exchange-difference workflows.
-- Lease accounting schedules and postings under selected framework versions.
-- Financial-instrument accounting extensions where supported.
-- Current/deferred tax accounting balances and reconciliation.
-- Tax Engine integration ports without embedding tax law in Accounting Engine.
+- Rational FX quote inputs using numerator/denominator strings, exact BigInt minor-unit conversion, caller-selected rounding and immutable remainder evidence.
+- Source-backed rate provenance and an approved effective-dated currency policy.
+- Explicit transaction, functional and presentation currency contexts; separate initial recognition, settlement, closing-rate remeasurement and foreign-operation translation.
+- Explicit gain/loss and P&L/OCI classification under the selected, approved accounting policy.
+- No hidden rate selection, market-data fetching or implicit currency conversion.
 
-Exit criteria:
-- Currency/rate/date conventions are explicit.
-- Tax computations are sourced from selected versioned tax rules outside this engine.
-- Framework-specific treatment and limitations are documented.
+Current prototype boundary: supplied quote/policy/provenance can be used for conversion and a remeasurement difference. This is not a full PAS 21/PFRS implementation, settlement workflow, foreign-operation translation engine or verified public module.
 
-## Phase 11 — Intercompany and consolidation accounting
+### Lease accounting
 
 Deliver:
-- Intercompany accounts, confirmations, settlement matching, and elimination journals.
-- Group hierarchy, consolidation scope, translation and adjustment entries.
-- Consolidated reporting projections and non-controlling-interest accounting metadata.
+- Immutable source contract/version reference and caller-supplied terms/assumptions.
+- Initial right-of-use asset and lease liability values, ordered bounded schedule lines and explicit payment/principal/interest/depreciation amounts.
+- Recognition only when supplied journal links match expected account, side, amount and accounting context.
+- Future discount-rate evidence, term/options, incentives, initial direct costs, residual/guarantee assumptions, modifications and reassessments as separately versioned inputs.
 
-Exit criteria:
-- Consolidation scope and ownership inputs are explicit.
-- Eliminations preserve source references.
-- Consolidated reports can be reproduced.
+Current prototype boundary: caller-valued schedule validation and journal-link checking exist. It does not calculate lease measurement, select discount rates, identify leases, interpret contracts or implement a complete PFRS 16/IFRS 16 schedule engine.
 
-## Phase 12 — Philippine specialized framework and regulator packs
+### Financial-instrument accounting
 
 Deliver:
-- CDA amended cooperative financial reporting framework support.
-- IPSAS with Philippine Application Guidance and applicable COA government accounting mappings.
-- BSP Financial Reporting Package and Manual of Accounts adapter.
-- Insurance Commission/PFRS 17 reporting extensions.
-- BIR books-of-accounts and computerized accounting records/export adapter.
+- Bounded supported instrument classes and explicit unsupported cases.
+- Classification/measurement decision evidence, contractual cash-flow/business-model inputs, fair-value source, impairment/ECL evidence, derecognition and disclosure lineage.
+- Separate policy/version records for classification, measurement, impairment, fair-value hierarchy and hedge relationships only when each behavior is implemented and reviewed.
+- External valuation/risk outputs as sourced inputs; no market-data, trading, pricing or credit-risk platform.
 
-Exit criteria:
-- Each pack has current official source references and effective dates.
-- Each overlay is distinct from the accounting framework.
-- Regulator formats and recordkeeping status are not overstated as certification or approval.
+Current status: no financial-instrument runtime contract is present. PFRS 9/IFRS 9, PFRS 7/IFRS 7 and PAS 32/IAS 32 must be resolved by exact local edition and reporting period before any behavior is claimed.
 
-## Phase 13 — Specialized accounting and further global frameworks
+### Tax accounting
 
 Deliver:
-- Fund, nonprofit, government, cooperative, and specialized industry extensions.
-- Agriculture/biological asset, insurance, financial services, extractive, utility, and other bounded sector modules.
-- US GAAP and other global/local framework packs as prioritized and researched.
-- Additional language, localization, and report presentation support where justified.
+- Versioned external tax-assessment/result input with entity, jurisdiction, tax type, reporting period, tax-basis/temporary-difference references, source version and assumptions.
+- Accounting-only reconciliation, tax-expense presentation and journal-linked recognition of the externally determined tax result.
+- Narrow integration port to Tax Engine or authorized tax-advice process; no tax law or tax calculation inside Accounting Engine.
+
+Current prototype boundary: a tax-posting recorder validates journal context, but its tax-assessment type is not yet a complete public contract. No tax computation, legal interpretation, return preparation or filing is implemented.
 
 Exit criteria:
-- Each specialized module has an explicit owner and non-goals.
-- Framework source and professional review evidence are retained.
-- Global compatibility does not require country-specific branches of the general ledger.
+- Currency roles, rate source/quotation/type/date, rounding, policy version and source fingerprint are explicit and tested.
+- Foreign-currency settlement, remeasurement and translation are distinct and historical results reproducible.
+- Lease assumptions, schedules, modifications and posted journal links are complete and professionally reviewed.
+- Financial-instrument coverage identifies supported classes and tested treatments; unsupported products fail closed.
+- Tax Accounting accepts only authoritative, versioned external tax results and validates exact accounting context.
+- Focused tests and qualified accounting review support the exact claimed scope.
+
+## Phase 11 — Intercompany accounting and group consolidation
+
+> Implementation status: Partial prototype. Reciprocal intercompany balance creation and matching exist in the shared Wave D file. Group scope, consolidation adjustments, eliminations, NCI and consolidated statements are not implemented in the reviewed source tree.
+
+Deliver:
+- Effective-dated group hierarchy/control/ownership references supplied by the authoritative corporate-structure system.
+- Counterparty and reciprocal account mapping, source transaction, currency, book/basis/period, settlement/confirmation state and provenance.
+- Matching at explicit entity-pair/transaction/account/currency/period grain; preserve mismatches, cut-off differences and reason codes without automatic correction.
+- Separate consolidation-scope snapshots and consolidation-layer adjustments/eliminations linked to subsidiary source journals/lines.
+- Translation adjustment references, ownership-change facts, NCI inputs and consolidated financial-reporting projections.
+
+Explicit invariants:
+- Subsidiary posted journals and entity GL projections remain immutable.
+- Group membership/control is a versioned external input; the engine does not become the legal-entity master or decide control without approved policy.
+- Elimination/adjustment events are balanced, reversible, idempotent and traceable to subsidiary source journals.
+
+Exit criteria:
+- Group and ownership scope is effective-dated and reproducible.
+- Reciprocal balances can be confirmed, partially settled and reconciled without silent netting.
+- Consolidated reports reproduce from immutable scope, subsidiary snapshots, elimination set, framework selections and translation evidence.
+- Tests cover nested groups, entity exclusions, ownership changes, period/currency differences, elimination reversals and NCI.
+- Qualified group-accounting review approves the supported consolidation treatment.
+
+## Phase 12 — Philippine frameworks and regulator/recordkeeping overlays
+
+> Implementation status: Partial metadata foundation. The Wave D catalogue contains metadata-only CDA/COA/IPSAS, US GAAP/IFRS, SEC, BSP, Insurance Commission and selected BIR source records. A government accounting-effect validator exists. No government/cooperative accounting rules or regulator schedule generators are implemented.
+
+### Framework and public-sector packs
+
+Deliver:
+- CDA cooperative framework records with current amendment/supersession and effective-date evidence. The official CDA page marks MC 2022-25 as amended; inspect the current amendment before encoding eligibility or reporting behavior.
+- IPSAS with Philippine Application Guidance under COA Circular 2021-004 and applicable government accounting manuals/mappings, separately from commercial PFRS.
+- Government appropriation/allotment/obligation/disbursement control records linked to authoritative budget/treasury sources; no authority or availability is inferred.
+- SEC-local PFRS adoption records and PIC Q&A metadata. SEC MC No. 22, s. 2026 is dated 22 July 2026 and adopts named pronouncements/PIC Q&As; each retains its own effective date and transition rules.
+
+### Prudential and regulator overlays
+
+- BSP bank FRP/MoA is a prudential/reporting overlay composed with the entity's accounting basis. BSP CL-2026-002 is dated 23 January 2026 and points to the bank FRP-MoA as of 31 December 2025; it is not a general GAAP profile.
+- Insurance Commission CL 2025-04 (11 March 2025) covers insurers/professional reinsurers and requires PFRS 17 in AFS from 1 January 2027, with early application from 1 January 2025. CL 2025-05 separately addresses HMOs; keep their scope and report annexes distinct.
+- BIR books/CAS/CBA, ORUS, e-invoicing and PTI are distinct recordkeeping/e-invoicing concerns, not accounting frameworks. RMC 123-2026 extends the relevant covered-taxpayer e-invoice deadline to 30 April 2027, with covered taxpayers beginning issuance on 1 May 2027; pilot taxpayers under RR 8-2022 remain under that separate requirement. RMO 34-2026 on PTI is dated 9 December 2026.
+- Add each regulator schema/filing format as a separately versioned overlay/report adapter with entity scope, dates, outputs and limitations.
+
+Explicit non-goals:
+- No generic Philippine GAAP switch, automatic entity-eligibility decision, legal/tax advice, tax computation/return filing, portal submission, system registration, accreditation, permit status or regulator acceptance claim.
+- A framework/overlay catalogue entry does not mean schedule generation, filing or compliance behavior exists.
+
+Exit criteria:
+- Every source record includes authority, instrument, issue/publication/effective dates, scope, jurisdiction, supersession/transition state, official URL, source-review date, supported feature and limitations.
+- Exact historical versions are explicitly selected and retained by each report; no latest-version fallback.
+- Cooperative and IPSAS/PAG profiles remain distinct from SEC/BSP/IC/BIR overlays and recordkeeping adapters.
+- Tests cover effective-date/supersession and entity/regulator applicability boundaries.
+- Philippine accounting/regulatory specialists review each claimed framework or regulator output.
+
+## Phase 13 — Further specialist and global accounting
+
+> Implementation status: Partial primitives and metadata only. Fund definition/balance and caller-valued specialist-measurement aggregation prototypes exist; dedicated nonprofit, cooperative, industry-specific and additional local-framework runtimes are not implemented.
+
+Deliver:
+- Fund accounting for unrestricted, donor-restricted, statutory-restricted and board-designated balances, source/use tracking, release conditions, interfund transfers and statements.
+- Nonprofit accounting for donation/grant restrictions, program/function dimensions, fund releases and jurisdiction-specific statements; no donor CRM, grant administration or beneficiary system.
+- Cooperative extensions only under current CDA source/eligibility rules and explicit exclusions.
+- Separate industry packs for insurance, banking/financial services, agriculture/biological assets, extractives and utilities; each names its standard-setter/regulator, edition, entity class, dates, supported behavior, exclusions and qualified reviewer.
+- US GAAP as a distinct FASB/ASC family; further local frameworks as jurisdictional adoptions rather than aliases of global IFRS.
+
+Current prototype boundary: the fund helper calculates balances from supplied source-linked posted movements; the industry helper aggregates caller-valued amounts by sector/fact/currency. Neither implements industry measurement, nonprofit/cooperative rules or complete reporting packs.
+
+Exit criteria:
+- Every sector has a bounded owner, source-of-truth contract, effective-dated policies, exclusions and tests.
+- Fund restrictions/releases reconcile to posted GL control accounts and preserve authority/source evidence.
+- Each industry/jurisdiction uses an exact source version and has professional review before coverage claims.
+- Additional framework packs do not alter universal journal and General Ledger invariants.
+
+## Wave D cross-cutting delivery gates
+
+- Preserve Accounting Engine / QuantiFi / MajikMoney / Tax Engine / Costing Engine / Budget Engine ownership boundaries.
+- Use MajikMoney for all currency-bearing values and only public QuantiFi APIs for matching calculations.
+- Require immutable, source-backed, effective-dated inputs for rates, lease assumptions, tax results, ownership/group scope, sector measurements and framework/overlay versions.
+- Keep metadata catalogue, accounting validation, accounting calculation, regulator formatting and external filing as separate capability layers.
+- Create focused domain modules and barrels; never leave package exports pointing at missing `index.ts` files.
+- Keep API Reference, package export map, root README, core module map, tests and domain READMEs synchronized.
+- Run checks on the final PR head and retain actual evidence; do not infer success from source code or previous commits.
+- Record professional review separately from implementation and technical verification.
 
 ## Phase 14 — Production hardening and ecosystem integration
 

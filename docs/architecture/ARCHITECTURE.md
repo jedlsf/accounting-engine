@@ -1,6 +1,6 @@
 # Accounting Engine Architecture
 
-> Status: Architecture baseline covers merged Phases 0–6 and the current Wave C Milestones 7–9 implementation branch. Wave B framework-selection profiles landed in PR #9; Wave C runtime and consumer verification remain checklist gates.
+> Status: Waves A–C (Milestones 0–9) are implemented and merged (Wave B PR #9, Wave C PR #10). Wave D Milestones 10–13 contract foundations and metadata catalogues are implemented in the current branch; verification, source revalidation and professional review remain open.
 > Package: @thezelijah/accounting-engine
 > Upstream calculation foundation: @thezelijah/quanti-fi
 > Money foundation: @thezelijah/majik-money
@@ -237,3 +237,20 @@ Management, Cost, and Project Accounting project actual posted ledger facts. Acc
 ### Dependency direction
 
 All Wave C domain modules depend on Accounting Engine core contracts and MajikMoney. QuantiFi remains the reusable calculation foundation. Costing, tax, HR/payroll, budget, project execution, bank connectivity, procurement, and product/service/subscription systems integrate through source references and optional adapter boundaries; none becomes a required runtime dependency.
+
+
+## 18. Wave D — specialized accounting and group reporting
+
+Wave D extends the accounting core with bounded policy-driven records, not automatic standards interpretation. Milestone 10 provides exact effective-dated policy selection, rational FX conversion/remeasurement, caller-valued lease schedules, financial-instrument measurement/ECL inputs and external tax assessment capture. Milestone 11 provides reciprocal intercompany balance comparison and group consolidation projections that require upstream component mapping, translation and ownership/method application plus posted elimination journals. Milestones 12–13 provide metadata-only specialized-framework and regulator-overlay catalogues, fund/nonprofit/cooperative/government and sector measurement records, and output artifact manifests.
+
+### Authority, source and date semantics
+
+Every specialized record is tied to an explicit policy, authority/source reference, jurisdiction, scope and source-review date where applicable. Framework families/local adoptions remain separate from prudential/statutory/recordkeeping overlays. Issue date, publication date, legal effective date, early application, source-as-of date, compliance deadline and commencement date must not be collapsed.
+
+### Ownership boundaries
+
+Tax results are sourced from the Tax Engine. ECL, fair-value, actuarial, lease present-value, discount-rate, sector valuation and FX rate selection remain external unless a separately reviewed calculation provider is integrated. Group control and accounting method are supplied by a qualified process; the projection validates scope and linked source evidence but does not decide control or ownership.
+
+### Compliance and review boundary
+
+Metadata-only catalogues do not implement standards. Output manifests bind an artifact to sources and policies; they do not attest compliance or regulator acceptance. Any future framework/regulator output requires current authoritative source validation, effective-date and entity-scope rules, executable tests, documentation and qualified professional review.
