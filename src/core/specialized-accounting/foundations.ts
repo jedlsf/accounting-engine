@@ -2,17 +2,25 @@ import { MajikMoney } from "@thezelijah/majik-money";
 import { cloneAndFreeze } from "../common/immutable.js";
 import { isNonEmptyString, isValidAccountingDate } from "../common/validation.js";
 import { parseAccountingDate } from "../common/dates.js";
-import type { AccountingCurrencyCode, AccountingIdentifier, AccountingValidationIssue } from "../common/types.js";
+import type { AccountingCurrencyCode, AccountingDate, AccountingIdentifier, AccountingValidationIssue } from "../common/types.js";
 import type { AccountingBasisId, AccountingEntityId, LedgerBookId } from "../accounting-foundations/types.js";
 import { cloneSubledgerMoney, validateProvenance } from "../subledger-accounting/factory.js";
 import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-accounting/types.js";
-import { resolveAccountingPolicySelection, SpecializedAccountingValidationError } from "./index.js";
-import type { EffectiveDatedAccountingPolicyReference } from "./index.js";
+import { resolveAccountingPolicyReference } from "../financial-accounting/factory.js";
+import type { AccountingPolicyReference } from "../financial-accounting/types.js";
+import { SpecializedAccountingValidationError } from "./errors.js";
 
 const invalid = (path: string, message: string): AccountingValidationIssue => ({ code: "invalid-value", path, message });
 const cloneMoney = (value: MajikMoney): MajikMoney => cloneSubledgerMoney(value);
-const assertPolicy = (policy: EffectiveDatedAccountingPolicyReference, date: string, scopeCode: string): void => {
-  resolveAccountingPolicySelection({ policy, accountingDate: date, jurisdictionCode: policy.jurisdictionCode, scopeCode });
+const assertPolicy = (policy: AccountingPolicyReference, date: string, scopeCode: string): void => {
+  resolveAccountingPolicyReference([policy], {
+    entityId: policy.entityId,
+    bookId: policy.bookId,
+    accountingBasisId: policy.accountingBasisId,
+    subjectCode: scopeCode,
+    kind: policy.kind,
+    asOfDate: date as AccountingDate,
+  });
 };
 
 /** Explicit rational FX quote, expressed as target minor units per source minor unit. */
@@ -20,7 +28,7 @@ export interface ForeignCurrencyExchangeRateQuote {
   readonly id: string; readonly sourceCurrencyCode: AccountingCurrencyCode; readonly targetCurrencyCode: AccountingCurrencyCode;
   readonly rateDate: string; readonly kind: "spot" | "closing" | "average" | "historical" | "contractual";
   readonly targetMinorNumerator: string; readonly sourceMinorDenominator: string;
-  readonly policy: EffectiveDatedAccountingPolicyReference; readonly provenance: SubledgerProvenance;
+  readonly policy: AccountingPolicyReference; readonly provenance: SubledgerProvenance;
 }
 /** Caller-selected rounding for an FX conversion. */
 export type ForeignCurrencyRoundingMode = "half-up" | "down" | "up";
@@ -103,7 +111,7 @@ export interface LeaseAccountingRecord {
   readonly accounts: { readonly leaseLiability: AccountingIdentifier<"account">; readonly cash: AccountingIdentifier<"account">;
     readonly interestExpense: AccountingIdentifier<"account">; readonly depreciationExpense: AccountingIdentifier<"account">;
     readonly accumulatedDepreciation: AccountingIdentifier<"account">; };
-  readonly policy: EffectiveDatedAccountingPolicyReference; readonly schedule: readonly LeaseScheduleLine[];
+  readonly policy: AccountingPolicyReference; readonly schedule: readonly LeaseScheduleLine[];
   readonly provenance: SubledgerProvenance; readonly version: number;
 }
 
@@ -116,6 +124,9 @@ export function createLeaseAccountingRecord(input: Omit<LeaseAccountingRecord, "
       input.rightOfUseAssetInitialAmount.toMinorBigInt() <= 0n || input.leaseLiabilityInitialAmount.toMinorBigInt() <= 0n ||
       input.rightOfUseAssetInitialAmount.currency.code !== input.leaseLiabilityInitialAmount.currency.code) {
     throw new SpecializedAccountingValidationError([invalid("lease", "Lease identity, term, initial amounts and bounded schedule are required.")]);
+  }
+  if (input.policy.entityId !== input.entityId || input.policy.bookId !== input.bookId || input.policy.accountingBasisId !== input.accountingBasisId) {
+    throw new SpecializedAccountingValidationError([invalid("policy", "Lease policy must match the entity, book and accounting basis.")]);
   }
   assertPolicy(input.policy, input.commencementDate, "lease-accounting");
   validateProvenance(input.provenance, "provenance", []);
@@ -196,11 +207,14 @@ export type FundRestrictionKind = "unrestricted" | "donor-restricted" | "statuto
 /** Immutable fund definition. */
 export interface FundDefinition { readonly id: string; readonly entityId: AccountingEntityId; readonly bookId: LedgerBookId; readonly accountingBasisId: AccountingBasisId;
   readonly controlAccountId: AccountingIdentifier<"account">; readonly restriction: FundRestrictionKind; readonly openingBalance: MajikMoney;
-  readonly restrictionReference?: string; readonly policy: EffectiveDatedAccountingPolicyReference; readonly provenance: SubledgerProvenance; }
+  readonly restrictionReference?: string; readonly policy: AccountingPolicyReference; readonly provenance: SubledgerProvenance; }
 /** Creates a fund definition with source and policy metadata. */
 export function createFundDefinition(input: FundDefinition): FundDefinition {
   if (!isNonEmptyString(input.id, 256) || !(input.openingBalance instanceof MajikMoney) || input.openingBalance.toMinorBigInt() < 0n ||
       (input.restriction !== "unrestricted" && !isNonEmptyString(input.restrictionReference ?? "", 512))) throw new SpecializedAccountingValidationError([invalid("fund", "Fund ID, non-negative opening balance and restriction source are required.")]);
+  if (input.policy.entityId !== input.entityId || input.policy.bookId !== input.bookId || input.policy.accountingBasisId !== input.accountingBasisId) {
+    throw new SpecializedAccountingValidationError([invalid("policy", "Fund policy must match the entity, book and accounting basis.")]);
+  }
   assertPolicy(input.policy, input.policy.effectiveFrom, "fund-accounting");
   validateProvenance(input.provenance, "provenance", []);
   return Object.freeze({ ...input, openingBalance: cloneMoney(input.openingBalance), policy:cloneAndFreeze(input.policy),provenance:cloneAndFreeze(input.provenance) });
@@ -264,11 +278,93 @@ export function createReportingArtifactManifest(input:ReportingArtifactManifest)
  return cloneAndFreeze(input);
 }
 
-/** Posted tax journal snapshot; the tax assessment itself remains an external source result. */
-export function recordTaxAssessmentResult(assessment:TaxAssessmentResult,event:{readonly eventId:string;readonly journalLinks:readonly SubledgerJournalLink[]},recordedAt:string):{readonly assessment:TaxAssessmentResult;readonly journalLinks:readonly SubledgerJournalLink[];readonly recordedAt:string}{
- if(!isNonEmptyString(event.eventId,256)||!isValidAccountingDate(recordedAt)||recordedAt<assessment.accountingDate||!event.journalLinks.length||event.journalLinks.length>50)throw new SpecializedAccountingValidationError([invalid("taxPosting","Tax posting event/date/journal list is invalid.")]);
- for(const [i,l]of event.journalLinks.entries())if(l.domain!=="tax-accounting"||l.entityId!==assessment.entityId||l.bookId!==assessment.bookId||l.accountingBasisId!==assessment.accountingBasisId||l.amount.currency.code!==assessment.taxExpense.currency.code||l.provenance.eventId!==event.eventId)throw new SpecializedAccountingValidationError([invalid(`journalLinks[${i}]`,"Tax posted journal context/currency/event differs from assessment.")]);
- return Object.freeze({assessment:cloneAndFreeze(assessment),journalLinks:Object.freeze(event.journalLinks.map(x=>cloneAndFreeze(x))),recordedAt});
+/** Kind of externally determined assessment result recorded by the accounting layer. */
+export type TaxAssessmentKind = "current-income" | "deferred-income" | "withholding" | "other";
+
+/**
+ * Source-owned tax assessment facts supplied by an external tax engine or qualified adviser.
+ * This contract records the assessed expense and context; it does not calculate tax or interpret tax law.
+ */
+export interface TaxAssessmentResult {
+  /** Stable result identifier from the assessment owner. */
+  readonly id: string;
+  /** Jurisdiction whose tax assessment is being recorded. */
+  readonly jurisdictionCode: string;
+  /** High-level tax category supplied by the assessment owner. */
+  readonly taxType: TaxAssessmentKind;
+  /** Inclusive beginning of the assessment period. */
+  readonly periodStartDateInclusive: string;
+  /** Exclusive end of the assessment period. */
+  readonly periodEndDateExclusive: string;
+  /** Accounting date on which the result is to be recorded. */
+  readonly accountingDate: string;
+  /** Entity owning the assessment. */
+  readonly entityId: AccountingEntityId;
+  /** Ledger book receiving the posting. */
+  readonly bookId: LedgerBookId;
+  /** Accounting basis for the posting. */
+  readonly accountingBasisId: AccountingBasisId;
+  /** Positive assessed tax expense in the book's functional currency. */
+  readonly taxExpense: MajikMoney;
+  /** Stable fingerprint of the external assessment result. */
+  readonly resultFingerprint: string;
+  /** Provenance of the external tax assessment. */
+  readonly sourceReference: SubledgerProvenance;
+}
+
+/** Records an externally calculated tax assessment only against balanced, matching posted journal links. */
+export function recordTaxAssessmentResult(
+  assessment: TaxAssessmentResult,
+  event: { readonly eventId: string; readonly journalLinks: readonly SubledgerJournalLink[] },
+  recordedAt: string,
+): { readonly assessment: TaxAssessmentResult; readonly journalLinks: readonly SubledgerJournalLink[]; readonly recordedAt: string } {
+  if (
+    !isNonEmptyString(assessment.id, 256) ||
+    !isNonEmptyString(assessment.jurisdictionCode, 32) ||
+    !["current-income", "deferred-income", "withholding", "other"].includes(assessment.taxType) ||
+    !isValidAccountingDate(assessment.periodStartDateInclusive) ||
+    !isValidAccountingDate(assessment.periodEndDateExclusive) ||
+    assessment.periodStartDateInclusive >= assessment.periodEndDateExclusive ||
+    !isValidAccountingDate(assessment.accountingDate) ||
+    assessment.accountingDate < assessment.periodStartDateInclusive ||
+    assessment.accountingDate >= assessment.periodEndDateExclusive ||
+    !isValidAccountingDate(recordedAt) ||
+    recordedAt < assessment.accountingDate ||
+    !isNonEmptyString(assessment.resultFingerprint, 256) ||
+    !(assessment.taxExpense instanceof MajikMoney) ||
+    assessment.taxExpense.toMinorBigInt() <= 0n ||
+    !isNonEmptyString(event.eventId, 256) ||
+    event.journalLinks.length === 0 ||
+    event.journalLinks.length > 50
+  ) {
+    throw new SpecializedAccountingValidationError([invalid("taxAssessment", "Assessment identity, period, positive expense, fingerprint, event and recording date are required.")]);
+  }
+  validateProvenance(assessment.sourceReference, "sourceReference", []);
+  let debits = 0n;
+  let credits = 0n;
+  for (const [index, link] of event.journalLinks.entries()) {
+    if (
+      link.domain !== "tax-accounting" ||
+      link.entityId !== assessment.entityId ||
+      link.bookId !== assessment.bookId ||
+      link.accountingBasisId !== assessment.accountingBasisId ||
+      link.amount.currency.code !== assessment.taxExpense.currency.code ||
+      link.amount.toMinorBigInt() <= 0n ||
+      link.provenance.eventId !== event.eventId
+    ) {
+      throw new SpecializedAccountingValidationError([invalid(`journalLinks[${index}]`, "Tax journal link context, currency, amount or event differs from assessment.")]);
+    }
+    if (link.side === "debit") debits += link.amount.toMinorBigInt();
+    else credits += link.amount.toMinorBigInt();
+  }
+  if (debits !== assessment.taxExpense.toMinorBigInt() || credits !== debits) {
+    throw new SpecializedAccountingValidationError([invalid("journalLinks", "Tax journal links must balance and debit the assessed tax expense exactly.")]);
+  }
+  return Object.freeze({
+    assessment: cloneAndFreeze({ ...assessment, taxExpense: cloneMoney(assessment.taxExpense), sourceReference: cloneAndFreeze(assessment.sourceReference) }),
+    journalLinks: Object.freeze(event.journalLinks.map(cloneJournalLinkSnapshot)),
+    recordedAt,
+  });
 }
 
 /** Source-linked government accounting effect. */
@@ -279,12 +375,76 @@ export function createGovernmentAccountingEffect(x:GovernmentAccountingEffect):G
  validateProvenance(x.sourceReference,"sourceReference",[]);return cloneAndFreeze({...x,amount:cloneMoney(x.amount)});
 }
 
-/** Groups caller-valued specialist measurements by sector, fact type and currency. */
-export function summarizeSpecializedIndustryMeasurements(items:readonly SpecializedIndustryMeasurement[]):readonly {readonly sector:SpecializedIndustryMeasurement["sector"];readonly factKind:SpecializedIndustryMeasurement["factKind"];readonly currencyCode:string;readonly totalMinorUnits:string;readonly sources:readonly SpecializedIndustryMeasurement[]}[]{
- if(items.length>100000)throw new SpecializedAccountingValidationError([invalid("items","Specialist measurement count exceeds the supported limit.")]);
- const map=new Map<string,{first:SpecializedIndustryMeasurement;total:bigint;sources:SpecializedIndustryMeasurement[]}>(),ids=new Set<string>();
- for(const item of items){if(ids.has(item.id))throw new SpecializedAccountingValidationError([invalid("id","Duplicate industry measurement ID.")]);ids.add(item.id);const k=[item.sector,item.factKind,item.measuredAmount.currency.code].join("|");let g=map.get(k);if(!g){g={first:item,total:0n,sources:[]};map.set(k,g);}g.total+=item.measuredAmount.toMinorBigInt();g.sources.push(cloneAndFreeze(item));}
- return Object.freeze([...map.values()].map(g=>Object.freeze({sector:g.first.sector,factKind:g.first.factKind,currencyCode:g.first.measuredAmount.currency.code,totalMinorUnits:g.total.toString(),sources:Object.freeze(g.sources)})));
+/** Supported broad industry families for caller-supplied measurement facts. */
+export type SpecializedIndustrySector = "banking" | "insurance" | "agriculture" | "extractives" | "utilities";
+
+/** Broad monetary fact category; no sector-specific accounting treatment is inferred. */
+export type SpecializedIndustryFactKind = "asset" | "liability" | "revenue" | "expense" | "capital" | "other";
+
+/** Source-linked monetary measurement supplied by a specialist system or adviser. */
+export interface SpecializedIndustryMeasurement {
+  /** Stable measurement identifier. */
+  readonly id: string;
+  /** Legal entity to which the measurement belongs. */
+  readonly entityId: AccountingEntityId;
+  /** Industry family selected by the caller. */
+  readonly sector: SpecializedIndustrySector;
+  /** Broad fact category selected by the caller. */
+  readonly factKind: SpecializedIndustryFactKind;
+  /** Caller-valued monetary amount; signs are preserved without interpretation. */
+  readonly measuredAmount: MajikMoney;
+  /** Date on which the measurement applies. */
+  readonly measurementDate: string;
+  /** Source evidence for the measurement. */
+  readonly sourceReference: SubledgerProvenance;
+}
+
+/** Groups caller-valued monetary facts by entity, sector, fact kind and currency. */
+export function summarizeSpecializedIndustryMeasurements(
+  items: readonly SpecializedIndustryMeasurement[],
+): readonly {
+  readonly entityId: AccountingEntityId;
+  readonly sector: SpecializedIndustrySector;
+  readonly factKind: SpecializedIndustryFactKind;
+  readonly currencyCode: string;
+  readonly totalMinorUnits: string;
+  readonly sources: readonly SpecializedIndustryMeasurement[];
+}[] {
+  if (!Array.isArray(items) || items.length > 100_000) {
+    throw new SpecializedAccountingValidationError([invalid("items", "Specialist measurement count exceeds the supported limit.")]);
+  }
+  const groups = new Map<string, { first: SpecializedIndustryMeasurement; total: bigint; sources: SpecializedIndustryMeasurement[] }>();
+  const ids = new Set<string>();
+  for (const [index, item] of items.entries()) {
+    if (
+      !isNonEmptyString(item.id, 256) ||
+      ids.has(item.id) ||
+      !["banking", "insurance", "agriculture", "extractives", "utilities"].includes(item.sector) ||
+      !["asset", "liability", "revenue", "expense", "capital", "other"].includes(item.factKind) ||
+      !(item.measuredAmount instanceof MajikMoney) ||
+      !isValidAccountingDate(item.measurementDate)
+    ) {
+      throw new SpecializedAccountingValidationError([invalid(`items[${index}]`, "Industry measurement identity, sector, fact kind, monetary value and date are required.")]);
+    }
+    ids.add(item.id);
+    validateProvenance(item.sourceReference, `items[${index}].sourceReference`, []);
+    const key = [item.entityId, item.sector, item.factKind, item.measuredAmount.currency.code].join("|");
+    let group = groups.get(key);
+    if (group === undefined) {
+      group = { first: item, total: 0n, sources: [] };
+      groups.set(key, group);
+    }
+    group.total += item.measuredAmount.toMinorBigInt();
+    group.sources.push(cloneAndFreeze({ ...item, measuredAmount: cloneMoney(item.measuredAmount), sourceReference: cloneAndFreeze(item.sourceReference) }));
+  }
+  return Object.freeze([...groups.values()].map((group) => Object.freeze({
+    entityId: group.first.entityId,
+    sector: group.first.sector,
+    factKind: group.first.factKind,
+    currencyCode: group.first.measuredAmount.currency.code,
+    totalMinorUnits: group.total.toString(),
+    sources: Object.freeze(group.sources),
+  })));
 }
 
 /** Metadata-only framework sources included in the Wave D catalogue. */
