@@ -145,10 +145,7 @@ export function prepareGeneralLedgerRebuild(
       issues.push(issue(`journals[${journalIndex}].bookId`, "Rebuild history contains a journal from another book."));
       continue;
     }
-    if (journal.status !== "posted" && journal.status !== "reversed") {
-      issues.push(issue(`journals[${journalIndex}].status`, "Only posted or reversed journals belong in a ledger rebuild."));
-      continue;
-    }
+    if (journal.status !== "posted" && journal.status !== "reversed") continue;
     if (journal.posting === undefined) {
       issues.push(issue(`journals[${journalIndex}].posting`, "Posted journal history must include posting metadata."));
       continue;
