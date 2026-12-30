@@ -20,7 +20,7 @@ Each committed journal line projects to one General Ledger posting. The posting 
 - `prepareGeneralLedgerRebuild(journalHistory, bookId, sourceHistoryRevision)`
 - `calculateAccountBalance(postings, functionalCurrencyCode)`
 
-The persistence-facing query and storage interfaces are in [Persistence](../persistence/README.md): `GeneralLedgerRepository` supports `appendBatch`, `getPosting`, `queryPostings`, `getProjectionRevision`, and `replaceProjection`.
+The persistence-facing query and storage interfaces are in [Persistence](../persistence/README.md): `GeneralLedgerRepository` supports `appendBatch`, `getPosting`, `queryPostings`, `getProjectionRevision`, and `replaceProjection`. The provider-backed `AccountingStore.getAccountBalance` convenience reads all matching pages and calculates a complete account balance.
 
 ## Projection and replay rules
 
