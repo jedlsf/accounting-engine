@@ -44,18 +44,6 @@ Import from the package root or the financial-reporting subpath.
 
 ## Statement source rules
 
-- **Trial Balance:** owned by the separate Trial Balance module and consumed here as a complete source snapshot.
-- **Balance Sheet:** projected as the Statement of Financial Position using ending balances.
-- **Cash Flow Statement:** projected from explicit source-classified movements; direct/indirect reconstruction is not generally inferred.
-- **Profit and Loss:** projected as the Income Statement using period movements.
-- **Statement of Changes in Equity:** projected from explicit opening, period-movement and ending mappings.
-- **Audited Balance Sheet:** not certified by this module. Accounting data can support audit preparation; independent auditor opinion/sign-off is external evidence and future Audit Support owns its evidence workflow.
-- **Notes to Accounts:** current `FinancialStatementNote` retains metadata, source, related lines and policy references; full framework-aware Notes and Disclosures generation is planned.
-- **Budget Report:** owned by Budget Engine. Accounting Engine supplies committed actuals/accounting context only; Budget Engine depends on Accounting Engine.
-- **MIS Report:** current management/cost/project actuals are inputs; complete MIS composition with external operational KPIs is planned.
-- **Reconciliation Statement:** this module supports explicit statement equations and cash-flow reconciliation; broader reconciliation workflows live in existing subledger/bank primitives and a future unified Reconciliation Framework.
-
-
 - Statement of financial position consumes ending Trial Balance balances.
 - Income statement consumes current-period Trial Balance movements.
 - Statement of changes in equity consumes explicit opening, period-movement, and ending account mappings. No profit transfer, reserve movement, owner contribution/distribution, or retained-earnings journal is synthesized.
