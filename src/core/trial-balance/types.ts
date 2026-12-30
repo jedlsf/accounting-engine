@@ -36,8 +36,6 @@ export interface TrialBalanceQuery {
   readonly asOfDate: AccountingDate;
   /** Unadjusted, adjusted, or post-closing balance stage. */
   readonly stage: TrialBalanceStage;
-  /** Complete relevant ledger history from the book, including pre-period postings. */
-  readonly postings: readonly GeneralLedgerPosting[];
   /** Optional account restriction. */
   readonly accountIds?: readonly string[];
   /** Every assignment must match for a posting to be included. */
@@ -46,6 +44,12 @@ export interface TrialBalanceQuery {
   readonly groupByDimensionIds?: readonly AccountingDimensionId[];
   /** Include accounts with no activity/balance; defaults to false. */
   readonly includeZeroBalances?: boolean;
+}
+
+/** Complete inputs for the pure Trial Balance calculation, including source ledger history. */
+export interface TrialBalanceCalculationInput extends TrialBalanceQuery {
+  /** Complete relevant ledger history from the book, including pre-period postings. */
+  readonly postings: readonly GeneralLedgerPosting[];
 }
 
 /** Account-level Trial Balance row with opening, movement, and ending positions. */
