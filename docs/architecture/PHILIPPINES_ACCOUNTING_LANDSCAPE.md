@@ -105,15 +105,20 @@ Architecture implications:
 - Build an optional BIR records/export adapter rather than embedding BIR system registration logic in the general-ledger core.
 - Support traceable books, journals, ledgers, source documents, audit trails, and reproducible exports as configurable capabilities.
 - Keep BIR tax calculations and returns within a Tax Engine or dedicated integration.
+- Keep BIR tax calculations and returns within a Tax Engine or dedicated integration.
 - Keep electronic invoicing and withholding tax functionality with the invoicing/tax integration layer.
 - Do not claim BIR accreditation, system registration, permit status, or compliance merely because the SDK emits a report.
 - Maintain an effective-dated source register for the BIR rules and system requirements being implemented.
+
+Budget integration is separate from Philippine accounting treatment: Budget Engine is a downstream consumer of Accounting Engine's posted actuals and accounting context. Budget versions, approvals, commitments, forecasts and budget-versus-actual calculations remain external. The dependency direction is Budget Engine -> Accounting Engine.
 
 ## 8. Global compatibility
 
 The framework registry must support IFRS/IAS, locally adopted PFRS, US GAAP, IPSAS, other local GAAP families, and future industry profiles without changing the universal journal and ledger invariants.
 
 A global standard family and the Philippine adoption of that family are not interchangeable records. For each jurisdiction, store adoption status, local terminology, endorsement/effective dates, modifications, interpretations, and regulator reliefs.
+
+The broader jurisdiction model is hierarchical and effective-dated; it must not collapse an entity's registered country, a transaction's tax jurisdiction, a regulator's supervision scope and a reporting jurisdiction into one field. Multiple explicit jurisdiction relationships may apply to one entity or reporting artifact. Philippine framework adoption, SEC/BSP/IC/COA/CDA overlays and BIR recordkeeping requirements remain distinct extension types.
 
 ## 9. Initial Philippine framework and overlay inventory
 

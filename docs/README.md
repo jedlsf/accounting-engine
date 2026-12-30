@@ -9,6 +9,12 @@
 - [Implementation Roadmap](architecture/IMPLEMENTATION_ROADMAP.md) — sequenced vertical slices and exit criteria.
 - [Architecture Decisions](architecture/DECISIONS.md) — key decisions and rationale.
 
+## Architecture extensions and reporting design
+
+- [Accounting-to-Budget Engine Boundary](architecture/ACCOUNTING_TO_BUDGET_ENGINE.md) — one-way dependency, processed posted actuals, public consumer contracts and ownership split.
+- [Reporting, Audit Support and Reconciliation](architecture/REPORTING_AND_ASSURANCE.md) — report capability matrix, audited-output boundaries, notes/disclosures, MIS and reconciliation target scope.
+- [Jurisdiction and Framework-Pack Architecture](architecture/JURISDICTION_AND_FRAMEWORK_PACKS.md) — hierarchical jurisdiction model, versioned framework/industry packs and regulatory-overlay separation.
+
 ## Implemented core domains
 
 - [Accounting Core Module Map](../src/core/README.md) — implemented domains, milestone status, and README-only planned folders.

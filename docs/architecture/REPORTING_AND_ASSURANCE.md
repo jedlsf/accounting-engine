@@ -1,0 +1,102 @@
+# Reporting, Audit Support and Reconciliation Architecture
+
+> **Status:** Approved target architecture. Existing implementation status is identified separately; planned work is not a public runtime API.
+
+## Reporting capability matrix
+
+| Deliverable | Owning capability | Current state and boundary |
+|---|---|---|
+| Trial Balance | Trial Balance | Implemented: unadjusted, adjusted and post-closing projections with account-level opening, movement, ending and balance status. Package and consumer verification remain separate gates. |
+| Balance Sheet | Financial Reporting | Implemented as the Statement of Financial Position using explicit chart-version mappings and ending Trial Balance balances. Framework-specific treatments/presentation remain pack work. |
+| Cash Flow Statement | Financial Reporting | Implemented as a projection using explicit source-classified operating/investing/financing movements and mapped opening/closing cash. Automatic direct/indirect reconstruction is not implemented. |
+| Profit and Loss Account | Financial Reporting | Implemented as the Income Statement using explicit account mappings and current-period Trial Balance movements. |
+| Audited Balance Sheet | Financial Reporting + planned Audit Support | Financial reports and accounting evidence can support audit preparation. An independent auditor's opinion, certification or sign-off is external evidence; the SDK must not self-certify a report as audited. |
+| Statement of Changes in Equity | Financial Reporting | Implemented as a generic mapped statement using explicit opening, movement and ending account mappings. The SDK does not synthesize equity journals or infer owner/reserve/OCI events. |
+| Notes to Accounts | Planned Notes and Disclosures | Current FinancialStatementNote stores metadata, external content source, related statement lines and policy references. Complete disclosure content and framework-specific note assembly are not implemented. |
+| Budget Report | Budget Engine + consuming application | Budget Engine owns budget records, calculations, commitments, forecasts and budget-versus-actual. Accounting Engine supplies posted actuals and accounting context only. |
+| MIS Report | Management Accounting + planned MIS Reporting | Management, cost and project actual views exist. A complete MIS composition layer and operational KPI adapters remain planned. Budget/forecast values remain external. |
+| Reconciliation Statement | Existing reconciliation primitives + planned Reconciliation Framework | Existing subledger-to-GL exact reconciliation, bank statement candidate matching and financial-statement equations are bounded capabilities. A unified statement/workflow across accounting domains is planned. |
+
+## Financial reporting
+
+Financial Reporting owns financial-statement projection and presentation inputs. It consumes a complete Trial Balance, resolved accounting context, chart version, explicit account mappings, explicit cash-flow movement sources, approved policy references and a framework-selection snapshot.
+
+The four existing statement families are:
+
+- Statement of Financial Position.
+- Income Statement.
+- Cash Flow Statement.
+- Statement of Changes in Equity.
+
+The output must preserve mapping version, period/context, book, entity, functional currency, Trial Balance stage, framework/basis versions, source lineages and reconciliation outcomes. Account presentation, cash-flow category, equity movement, disclosure applicability and recognition/measurement must not be guessed from account names or normal balances.
+
+Comparative output must retain each period's exact historical selection and chart mappings. Financial statements must not be built from incomplete/filtered Trial Balances.
+
+## Notes and Disclosures
+
+A planned Notes and Disclosures capability should assemble structured disclosure schedules from accounting data, policy snapshots and selected framework packs. Candidate schedules include accounting policies, property and equipment, inventory, receivables, payables, revenue, leases, financial instruments, related parties, taxation, equity, contingencies and subsequent events.
+
+Every disclosure must identify whether it is:
+- Calculated from verified accounting facts.
+- Populated from an explicitly supplied operational/legal source.
+- A required narrative or judgment that needs a qualified preparer/reviewer.
+- Not supported by the selected pack.
+
+The existing `FinancialStatementNote` contract is metadata/source linkage only; it is not a complete notes generator.
+
+## Audit Support
+
+A planned Audit Support module should manage audit requests, evidence registers, working-paper references, audit schedules, findings, exceptions, proposed audit adjustments, management responses and external auditor sign-off/opinion references.
+
+It may prepare immutable report artifacts tied to exact books, periods, mappings, policies, frameworks, source records and output fingerprints. It must distinguish:
+- Internally prepared.
+- Management reviewed.
+- Submitted to an independent auditor.
+- Auditor reviewed / evidence received.
+- Audit opinion issued, with external auditor and opinion reference.
+
+A prepared or reconciled statement is not an audited statement. Only externally evidenced independent audit work may be represented as audited.
+
+## Reconciliation Framework
+
+A planned unified Reconciliation Framework should build on existing primitives and support, as applicable:
+
+- Bank-to-cash/GL reconciliation.
+- AR/AP subledger-to-control-account reconciliation.
+- Inventory-to-GL reconciliation.
+- Fixed-asset-to-GL reconciliation.
+- Payroll-to-GL reconciliation through an external payroll integration.
+- Tax result-to-GL reconciliation through the Tax Engine integration.
+- Intercompany reciprocal balance confirmation/reconciliation.
+- Suspense and clearing-account reconciliation.
+- Trial Balance and financial-statement equations.
+- Opening-balance and migration reconciliation.
+
+A reconciliation result should include exact scope, source system and version, as-of date, expected and observed values, variance, matched/unmatched items, tolerances where policy permits, exceptions, evidence, resolution history, actor/approval history and final status.
+
+Matching suggestions may assist a user, but candidate selection, tolerance approval and posting adjustments must be explicit. Reconciliation must not silently rewrite source data or post a balancing journal.
+
+## MIS and management reporting
+
+Management Accounting, Cost Accounting and Project Accounting currently provide bounded, ledger-derived actual views. A planned MIS Reporting layer should compose these with approved and provenance-carrying operational inputs such as sales, production, headcount, service delivery, customer activity and other KPIs.
+
+MIS outputs may include financial performance, liquidity, working capital, profitability, cost performance, segment/department performance, project contribution and operational metrics. Actual, budget, commitment, forecast and scenario values must be clearly distinguished by source and ownership.
+
+Budget data and budget-versus-actual calculations are consumed from Budget Engine; they are not implemented as Accounting Engine budget modules.
+
+## Report artifact and export requirements
+
+Future report artifacts should be reproducible and immutable, preserving:
+- Entity, jurisdiction(s), ledger book, accounting basis and period.
+- Chart, mapping, framework-pack, regulatory-overlay and policy versions.
+- Trial Balance stage and completeness checks.
+- Source references, posting/projection revisions and calculation inputs.
+- Generated timestamp, preparer, reviewer and artifact fingerprint.
+- Reconciliation outcomes and disclosed limitations.
+- External submission, auditor or regulator evidence, when supplied.
+
+PDF, spreadsheet, XBRL, regulator-specific or other serializers should live in reporting adapters or separately versioned format packages. Core report models must not require a specific renderer or filing portal.
+
+## Release gates
+
+Every report type needs sample fixtures, adversarial and boundary tests, source-lineage tests, reconciliation examples, packed-consumer tests where public, and qualified professional review before standards or regulatory coverage claims. Unsupported scope must be explicit.

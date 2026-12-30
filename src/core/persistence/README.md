@@ -9,6 +9,14 @@ Persistence defines provider-neutral storage ports for Accounting Engine records
 
 The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable production database.
 
+## Current coverage and expansion target
+
+The current public `AccountingPersistenceAdapter` composes only the `journals`, `generalLedger`, and `periods` repositories. This is the implemented contract and must not be described as persistence coverage for every accounting domain. Factories and immutable snapshots in subledger, asset, inventory, revenue/expense, management, cost and project modules do not by themselves provide durable repository workflows.
+
+The roadmap target is to add provider-neutral repository contracts as each aggregate becomes implementation-ready: foundations and chart versions; financial-accounting policies and framework selections; receivables/payables; bank statements and matches; fixed-asset and inventory records; recognition schedules; reconciliation workflows; Notes and Disclosures; Audit Support evidence; and report artifacts. Each addition needs explicit versioning, immutability, query scope, idempotency/replay, source lineage, concurrency and rebuild semantics. The provider contract should cover supported persisted aggregates without introducing generic update/delete for posted accounting facts.
+
+These are planned acceptance requirements, not current public repositories or package subpaths. Provider implementations remain external. A TypeScript adapter interface alone does not establish durable transactionality or recovery guarantees.
+
 ## Public surface
 
 - `AccountingPersistenceAdapter` and `AccountingStore`

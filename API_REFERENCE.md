@@ -337,6 +337,29 @@ Caller-defined reconciliation equations compare exact sums of specified lines. T
 
 Framework profiles are required per reporting period and are resolved through Framework Support. The initial catalogue is metadata-only: it does not implement PFRS, IFRS, US GAAP, IPSAS, or regulator-specific accounting rules. Financial statement publication, statutory disclosure text, filing outputs, recognition/measurement calculations, and cash-flow reconstruction without explicit movement sources remain outside this phase.
 
+### Report coverage and assurance boundaries
+
+The current public reporting APIs expose the following scope:
+
+| Deliverable | Current API support | Boundary |
+|---|---|---|
+| Trial Balance | Implemented | Unadjusted, adjusted and post-closing projections; source completeness checks apply. |
+| Balance Sheet | Implemented as Statement of Financial Position | Explicit chart-version mappings and ending Trial Balance balances are required. |
+| Cash Flow Statement | Implemented with explicit inputs | Caller supplies classified, source-referenced cash movements; automatic direct/indirect reconstruction is not provided. |
+| Profit and Loss | Implemented as Income Statement | Explicit mappings and current-period movements are required. |
+| Audited Balance Sheet | Not an audit opinion | Accounting reports/evidence can support external audit preparation; independent auditor sign-off remains external. |
+| Statement of Changes in Equity | Implemented as mapped projection | Explicit opening, movement and ending mappings; no equity journal generation is inferred. |
+| Notes to Accounts | Metadata only | `FinancialStatementNote` retains source/content references, line links and policy references; it does not generate complete disclosures. |
+| Budget Report | Externally owned | Budget Engine owns budget records and calculations; Accounting Engine supplies posted actuals and accounting context only. |
+| MIS Report | Partial actuals support | Management/cost/project actuals exist; complete MIS composition and operational KPI ingestion are not implemented. |
+| Reconciliation Statement | Partial primitives | Subledger-to-GL reconciliation, bank-candidate matching and statement equations exist; a unified workflow is planned. |
+
+Planned Notes and Disclosures, Audit Support, unified Reconciliation and MIS Reporting capabilities are design targets, not currently published APIs. See [Reporting and Assurance](docs/architecture/REPORTING_AND_ASSURANCE.md).
+
+### Downstream Budget Engine integration
+
+The dependency direction is `Budget Engine -> Accounting Engine`. Budget Engine may consume Accounting Engine's public posted-actual and accounting-context APIs. Accounting Engine does not depend on, import, invoke, accept a callback from, or host a Budget Engine class/function. Any bridge belongs in Budget Engine or application composition. Budget definitions, approvals, commitments, forecasts and budget-versus-actual calculations remain outside this SDK. See [Accounting-to-Budget Engine Boundary](docs/architecture/ACCOUNTING_TO_BUDGET_ENGINE.md).
+
 ## Framework Support
 
 Import from the package root or the framework-support subpath.
@@ -518,4 +541,4 @@ Control balances use signed minor units: debit balances are positive and credit 
 
 ### Scope limitations
 
-These APIs provide accounting records, exact calculations, and provenance contracts; they are not a full ERP implementation. Cash connectivity/payment execution, invoice and procurement lifecycles, physical asset/inventory management, valuation and recognition judgments, enterprise cost models, allocations, budgets, forecasts, and statutory framework interpretation remain external or separately reviewed responsibilities. A scheduled/recognized amount must not be described as compliant with a reporting framework solely because it passes validation.
+These APIs provide accounting records, exact calculations, and provenance contracts; they are not a full ERP implementation. Cash connectivity/payment execution, invoice and procurement lifecycles, physical asset/inventory management, valuation and recognition judgments, enterprise cost models, allocations, budgets, forecasts, and statutory framework interpretation remain external or separately reviewed responsibilities. Budget Engine is a downstream consumer of Accounting Engine actuals; no Budget Engine integration callback or dependency is hosted by this package. A scheduled/recognized amount must not be described as compliant with a reporting framework solely because it passes validation.

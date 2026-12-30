@@ -1,6 +1,6 @@
 # Accounting Engine Roadmap
 
-> **Status:** Phases 0–6 are merged (Wave B in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9)); Wave C Milestones 7–9 are merged in [PR #10](https://github.com/jedlsf/accounting-engine/pull/10). Wave D Milestones 10–13 are in progress: shared accounting prototypes and metadata catalogues exist, but domain barrels, API/test alignment, remaining domain behavior, and verification are open. See [CHECKLIST.md](CHECKLIST.md).  
+> **Status:** Waves A–C and Wave D Milestones 10–13 have been merged through [PR #11](https://github.com/jedlsf/accounting-engine/pull/11). Wave D remains implementation-incomplete and not release-verified: its specialized prototypes are internal/unexported, and domain behavior, full regression verification, packed-consumer tests and professional review remain open. Future Waves E–G cover reporting/assurance, jurisdiction and pack architecture, and production/ecosystem integration. See [CHECKLIST.md](CHECKLIST.md).  
 > **Detailed source of truth:** [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md)
 
 This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine`. It is a milestone view, not a dated delivery commitment. Sequence may be adjusted when dependencies, framework changes, or validated customer needs justify it.
@@ -23,7 +23,9 @@ This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine
 | 11. Intercompany and consolidation | Reciprocal balances, confirmations, group scope, eliminations, translation adjustments, consolidated statements and NCI metadata | Reproducible multi-entity group reporting without mutating subsidiary books | Partial: reciprocal balance matching prototype; consolidation runtime pending |
 | 12. Philippine frameworks and regulatory overlays | CDA, IPSAS/PAG/COA, SEC, BSP FRP/MoA, Insurance Commission, BIR books/records | Separately versioned framework metadata and regulator/recordkeeping adapters | Partial: framework/overlay metadata and government-effect prototype; source expansion and schedules pending |
 | 13. Further specialist and global packs | Fund/nonprofit, industry-specific, public-sector/cooperative extensions, US GAAP and other local frameworks | Independently versioned specialist and jurisdiction coverage | Partial: fund and sector-measurement primitives plus metadata; nonprofit/cooperative/industry rules pending |
-| 14. Production hardening and ecosystem composition | Consumer-install verification, adapters, security, observability, deployment guidance | Production-ready independent engine that can be composed into the Majikah suite |
+| 14. Reporting, audit and reconciliation completeness | Notes/disclosures, audit-support evidence, consolidated reporting, complete reconciliation workflows, MIS composition and reusable report artifacts | Reproducible financial, management and audit-support outputs with clear assurance boundaries | Planned |
+| 15. Jurisdiction and framework-pack architecture | Hierarchical jurisdiction registry, effective-dated applicability, independently versioned framework/local-adoption/industry/overlay packs, and downstream accounting-actuals contracts | Extensible jurisdiction coverage and stable data consumption by downstream engines, including Budget Engine | Planned |
+| 16. Production hardening and ecosystem composition | Full persistence coverage, adapter conformance, packed-consumer verification, security, observability, migrations and deployment guidance | Production-ready independent engine that can be composed into the Majikah suite without mandatory infrastructure | Planned |
 
 ## Delivery waves
 
@@ -58,11 +60,23 @@ Wave D is a four-milestone delivery, not one general compliance switch:
 
 **Exit condition:** each specialized domain has a bounded owner and non-goals, authoritative source/effective-date model, immutable policy/source evidence, deterministic boundary/adversarial tests, JSDoc/domain documentation, deliberate exports, package consumer verification, and qualified professional review for any framework/regulatory treatment claim.
 
-### Wave E — Production and ecosystem integration
+### Wave E — Reporting, audit and reconciliation completeness
+
+**Scope:** Complete the ten requested reporting deliverables with honest capability boundaries: preserve existing Trial Balance and four-statement projections; implement structured Notes and Disclosures; provide audit-support schedules/evidence and external auditor sign-off references; expand reconciliation into a unified cross-domain workflow; and compose financial actuals with external operational measures for MIS. Budget reports remain Budget Engine-owned. Accounting Engine supplies posted actuals and period/account/dimension context through its own public APIs.
+
+**Exit condition:** Reporting outputs are reproducible from complete accounting facts and exact policy/framework versions; notes distinguish calculated data from externally supplied narrative; audit outputs never imply an independent opinion; reconciliations preserve variances and evidence; MIS labels financial actuals separately from external operational metrics, budgets and forecasts.
+
+### Wave F — Jurisdiction, framework packs and downstream actuals integration
+
+**Scope:** Establish a hierarchical effective-dated jurisdiction registry; distinguish framework adoption, regulatory overlays, recordkeeping and industry packs; define pack manifests, compatibility and conformance; and publish stable accounting actuals/read contracts that downstream peer engines can consume. Budget Engine depends on Accounting Engine. No Accounting Engine dependency, callback or adapter host for Budget Engine is permitted.
+
+**Exit condition:** A consumer can select exact jurisdiction, framework and pack versions; historical outputs remain reproducible; downstream consumers can request complete posted actuals with account, period, dimensions, currency and journal/source lineage; partial/unposted data cannot masquerade as actuals; all provider/pack contracts pass conformance checks.
+
+### Wave G — Production and ecosystem integration
 
 Milestone 14 hardens the package for standalone consumers and optional integration with peer engines and the Majikah Finance Suite.
 
-**Exit condition:** stable public contracts, package verification, security controls, adapters, and end-to-end evidence are available without making infrastructure a mandatory core dependency.
+**Exit condition:** stable public contracts, complete provider-neutral persistence coverage, package verification, adapter conformance, security controls, observability, migration/recovery guidance and end-to-end evidence are available without making infrastructure a mandatory core dependency.
 
 ## Framework priorities
 
@@ -77,7 +91,7 @@ All framework versions and overlays require authoritative source checks before i
 
 ## Cross-engine dependencies
 
-Accounting Engine uses QuantiFi and MajikMoney directly. Tax computation, enterprise cost models, payroll, budgets, forecasts, and cash/runway remain independently owned by their respective engines. Accounting consumes validated instructions or exposes actual ledger facts through documented ports.
+Accounting Engine uses QuantiFi and MajikMoney directly. Tax computation, enterprise cost models, payroll, budgets, forecasts and cash/runway remain independently owned by their respective engines. Budget Engine depends on Accounting Engine and consumes posted actuals through Accounting Engine's public APIs; Accounting Engine must not import, call or host Budget Engine types/functions. Any bridge belongs in Budget Engine or application composition. Accounting consumes validated source instructions or exposes actual ledger facts through documented ports.
 
 ## How to use this roadmap
 

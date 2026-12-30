@@ -1,12 +1,12 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Phases 0–6 are merged (Wave B in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9)); Wave C Milestones 7–9 are merged in [PR #10](https://github.com/jedlsf/accounting-engine/pull/10). Wave D Milestones 10–13 are in progress: shared prototypes and metadata catalogues exist, but module barrels, API/test alignment, and several domain runtimes remain incomplete. Typecheck/test/build, packed-consumer verification, provider guarantees, and professional review remain open.
+> Status: Waves A–C and Wave D Milestones 10–13 were merged through PRs #9–#11. Wave D prototypes remain internal/unexported and incomplete; PR #11 did not record final full typecheck/test/build or packed-consumer verification. Waves E–G add reporting/assurance, jurisdiction/framework-pack and one-way accounting-actuals integration, and production/ecosystem finalization.
 
 ## Delivery principles
 
 - Build a working vertical slice before expanding a domain.
 - General Ledger Foundations are the first accounting implementation; broad accounting coverage is the long-term package scope.
-- Keep Tax, Costing, Payroll, Budget, Financial Modeling, Cash & Runway, and KPI capabilities as independent peer engines.
+- Keep Tax, Costing, Payroll, Budget, Financial Modeling, Cash & Runway, and KPI capabilities as independent peer engines. Budget Engine depends on Accounting Engine; Accounting Engine exposes posted actuals and has no reverse Budget Engine dependency.
 - Reuse QuantiFi and MajikMoney.
 - Deliver accounting-framework support as reviewed, versioned packs.
 - Each phase includes domain documentation, JSDoc, unit tests, integration/contract tests where appropriate, and curated public exports.
@@ -408,18 +408,57 @@ Exit criteria:
 - Run checks on the final PR head and retain actual evidence; do not infer success from source code or previous commits.
 - Record professional review separately from implementation and technical verification.
 
-## Phase 14 — Production hardening and ecosystem integration
+## Phase 14 — Reporting, audit and reconciliation completeness
+
+> Planned. Existing four-statement projections and bounded reconciliation primitives remain implemented as described in the current API Reference; the following extensions are not yet runtime capabilities.
 
 Deliver:
-- Contract and consumer-install verification.
-- Package-tarball and public export checks.
-- Persistence adapter examples and event/inbox/outbox ports where needed.
-- Tenant, authorization, observability, retention, and data minimization guidance.
-- Optional adapter packaging based on actual independent consumers.
+- Notes and Disclosures assembly with framework-pack applicability, source-linked note contents, disclosure schedules, policy cross-references and explicit unsupported items.
+- Audit Support records for audit requests, evidence registers, working-paper references, findings, proposed audit adjustments, responses and external auditor opinion/sign-off references.
+- Reproducible report artifacts with immutable inputs, source fingerprints, policy/framework/chart/mapping versions, generation metadata and reconciliation outcomes.
+- Expanded Cash Flow Statement preparation (direct/indirect methods, non-cash adjustments, working capital and currency effects) only where supported by explicit source facts and reviewed policy.
+- A unified Reconciliation Framework spanning bank, subledgers, assets, inventory, payroll/tax integrations, intercompany, suspense/clearing, migration balances and financial statements.
+- MIS reporting composition for ledger-derived actuals and externally sourced operational KPIs. Budget/forecast results remain downstream Budget Engine data.
+
+Exit criteria:
+- Each report type has deterministic fixtures, source-lineage tests, boundary/adversarial tests and clear unsupported cases.
+- Audit-ready output is not represented as an independent audit opinion without external auditor evidence.
+- Notes distinguish calculated schedules, supplied source facts and professional narrative judgments.
+- Reconciliation preserves variance, exceptions and resolution evidence; it never silently forces balances.
+- MIS output distinguishes actual accounting facts from budgets, commitments, forecasts and operational indicators.
+- Qualified professional review is recorded before any standards-specific output claim.
+
+## Phase 15 — Jurisdiction, framework packs and accounting actuals contracts
+
+Deliver:
+- A hierarchical, effective-dated jurisdiction registry for global/supranational, country, subnational, territorial and local authority scopes.
+- Multiple jurisdiction relationships for entities, establishments, transactions, assets, tax events and reporting artifacts, with explicit scope and source evidence.
+- Distinct extension contracts for accounting framework, local adoption, regulatory/prudential overlay, recordkeeping overlay, specialist industry pack and reporting/export adapter.
+- Pack manifests with stable ID/version, Accounting Engine API compatibility, authority/source, jurisdiction/entity/industry scope, effective/transition dates, topics implemented, limitations, tests and review evidence.
+- Exact historical pack selection and reproducible output; no implicit latest-version fallback.
+- A stable Accounting Actuals read contract for downstream engines, including Budget Engine: complete posted actuals with entity/book/basis/period/stage/account/chart/dimensions/currency, journal/reversal/source lineage and completeness/reconciliation metadata.
+- Consumer-side adapter examples and contract tests. Budget Engine imports Accounting Engine; any application bridge is owned by Budget Engine or the consuming application.
+
+Exit criteria:
+- Jurisdiction applicability is explicit and not inferred solely from locale, currency, address or legal form.
+- Framework adoption is distinct from regulator/recordkeeping obligations.
+- Pack compatibility and historical versions are tested and reproducible.
+- Actuals exclude draft/unposted facts, preserve reversals/adjustments and reject/identify incomplete scopes.
+- Architecture checks prove no Budget Engine dependency, type, callback or adapter host exists in Accounting Engine.
+
+## Phase 16 — Production hardening and ecosystem integration
+
+Deliver:
+- Contract and packed-consumer verification for the root and every supported public subpath.
+- Persistence adapter expansion for every supported aggregate and derived read model, preserving immutable accounting facts and explicit rebuildable projections.
+- Adapter conformance examples and tests for transaction atomicity, isolation, concurrency, idempotency, replay conflicts, versioning, cursor stability, recovery and migrations.
+- Tenant, authorization, segregation-of-duties, observability, retention, privacy and data-minimization guidance.
+- Optional persistence, source-system and reporting-adapter packages based on actual independent consumer needs.
 - Integrated suite workflows without coupling the core package to suite infrastructure.
 
 Exit criteria:
 - Standalone installation remains supported.
-- Domain contracts do not depend on database or transport internals.
-- End-to-end workflows preserve idempotency, provenance, and framework versioning.
-- Published claims accurately match tests and reviewed functionality.
+- Domain contracts do not depend on database, transport or provider internals.
+- Durable adapters demonstrate required provider guarantees rather than relying only on TypeScript interface conformance.
+- End-to-end workflows preserve idempotency, provenance and framework versioning.
+- Published claims accurately match tests and qualified review evidence.
