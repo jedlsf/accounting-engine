@@ -51,6 +51,14 @@ const activityPage = await store.generalLedger.queryPostings({
   accountIds: [cashAccountId],
   limit: 100,
 });
+
+// Account balance over one selected accounting period.
+const balance = await store.getAccountBalance({
+  context,
+  accountId: cashAccountId,
+  accountingPeriodId: context.accountingPeriod.id,
+});
+
 ```
 
 The store instance does not share its in-memory records with another call to `createAccountingStore()`. Memory contents are lost when the store/process is discarded. Use this default for tests, examples, prototypes, and ephemeral workflows—not as durable production storage.
