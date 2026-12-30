@@ -4,29 +4,122 @@
 
 After publication:
 
-    npm install @thezelijah/accounting-engine
+\`\`\`bash
+npm install @thezelijah/accounting-engine
+\`\`\`
 
 The package declares QuantiFi and MajikMoney as direct dependencies. Consumers do not need to install or wire those packages separately unless they use their APIs directly.
 
 ## Requirements
 
-- Node.js versions supported by package.json.
+- Node.js versions supported by \`package.json\`.
 - TypeScript projects should use NodeNext module resolution for ESM declarations.
 
-## Import
+## Public entrypoints
 
-    import { ACCOUNTING_ENGINE_PACKAGE_NAME } from "@thezelijah/accounting-engine";
+The package exposes the following entrypoints:
 
-    console.log(ACCOUNTING_ENGINE_PACKAGE_NAME);
+| Import | Purpose |
+|---|---|
+| \`@thezelijah/accounting-engine\` | Curated package API |
+| \`@thezelijah/accounting-engine/accounting-foundations\` | Entity, basis, period, dimension, book, and accounting context |
+| \`@thezelijah/accounting-engine/chart-of-accounts\` | Versioned chart of accounts |
+| \`@thezelijah/accounting-engine/journal-accounting\` | Journals, validation, lifecycle, reversals, and posting contracts |
+| \`@thezelijah/accounting-engine/general-ledger\` | Journal-derived ledger postings and account balances |
+| \`@thezelijah/accounting-engine/trial-balance\` | Unadjusted, adjusted, and post-closing Trial Balance calculations |
+| \`@thezelijah/accounting-engine/persistence\` | Provider-neutral persistence contracts and Accounting Store |
 
-This is a package-foundation example, not a ledger usage example. Accounting domain APIs will be documented here when their implementation phases are complete.
+## Create an Accounting Store
+
+When no adapter is supplied, \`createAccountingStore()\` creates a fresh, isolated in-memory adapter:
+
+\`\`\`ts
+import { createAccountingStore } from "@thezelijah/accounting-engine";
+
+const store = createAccountingStore();
+
+// Journal history is queried through the book-scoped repository.
+const journalPage = await store.journals.queryJournals({
+  bookId,
+  limit: 100,
+});
+
+// General Ledger activity is queried from the derived ledger projection.
+const activityPage = await store.generalLedger.queryPostings({
+  bookId,
+  accountingPeriodId,
+  accountIds: [cashAccountId],
+  limit: 100,
+});
+\`\`\`
+
+The store instance does not share its in-memory records with another call to \`createAccountingStore()\`. Memory contents are lost when the store/process is discarded. Use this default for tests, examples, prototypes, and ephemeral workflows—not as durable production storage.
+
+## Attach a custom persistence provider
+
+A provider implements the public \`AccountingPersistenceAdapter\` contract and is injected into the factory:
+
+\`\`\`ts
+import { createAccountingStore } from "@thezelijah/accounting-engine";
+import type { AccountingPersistenceAdapter } from "@thezelijah/accounting-engine/persistence";
+
+declare const myProviderAdapter: AccountingPersistenceAdapter;
+
+const store = createAccountingStore({
+  adapter: myProviderAdapter,
+});
+\`\`\`
+
+A provider can be backed by IndexedDB, SQLite, Supabase/PostgreSQL, another database, or a custom storage service. Provider SDKs and database connection code are not bundled into the core Accounting Engine package; they belong in optional adapter packages or the consuming application.
+
+The adapter must honor the same accounting contract regardless of provider:
+- journal workflow snapshots use optimistic version checks;
+- posting batches and reversal updates are atomic;
+- ledger projection append is idempotent by source journal batch;
+- queries use bounded pages and reject stale/filter-mismatched cursors;
+- whole-book ledger rebuilds check source journal and projection revisions;
+- posted journals and individual General Ledger postings cannot be overwritten or deleted.
+
+## Project committed journal batches into General Ledger
+
+After a journal batch has been committed through the configured journal repository, pass the returned result to the store projection operation:
+
+\`\`\`ts
+const committed = await commitJournalPostingBatch(preparedBatch, store.journals);
+const projection = await store.projectJournalBatch(committed);
+\`\`\`
+
+The projection writes a separate, rebuildable General Ledger read model. Journal history remains the authoritative accounting record. A projection failure can be retried, and a book's ledger projection can be rebuilt from complete committed journal history:
+
+\`\`\`ts
+const rebuild = await store.rebuildGeneralLedger(bookId);
+\`\`\`
+
+The rebuild replaces only derived ledger rows. It never mutates journal history.
+
+## Calculate a Trial Balance
+
+Supply the resolved accounting context and chart version appropriate for the reporting query:
+
+\`\`\`ts
+const trialBalance = await store.queryTrialBalance({
+  context,
+  chart,
+  asOfDate,
+  stage: "unadjusted", // "adjusted" or "post-closing" are also supported
+});
+\`\`\`
+
+The store reads the ledger history through the configured provider. Opening balances are derived from posted activity before the selected period start; current-period activity is included through the as-of date. Trial Balance totals use MajikMoney and exact minor-unit arithmetic.
 
 ## Development setup
 
-    npm install
-    npm run typecheck
-    npm test
-    npm run build
-    npm run check
+\`\`\`bash
+npm install
+npm run typecheck
+npm test
+npm run build
+npm run check
+\`\`\`
 
-See CONTRIBUTING.md and AGENTS.md for development conventions.
+See \`API_REFERENCE.md\`, \`AGENTS.md\`, and \`CONTRIBUTING.md\` for the complete API and development conventions.
