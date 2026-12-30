@@ -198,14 +198,14 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
         }
         seenJournalIds.add(posted.id);
         const existing = journals.get(journalKey(batch.bookId, posted.id));
-        if (existing !== undefined &&
-            (existing.status !== "approved" ||
-             existing.version + 1 !== posted.version ||
-             journalContentFingerprint(existing) !== journalContentFingerprint(posted))) {
+        if (existing === undefined ||
+            existing.status !== "approved" ||
+            existing.version + 1 !== posted.version ||
+            journalContentFingerprint(existing) !== journalContentFingerprint(posted)) {
           throw new AccountingPersistenceConflictError("The journal is not at the approved version expected by the posting batch.", {
             bookId: batch.bookId,
             journalId: posted.id,
-            currentVersion: existing.version,
+            currentVersion: existing?.version,
             postedVersion: posted.version,
           });
         }
@@ -216,6 +216,7 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
         const key = journalKey(batch.bookId, reversed.id);
         const current = journals.get(key);
         const reversalJournal = batch.journals.find((journal) => journal.id === reversed.reversedByJournalId);
+        const reversedEvent = reversed.lifecycleEvents[reversed.lifecycleEvents.length - 1];
         if (current === undefined || current.status !== "posted" ||
             current.reversedByJournalId !== undefined ||
             reversed.status !== "reversed" ||
@@ -224,6 +225,13 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
             reversalJournal === undefined ||
             reversalJournal.journalType !== "reversal" ||
             reversalJournal.reversalOfJournalId !== reversed.id ||
+            !reversalLinesMatch(reversalJournal, current) ||
+            reversed.lifecycleEvents.length !== current.lifecycleEvents.length + 1 ||
+            !sameJson(reversed.lifecycleEvents.slice(0, -1), current.lifecycleEvents) ||
+            reversedEvent?.type !== "reversed" ||
+            reversedEvent.fromStatus !== "posted" ||
+            reversedEvent.toStatus !== "reversed" ||
+            reversedEvent.relatedJournalId !== reversalJournal.id ||
             journalContentFingerprint(current) !== journalContentFingerprint(reversed) ||
             seenOriginals.has(reversed.id)) {
           throw new AccountingPersistenceConflictError("A reversal requires the current posted original journal and its next reversed snapshot.", {
@@ -492,6 +500,29 @@ function cloneLedgerCommitResult(
     outcome,
     postings: Object.freeze(result.postings.map(cloneLedgerPosting)),
   });
+}
+
+function reversalLinesMatch(reversal: JournalEntry, original: JournalEntry): boolean {
+  if (reversal.lines.length !== original.lines.length) return false;
+  const originalLines = new Map(original.lines.map((line) => [line.id, line] as const));
+  const referenced = new Set<string>();
+  for (const line of reversal.lines) {
+    if (line.reversesLineId === undefined || referenced.has(line.reversesLineId)) return false;
+    referenced.add(line.reversesLineId);
+    const originalLine = originalLines.get(line.reversesLineId);
+    if (originalLine === undefined ||
+        line.accountId !== originalLine.accountId ||
+        line.side !== (originalLine.side === "debit" ? "credit" : "debit") ||
+        !(line.amount instanceof MajikMoney) ||
+        !(originalLine.amount instanceof MajikMoney) ||
+        line.amount.currency.code !== originalLine.amount.currency.code ||
+        line.amount.toMinorBigInt() !== originalLine.amount.toMinorBigInt() ||
+        !sameJson(line.dimensions ?? [], originalLine.dimensions ?? [])) {
+      return false;
+    }
+  }
+  return referenced.size === original.lines.length &&
+    original.lines.every((line) => referenced.has(line.id));
 }
 
 function isAllowedJournalTransition(
