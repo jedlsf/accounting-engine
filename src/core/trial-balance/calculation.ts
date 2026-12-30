@@ -146,7 +146,7 @@ export function calculateTrialBalance(input: TrialBalanceQuery): TrialBalance {
     const key = rowKey(account.id, dimensionValues);
     let row = buckets.get(key);
     if (row === undefined) {
-      row = newMutableRow(account, dimensionValues);
+      row = newMutableRow(account, dimensionValues, currencyCode);
       buckets.set(key, row);
     }
     const amount = posting.amount.toMinorBigInt();
@@ -166,7 +166,7 @@ export function calculateTrialBalance(input: TrialBalanceQuery): TrialBalance {
   if (input.includeZeroBalances === true && groupIds.length === 0) {
     for (const account of selectedAccounts) {
       const key = rowKey(account.id, []);
-      if (!buckets.has(key)) buckets.set(key, newMutableRow(account, []));
+      if (!buckets.has(key)) buckets.set(key, newMutableRow(account, [], currencyCode));
     }
   }
 
@@ -205,6 +205,7 @@ export function calculateTrialBalance(input: TrialBalanceQuery): TrialBalance {
 /** Mutable internal accumulator; never exposed from the public API. */
 interface MutableRow {
   readonly account: AccountDefinition;
+  readonly currencyCode: TrialBalance["currencyCode"];
   readonly dimensions: readonly TrialBalanceDimensionValue[];
   openingDebitMinor: bigint;
   openingCreditMinor: bigint;
@@ -215,9 +216,11 @@ interface MutableRow {
 function newMutableRow(
   account: AccountDefinition,
   dimensions: readonly TrialBalanceDimensionValue[],
+  currencyCode: TrialBalance["currencyCode"],
 ): MutableRow {
   return {
     account,
+    currencyCode,
     dimensions: Object.freeze([...dimensions]),
     openingDebitMinor: 0n,
     openingCreditMinor: 0n,
@@ -237,12 +240,12 @@ function toTrialBalanceRow(row: MutableRow): TrialBalanceRow {
     accountType: row.account.accountType,
     normalBalance: row.account.normalBalance,
     dimensions: row.dimensions,
-    openingDebitBalance: money(openingNet > 0n ? openingNet : 0n, row.accountCurrency ?? "PHP"),
-    openingCreditBalance: money(openingNet < 0n ? -openingNet : 0n, row.accountCurrency ?? "PHP"),
-    periodDebitMovements: money(row.periodDebitMinor, row.accountCurrency ?? "PHP"),
-    periodCreditMovements: money(row.periodCreditMinor, row.accountCurrency ?? "PHP"),
-    debitBalance: money(endingNet > 0n ? endingNet : 0n, row.accountCurrency ?? "PHP"),
-    creditBalance: money(endingNet < 0n ? -endingNet : 0n, row.accountCurrency ?? "PHP"),
+    openingDebitBalance: money(openingNet > 0n ? openingNet : 0n, row.currencyCode),
+    openingCreditBalance: money(openingNet < 0n ? -openingNet : 0n, row.currencyCode),
+    periodDebitMovements: money(row.periodDebitMinor, row.currencyCode),
+    periodCreditMovements: money(row.periodCreditMinor, row.currencyCode),
+    debitBalance: money(endingNet > 0n ? endingNet : 0n, row.currencyCode),
+    creditBalance: money(endingNet < 0n ? -endingNet : 0n, row.currencyCode),
     netBalanceMinorUnits: endingNet.toString(),
   });
 }
