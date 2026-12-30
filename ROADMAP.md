@@ -1,105 +1,112 @@
 # Accounting Engine Roadmap
 
-> **Status:** Waves A–C and Wave D Milestones 10–13 have been merged through [PR #11](https://github.com/jedlsf/accounting-engine/pull/11). Wave D remains implementation-incomplete and not release-verified: its specialized prototypes are internal/unexported, and domain behavior, full regression verification, packed-consumer tests and professional review remain open. Wave E now includes bounded Notes and Disclosures, Audit Support evidence and MIS composition foundations; initial Wave F jurisdiction/pack and Accounting Actuals runtime foundations are also implemented. Unified reconciliation, framework-aware disclosure coverage, external MIS adapters/calculations, Wave G and remaining Wave F integrations/release evidence remain open. See [CHECKLIST.md](CHECKLIST.md).
-> **Detailed source of truth:** [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md)
+> **Current baseline:** `main` at `792647b8d1c8b9859dacd445a0cbc6b023fc50c5fb3445c19e91cd9a5cba4f8a` (30 December 2026).
+> **Status:** Waves A–C are merged. Wave D contains merged but incomplete internal prototypes. Wave E has Notes and Disclosures, Audit Support, Accounting Actuals, and MIS composition foundations; unified Reconciliation and disclosure completeness remain open. Wave F has jurisdiction/pack metadata and actuals-reader foundations; applicability, downstream consumer integration, and persistence expansion remain open. Wave G is planned.
+> **Detailed source of truth:** [CHECKLIST.md](CHECKLIST.md) and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
-This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine`. It is a milestone view, not a dated delivery commitment. Sequence may be adjusted when dependencies, framework changes, or validated customer needs justify it.
+This is a milestone roadmap, not a dated delivery commitment. Merge status, software verification, durable-provider conformance, and qualified professional review are separate states.
 
 ## Milestone overview
 
-| Milestone | Focus | Main outcome | Status |
+| Milestone | Focus | Main outcome | Current status |
 | --- | --- | --- | --- |
-| 0. Repository foundation | Package identity, strict TypeScript, Vitest, public facades, architecture and framework documentation | Independently buildable SDK foundation | Merged |
-| 1. Accounting foundations | Entity/book context, accounting basis, periods, fiscal calendars, chart of accounts | Configurable accounting context and account structure | Merged; package verification pending |
-| 2. Journals and posting | Journal lifecycle, validation, approvals, double-entry controls, idempotent posting | Controlled and auditable posting workflow | Merged; provider transaction verification pending |
-| 3. General ledger and trial balance | Append-only ledger, account activity, opening balances, trial balance, provider-neutral persistence | Reconciled accounting facts, balance reporting, swappable persistence adapter | Merged (PR #4); package verification evidence pending |
-| 4. Period close | Period-control lifecycle, posting cutoffs, authorized adjustments and late entries, recurring schedules, close checklist/evidence/approvals, reopen | Repeatable and traceable period close with adapter-enforced posting gates | Merged (PR #5); package verification evidence pending |
-| 5. Financial accounting and reporting | Effective-dated policy references, explicit statement mappings, four statement projections, comparatives, notes, and reconciliation | Merged (PR #7); package verification and domain review tracked separately |
-| 6. Initial framework profiles | Full PFRS, PFRS for SMEs, PFRS for SEs, and global IFRS metadata profiles; explicit effective-date selection and report snapshots | Versioned local and global reporting bases with reproducible historical period selections | Merged (PR #9); metadata-only scope |
-| 7. Receivables, payables, cash | Shared provenance/reconciliation, receivable/payable open items, aging/allocations, bank statement import and exact match contracts | Accounting-side receivable/payable and cash-control records | Merged in PR #10; release verification/review gates remain |
-| 8. Asset, inventory, revenue, expense accounting | Asset/depreciation, inventory valuation/issue, revenue recognition, and expense schedules with explicit policies and journal links | Journal-linked accounting schedules with source lineage | Merged in PR #10; release verification/review gates remain |
-| 9. Management and project accounting | Ledger-derived management, cost, and project views with explicit account/dimension mapping and source-line provenance | Reproducible internal actuals and project contribution views | Merged in PR #10; release verification/review gates remain |
-| 10. Advanced accounting | Foreign currency, leases, financial instruments, current/deferred tax accounting | Versioned specialized schedules and accounting effects | In progress: FX and lease prototypes; tax posting recorder; financial-instrument runtime pending |
-| 11. Intercompany and consolidation | Reciprocal balances, confirmations, group scope, eliminations, translation adjustments, consolidated statements and NCI metadata | Reproducible multi-entity group reporting without mutating subsidiary books | Partial: reciprocal balance matching prototype; consolidation runtime pending |
-| 12. Philippine frameworks and regulatory overlays | CDA, IPSAS/PAG/COA, SEC, BSP FRP/MoA, Insurance Commission, BIR books/records | Separately versioned framework metadata and regulator/recordkeeping adapters | Partial: framework/overlay metadata and government-effect prototype; source expansion and schedules pending |
-| 13. Further specialist and global packs | Fund/nonprofit, industry-specific, public-sector/cooperative extensions, US GAAP and other local frameworks | Independently versioned specialist and jurisdiction coverage | Partial: fund and sector-measurement primitives plus metadata; nonprofit/cooperative/industry rules pending |
-| 14. Reporting, audit and reconciliation completeness | Notes/disclosures, audit-support evidence, consolidated reporting, complete reconciliation workflows, MIS composition and reusable report artifacts | Reproducible financial, management and audit-support outputs with clear assurance boundaries | In progress |
-| 15. Jurisdiction and framework-pack architecture | Hierarchical jurisdiction registry, effective-dated applicability, independently versioned framework/local-adoption/industry/overlay packs, and downstream accounting-actuals contracts | Extensible jurisdiction coverage and stable data consumption by downstream engines, including Budget Engine | Partial: registry, pack-manifest selection, and complete actuals read contract implemented; consumer adapters and persistence expansion remain |
-| 16. Production hardening and ecosystem composition | Full persistence coverage, adapter conformance, packed-consumer verification, security, observability, migrations and deployment guidance | Production-ready independent engine that can be composed into the Majikah suite without mandatory infrastructure | Planned |
+| 0. Repository foundation | Package identity, strict TypeScript, Vitest, facades, architecture and framework documentation | Independently buildable SDK foundation | Merged |
+| 1. Accounting foundations | Entity/book context, accounting basis, periods, fiscal calendars, chart of accounts | Configurable accounting context and account structure | Merged |
+| 2. Journals and posting | Journal lifecycle, validation, approvals, double-entry controls, idempotent posting | Controlled and auditable posting workflow | Merged |
+| 3. General Ledger and Trial Balance | Append-only ledger, account activity, opening balances, Trial Balance, provider-neutral persistence | Reconciled accounting facts and balance reporting | Merged; durable-provider conformance remains open |
+| 4. Period close | Operational period controls, cutoffs, adjustments, close evidence/approvals, reopen | Traceable period-close workflow | Merged; durable-provider conformance remains open |
+| 5. Financial accounting and reporting | Effective-dated policy references, explicit statement mappings, four statements, comparatives | Reproducible mapped statements | Merged; professional review and broader framework rules remain open |
+| 6. Initial framework profiles | Philippine PFRS families and global IFRS metadata, exact period selection | Versioned framework/basis snapshots | Merged; metadata-only |
+| 7. Receivables, payables and cash | Open items, allocations, aging, bank statement import/matching, subledger/GL controls | Accounting-side AR/AP and cash controls | Merged; wider integration and domain review remain open |
+| 8. Asset, inventory, revenue and expense | Asset/depreciation, inventory/issue, revenue/expense schedules and journal links | Journal-linked accounting schedules | Merged; policy decisions remain caller-supplied |
+| 9. Management and project accounting | Ledger-derived management, cost and project actuals | Provenance-preserving internal actuals views | Merged; budgets/forecasts remain outside this package |
+| 10. Advanced accounting | FX, leases, financial instruments and tax accounting | Complete, reviewed specialist accounting modules | Partial internal prototypes; instruments and full FX/lease/tax workflows remain open |
+| 11. Intercompany and consolidation | Reciprocal balances, group scope, confirmations, eliminations, translation, NCI | Reproducible group reporting | Partial prototypes; full consolidation workflow remains open |
+| 12. Philippine frameworks and overlays | CDA, IPSAS/PAG/COA, SEC, BSP, Insurance Commission, BIR records boundaries | Source-backed local profile and overlay behavior | Partial metadata/evidence foundations; reviewed schedules and treatments remain open |
+| 13. Specialist and global packs | Fund, nonprofit, cooperative, public sector, sector-specific and other local frameworks | Versioned specialist coverage | Partial fund/sector prototypes; specialist treatments remain open |
+| 14. Reporting, audit and reconciliation | Notes, audit evidence, unified reconciliation, MIS and report artifacts | Reproducible reporting/control workflows with explicit assurance boundaries | Partial: Notes, Audit Support and MIS composition foundations implemented; unified Reconciliation and disclosure completeness remain open |
+| 15. Jurisdiction, packs and accounting actuals | Hierarchical jurisdiction registry, exact-version pack selection, actuals read model | Reproducible jurisdiction/pack selection and downstream actuals contracts | Partial: registry, manifest selection and complete Accounting Actuals reader implemented; applicability, consumer bridge and persistence expansion remain open |
+| 16. Production and ecosystem readiness | Durable persistence, adapters, security, CI, migrations, observability, package verification | Production-ready standalone SDK and supported integration surface | Planned |
 
 ## Delivery waves
 
-### Wave A — Accounting system of record
+### Wave A — accounting system of record
 
-Milestones 0–4 establish the reliable accounting foundation: account structure, journals, immutable postings, ledger balances, trial balances, and period close.
+Milestones 0–4 establish Accounting Foundations, Chart of Accounts, journals, posting, General Ledger, Trial Balance, provider-neutral persistence ports, and period controls/close workflows.
 
-**Exit condition:** journals, ledger, trial balance, and close workflows reconcile, preserve history, and are idempotent under their documented contracts.
+**Status:** Implementation merged in PRs #1–#5. The default in-memory adapter is isolated per store. A production provider must still prove durable atomicity, concurrent idempotency, transaction isolation, and recovery.
 
-### Wave B — Financial reporting foundation
+### Wave B — financial reporting foundation
 
-Milestones 5–6 establish financial statement projections and explicit framework selection, beginning with Philippine profiles and retaining global framework compatibility. Wave B was merged in PR #9; the initial framework profiles remain metadata-only.
+Milestones 5–6 add effective-dated policy references, explicit statement mappings, four financial-statement projections, comparatives, and exact-version framework-selection snapshots.
 
-**Exit condition:** reporting output identifies its reporting basis and version, effective dates are tested, and historical reports remain reproducible.
+**Status:** Merged in PRs #7–#9. Framework profiles remain metadata-only. The SDK does not infer entity eligibility, interpret standards, generate transition journals, or certify compliance.
 
-### Wave C — Subledgers and managerial accounting
+### Wave C — subledgers and managerial accounting
 
-Milestones 7–9 extend the ledger into receivables, payables, cash, asset, inventory, revenue, expense, management, cost, and project accounting. The consolidated implementation was merged in [PR #10](https://github.com/jedlsf/accounting-engine/pull/10). It adds shared source provenance and exact control-account comparison, AR/AP open-item workflows, statement-line matching, caller-valued asset/inventory/recognition schedules, and ledger-derived management/cost/project projections.
+Milestones 7–9 add source-linked AR/AP, cash/bank matching, fixed assets, inventory, revenue/expense schedules, and ledger-derived management/cost/project views.
 
-**Exit condition:** accounting subledgers reconcile to general-ledger control accounts and management views preserve source provenance. Code and focused tests are merged; the exit condition is not declared release-verified until `npm run check`, packed-consumer tests, control-account integration evidence, and accounting-domain review are recorded.
+**Status:** Merged in PR #10. These are accounting-side records and calculations, not invoice, procurement, payment, physical inventory, asset operations, budgets, enterprise cost pools, or forecasting systems. Source and policy inputs remain explicit. Provider-backed reconciliation and qualified domain review remain open.
 
-### Wave D — Specialized accounting and group reporting
+### Wave D — specialized accounting and group reporting
 
-Wave D is a four-milestone delivery, not one general compliance switch:
+Wave D is not a completed accounting-compliance milestone. PR #11 introduced bounded shared prototypes in `src/core/specialized-accounting/foundations.ts`, with an internal barrel and focused tests. The module is deliberately not exported through `src/core/index.ts` or a package subpath.
 
-- **Milestone 10 — Advanced accounting:** FX quote/conversion and remeasurement prototypes; caller-valued lease schedule/recognition prototype; tax-assessment posting evidence. Financial-instrument classification, measurement, impairment, and hedge-accounting behavior remain unimplemented. Tax computation and legal interpretation remain with Tax Engine/authorized professionals.
-- **Milestone 11 — Intercompany and consolidation:** reciprocal intercompany balance matching is prototyped. Group hierarchy, effective-dated consolidation scope, eliminations, translation adjustments, NCI, and consolidated statement projections remain open.
-- **Milestone 12 — Philippine frameworks and overlays:** metadata-only catalogue entries exist for CDA/COA/IPSAS, US GAAP/IFRS references, IC insurers/reinsurers, BSP bank FRP/MoA, SEC adoption metadata, and selected BIR sources. A government accounting-effect validator exists. This does not implement cooperative/government accounting rules, regulator schedules, portal submission, or filing.
-- **Milestone 13 — Further specialist/global packs:** fund-definition/balance and caller-valued sector-measurement aggregation prototypes exist. Nonprofit, cooperative, sector-specific insurance/banking/agriculture/extractives/utilities, and additional jurisdiction-specific accounting treatments remain open.
+- **Milestone 10:** selected FX, caller-valued lease, and external tax-assessment evidence prototypes exist. Financial-instrument accounting and complete FX/lease workflows remain open.
+- **Milestone 11:** reciprocal intercompany matching and a limited caller-prepared consolidation projection exist. Full confirmation, settlement, ownership/NCI, translation, elimination, and consolidated reporting workflows remain open.
+- **Milestone 12:** framework/regulatory source metadata and a government accounting-effect validator exist. Metadata does not implement PFRS, IPSAS/PAG/COA, CDA, SEC, BSP, Insurance Commission, or BIR accounting/reporting behavior.
+- **Milestone 13:** fund and caller-valued sector-measurement prototypes exist. Nonprofit, cooperative, government, and industry-specific treatments remain open.
 
-**Cross-cutting status:** the shared `foundations.ts` file is not integrated as a coherent public module. It references a missing local barrel/policy dependency and unresolved type contracts; `src/core/index.ts` and `package.json` currently advertise Wave D barrels/subpaths whose `index.ts` implementations are absent. The focused Wave D tests also import names that do not match the current `WaveD`-prefixed implementation. Therefore Wave D is not currently typecheck/build/test/consumer verified.
+The prototype file and internal barrel are present. They are intentionally not public APIs; do not describe them as missing files or advertised package subpaths. Completion requires domain-owned modules, bounded contracts, authoritative source/effective-date controls, adversarial tests, public documentation, deliberate exports, packed-consumer verification, and professional review where required.
 
-**Exit condition:** each specialized domain has a bounded owner and non-goals, authoritative source/effective-date model, immutable policy/source evidence, deterministic boundary/adversarial tests, JSDoc/domain documentation, deliberate exports, package consumer verification, and qualified professional review for any framework/regulatory treatment claim.
+### Wave E — reporting, audit, reconciliation and MIS
 
-### Wave E — Reporting, audit and reconciliation completeness
+The current package includes Notes and Disclosures assembly (PR #13), Audit Support evidence registers, a revision-pinned Accounting Actuals reader, and MIS Reporting composition of complete actuals with explicitly sourced external series.
 
-**Scope:** Complete the ten requested reporting deliverables with honest capability boundaries: preserve existing Trial Balance and four-statement projections; extend the initial structured Notes and Disclosures assembly into reviewed framework/industry-pack applicability and complete coverage; provide audit-support schedules/evidence and external auditor sign-off references; expand reconciliation into a unified cross-domain workflow; and compose financial actuals with external operational measures for MIS. Budget reports remain Budget Engine-owned. Accounting Engine supplies posted actuals and period/account/dimension context through its own public APIs.
+Remaining work:
+- Framework/industry pack disclosure applicability, mandatory-note catalogues, completeness evaluation, and reviewed presentation.
+- Unified cross-domain Reconciliation for bank, subledgers, assets, inventory, payroll/tax integrations, intercompany, suspense/clearing, opening balances, and statements.
+- Persistence for disclosure/audit/reconciliation/report artifacts once lifecycle/version semantics are stable.
+- First-party adapters for supported source domains, shipped inside this repository/package as opt-in modules rather than separate official adapter packages.
 
-**Delivery status:** The initial structured Notes and Disclosures assembly foundation is introduced in PR #13. This does not complete framework-specific disclosure applicability, mandatory-note determination or assurance.
+Budget reports and budget calculations remain Budget Engine-owned. Accounting Engine provides posted actuals and accounting context only.
 
-**Exit condition:** Reporting outputs are reproducible from complete accounting facts and exact policy/framework versions; notes distinguish calculated data from externally supplied narrative; audit outputs never imply an independent opinion; reconciliations preserve variances and evidence; MIS labels financial actuals separately from external operational metrics, budgets and forecasts.
+### Wave F — jurisdiction, framework packs and downstream actuals
 
-### Wave F — Jurisdiction, framework packs and downstream actuals integration
+The current package includes an effective-dated jurisdiction registry, multi-valued subject relationships, exact-version pack manifests/selection, and a revision-pinned Accounting Actuals reader.
 
-**Scope:** Establish a hierarchical effective-dated jurisdiction registry; distinguish framework adoption, regulatory overlays, recordkeeping and industry packs; define pack manifests, compatibility and conformance; and publish stable accounting actuals/read contracts that downstream peer engines can consume. The registry/manifest and complete actuals-reader foundations are now implemented. Budget Engine depends on Accounting Engine. No Accounting Engine dependency, callback or adapter host for Budget Engine is permitted.
+Remaining work:
+- Source-backed applicability evaluation and reviewed executable rules for packs that claim accounting behavior.
+- Conformance fixtures for each supported framework, adoption, regulatory, recordkeeping, industry, or reporting/export pack.
+- A consumer-side Accounting Actuals adapter in Budget Engine or consuming-application composition. It must not be hosted by Accounting Engine.
+- Expanded persistence for additional supported aggregates as their lifecycle and replay semantics stabilize.
 
-**Exit condition:** A consumer can select exact jurisdiction, framework and pack versions; historical outputs remain reproducible; downstream consumers can request complete posted actuals with account, period, dimensions, currency and journal/source lineage; partial/unposted data cannot masquerade as actuals; all provider/pack contracts pass conformance checks. The code foundation is in place; the full exit condition is not yet met.
+### Wave G — production and ecosystem readiness
 
-### Wave G — Production and ecosystem integration
+Wave G completes durable provider conformance, broader persistence, package/export verification, security and dependency automation, migrations/recovery, observability, and end-to-end integration evidence.
 
-Milestone 14 hardens the package for standalone consumers and optional integration with peer engines and the Majikah Finance Suite.
+**Adapter packaging rule:** first-party adapters are part of this repository and the `@thezelijah/accounting-engine` package. Place them with their owning domain or under a focused in-package integration/provider module and expose opt-in subpaths. Do not create separate official first-party adapter repositories or npm packages by default. Optional external SDKs must not be mandatory dependencies of the core/root import. Consumer-owned custom adapters remain supported.
 
-**Exit condition:** stable public contracts, complete provider-neutral persistence coverage, package verification, adapter conformance, security controls, observability, migration/recovery guidance and end-to-end evidence are available without making infrastructure a mandatory core dependency.
+The current repository contains no `.github/workflows` files. The latest main commit has a successful Socket Security project report, but no conventional GitHub Actions CI status. Restoring repeatable CI is part of Wave G.
+
+## Recommended next implementation PR
+
+**Wave E — implement the unified Reconciliation Framework and in-package adapters for accounting domains already implemented.**
+
+Start with bank/cash-to-GL, AR/AP/subledger-to-control-account, and Trial Balance/Financial Reporting reconciliation. Add immutable reconciliation runs, exact scope, matched/unmatched items, variance, evidence, exception resolution, approval references, idempotency, and source-version lineage. Keep matching decisions explicit; never force balances or post balancing journals. Add a `reconciliation` public subpath only when its contracts and tests are stable.
+
+This is the strongest next vertical slice because it consolidates existing accounting controls without requiring unreviewed specialist accounting rules. First-party adapters remain in this package; no separate adapter repositories or packages are needed.
 
 ## Framework priorities
 
-Philippine framework and regulatory work is prioritized as a first-class track, but it must remain modular:
-
-- PFRS Accounting Standards, PFRS for SMEs, and PFRS for SEs are separate financial reporting profiles.
-- The amended CDA cooperative framework and IPSAS with Philippine Application Guidance are distinct specialist framework profiles.
-- BSP, SEC, Insurance Commission, COA, and BIR requirements are modeled as their appropriate reporting, prudential, filing, or recordkeeping overlays.
-- IFRS/IAS adoption metadata and future US GAAP support remain independent global framework tracks.
-
-All framework versions and overlays require authoritative source checks before implementation and release. This roadmap does not certify compliance or establish entity eligibility.
+Prioritize source-backed Philippine support while preserving global extensibility. Keep local adoption, accounting standards, regulator overlays, recordkeeping requirements, and industry packs as distinct versioned concepts. Validate every source's authority, applicability, effective dates, amendments, and entity scope before implementing behavior.
 
 ## Cross-engine dependencies
 
-Accounting Engine uses QuantiFi and MajikMoney directly. Tax computation, enterprise cost models, payroll, budgets, forecasts and cash/runway remain independently owned by their respective engines. Budget Engine depends on Accounting Engine and consumes posted actuals through Accounting Engine's public APIs; Accounting Engine must not import, call or host Budget Engine types/functions. Any bridge belongs in Budget Engine or application composition. Accounting consumes validated source instructions or exposes actual ledger facts through documented ports.
+Accounting Engine depends directly on QuantiFi and MajikMoney. Tax calculation, enterprise costing, payroll, budgets, forecasts, product/service/subscription source records, and bank/payment-provider operations remain externally owned. Optional first-party adapters may translate supported external inputs, but their implementations belong in this repository/package and must use documented public contracts.
+
+Budget Engine depends on Accounting Engine and consumes posted actuals through Accounting Engine's public APIs. Accounting Engine must not import, call, or host Budget Engine types, callbacks, or adapters. Any bridge belongs in Budget Engine or consuming-application composition.
 
 ## How to use this roadmap
 
-- Use [MASTERPLAN.md](MASTERPLAN.md) for intended product scope, principles, and long-term ownership.
-- Use [CHECKLIST.md](CHECKLIST.md) for domain PR, framework pack, testing, documentation, and release acceptance.
-- Use [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md) for detailed deliverables and phase exit criteria.
-- Use [docs/architecture/DECISIONS.md](docs/architecture/DECISIONS.md) for architecture decisions and their rationale.
-
-Milestone implementation status records delivery of the scoped code, tests, documentation, and exports. Package/release readiness is a separate decision: retain outstanding runtime, packed-consumer, provider, and professional-review gates in `CHECKLIST.md` until evidence exists.
+Use this document for milestone sequencing. Use [CHECKLIST.md](CHECKLIST.md) for actionable remaining work and [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md) for detailed technical phase scope and acceptance criteria.
