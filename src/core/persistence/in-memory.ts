@@ -1,4 +1,18 @@
 import { MajikMoney } from "@thezelijah/majik-money";
+import { cloneAndFreeze } from "../common/immutable.js";
+import { assertJournalPostingAllowed } from "../accounting-periods-and-close/posting-policy.js";
+import {
+  validateAccountingPeriodControl,
+  validatePeriodAdjustmentAuthorization,
+  validatePeriodCloseChecklist,
+  validateRecurringJournalSchedule,
+} from "../accounting-periods-and-close/validation.js";
+import type {
+  AccountingPeriodControl,
+  PeriodAdjustmentAuthorization,
+  PeriodCloseChecklist,
+  RecurringJournalSchedule,
+} from "../accounting-periods-and-close/types.js";
 import { freezeJournalEntry } from "../journal-accounting/snapshot.js";
 import { JournalIdempotencyConflictError } from "../journal-accounting/errors.js";
 import { GeneralLedgerProjectionConflictError } from "../general-ledger/errors.js";
@@ -14,6 +28,7 @@ import type {
   GeneralLedgerRepository,
   JournalRepository,
   ReplaceGeneralLedgerProjectionInput,
+  AccountingPeriodRepository,
 } from "./types.js";
 import { AccountingPersistenceConflictError, AccountingPersistenceCursorError, AccountingPersistenceValidationError } from "./errors.js";
 
@@ -52,6 +67,10 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
   const ledgerPostings = new Map<string, GeneralLedgerPosting>();
   const projectionBatches = new Map<string, StoredProjectionBatch>();
   const projectionRevisions = new Map<string, number>();
+  const periodControls = new Map<string, AccountingPeriodControl>();
+  const closeChecklists = new Map<string, PeriodCloseChecklist>();
+  const adjustmentAuthorizations = new Map<string, PeriodAdjustmentAuthorization>();
+  const recurringSchedules = new Map<string, RecurringJournalSchedule>();
 
   const journalRepository: JournalRepository = {
     async createDraft(journal) {
@@ -297,6 +316,49 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
           message: "Every reversal journal must atomically update exactly one original journal.",
         }]);
       }
+      const periodReferences = batch.periodPostingReferences ?? [];
+      if (periodReferences.length !== batch.journals.length) {
+        throw new AccountingPersistenceValidationError([{
+          code: "inconsistent",
+          path: "periodPostingReferences",
+          message: "Every journal in a posting batch must carry exactly one period-policy reference record.",
+        }]);
+      }
+      const referencesByJournal = new Map(periodReferences.map((reference) => [reference.journalId, reference] as const));
+      if (referencesByJournal.size !== batch.journals.length) {
+        throw new AccountingPersistenceValidationError([{
+          code: "duplicate",
+          path: "periodPostingReferences",
+          message: "Period-policy reference journal IDs must be unique and match the prepared journals.",
+        }]);
+      }
+      for (const journal of batch.journals) {
+        const reference = referencesByJournal.get(journal.id);
+        if (reference === undefined) {
+          throw new AccountingPersistenceValidationError([{ code: "missing-reference", path: "periodPostingReferences", message: "A journal is missing its period-policy reference record." }]);
+        }
+        const control = periodControls.get(periodControlKey(journal.bookId, journal.accountingPeriodId));
+        const authorization = reference.adjustmentAuthorizationId === undefined
+          ? undefined
+          : adjustmentAuthorizations.get(adjustmentAuthorizationKey(journal.bookId, journal.accountingPeriodId, reference.adjustmentAuthorizationId));
+        const checklist = reference.closeChecklistId === undefined
+          ? undefined
+          : closeChecklists.get(closeChecklistKey(journal.bookId, journal.accountingPeriodId, reference.closeChecklistId));
+        if (reference.adjustmentAuthorizationId !== undefined && authorization === undefined) {
+          throw new AccountingPeriodPostingError("Referenced period adjustment authorization was not found.", { journalId: journal.id, authorizationId: reference.adjustmentAuthorizationId });
+        }
+        if (reference.closeChecklistId !== undefined && checklist === undefined) {
+          throw new AccountingPeriodPostingError("Referenced close checklist was not found.", { journalId: journal.id, checklistId: reference.closeChecklistId });
+        }
+        assertJournalPostingAllowed({
+          journal,
+          occurredAt: batch.occurredAt,
+          ...(control === undefined ? {} : { control }),
+          ...(authorization === undefined ? {} : { adjustmentAuthorization: authorization }),
+          ...(checklist === undefined ? {} : { closeChecklist: checklist }),
+        });
+      }
+
       const result: JournalPostingCommitResult = Object.freeze({
         outcome: "committed",
         batchId: batch.id,
@@ -316,6 +378,121 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
       journalBatches.set(batchKey, { fingerprint: batch.requestFingerprint, result });
       bump(journalRevisions, batch.bookId);
       return cloneJournalCommitResult(result, "committed");
+    },
+  };
+
+  const periodRepository: AccountingPeriodRepository = {
+    async createControl(control) {
+      const issues = validateAccountingPeriodControl(control);
+      if (issues.length > 0) throw new AccountingPersistenceValidationError(issues);
+      const key = periodControlKey(control.bookId, control.period.id);
+      if (periodControls.has(key)) throw new AccountingPersistenceConflictError("A period control already exists for this book and period.", { bookId: control.bookId, periodId: control.period.id });
+      const stored = cloneAndFreeze(control);
+      periodControls.set(key, stored);
+      return cloneAndFreeze(stored);
+    },
+    async appendControl(control, expectedVersion) {
+      const key = periodControlKey(control.bookId, control.period.id);
+      const current = periodControls.get(key);
+      if (current === undefined || current.id !== control.id || current.version !== expectedVersion || control.version !== expectedVersion + 1 ||
+          !sameJson(control.events.slice(0, -1), current.events) ||
+          !sameJson({ id: current.id, bookId: current.bookId, period: current.period, cutoffs: current.cutoffs, audit: current.audit },
+            { id: control.id, bookId: control.bookId, period: control.period, cutoffs: control.cutoffs, audit: control.audit })) {
+        throw new AccountingPersistenceConflictError("Period-control snapshot does not match the expected version or immutable definition.", { bookId: control.bookId, periodId: control.period.id, expectedVersion, actualVersion: current?.version });
+      }
+      const issues = validateAccountingPeriodControl(control);
+      if (issues.length > 0) throw new AccountingPersistenceValidationError(issues);
+      const stored = cloneAndFreeze(control);
+      periodControls.set(key, stored);
+      return cloneAndFreeze(stored);
+    },
+    async getControl(bookId, periodId) {
+      const control = periodControls.get(periodControlKey(bookId, periodId));
+      return control === undefined ? undefined : cloneAndFreeze(control);
+    },
+    async createChecklist(checklist) {
+      const issues = validatePeriodCloseChecklist(checklist);
+      if (issues.length > 0) throw new AccountingPersistenceValidationError(issues);
+      const key = closeChecklistKey(checklist.bookId, checklist.periodId, checklist.id);
+      if (closeChecklists.has(key)) throw new AccountingPersistenceConflictError("A close checklist with this identifier already exists.", { checklistId: checklist.id });
+      const stored = cloneAndFreeze(checklist);
+      closeChecklists.set(key, stored);
+      return cloneAndFreeze(stored);
+    },
+    async appendChecklist(checklist, expectedVersion) {
+      const key = closeChecklistKey(checklist.bookId, checklist.periodId, checklist.id);
+      const current = closeChecklists.get(key);
+      const immutableCurrent = current === undefined ? undefined : { id: current.id, bookId: current.bookId, periodId: current.periodId, minimumApprovals: current.minimumApprovals, audit: current.audit };
+      const immutableNext = { id: checklist.id, bookId: checklist.bookId, periodId: checklist.periodId, minimumApprovals: checklist.minimumApprovals, audit: checklist.audit };
+      if (current === undefined || current.version !== expectedVersion || checklist.version !== expectedVersion + 1 ||
+          !sameJson(checklist.events.slice(0, -1), current.events) || !sameJson(immutableCurrent, immutableNext)) {
+        throw new AccountingPersistenceConflictError("Close-checklist snapshot does not match the expected version or immutable definition.", { checklistId: checklist.id, expectedVersion, actualVersion: current?.version });
+      }
+      const issues = validatePeriodCloseChecklist(checklist);
+      if (issues.length > 0) throw new AccountingPersistenceValidationError(issues);
+      const stored = cloneAndFreeze(checklist);
+      closeChecklists.set(key, stored);
+      return cloneAndFreeze(stored);
+    },
+    async getChecklist(bookId, periodId, checklistId) {
+      const value = closeChecklists.get(closeChecklistKey(bookId, periodId, checklistId));
+      return value === undefined ? undefined : cloneAndFreeze(value);
+    },
+    async createAdjustmentAuthorization(authorization) {
+      const issues = validatePeriodAdjustmentAuthorization(authorization);
+      if (issues.length > 0) throw new AccountingPersistenceValidationError(issues);
+      const key = adjustmentAuthorizationKey(authorization.bookId, authorization.periodId, authorization.id);
+      if (adjustmentAuthorizations.has(key)) throw new AccountingPersistenceConflictError("An adjustment authorization with this identifier already exists.", { authorizationId: authorization.id });
+      const stored = cloneAndFreeze(authorization);
+      adjustmentAuthorizations.set(key, stored);
+      return cloneAndFreeze(stored);
+    },
+    async appendAdjustmentAuthorization(authorization, expectedVersion) {
+      const key = adjustmentAuthorizationKey(authorization.bookId, authorization.periodId, authorization.id);
+      const current = adjustmentAuthorizations.get(key);
+      if (current === undefined || current.version !== expectedVersion || authorization.version !== expectedVersion + 1 ||
+          !sameJson(authorization.events.slice(0, -1), current.events) ||
+          !sameJson({ id: current.id, bookId: current.bookId, periodId: current.periodId, kind: current.kind, journalIds: current.journalIds, reason: current.reason, sourceAccountingDate: current.sourceAccountingDate ?? null, sourcePeriodId: current.sourcePeriodId ?? null, evidence: current.evidence, audit: current.audit },
+            { id: authorization.id, bookId: authorization.bookId, periodId: authorization.periodId, kind: authorization.kind, journalIds: authorization.journalIds, reason: authorization.reason, sourceAccountingDate: authorization.sourceAccountingDate ?? null, sourcePeriodId: authorization.sourcePeriodId ?? null, evidence: authorization.evidence, audit: authorization.audit })) {
+        throw new AccountingPersistenceConflictError("Adjustment-authorization snapshot does not match the expected version or immutable request.", { authorizationId: authorization.id, expectedVersion, actualVersion: current?.version });
+      }
+      const issues = validatePeriodAdjustmentAuthorization(authorization);
+      if (issues.length > 0) throw new AccountingPersistenceValidationError(issues);
+      const stored = cloneAndFreeze(authorization);
+      adjustmentAuthorizations.set(key, stored);
+      return cloneAndFreeze(stored);
+    },
+    async getAdjustmentAuthorization(bookId, periodId, authorizationId) {
+      const value = adjustmentAuthorizations.get(adjustmentAuthorizationKey(bookId, periodId, authorizationId));
+      return value === undefined ? undefined : cloneAndFreeze(value);
+    },
+    async createRecurringSchedule(schedule) {
+      const issues = validateRecurringJournalSchedule(schedule);
+      if (issues.length > 0) throw new AccountingPersistenceValidationError(issues);
+      const key = recurringScheduleKey(schedule.bookId, schedule.id);
+      if (recurringSchedules.has(key)) throw new AccountingPersistenceConflictError("A recurring schedule with this identifier already exists.", { scheduleId: schedule.id });
+      const stored = cloneAndFreeze(schedule);
+      recurringSchedules.set(key, stored);
+      return cloneAndFreeze(stored);
+    },
+    async appendRecurringSchedule(schedule, expectedVersion) {
+      const key = recurringScheduleKey(schedule.bookId, schedule.id);
+      const current = recurringSchedules.get(key);
+      const immutableCurrent = current === undefined ? undefined : { id: current.id, bookId: current.bookId, templateReference: current.templateReference, frequency: current.frequency, interval: current.interval, startDate: current.startDate, endDateExclusive: current.endDateExclusive ?? null, monthEndPolicy: current.monthEndPolicy, audit: current.audit };
+      const immutableNext = { id: schedule.id, bookId: schedule.bookId, templateReference: schedule.templateReference, frequency: schedule.frequency, interval: schedule.interval, startDate: schedule.startDate, endDateExclusive: schedule.endDateExclusive ?? null, monthEndPolicy: schedule.monthEndPolicy, audit: schedule.audit };
+      if (current === undefined || current.version !== expectedVersion || schedule.version !== expectedVersion + 1 ||
+          !sameJson(schedule.events.slice(0, -1), current.events) || !sameJson(immutableCurrent, immutableNext)) {
+        throw new AccountingPersistenceConflictError("Recurring schedule snapshot does not match the expected version or immutable definition.", { scheduleId: schedule.id, expectedVersion, actualVersion: current?.version });
+      }
+      const issues = validateRecurringJournalSchedule(schedule);
+      if (issues.length > 0) throw new AccountingPersistenceValidationError(issues);
+      const stored = cloneAndFreeze(schedule);
+      recurringSchedules.set(key, stored);
+      return cloneAndFreeze(stored);
+    },
+    async getRecurringSchedule(bookId, scheduleId) {
+      const value = recurringSchedules.get(recurringScheduleKey(bookId, scheduleId));
+      return value === undefined ? undefined : cloneAndFreeze(value);
     },
   };
 
@@ -516,6 +693,7 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
   return Object.freeze({
     journals: journalRepository,
     generalLedger: generalLedgerRepository,
+    periods: periodRepository,
   });
 }
 
@@ -789,6 +967,22 @@ function journalContentFingerprint(journal: JournalEntry): string {
     reversalOfJournalId: journal.reversalOfJournalId ?? null,
     audit: journal.audit,
   });
+}
+
+function periodControlKey(bookId: string, periodId: string): string {
+  return bookId + "\u0000" + periodId;
+}
+
+function closeChecklistKey(bookId: string, periodId: string, checklistId: string): string {
+  return bookId + "\u0000" + periodId + "\u0000" + checklistId;
+}
+
+function adjustmentAuthorizationKey(bookId: string, periodId: string, authorizationId: string): string {
+  return bookId + "\u0000" + periodId + "\u0000" + authorizationId;
+}
+
+function recurringScheduleKey(bookId: string, scheduleId: string): string {
+  return bookId + "\u0000" + scheduleId;
 }
 
 function journalKey(bookId: string, journalId: string): string {
