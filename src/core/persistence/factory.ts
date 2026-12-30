@@ -5,7 +5,7 @@ import {
 } from "../general-ledger/projection.js";
 import { GeneralLedgerValidationError } from "../general-ledger/errors.js";
 import { calculateTrialBalance } from "../trial-balance/calculation.js";
-import { AccountingPersistenceConflictError, AccountingPersistenceValidationError } from "./errors.js";
+import { AccountingPersistenceConflictError } from "./errors.js";
 import { createInMemoryAccountingPersistenceAdapter } from "./in-memory.js";
 import type {
   AccountingPersistenceAdapter,
