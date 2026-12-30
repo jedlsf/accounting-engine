@@ -1,6 +1,6 @@
 # Journal Accounting
 
-> **Status:** Phase 2 implementation added; package verification and consumer verification are pending.
+> **Status:** Phase 2 merged; Phase 4 adds optional period-authorization/checklist references to posting requests. Package verification evidence remains pending.
 > **Roadmap:** Phase 2 — Journal accounting and double-entry posting.
 
 ## Purpose and source-of-truth ownership
@@ -84,14 +84,14 @@ Validation is deterministic and returns path-addressable issues. Factory and wor
 
 - [Accounting Foundations](../accounting-foundations/README.md) supplies the legal entity, book, basis, period, dimensions, and functional currency.
 - [Chart of Accounts](../chart-of-accounts/README.md) supplies account types, account hierarchy, postable account controls, and chart versions.
-- [General Ledger](../general-ledger/README.md) will own the append-only ledger projections derived from committed journal postings.
-- [Accounting Periods and Close](../accounting-periods-and-close/README.md) will own period open/close and late-entry rules.
+- [General Ledger](../general-ledger/README.md) owns the append-only ledger projections derived from committed journal postings.
+- [Accounting Periods and Close](../accounting-periods-and-close/README.md) owns operational period controls, cutoffs, adjustment authorizations, close checklists, and reopen rules (Phase 4 draft PR #5).
 - QuantiFi remains the calculation layer; MajikMoney remains the currency and exact-arithmetic layer.
 
 ## Explicit non-goals
 
 - General-ledger balance storage, account activity queries, trial balance, or opening-balance carry-forward.
-- Period open/close status, cutoff, lock/reopen approval, or late-entry policy.
+- Accounting recognition and measurement rules for accruals/deferrals; period-control and cutoff policy belongs to Accounting Periods and Close.
 - Foreign-currency journals, exchange-rate retrieval, conversion, or remeasurement.
 - Tax calculation, framework interpretation, revenue recognition, or cost allocation policy.
 - Operational invoice/order/payment/payroll/asset/inventory source records.
@@ -99,4 +99,4 @@ Validation is deterministic and returns path-addressable issues. Factory and wor
 
 ## Agent routing guidance
 
-Start here when an accountant or source system must create, review, approve, reject, post, or reverse an accounting journal. Use Chart of Accounts to determine whether a line target is postable. Use Accounting Foundations to resolve the book, basis, period, currency, and dimensions. Do not add ledger balance or period-close logic here; those belong to later domains.
+Start here when an accountant or source system must create, review, approve, reject, post, or reverse an accounting journal. Use Chart of Accounts to determine whether a line target is postable. Use Accounting Foundations to resolve the book, basis, period, currency, and dimensions. Include the optional period adjustment authorization or close-checklist identifier on a posting item when required by a registered period control. The persistence adapter enforces that reference atomically; this module does not own the policy or period-control lifecycle.

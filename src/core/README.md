@@ -10,19 +10,19 @@ This directory contains Accounting Engine's independently reusable accounting do
 | [Accounting Foundations](accounting-foundations/README.md) | Entity, accounting basis, fiscal calendar, period, dimensions, ledger book, and resolved context | Phase 1 merged; package verification pending |
 | [Chart of Accounts](chart-of-accounts/README.md) | Versioned account hierarchy, account classification, normal balance, posting behavior, and mappings | Phase 1 merged; package verification pending |
 | [Journal Accounting](journal-accounting/README.md) | Journal lines, exact double-entry validation, lifecycle, reversal lineage, and atomic posting batches | Phase 2 merged; production adapter verification remains an application responsibility |
-| [General Ledger](general-ledger/README.md) | Append-only journal-derived postings, account activity, balances, idempotent projection, and rebuild | Phase 3 implementation in current draft PR |
-| [Trial Balance](trial-balance/README.md) | Opening balances, account-level movements, unadjusted/adjusted/post-closing projections, and reconciliation | Phase 3 implementation in current draft PR |
-| [Persistence Adapter](persistence/README.md) | Provider-neutral journal/ledger repositories, store factory, and isolated in-memory adapter | Phase 3 implementation in current draft PR |
+| [General Ledger](general-ledger/README.md) | Append-only journal-derived postings, account activity, balances, idempotent projection, and rebuild | Phase 3 merged; package verification evidence pending |
+| [Trial Balance](trial-balance/README.md) | Opening balances, account-level movements, unadjusted/adjusted/post-closing projections, and reconciliation | Phase 3 merged; package verification evidence pending |
+| [Persistence Adapter](persistence/README.md) | Provider-neutral journal, ledger, and period repositories; store factory; atomic period posting gate; isolated in-memory adapter | Phase 3 merged; Phase 4 period repository extension in draft PR #5 |
 
-Phase 1 and Phase 2 are merged. The Phase 3 implementation is grouped in one draft PR; runtime checks and packed-consumer verification remain pending.
+Phases 0–3 are merged. Phase 4 is being delivered as consolidated draft PR #5; its implementation and regression tests are authored, while typecheck, full Vitest, build, and packed-consumer verification remain pending.
 
-## Complete subdomain directory scaffold
+## Planned domain scaffolds
 
 The folders below are intentional README-only ownership boundaries. They are not runtime implementations, are not exported, and must remain that way until their roadmap phase is implemented.
 
 | Folder | Domain | Planned scope |
 |---|---|---|
-| `accounting-periods-and-close` | Accounting Periods and Close | Cutoff, adjustments, close status, evidence, and carry-forward controls |
+| `accounting-periods-and-close` | Accounting Periods and Close | Draft PR #5 adds period controls, cutoff enforcement, authorized adjustments, close evidence/approvals, recurring occurrence generation, and reopen controls |
 | `financial-accounting` | Financial Accounting | Accruals, deferrals, estimates, and recognition schedules |
 | `financial-reporting` | Financial Reporting | Financial statements, disclosures, comparatives, and lineage |
 | `management-accounting` | Management Accounting | Cost/profit centers and internal decision reports |

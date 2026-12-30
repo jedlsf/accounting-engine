@@ -17,7 +17,8 @@
 - [Journal Accounting](../src/core/journal-accounting/README.md) — journal lifecycle, exact debit/credit balancing, reversals, and posting batches.
 - [General Ledger](../src/core/general-ledger/README.md) — journal-derived immutable postings, account activity, balances, and rebuilds.
 - [Trial Balance](../src/core/trial-balance/README.md) — opening balances, reporting stages, dimensions, and reconciliation.
-- [Persistence Adapter](../src/core/persistence/README.md) — provider-neutral storage contracts, custom provider integration, and in-memory default.
+- [Persistence Adapter](../src/core/persistence/README.md) — provider-neutral journal, General Ledger, and period repositories, atomic posting rules, and in-memory default.
+- [Accounting Periods and Close](../src/core/accounting-periods-and-close/README.md) — versioned period controls, cutoffs, adjustment authorization, close checklists, approvals, recurrence, and reopen workflows (Phase 4 draft PR #5).
 
 ## Developer guidance
 
