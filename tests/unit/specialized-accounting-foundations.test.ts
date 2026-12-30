@@ -152,6 +152,18 @@ describe("Specialized accounting foundations", () => {
     const converted = convertForeignCurrencyAmount(amount, quote, "half-up");
 
     expect(converted.targetAmount.toMinorBigInt()).toBe(5001n);
+    const invalidSource = { ...source("invalid-fx-source"), sourceFingerprint: "" };
+    expect(() => createForeignCurrencyExchangeRateQuote({
+      id: "fx:invalid-source",
+      sourceCurrencyCode: "PHP",
+      targetCurrencyCode: "USD",
+      rateDate: parseAccountingDate("2026-12-30"),
+      kind: "spot",
+      targetMinorNumerator: "1",
+      sourceMinorDenominator: "2",
+      policy: policy(context, "fx-invalid-source", "foreign-currency-accounting"),
+      provenance: invalidSource,
+    })).toThrow();
     const result = calculateForeignCurrencyRemeasurement(
       {
         id: "position:1",
