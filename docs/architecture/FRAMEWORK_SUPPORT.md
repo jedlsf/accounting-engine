@@ -2,9 +2,9 @@
 
 ## 1. Purpose
 
-Define a global architecture for multiple accounting frameworks without hardcoding one country's standards into the accounting core. Philippine applicability is first-class, but the same architecture must support international reporting and future jurisdiction packs.
+Support multiple accounting frameworks without hardcoding a jurisdiction into the accounting core. Philippine applicability is first-class alongside an extensible global architecture. Framework selection is explicit, immutable by version, effective-dated, and never inferred from locale.
 
-Framework support is implemented as explicit, versioned, effective-dated packs. It is not a global Boolean setting and is not inferred from the user's locale.
+The initial runtime capability is a metadata-only profile registry and selection snapshot. It is not yet a standards rules engine.
 
 ## 2. Framework families and overlays
 
@@ -13,98 +13,75 @@ Keep these concepts separate:
 - **Accounting framework:** the standard family governing recognition, measurement, presentation, and disclosure.
 - **Framework edition/version:** a specific released set of requirements and amendments.
 - **Jurisdictional adoption profile:** a local authority's adoption, effective dates, modifications, interpretations, transition reliefs, or deferrals.
-- **Entity applicability profile:** the explicit basis selected for the entity after its eligibility is verified.
+- **Entity applicability profile:** the explicit basis selected for the entity after eligibility is verified by an authoritative process.
 - **Regulatory reporting overlay:** additional schedules, account mappings, prudential formats, submission rules, or regulator-specific reliefs.
 - **Recordkeeping/compliance adapter:** operational books, retention, system-registration, audit-trail, or export requirements.
 - **Industry module:** additional accounting behavior for sectors such as insurance or banking where supported.
 
 A regulatory overlay does not silently replace the underlying accounting framework. A jurisdiction pack may compose an accounting framework with one or more reporting overlays.
 
-## 3. Initial framework targets
+## 3. Framework profile model
 
-### Philippine profiles
+Each immutable profile version identifies a stable profile ID, family, authority, jurisdiction, edition, version, adoption status, date model, supported scope, source references, source-review date, and explicit limitations.
 
-- Full PFRS Accounting Standards, with PAS/PFRS numbering and local adoption metadata.
-- PFRS for SMEs, including the Third Edition effective for annual reporting periods beginning on or after January 1, 2027, with early application permitted.
-- PFRS for Small Entities (PFRS for SEs), using an explicit selected edition and current SEC applicability rules.
-- Philippine Financial Reporting Framework for Cooperatives as amended under CDA Memorandum Circular 2022-25, subject to its scope and current amendments.
-- International Public Sector Accounting Standards (IPSAS) with Philippine Application Guidance, plus applicable COA accounting manuals and government chart/report mappings.
+Initial effective-date models are:
 
-### International profiles
+- **Profile window:** an explicit inclusive effective-from and optional exclusive effective-to date. The PFRS for SMEs Third Edition is ordinarily effective for annual reporting periods beginning on or after 2027-01-01. Earlier application requires both profile permission and an explicit caller election.
+- **Standard-specific:** no universal profile effective date is claimed. The resolver requires source-backed review evidence for the reporting period. This is used for Full PFRS and the global IFRS issued-standards reference because individual pronouncements and local adoptions have distinct dates.
 
-- IFRS Accounting Standards / IAS as a global reference family with jurisdictional adoption metadata.
-- US GAAP as a planned independent framework pack.
-- The architecture must support additional local GAAP, regulator-specific adoption profiles, and standard editions without changing the general-ledger contract.
+All dates use ISO date-only values and inclusive-start/exclusive-end boundaries. The profile-window resolver evaluates the reporting-period start. No registry lookup silently falls forward to a later version.
 
-PFRS and IFRS may share significant standard content, but must not be treated as identical in every jurisdiction and reporting period. Local adoption dates, approved amendments, deferrals, options, interpretations, reliefs, and industry rules must remain explicit.
+## 4. Initial profile catalogue
 
-## 4. Framework pack contract
+| Code | Family | Jurisdiction | Adoption posture | Effective-date posture |
+|---|---|---|---|---|
+| PH-PFRS-AS | PFRS Accounting Standards | PH | Locally adopted | Standard-specific, source-attested review |
+| PH-PFRS-SMES-3E | PFRS for SMEs Third Edition | PH | Locally adopted | From 2027-01-01; early application permitted |
+| PH-PFRS-SE | PFRS for Small Entities | PH | Locally adopted | Initial adoption window from 2019-01-01; entity eligibility attestation required |
+| GLOBAL-IFRS-AS-2026 | IFRS Accounting Standards issued at 2026-01-01 | GLOBAL | International reference | Standard-specific; local adoption is separate |
 
-A future framework pack must identify at least:
+PFRS for SMEs is distinct from PFRS for SEs. Philippine PFRS is not interchangeable with the global IFRS reference: local adoption dates, amendments, reliefs, regulator options, and interpretations may differ.
 
-- Stable framework identifier and display name.
-- Standard setter or competent authority.
-- Jurisdiction and applicable regulator.
-- Framework family and edition/version.
-- Published/adopted date, effective-from date, effective-to date, and early-application status.
-- Transition and first-time adoption provisions.
-- Entity classes or industry scopes supported.
-- Local modifications, interpretations, exclusions, reliefs, or deferrals.
-- Required source references and source retrieval/review date.
-- Supported capabilities and known implementation limitations.
-- Compatibility requirements and migration guidance.
+Future profiles include CDA's amended cooperative framework, IPSAS with Philippine Application Guidance, US GAAP, additional local GAAP families, and jurisdiction-specific adoptions. They are not implied by the initial catalogue.
 
-Framework packs must be immutable by version. A published version is not mutated to reflect later changes; a new version or amendment profile is added.
+## 5. Framework selection and attestation
 
-## 5. Framework registry and selection
+Resolution requires an exact profile ID/version, a resolved Accounting Basis definition, entity jurisdiction, and reporting-period start/end. There is no inferred selection based on country, currency, company size, or legal form.
 
-The future registry resolves an explicitly requested framework profile for a reporting period. It must not infer selection solely from country, currency, company size, or legal form.
+Additional explicit requirements:
 
-Selection context may include:
-- Jurisdiction.
-- Legal/entity type.
-- Regulator and license type.
-- Group or parent reporting basis.
-- Size/eligibility classification supplied by an authoritative process.
-- Reporting period.
-- Functional currency and foreign operations.
-- Framework edition and early-adoption decision.
-- Applicable sector and regulator overlays.
+- PFRS profiles must use a PFRS Accounting Basis; the global IFRS profile must use an IFRS Accounting Basis.
+- A Philippine local profile must match the legal entity's jurisdiction.
+- PFRS for SMEs and PFRS for SEs require a source-backed eligibility attestation from the consuming application's reviewed applicability process. The engine does not calculate eligibility thresholds.
+- PFRS for SMEs Third Edition requires an explicit early-application election when the annual reporting period begins before its ordinary effective date.
+- Full PFRS and global IFRS require source-backed standard-specific date review for the reporting period.
 
-Eligibility rules are effective-dated and sourced. Thresholds and exclusions must not be copied from an old summary page and treated as universal constants.
+The selection snapshot retains the complete selected profile metadata/version, an accounting-basis ID/code/family/authority/version snapshot, entity jurisdiction, reporting-period range, application mode, and supplied attestations. New profile versions are separate immutable records.
 
-## 6. Multi-book and multiple-basis reporting
+## 6. Financial Reporting integration and reproducibility
 
-Support separate ledger books or controlled framework-specific adjustment layers. Each book is bound to a legal entity, accounting basis, currency context, fiscal calendar, and framework profile.
+Every FinancialStatementPeriodInput carries a required AccountingFrameworkSelection. Financial Reporting validates that the snapshot's accounting-basis identity/version, jurisdiction, and period boundaries match the resolved accounting context. Each comparative output column preserves that exact selection.
 
-A source transaction may generate postings to more than one book only when a documented mapping and explicit posting instruction are provided. Differences are recorded as traceable adjustment journals, not hidden transformations.
+This lets consumers reproduce a historical report using the originally selected framework and accounting-basis versions even after a newer profile or basis version is registered. The projection does not re-resolve an old report against the current catalogue.
 
-Reports must state the book, basis, framework profile, edition, reporting period, and material policy/version metadata.
+The former freeform optional framework label on the statement mapping set is removed. Framework identity now comes from a typed, validated selection bound to each reporting period.
 
-No automatic conversion is implied between:
-- Full PFRS and PFRS for SMEs.
-- PFRS for SMEs editions.
-- PFRS for SEs and any other framework.
-- PFRS and US GAAP.
-- Corporate accounting frameworks and public-sector IPSAS.
-- Financial reporting and tax records.
+## 7. Multi-book and multiple-basis reporting
 
-## 7. Reporting and disclosure outputs
+Each ledger book remains bound to one accounting basis. Separate books or controlled adjustment layers are required for different accounting bases. A source transaction may produce postings to more than one book only when a documented mapping and explicit posting instruction are supplied. Differences must be traceable adjustment journals, not hidden transformations.
 
-Framework-specific reporting modules may provide:
-- Statement line mappings and presentation.
-- Comparative period requirements.
-- Measurement and reconciliation schedules.
-- Disclosure checklist metadata and note structures.
-- Transition/reconciliation reports.
-- Supported validation rules.
-- Source provenance and basis-of-preparation metadata.
+This Wave B milestone identifies and preserves the basis/profile used by each report column. It does not implement dual-book posting, automatic conversion, transition adjustments, or a multi-basis consolidation report.
 
-Do not claim a complete statutory set until the relevant framework edition, all applicable interpretations, local adoption requirements, required disclosures, and regulator-specific overlays have been independently reviewed and implemented.
+## 8. Reporting and disclosure outputs
 
-## 8. Philippine regulator overlays
+Future framework-specific modules may provide statement mappings and presentation, measurement and reconciliation schedules, disclosure checklist metadata, transition reports, and supported validation rules. A framework profile's metadata is not evidence that any such requirement has been implemented.
+
+Do not claim a complete statutory set until the relevant framework edition, applicable interpretations, local adoption requirements, required disclosures, and regulator-specific overlays have been independently reviewed and implemented.
+
+## 9. Philippine regulator overlays
 
 Keep the following outside the universal framework core:
+
 - SEC report formats, filing requirements, and financial reporting bulletins.
 - BSP Financial Reporting Package, Manual of Accounts, validation rules, and prudential schedules.
 - Insurance Commission reporting schedules and sector-specific requirements, including PFRS 17 implementation guidance.
@@ -114,19 +91,19 @@ Keep the following outside the universal framework core:
 
 Each overlay has its own source authority, version, effective period, implementation status, and exclusions.
 
-## 9. Copyright and provenance
+## 10. Copyright and provenance
 
-Do not bundle full copyrighted accounting standards text or substitute a public code implementation for an authoritative standard. Store minimal metadata, original code, concise implementation notes, and authorized source links. Maintain references to official pronouncements and record the version used for each result.
+Do not bundle full copyrighted accounting standards text. Store minimal metadata, original implementation logic, concise implementation notes, and authorized source links. Record the profile version and sources used for each result.
 
-## 10. Acceptance criteria for a framework pack
+## 11. Acceptance criteria
 
-A framework pack is releasable only when:
-- Scope and entity applicability are explicit.
-- Edition and effective dates are tested.
-- Source references are authoritative and current.
-- Supported requirements and exclusions are documented.
-- Changes and transitions do not mutate historical postings or reports.
-- Test cases cover representative transactions and boundary conditions.
-- Reports carry framework/basis/version metadata.
-- Independent accounting-professional review has been completed for the claimed scope.
-- No compliance claim exceeds the implemented and reviewed scope.
+The metadata-selection foundation is accepted only when:
+
+- Initial Philippine and global profiles are distinct, versioned, and linked to authoritative sources.
+- Edition and effective-date posture is tested, including early application and standard-specific review requirements.
+- Eligibility and date attestations are explicit where the engine cannot determine them.
+- Financial statements retain framework profile/version and accounting-basis identity/version per reporting period.
+- Historical report snapshots remain immutable when the registry gains a newer version.
+- No compliance claim exceeds the implemented and independently reviewed scope.
+
+Full standards implementation, transition calculations, dual-book posting, and statutory reporting require separate implementation and professional review.
