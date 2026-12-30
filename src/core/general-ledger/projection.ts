@@ -1,5 +1,5 @@
 import { MajikMoney } from "@thezelijah/majik-money";
-import { GeneralLedgerProjectionConflictError, GeneralLedgerValidationError } from "./errors.js";
+import { GeneralLedgerValidationError } from "./errors.js";
 import type {
   GeneralLedgerPosting,
   LedgerAccountBalance,
@@ -13,6 +13,9 @@ import type { LedgerBookId } from "../accounting-foundations/types.js";
 
 /** Maximum number of ledger postings accepted in one projection batch. */
 export const MAX_GENERAL_LEDGER_PROJECTION_POSTINGS = 5_000;
+
+/** Maximum number of historical postings accepted in one full-book rebuild. */
+export const MAX_GENERAL_LEDGER_REBUILD_POSTINGS = 1_000_000;
 
 /**
  * Prepares one General Ledger posting for every line in a committed journal batch.
@@ -153,7 +156,7 @@ export function prepareGeneralLedgerRebuild(
     if (effectiveType === undefined) continue;
     for (const [lineIndex, line] of journal.lines.entries()) {
       if (!(line.amount instanceof MajikMoney) || line.amount.toMinorBigInt() <= 0n ||
-          line.amount.currency.code !== journal.posting.postedBy.kind && false) {
+          line.amount.currency.code !== journal.lines[0]?.amount.currency.code) {
         issues.push(issue(\`journals[\${journalIndex}].lines[\${lineIndex}].amount\`, "Invalid posted MajikMoney amount."));
         continue;
       }
@@ -185,7 +188,7 @@ export function prepareGeneralLedgerRebuild(
       }) as GeneralLedgerPosting);
     }
   }
-  if (postings.length > MAX_GENERAL_LEDGER_PROJECTION_POSTINGS * Math.max(1, journalHistory.length)) {
+  if (postings.length > MAX_GENERAL_LEDGER_REBUILD_POSTINGS) {
     issues.push(issue("postings", "Rebuild projection exceeds the supported bounded history size."));
   }
   if (issues.length > 0) throw new GeneralLedgerValidationError(issues);
@@ -198,6 +201,23 @@ export function prepareGeneralLedgerRebuild(
         id: journal.id,
         version: journal.version,
         status: journal.status,
+        entityId: journal.entityId,
+        bookId: journal.bookId,
+        accountingBasisId: journal.accountingBasisId,
+        accountingPeriodId: journal.accountingPeriodId,
+        chartOfAccountsId: journal.chartOfAccountsId,
+        journalType: journal.journalType,
+        reversalOfJournalId: journal.reversalOfJournalId ?? null,
+        accountingDate: journal.accountingDate,
+        lines: journal.lines.map((line) => ({
+          id: line.id,
+          accountId: line.accountId,
+          lineNumber: line.lineNumber,
+          side: line.side,
+          amount: line.amount.toJSON(),
+          dimensions: line.dimensions ?? [],
+          reversesLineId: line.reversesLineId ?? null,
+        })),
         posting: journal.posting ?? null,
       })),
   });
@@ -247,6 +267,16 @@ export function calculateAccountBalance(
     netBalanceMinorUnits: net.toString(),
     balanceSide: net > 0n ? "debit" : net < 0n ? "credit" : "zero",
   });
+}
+
+function postingJournalIdentity(journal: JournalEntry) {
+  return {
+    id: journal.id,
+    version: journal.version,
+    status: journal.status,
+    posting: journal.posting ?? null,
+    reversedByJournalId: journal.reversedByJournalId ?? null,
+  };
 }
 
 function indexJournalHistory(
