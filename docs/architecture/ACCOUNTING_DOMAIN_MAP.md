@@ -2,7 +2,7 @@
 
 This document is the domain-routing index for Accounting Engine. It defines what the package owns, how accounting domains relate, which industries and workflows benefit, and where to start when a task crosses boundaries.
 
-The map is a target architecture, not a claim that every domain is already implemented. Phases 0–5 are merged. Wave B adds the Milestone 6 framework-selection foundation in this branch; the initial framework registry is metadata-only, and package/runtime verification and qualified professional review remain pending. Implementation status is governed by the roadmap and each domain README.
+The map is both a domain-routing index and a status-aware architecture reference, not a claim that every planned domain is implemented. Phases 0–6 are merged, including Wave B framework selection in PR #9. The Wave C branch implements bounded accounting APIs for Milestones 7–9; package/runtime verification and qualified professional review remain separate gates. The initial framework registry remains metadata-only. Per-domain status and limitations are governed by the roadmap and each domain README.
 
 ## Domain selection principles
 
@@ -46,6 +46,24 @@ The map is a target architecture, not a claim that every domain is already imple
 | Cooperative Accounting | Member capital and equity dimensions, patronage/surplus distribution accounting, cooperative fund tracking, and cooperative framework presentation. | Philippine and international cooperatives. | Start here for cooperative-specific accounting under an explicitly selected cooperative framework. |
 | Government Accounting | Appropriation, allotment, obligation, disbursement, public-fund, government account-code, and government report mappings where supported by a selected public-sector profile. | National agencies, local government, and public institutions. | Start here for public-sector accounting. Use a public-sector framework and COA-specific overlays where applicable. |
 | Specialized Industry Accounting | Framework extensions and accounting workflows for financial instruments, insurance, agriculture/biological assets, extractives, utilities, and other specialized activities. | Regulated and sector-specific organizations. | Start here only when a dedicated, versioned industry/framework pack exists. |
+
+## Wave C implementation scope
+
+The current consolidated Wave C branch adds these accounting-side capabilities:
+
+| Milestone | Implemented domains | Runtime contracts | Explicitly outside the current scope |
+|---|---|---|---|
+| 7 | Shared Subledger Accounting, Accounts Receivable, Accounts Payable, Cash and Bank Accounting | Provenance snapshots; exact signed control-account reconciliation; customer/supplier open items, idempotent receipt/payment allocations, aging and control balances; immutable bank statement import and exact candidate matching | Invoice/procurement lifecycles, write-off automation, collection/payment execution, bank connectivity, fuzzy match suggestions |
+| 8 | Fixed Asset Accounting, Inventory Accounting, Revenue Recognition, Expense Accounting | Fixed asset register snapshots; caller-calculated depreciation schedules; inventory valuation snapshots and issues with journal links; explicit revenue/prepaid/accrual schedules with journal-linked recognition | Physical asset/stock operations, valuation methodology selection, standards interpretation, automatic journal generation, tax treatment |
+| 9 | Management Accounting, Cost Accounting, Project Accounting | Ledger-derived center/category actuals; explicit cost account classification and standard/actual variance; project revenue/cost/WIP/contribution view; journal-line and source fingerprint lineage | Budgets, forecasts, enterprise cost pools, allocation engines, work execution, percent-of-completion judgements |
+
+### Reconciliation and provenance contract
+
+A control balance uses signed minor units (debit positive, credit negative). The shared reconciliation function compares each explicit book/entity/basis/control-account/currency/as-of tuple with General Ledger postings and returns exact variance plus the contributing journal IDs, journal-line IDs, posting-batch IDs, accounting dates, and source fingerprints. The caller must supply complete ledger history, including opening balances; reconciliation does not query persistence itself.
+
+Receivable and payable modules derive control balances from open items. Other subledgers and consuming applications can construct the same shared `SubledgerControlBalance` contract from their versioned source snapshots and compare it through the same reconciler. A zero variance is exact agreement; an out-of-balance result is preserved, never auto-adjusted.
+
+Management, cost, and project outputs use explicit account classifications, positive-side conventions, dates, and dimensions. They do not infer semantics from account names, account types, or normal balances. Every included actual line preserves its source journal, line, posting batch, date, side, amount, and source fingerprint.
 
 ## Related domains outside Accounting Engine
 

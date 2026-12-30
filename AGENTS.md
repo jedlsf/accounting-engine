@@ -59,6 +59,12 @@ Never:
 - Full financial statements must reject account-filtered and dimension-filtered Trial Balances. Dimension-grouped Trial Balance rows can be aggregated back to account scope.
 - Cash-flow statements require positive caller-supplied movements with direction, activity classification, and source reference. Trial Balance account balances alone do not reconstruct cash-flow categories.
 - Recognition/measurement policies are caller-supplied references. Store source, scope, approval, and effective dates; do not interpret the framework or calculate accounting treatment.
+- Subledger control balances use an explicit signed convention (debit positive, credit negative) and reconcile against complete General Ledger history with matching book/entity/basis/control account/currency/as-of scope. Variances are returned exactly; never post an automatic correction.
+- Subledger source snapshots preserve source system, source record/version, source event, payload fingerprint, capture timestamp, actor, and optional correlation ID.
+- A subledger posting link must identify the exact committed journal, line, posting batch, source request fingerprint, and accounting context. A schedule or source record alone is not evidence of a posted accounting effect.
+- Receivable/payable allocations must be positive, same-currency, bounded by the outstanding item, and idempotent by an explicit key. Conflicting replays fail.
+- Asset, inventory, revenue, and expense schedules accept explicit caller-calculated amounts and selected policy versions. Do not select valuation/recognition methods or generate journals implicitly.
+- Management, cost, and project actuals must be derived from posted GL lines using explicit account classifications, positive-side conventions, dates, and dimensions. Preserve source journal/line/batch identities and fingerprints in every output.
 - Comparative financial statements must use the same entity, book, basis, functional currency, and Trial Balance stage; chart versions may differ only with explicit account mappings for each version.
 - Every postable chart account must be mapped or explicitly excluded with a reason before it can be omitted from a generated statement.
 - Every state-changing command must have explicit actor, source, timestamp, accounting date, idempotency, and audit semantics where applicable.
@@ -114,6 +120,15 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 | Enterprise cost pools, allocation drivers, detailed cost model | Costing Engine through a documented integration port |
 | Tax law, rate selection, taxable classification, tax assessment | Independent Tax Engine; Accounting Engine records resulting accounting effects |
 | Customer and supplier balance control | Accounts Receivable / Accounts Payable subledgers |
+| Subledger control-account reconciliation, signed balance conventions, and shared journal provenance | Shared Subledger Accounting + General Ledger |
+| Customer receivable open items, receipt allocations, aging, and control balances | Accounts Receivable |
+| Supplier payable open items, payment allocations, aging, and control balances | Accounts Payable |
+| Bank statement import and exact candidate matching | Cash and Bank Accounting + General Ledger |
+| Prepaid/accrual schedules and expense recognition evidence | Expense Accounting + Journal Accounting |
+| Deferred-revenue schedules and recognition evidence | Revenue Recognition + Financial Accounting + Journal Accounting |
+| Inventory valuation snapshots and issue/COGS journal evidence | Inventory Accounting + Cost Accounting |
+| Depreciation schedule inputs and posted recognition links | Fixed Asset Accounting + QuantiFi |
+| Ledger-derived center, cost, and project actuals with source lineage | Management Accounting / Cost Accounting / Project Accounting |
 | Asset register and depreciation postings | Fixed Asset Accounting, reusing QuantiFi calculations |
 | Inventory valuation postings and COGS | Inventory Accounting; detailed cost methods may integrate with Costing Engine |
 | Cash ledger and bank reconciliation | Cash and Bank Accounting |

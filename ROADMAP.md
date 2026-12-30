@@ -1,6 +1,6 @@
 # Accounting Engine Roadmap
 
-> **Status:** Phases 0–5 are implemented and merged. The Wave B Milestone 6 framework-selection integration and per-period reporting-basis snapshots are proposed in the current branch; package verification and qualified professional review remain release gates in [CHECKLIST.md](CHECKLIST.md).  
+> **Status:** Phases 0–6 are implemented and merged (Wave B in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9)). Wave C Milestones 7–9 are implemented in the current consolidated branch; runtime verification and professional review remain release gates in [CHECKLIST.md](CHECKLIST.md).  
 > **Detailed source of truth:** [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md)
 
 This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine`. It is a milestone view, not a dated delivery commitment. Sequence may be adjusted when dependencies, framework changes, or validated customer needs justify it.
@@ -15,10 +15,10 @@ This roadmap summarizes the intended evolution of `@thezelijah/accounting-engine
 | 3. General ledger and trial balance | Append-only ledger, account activity, opening balances, trial balance, provider-neutral persistence | Reconciled accounting facts, balance reporting, swappable persistence adapter | Merged (PR #4); package verification evidence pending |
 | 4. Period close | Period-control lifecycle, posting cutoffs, authorized adjustments and late entries, recurring schedules, close checklist/evidence/approvals, reopen | Repeatable and traceable period close with adapter-enforced posting gates | Merged (PR #5); package verification evidence pending |
 | 5. Financial accounting and reporting | Effective-dated policy references, explicit statement mappings, four statement projections, comparatives, notes, and reconciliation | Merged (PR #7); package verification and domain review tracked separately |
-| 6. Initial framework profiles | Full PFRS, PFRS for SMEs, PFRS for SEs, and global IFRS metadata profiles; explicit effective-date selection and report snapshots | Versioned local and global reporting bases with reproducible historical period selections | In review in the Wave B branch |
-| 7. Receivables, payables, cash | Accounting subledgers, aging, allocations, bank reconciliation | Reconciled supporting ledgers and cash accounting |
-| 8. Asset, inventory, revenue, expense accounting | Depreciation, inventory valuation, recognition and supporting schedules | Operationally useful accounting subledgers |
-| 9. Management and project accounting | Cost/profit centers, variance, project dimensions, accounting-side costing | Internal performance and accountability reporting |
+| 6. Initial framework profiles | Full PFRS, PFRS for SMEs, PFRS for SEs, and global IFRS metadata profiles; explicit effective-date selection and report snapshots | Versioned local and global reporting bases with reproducible historical period selections | Merged (PR #9); metadata-only scope |
+| 7. Receivables, payables, cash | Shared provenance/reconciliation, receivable/payable open items, aging/allocations, bank statement import and exact match contracts | Accounting-side receivable/payable and cash-control records | Wave C branch; verification pending |
+| 8. Asset, inventory, revenue, expense accounting | Asset/depreciation, inventory valuation/issue, revenue recognition, and expense schedules with explicit policies and journal links | Journal-linked accounting schedules with source lineage | Wave C branch; verification pending |
+| 9. Management and project accounting | Ledger-derived management, cost, and project views with explicit account/dimension mapping and source-line provenance | Reproducible internal actuals and project contribution views | Wave C branch; verification pending |
 | 10. Advanced accounting | Foreign currency, leases, financial instruments, tax accounting | Specialized financial accounting workflows |
 | 11. Intercompany and consolidation | Group structure, intercompany balances, eliminations, consolidation reports | Multi-entity and group accounting |
 | 12. Philippine specialized packs | CDA cooperative framework, IPSAS/PAG/COA, BSP, Insurance Commission, BIR records adapters | Philippine sector and regulator-specific reporting extensions |
@@ -35,15 +35,15 @@ Milestones 0–4 establish the reliable accounting foundation: account structure
 
 ### Wave B — Financial reporting foundation
 
-Milestones 5–6 establish financial statement projections and explicit framework selection, beginning with Philippine profiles and retaining global framework compatibility.
+Milestones 5–6 establish financial statement projections and explicit framework selection, beginning with Philippine profiles and retaining global framework compatibility. Wave B was merged in PR #9; the initial framework profiles remain metadata-only.
 
 **Exit condition:** reporting output identifies its reporting basis and version, effective dates are tested, and historical reports remain reproducible.
 
 ### Wave C — Subledgers and managerial accounting
 
-Milestones 7–9 extend the ledger into receivables, payables, cash, asset, inventory, revenue, expense, management, and project accounting.
+Milestones 7–9 extend the ledger into receivables, payables, cash, asset, inventory, revenue, expense, management, cost, and project accounting. The current consolidated Wave C branch adds shared source provenance and exact control-account comparison, AR/AP open-item workflows, statement-line matching, caller-valued asset/inventory/recognition schedules, and ledger-derived management/cost/project projections.
 
-**Exit condition:** accounting subledgers reconcile to general-ledger control accounts and management views preserve source provenance.
+**Exit condition:** accounting subledgers reconcile to general-ledger control accounts and management views preserve source provenance. Wave C code and focused tests are included in the current branch; the exit condition is not declared release-verified until `npm run check`, packed-consumer tests, and control-account integration evidence are recorded.
 
 ### Wave D — Specialized accounting and group reporting
 

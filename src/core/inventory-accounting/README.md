@@ -1,28 +1,24 @@
 # Inventory Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 8.
+> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/inventory-accounting`.
 
 ## Purpose and ownership
 
-Accounting-side inventory valuation references, cost layers/snapshots, count adjustments, inventory issue postings, shrinkage, and COGS accounting.
+Accounting-side inventory valuation snapshots, inventory issue values, inventory-control credits, and cost-of-goods-sold journal evidence.
 
-## Intended workflows
+## Public API
 
-Retail, distribution, manufacturing, food, and trading entities.
+- `createInventoryValuationSnapshot` captures an external quantity snapshot and caller-selected monetary carrying value, valuation method, policy version, and source provenance.
+- `createInventoryIssue` validates a bounded quantity issue and caller-supplied total cost against the source snapshot and two posted journal links (inventory credit and COGS debit).
 
-## Explicit non-goals
+## Boundaries
 
-Item master data, quantities, warehouse operations, purchasing, or enterprise cost models.
+Item master data, stock quantities, warehouses, purchase/sales orders, receiving, fulfillment, and physical stock counts remain with inventory/ERP systems. Enterprise cost models and valuation calculations belong in the independent Costing Engine or a selected caller policy.
 
-## Related modules and integrations
+## Integrity and non-goals
 
-General Ledger, Cost Accounting, Accounts Payable, Costing Engine ports.
+Quantity is a bounded decimal string, not a binary floating-point value. Valuation method and policy version are explicit. Issue quantity cannot exceed the provided snapshot quantity. The engine does not choose FIFO, weighted average, standard cost, or a valuation policy and does not create journal entries itself.
 
-## Agent routing guidance
+## Related domains
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
-
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+General Ledger, Accounts Payable, Cost Accounting, Shared Subledger Accounting, and optional Costing Engine ports.

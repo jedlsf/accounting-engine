@@ -16,31 +16,32 @@ This directory contains Accounting Engine's independently reusable accounting do
 | [Financial Accounting](financial-accounting/README.md) | Effective-dated recognition/measurement policy references, immutable approvals, and exact-scope resolution | Phase 5 merged (PR #7); package verification tracked separately |
 | [Financial Reporting](financial-reporting/README.md) | Explicit account mappings, four financial statement projections, comparative columns, framework/basis version snapshots, cash-flow movements, notes, lineage, and reconciliations | Phase 5 merged (PR #7); Wave B selection integration implemented in this branch |
 | [Framework Support](framework-support/README.md) | Immutable metadata-only PFRS/SME/SE and global IFRS profiles, exact version selection, effective-date posture, and source-backed attestations | Initial Milestone 6 implementation in this branch; verification and professional review pending |
+| [Shared Subledger Accounting](subledger-accounting/README.md) | Provenance contracts, open-item primitives, and exact subledger-to-General-Ledger control-account reconciliation | Wave C implementation in this branch; runtime verification pending |
+| [Accounts Receivable](accounts-receivable/README.md) | Customer open items, receipt allocations, aging, and receivable control balances | Wave C implementation in this branch; runtime verification pending |
+| [Accounts Payable](accounts-payable/README.md) | Supplier open items, payment allocations, aging, and payable control balances | Wave C implementation in this branch; runtime verification pending |
+| [Cash and Bank Accounting](cash-and-bank-accounting/README.md) | Immutable bank statement imports and explicit matching to cash/bank GL postings | Wave C implementation in this branch; runtime verification pending |
+| [Fixed Asset Accounting](fixed-asset-accounting/README.md) | Asset accounting snapshots, depreciation schedules, and journal-linked recognition | Wave C implementation in this branch; runtime verification pending |
+| [Inventory Accounting](inventory-accounting/README.md) | Inventory valuation snapshots, issues, and inventory/COGS journal evidence | Wave C implementation in this branch; runtime verification pending |
+| [Revenue Recognition](revenue-recognition/README.md) | Explicit recognition schedules and journal-linked recognition events | Wave C implementation in this branch; runtime verification pending |
+| [Expense Accounting](expense-accounting/README.md) | Prepaid/accrual schedules and journal-linked expense recognition | Wave C implementation in this branch; runtime verification pending |
+| [Management Accounting](management-accounting/README.md) | Ledger-derived center/category views with journal-line source provenance | Wave C implementation in this branch; runtime verification pending |
+| [Cost Accounting](cost-accounting/README.md) | Actual posted cost views and exact standard/actual variance | Wave C implementation in this branch; runtime verification pending |
+| [Project Accounting](project-accounting/README.md) | Project revenue, costs, WIP, contribution, and source-line provenance | Wave C implementation in this branch; runtime verification pending |
 | [Persistence Adapter](persistence/README.md) | Provider-neutral journal, ledger, and period repositories; store factory; atomic period posting gate; isolated in-memory adapter | Phases 3–4 merged; durable-provider guarantees remain consumer responsibilities |
 
-Phases 0–5 are merged. Wave B combines the Phase 5 reporting foundation with the Milestone 6 framework-selection integration proposed in this branch. Financial Reporting now retains an explicit framework profile and accounting-basis version in each report column. The initial framework catalogue is metadata-only; package verification, packed-consumer checks, and professional review remain separate gates in the repository [checklist](../../CHECKLIST.md).
+Phases 0–6 are merged, including Wave B framework selection in PR #9. Wave C adds the shared subledger-to-GL reconciliation contract, receivable/payable open items, cash statement matching, asset/inventory/revenue/expense schedules, and provenance-preserving management/cost/project views. These are bounded accounting-side APIs, not complete operational systems; caller-supplied policy and source records remain explicit. Full typecheck/test/build, packed-consumer verification, provider guarantees, and professional review remain separate gates in the repository [checklist](../../CHECKLIST.md).
 
 ## Planned domain scaffolds
 
-The folders below are intentional README-only ownership boundaries. They are not runtime implementations, are not exported, and must remain that way until their roadmap phase is implemented.
+The remaining folders below are intentional README-only ownership boundaries. They are not runtime implementations, are not exported, and must remain that way until their roadmap phase is implemented.
 
 | Folder | Domain | Planned scope |
 |---|---|---|
-| `management-accounting` | Management Accounting | Cost/profit centers and internal decision reports |
-| `cost-accounting` | Cost Accounting | WIP, finished goods, cost variance, and COGS accounting |
-| `accounts-receivable` | Accounts Receivable | Receivable subledger, aging, allocation, and write-offs |
-| `accounts-payable` | Accounts Payable | Payable subledger, aging, allocation, and write-offs |
-| `fixed-asset-accounting` | Fixed Asset Accounting | Asset register references, depreciation, and disposal postings |
-| `inventory-accounting` | Inventory Accounting | Valuation, count adjustments, issues, shrinkage, and COGS |
-| `revenue-recognition` | Revenue Recognition | Contract-obligation references and revenue schedules |
-| `expense-accounting` | Expense Accounting | Prepayments, accruals, amortization, and allocations |
-| `cash-and-bank-accounting` | Cash and Bank Accounting | Cash books, statements, matching, and reconciliation |
 | `foreign-currency-accounting` | Foreign Currency Accounting | Remeasurement, exchange differences, and translation |
 | `lease-accounting` | Lease Accounting | Right-of-use asset/liability schedules and lease accounting |
 | `tax-accounting` | Tax Accounting | Current/deferred tax accounting and reconciliations |
 | `intercompany-accounting` | Intercompany Accounting | Related-entity balances, confirmation, and settlement matching |
 | `consolidation-accounting` | Consolidation Accounting | Consolidation scope, eliminations, and group views |
-| `project-accounting` | Project Accounting | Project ledger, WIP, cost/revenue, and profitability |
 | `fund-accounting` | Fund Accounting | Restricted funds, source/use, and fund statements |
 | `nonprofit-accounting` | Nonprofit Accounting | Donation/grant accounting and restricted/unrestricted presentation |
 | `cooperative-accounting` | Cooperative Accounting | Member capital, patronage/surplus, and cooperative reporting |

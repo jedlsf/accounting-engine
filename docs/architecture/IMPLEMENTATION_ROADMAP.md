@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Phases 0–5 are implemented and merged. Phase 4 Accounting Periods, Adjustments, and Close landed in PR #5; Phase 5 Financial Accounting and Reporting landed in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). Package typecheck/test/build evidence, packed-consumer verification, and accounting-domain review remain release gates unless recorded in the checklist; later phases remain planned.
+> Status: Phases 0–6 are implemented and merged (Wave B in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9)). Wave C Milestones 7–9 are implemented in the current consolidated branch. Package typecheck/test/build evidence, packed-consumer verification, provider guarantees, and accounting-domain review remain release gates unless recorded in the checklist.
 
 ## Delivery principles
 
@@ -176,6 +176,8 @@ Exit criteria:
 
 ## Phase 6 — Initial global and Philippine framework profiles
 
+> Implementation status: Wave B / Milestone 6 is merged in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9). The catalogue remains metadata-only; it does not interpret standards or determine compliance.
+
 Deliver (Wave B implementation scope):
 - Immutable metadata-only profile catalogue for Full PFRS Accounting Standards, PFRS for SMEs Third Edition, PFRS for SEs, and the global IFRS Accounting Standards reference edition.
 - Exact profile ID/version selection with jurisdiction and reporting-period date validation.
@@ -195,44 +197,81 @@ Not delivered by this metadata milestone: standards interpretation; entity-eligi
 
 ## Phase 7 — Receivables, payables, cash, and reconciliation
 
+> Implementation status: Wave C branch adds shared subledger provenance and exact control-account reconciliation, AR/AP open-item APIs, and cash statement import/matching. Domain and runtime verification remain pending.
+
 Deliver:
-- Accounts receivable and payable accounting subledgers.
-- Aging, allocation, control-account reconciliation, and write-off workflows.
-- Cash books and bank statement import ports.
-- Matching, reconciliation status, and exception workflows.
+- Shared `SubledgerProvenance`, `SubledgerControlBalance`, and `SubledgerJournalLink` contracts with bounded validation.
+- Exact debit-positive/credit-negative control-account reconciliation against caller-supplied complete General Ledger history, including exact variance and source journal-line lineage.
+- Accounts Receivable and Accounts Payable immutable open items with explicit entity/book/basis/control-account/party/document/due-date/source context.
+- Idempotent receipt and payment allocations, conflicting replay detection, outstanding balance validation, deterministic aging buckets, and receivable/payable control balances.
+- Cash/bank statement import snapshots preserving source line, transaction date, value date, bank reference, source version, and provenance.
+- Explicit statement-line matching against a caller-selected GL posting by context, control account, currency, exact amount, and expected debit/credit side.
+- Public root and package subpath exports, dedicated READMEs, API reference, tests, and architecture/domain routing updates.
+
+Explicit non-goals in this milestone:
+- Customer, supplier, invoice, credit-note, purchase-order, procurement, collections, or payment lifecycle ownership.
+- Payment execution, bank credentials, bank API connectivity, cash custody, or transfer initiation.
+- Automatic journal generation, write-off policy, implicit currency conversion, or fuzzy statement matching.
+- Provider-specific persistence or automatic queries of the GL repository from a subledger calculation.
 
 Exit criteria:
-- Subledger totals reconcile to general ledger control accounts.
-- Duplicate source documents and settlement events are idempotent.
-- Bank provider connectivity remains an optional adapter.
+- Receivable/payable control balances compare exactly with complete GL history using matching book/entity/basis/account/currency/date.
+- Reconciliation retains source record and journal-line provenance and exposes non-zero variance without auto-correction.
+- Identical settlement replays are idempotent; conflicting idempotency-key reuse and over-allocation fail.
+- Aging uses an explicit as-of date and due date and is grouped by currency.
+- Bank statement imports are immutable and bounded; only exact caller-selected GL matches are marked matched.
+- Focused tests, full typecheck, full Vitest, build, and packed-consumer imports pass with evidence recorded before release verification is claimed.
 
 ## Phase 8 — Fixed assets, inventory, revenue, and expense accounting
 
+> Implementation status: Wave C branch adds bounded asset, inventory, revenue, and expense snapshots/schedules with explicit policy references and journal-link evidence. It does not automate framework decisions or generate journals.
+
 Deliver:
-- Fixed asset accounting register and depreciation postings.
-- Inventory valuation, issue, adjustment, and COGS accounting.
-- Deferred revenue and revenue recognition schedules.
-- Prepaid expenses, accruals, expense allocation, and amortization.
-- Reuse of QuantiFi accounting and cost-accounting calculations.
+- Fixed asset register snapshots with explicit gross asset and accumulated depreciation accounts, gross cost, opening accumulated depreciation, residual value, useful life, depreciation method code, policy ID/version, and source provenance.
+- Caller-calculated depreciation schedules with ordered period amounts, depreciable-base ceiling validation, and recognition links to posted journal facts.
+- Inventory valuation snapshots supplied by the authoritative inventory source, with item/location, decimal quantity, carrying value, valuation method, policy version, and source provenance.
+- Inventory issue accounting records with explicit supplied issue cost and inventory-credit / COGS-debit journal links.
+- Revenue recognition schedules tied to external contract references, transaction price, policy version, per-period caller-calculated amounts, and posted recognition events.
+- Prepaid/accrual expense schedules with explicit control and expense accounts, exact schedule totals, policy version, and posted expense-recognition links.
+- Public root/subpath exports, module READMEs, API documentation, domain tests, and architecture/domain routing updates.
+
+Explicit non-goals:
+- Physical asset/inventory ownership, valuation method selection, cost layer calculations, impairment or useful-life judgement, purchase/warehouse operations, customer contracts, performance-obligation assessment, invoice/billing lifecycle, tax, or statutory disclosure.
+- Automatically generating depreciation, inventory, revenue, or expense journals.
+- Treating schedule creation as evidence that a method or policy is compliant with a selected framework.
 
 Exit criteria:
-- Schedules reconcile to general ledger postings.
-- Methods, periods, assumptions, and framework versions are explicit.
-- External asset/inventory/contract systems remain source-of-truth for their operational data.
+- Schedule periods, versions, input amounts, currencies, dates, source records, and selected policies remain explicit and immutable.
+- Planned totals and depreciable-base constraints are exact using MajikMoney/BigInt.
+- Recognition events cannot exceed their planned schedule-line amount and must carry matching posted journal/source evidence.
+- Inventory issues cannot exceed the referenced snapshot quantity and require explicit inventory/COGS journal links.
+- Domain-specific control balances are supplied from authoritative snapshots and reconciled using the shared subledger contract; schedule-to-GL tests cover both balanced and out-of-balance cases.
+- Focused tests, regression, typecheck, build, and packed-consumer imports pass with evidence recorded.
 
 ## Phase 9 — Management, cost, and project accounting
 
+> Implementation status: Wave C branch adds read-only actuals projections for management centers, classified cost accounts, and project dimensions. Budgets, forecasts, enterprise costing, and operational project execution remain outside this domain.
+
 Deliver:
-- Cost centers, profit centers, responsibility accounting, and segment dimensions.
-- Cost classifications and accounting-side cost reporting.
-- Standard/actual cost variance and COGS reporting.
-- Project costs, project revenue, WIP, and project profitability.
-- Optional Costing Engine public ports.
+- Versioned management centers mapped to explicit accounting dimension values.
+- Explicit per-account management category and positive debit/credit side mappings.
+- General Ledger-derived management views for a specified entity/book/basis and half-open accounting period, with source journal/line/batch IDs and source fingerprints.
+- Actual cost account classifications and cost report rows with exact signed minor-unit totals.
+- Standard/actual cost variance with caller-supplied standard-cost amount and source provenance.
+- Project references mapped to explicit dimensions; project actual revenue, direct/indirect costs, WIP, and contribution projections.
+- Public exports, dedicated domain READMEs, API reference, focused unit tests, and agent routing / architecture updates.
+
+Explicit non-goals:
+- Budgets, forecasts, approved commitments, operational KPIs, enterprise cost pools, allocation drivers, bill-of-materials, overhead absorption, resource planning, and work execution.
+- Automatic account classification, dimension inference, budget-vs-actual policy, percentage-of-completion, or capitalization judgement.
 
 Exit criteria:
-- Management views reconcile to the ledger where they use posted facts.
-- Enterprise cost models remain in Costing Engine.
-- Estimates and allocations preserve source/version provenance.
+- Management, cost, and project views use only matching posted GL facts and explicit context/date/dimension/account maps.
+- Every included row retains exact original journal, journal-line, posting-batch, accounting-date, side, amount, and source fingerprint.
+- Signed amounts and cost variances are calculated with exact BigInt minor units.
+- Estimates, standards, classifications, and project mappings preserve source/version provenance.
+- Tests prove no source line is omitted or duplicated within the selected scope and that provenance survives projection.
+- Full test/typecheck/build/packed-consumer evidence is recorded before the Wave C exit condition is called release-verified.
 
 ## Phase 10 — Foreign currency, lease, financial instruments, and tax accounting
 

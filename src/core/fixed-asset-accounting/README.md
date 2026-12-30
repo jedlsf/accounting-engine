@@ -1,28 +1,25 @@
 # Fixed Asset Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 8.
+> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/fixed-asset-accounting`.
 
 ## Purpose and ownership
 
-Accounting asset references, capitalization, depreciation schedules, disposal/impairment postings, and roll-forward records.
+Accounting-side fixed asset snapshots, explicit depreciation schedule inputs, and recognition records linked to posted journal lines.
 
-## Intended workflows
+## Public API
 
-Asset-intensive businesses, property, manufacturing, utilities, public-sector entities, and equipment-heavy operations.
+- `createFixedAsset` creates an immutable accounting register record with explicit accounts, gross cost, accumulated depreciation, residual value, useful life, method code, policy version, and source provenance.
+- `createDepreciationSchedule` validates an ordered bounded schedule of caller-calculated positive period amounts and the remaining depreciable-base ceiling.
+- `recordDepreciation` records a recognized amount only when a matching posted journal link is supplied.
 
-## Explicit non-goals
+## Boundaries
 
-Physical asset custody, maintenance, asset discovery, or depreciation formulas already supplied by QuantiFi.
+Physical asset custody, maintenance, asset discovery, valuation appraisal, impairment methodology, useful-life estimation, and formula selection are not owned here. QuantiFi remains the calculation layer where a matching formula exists.
 
-## Related modules and integrations
+## Integrity and non-goals
 
-Accounting Foundations, General Ledger, Financial Accounting, QuantiFi Accounting.
+Policy ID/version and all dates are explicit. Schedule lines must fit the remaining depreciable base and recognized amounts cannot exceed a planned line. Journal links retain source posting lineage. The engine does not choose straight-line, reducing-balance, units-of-production, tax, or framework treatment.
 
-## Agent routing guidance
+## Related domains
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
-
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+Accounting Foundations, Journal Accounting, General Ledger, Financial Accounting, Shared Subledger Accounting, and QuantiFi.

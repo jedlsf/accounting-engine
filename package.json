@@ -59,6 +59,61 @@
       "import": "./dist/core/financial-reporting/index.js",
       "default": "./dist/core/financial-reporting/index.js"
     },
+    "./subledger-accounting": {
+      "types": "./dist/core/subledger-accounting/index.d.ts",
+      "import": "./dist/core/subledger-accounting/index.js",
+      "default": "./dist/core/subledger-accounting/index.js"
+    },
+    "./accounts-receivable": {
+      "types": "./dist/core/accounts-receivable/index.d.ts",
+      "import": "./dist/core/accounts-receivable/index.js",
+      "default": "./dist/core/accounts-receivable/index.js"
+    },
+    "./accounts-payable": {
+      "types": "./dist/core/accounts-payable/index.d.ts",
+      "import": "./dist/core/accounts-payable/index.js",
+      "default": "./dist/core/accounts-payable/index.js"
+    },
+    "./cash-and-bank-accounting": {
+      "types": "./dist/core/cash-and-bank-accounting/index.d.ts",
+      "import": "./dist/core/cash-and-bank-accounting/index.js",
+      "default": "./dist/core/cash-and-bank-accounting/index.js"
+    },
+    "./fixed-asset-accounting": {
+      "types": "./dist/core/fixed-asset-accounting/index.d.ts",
+      "import": "./dist/core/fixed-asset-accounting/index.js",
+      "default": "./dist/core/fixed-asset-accounting/index.js"
+    },
+    "./inventory-accounting": {
+      "types": "./dist/core/inventory-accounting/index.d.ts",
+      "import": "./dist/core/inventory-accounting/index.js",
+      "default": "./dist/core/inventory-accounting/index.js"
+    },
+    "./revenue-recognition": {
+      "types": "./dist/core/revenue-recognition/index.d.ts",
+      "import": "./dist/core/revenue-recognition/index.js",
+      "default": "./dist/core/revenue-recognition/index.js"
+    },
+    "./expense-accounting": {
+      "types": "./dist/core/expense-accounting/index.d.ts",
+      "import": "./dist/core/expense-accounting/index.js",
+      "default": "./dist/core/expense-accounting/index.js"
+    },
+    "./management-accounting": {
+      "types": "./dist/core/management-accounting/index.d.ts",
+      "import": "./dist/core/management-accounting/index.js",
+      "default": "./dist/core/management-accounting/index.js"
+    },
+    "./cost-accounting": {
+      "types": "./dist/core/cost-accounting/index.d.ts",
+      "import": "./dist/core/cost-accounting/index.js",
+      "default": "./dist/core/cost-accounting/index.js"
+    },
+    "./project-accounting": {
+      "types": "./dist/core/project-accounting/index.d.ts",
+      "import": "./dist/core/project-accounting/index.js",
+      "default": "./dist/core/project-accounting/index.js"
+    },
     "./framework-support": {
       "types": "./dist/core/framework-support/index.d.ts",
       "import": "./dist/core/framework-support/index.js",

@@ -22,6 +22,17 @@
 - [Financial Accounting](../src/core/financial-accounting/README.md) — effective-dated recognition/measurement policy references and approval lifecycle (Phase 5 merged in PR #7).
 - [Financial Reporting](../src/core/financial-reporting/README.md) — explicit statement mappings, four-statement projections, comparatives, framework/basis version snapshots, cash-flow movement inputs, and reconciliation lineage.
 - [Framework Support](../src/core/framework-support/README.md) — immutable Philippine PFRS/SME/SE and global IFRS profile metadata, exact version selection, effective-date posture, and source attestations.
+- [Shared Subledger Accounting](../src/core/subledger-accounting/README.md) — source provenance, subledger-to-GL control-account reconciliation, and shared open-item mechanics.
+- [Accounts Receivable](../src/core/accounts-receivable/README.md) — receivables, receipt allocations, aging, and control balances.
+- [Accounts Payable](../src/core/accounts-payable/README.md) — payables, payment allocations, aging, and control balances.
+- [Cash and Bank Accounting](../src/core/cash-and-bank-accounting/README.md) — immutable bank statement imports and explicit matching to GL postings.
+- [Fixed Asset Accounting](../src/core/fixed-asset-accounting/README.md) — asset snapshots, caller-calculated depreciation schedules, and posted recognition.
+- [Inventory Accounting](../src/core/inventory-accounting/README.md) — inventory valuations, issues, and inventory/COGS journal evidence.
+- [Revenue Recognition](../src/core/revenue-recognition/README.md) — versioned recognition schedules and journal-linked events.
+- [Expense Accounting](../src/core/expense-accounting/README.md) — prepaid/accrual schedules and journal-linked expense recognition.
+- [Management Accounting](../src/core/management-accounting/README.md) — provenance-preserving ledger views by responsibility center.
+- [Cost Accounting](../src/core/cost-accounting/README.md) — actual posted cost classifications and exact standard/actual variance.
+- [Project Accounting](../src/core/project-accounting/README.md) — project actuals by dimension with source-line evidence.
 
 ## Developer guidance
 

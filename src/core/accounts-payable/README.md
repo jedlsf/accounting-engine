@@ -1,28 +1,26 @@
 # Accounts Payable
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 7.
+> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/accounts-payable`.
 
 ## Purpose and ownership
 
-Accounting payable balances, supplier control reconciliation, aging, payment-allocation references, and write-off accounting.
+Accounting-side supplier open items, outstanding balances, payment allocations, aging, and payable control-account positions.
 
-## Intended workflows
+## Public API
 
-Entities with supplier, contractor, procurement, or recurring operating obligations.
+- `createPayable` creates an immutable payable from an external supplier document reference.
+- `allocatePayment` applies a positive payment allocation immutably, with idempotent replay semantics.
+- `calculatePayableAging` groups outstanding balances by currency and due-date bucket.
+- `calculatePayableControlBalances` derives credit-positive/credit-normal payable control positions using the shared signed convention.
 
-## Explicit non-goals
+## Boundaries
 
-Supplier master data, purchase orders, invoice intake, payment execution, or procurement policy.
+Supplier master data, procurement, purchase orders, invoice intake, payment approval, payment execution, and settlement infrastructure remain external. The module does not create/post journals automatically.
 
-## Related modules and integrations
+## Integrity and non-goals
 
-General Ledger, Journal Accounting, Cash and Bank Accounting.
+Amounts use MajikMoney; implicit currency conversion is unsupported. Allocations cannot exceed the open balance. Duplicate settlement keys are idempotent only when payloads match; conflicting replays fail. No procurement, tax, or payment policy is inferred.
 
-## Agent routing guidance
+## Related domains
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
-
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+Shared Subledger Accounting, General Ledger, Journal Accounting, Cash and Bank Accounting, Expense Accounting, and external procurement/AP systems.

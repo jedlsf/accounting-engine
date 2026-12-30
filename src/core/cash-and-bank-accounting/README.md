@@ -1,28 +1,24 @@
 # Cash and Bank Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 7.
+> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/cash-and-bank-accounting`.
 
 ## Purpose and ownership
 
-Cash books, bank control-account references, statement import contracts, matching/reconciliation results, and unreconciled-item workflows.
+Provider-neutral statement import snapshots, bank-line validation, and explicit candidate matching against posted General Ledger cash/bank control postings.
 
-## Intended workflows
+## Public API
 
-Organizations maintaining bank, cash, and settlement records.
+- `prepareBankStatementImport` validates a bounded statement envelope and immutable source lines, preserving transaction date, value date, bank reference, and provenance.
+- `matchBankStatementLine` evaluates a caller-selected candidate General Ledger posting against book/entity/basis, control account, currency, exact amount, and expected debit/credit direction.
 
-## Explicit non-goals
+## Boundaries
 
-Bank credentials, transfer execution, payment processing, or custody of funds.
+Bank account credentials, statement retrieval, payment initiation, transfers, settlement execution, and source transaction ownership remain with banks/payment providers and consuming applications. The engine does not infer matches or modify unmatched lines.
 
-## Related modules and integrations
+## Integrity and non-goals
 
-General Ledger, Accounts Receivable, Accounts Payable, banks/payment systems via adapters.
+Statement lines are immutable and source-referenced. Matching never uses fuzzy amount/date heuristics. Exceptions remain explicit with a machine-readable reason. Currency conversion, bank connectivity, payment rails, and custody of funds are not implemented.
 
-## Agent routing guidance
+## Related domains
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
-
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+General Ledger, Journal Accounting, Accounts Receivable, Accounts Payable, Shared Subledger Accounting, and optional bank statement adapters.
