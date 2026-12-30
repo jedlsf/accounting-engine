@@ -17,12 +17,6 @@ export function createFinancialStatementMappingSet(
       leftLineIds: [...rule.leftLineIds],
       rightLineIds: [...rule.rightLineIds],
     })),
-    ...(input.frameworkReference === undefined ? {} : {
-      frameworkReference: {
-        ...input.frameworkReference,
-        sourceReferences: input.frameworkReference.sourceReferences.map((source) => ({ ...source })),
-      },
-    }),
   };
   const issues = validateFinancialStatementMappingSet(mappingSet);
   if (issues.length > 0) throw new FinancialStatementValidationError(issues);
