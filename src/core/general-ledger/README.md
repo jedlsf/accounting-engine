@@ -49,6 +49,7 @@ General Ledger queries are bounded, cursor-based, and support ledger-book, perio
 
 - Projection batch: 1–5,000 journal-line postings.
 - Full-book rebuild: up to 1,000,000 postings.
+- Reversal lineage resolution: maximum depth 128.
 - Query pages: 100 by default, 500 maximum.
 - Complete store-level history reads are bounded to 500,000 journals or 1,000,000 ledger postings per operation.
 
