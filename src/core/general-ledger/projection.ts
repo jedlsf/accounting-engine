@@ -380,7 +380,11 @@ function postingPayload(posting: GeneralLedgerPosting) {
 }
 
 function stableJson(value: unknown): string {
-  return JSON.stringify(sortKeys(value));
+  const serialized = JSON.stringify(sortKeys(value));
+  if (serialized === undefined) {
+    throw new TypeError("Accounting persistence payload could not be serialized as JSON.");
+  }
+  return serialized;
 }
 
 function sortKeys(value: unknown): unknown {
