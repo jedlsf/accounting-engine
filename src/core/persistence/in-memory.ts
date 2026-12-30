@@ -1,0 +1,618 @@
+import { MajikMoney } from "@thezelijah/majik-money";
+import { freezeJournalEntry } from "../journal-accounting/snapshot.js";
+import { JournalIdempotencyConflictError } from "../journal-accounting/errors.js";
+import { GeneralLedgerProjectionConflictError, GeneralLedgerValidationError } from "../general-ledger/errors.js";
+import type { JournalEntry, JournalPostingCommitResult, PreparedJournalPostingBatch } from "../journal-accounting/types.js";
+import type { LedgerBookId } from "../accounting-foundations/types.js";
+import type { GeneralLedgerPosting, GeneralLedgerProjectionCommitResult, LedgerPostingId } from "../general-ledger/types.js";
+import type {
+  AccountingPage,
+  AccountingPersistenceAdapter,
+  GeneralLedgerQueryFilter,
+  JournalQueryFilter,
+  GeneralLedgerRepository,
+  JournalRepository,
+  ReplaceGeneralLedgerProjectionInput,
+} from "./types.js";
+import { AccountingPersistenceConflictError, AccountingPersistenceCursorError, AccountingPersistenceValidationError } from "./errors.js";
+
+const DEFAULT_PAGE_SIZE = 100;
+const MAX_PAGE_SIZE = 500;
+
+interface StoredProjectionBatch {
+  readonly fingerprint: string;
+  readonly result: GeneralLedgerProjectionCommitResult;
+}
+
+interface StoredJournalBatch {
+  readonly fingerprint: string;
+  readonly result: JournalPostingCommitResult;
+}
+
+interface CursorPayload {
+  readonly generation: number;
+  readonly filter: string;
+  readonly after: string;
+}
+
+/**
+ * Creates a fresh provider-neutral in-memory adapter.
+ *
+ * The returned adapter owns isolated Maps. No module-level state is shared with
+ * other stores. It implements the same immutable snapshot, idempotency, optimistic
+ * concurrency, bounded pagination, and rebuild contracts required of custom adapters.
+ */
+export function createInMemoryAccountingPersistenceAdapter(): AccountingPersistenceAdapter {
+  const journals = new Map<string, JournalEntry>();
+  const journalBatches = new Map<string, StoredJournalBatch>();
+  const journalRevisions = new Map<string, number>();
+  const ledgerPostings = new Map<string, GeneralLedgerPosting>();
+  const projectionBatches = new Map<string, StoredProjectionBatch>();
+  const projectionRevisions = new Map<string, number>();
+  const rebuildFingerprints = new Map<string, string>();
+
+  const journalRepository: JournalRepository = {
+    async createDraft(journal) {
+      if (journal.status !== "draft" || journal.version !== 1 ||
+          journal.posting !== undefined || journal.lifecycleEvents.length !== 1 ||
+          journal.lifecycleEvents[0]?.type !== "created" ||
+          journal.lifecycleEvents[0]?.toStatus !== "draft") {
+        throw new AccountingPersistenceValidationError([{
+          code: "inconsistent",
+          path: "journal",
+          message: "Only an initial version-one draft with one creation event can be created.",
+        }]);
+      }
+      const key = journalKey(journal.bookId, journal.id);
+      if (journals.has(key)) {
+        throw new AccountingPersistenceConflictError("A journal with this identifier already exists.", {
+          bookId: journal.bookId,
+          journalId: journal.id,
+        });
+      }
+      const stored = freezeJournalEntry(journal);
+      journals.set(key, stored);
+      bump(journalRevisions, journal.bookId);
+      return freezeJournalEntry(stored);
+    },
+
+    async appendSnapshot(journal, expectedVersion) {
+      const key = journalKey(journal.bookId, journal.id);
+      const current = journals.get(key);
+      if (current === undefined) {
+        throw new AccountingPersistenceConflictError("The journal snapshot to transition was not found.", {
+          bookId: journal.bookId,
+          journalId: journal.id,
+        });
+      }
+      if (!Number.isSafeInteger(expectedVersion) ||
+          current.version !== expectedVersion ||
+          journal.version !== expectedVersion + 1) {
+        throw new AccountingPersistenceConflictError("Journal snapshot version does not match the expected version.", {
+          bookId: journal.bookId,
+          journalId: journal.id,
+          expectedVersion,
+          actualVersion: current.version,
+        });
+      }
+      if (current.status === "posted" || current.status === "reversed" ||
+          journal.status === "posted" || journal.status === "reversed" ||
+          journal.posting !== undefined ||
+          journalContentFingerprint(current) !== journalContentFingerprint(journal) ||
+          journal.lifecycleEvents.length !== current.lifecycleEvents.length + 1 ||
+          !sameJson(journal.lifecycleEvents.slice(0, -1), current.lifecycleEvents)) {
+        throw new AccountingPersistenceValidationError([{
+          code: "inconsistent",
+          path: "journal",
+          message: "A lifecycle append must preserve accounting content and append exactly one pre-posting event.",
+        }]);
+      }
+      const event = journal.lifecycleEvents[journal.lifecycleEvents.length - 1];
+      if (event === undefined || event.fromStatus !== current.status || event.toStatus !== journal.status) {
+        throw new AccountingPersistenceValidationError([{
+          code: "inconsistent",
+          path: "journal.lifecycleEvents",
+          message: "The appended lifecycle event must describe the stored-to-new status transition.",
+        }]);
+      }
+      const stored = freezeJournalEntry(journal);
+      journals.set(key, stored);
+      bump(journalRevisions, journal.bookId);
+      return freezeJournalEntry(stored);
+    },
+
+    async getJournal(bookId, journalId) {
+      const journal = journals.get(journalKey(bookId, journalId));
+      return journal === undefined ? undefined : freezeJournalEntry(journal);
+    },
+
+    async queryJournals(filter) {
+      validateDateRange(filter.accountingDateFromInclusive, filter.accountingDateToExclusive);
+      const limit = pageLimit(filter.limit);
+      const signature = stableJson({
+        bookId: filter.bookId,
+        accountingPeriodId: filter.accountingPeriodId ?? null,
+        statuses: filter.statuses === undefined ? null : [...filter.statuses].sort(),
+        accountingDateFromInclusive: filter.accountingDateFromInclusive ?? null,
+        accountingDateToExclusive: filter.accountingDateToExclusive ?? null,
+      });
+      const generation = getRevision(journalRevisions, filter.bookId);
+      const after = readCursor(filter.cursor, generation, signature);
+      const matches = [...journals.values()]
+        .filter((journal) => journal.bookId === filter.bookId)
+        .filter((journal) => filter.accountingPeriodId === undefined ||
+          journal.accountingPeriodId === filter.accountingPeriodId)
+        .filter((journal) => filter.statuses === undefined || filter.statuses.includes(journal.status))
+        .filter((journal) => filter.accountingDateFromInclusive === undefined ||
+          journal.accountingDate >= filter.accountingDateFromInclusive)
+        .filter((journal) => filter.accountingDateToExclusive === undefined ||
+          journal.accountingDate < filter.accountingDateToExclusive)
+        .sort((left, right) => left.id.localeCompare(right.id))
+        .filter((journal) => after === undefined || journal.id.localeCompare(after) > 0);
+      const items = matches.slice(0, limit).map((journal) => freezeJournalEntry(journal));
+      const nextCursor = matches.length > limit && items.length > 0
+        ? writeCursor(generation, signature, items[items.length - 1]!.id)
+        : undefined;
+      return Object.freeze({
+        items: Object.freeze(items),
+        ...(nextCursor === undefined ? {} : { nextCursor }),
+      });
+    },
+
+    async getRevision(bookId) {
+      return getRevision(journalRevisions, bookId);
+    },
+
+    async commitBatch(batch: PreparedJournalPostingBatch) {
+      const batchKey = journalBatchKey(batch.bookId, batch.idempotencyKey);
+      const prior = journalBatches.get(batchKey);
+      if (prior !== undefined) {
+        if (prior.fingerprint !== batch.requestFingerprint) {
+          throw new JournalIdempotencyConflictError(batch.bookId, batch.idempotencyKey);
+        }
+        return cloneJournalCommitResult(prior.result, "replayed");
+      }
+
+      if (batch.journals.length === 0) {
+        throw new AccountingPersistenceValidationError([{
+          code: "required",
+          path: "journals",
+          message: "A committed journal batch must contain at least one journal.",
+        }]);
+      }
+      const seenJournalIds = new Set<string>();
+      for (const [index, posted] of batch.journals.entries()) {
+        if (posted.bookId !== batch.bookId || posted.status !== "posted" ||
+            posted.posting === undefined ||
+            posted.posting.batchId !== batch.id ||
+            posted.posting.idempotencyKey !== batch.idempotencyKey ||
+            posted.posting.requestFingerprint !== batch.requestFingerprint ||
+            seenJournalIds.has(posted.id)) {
+          throw new AccountingPersistenceValidationError([{
+            code: "inconsistent",
+            path: \`journals[\${index}]\`,
+            message: "Committed journals must be unique, posted, and match the batch metadata.",
+          }]);
+        }
+        seenJournalIds.add(posted.id);
+        const existing = journals.get(journalKey(batch.bookId, posted.id));
+        if (existing !== undefined &&
+            (existing.status !== "approved" ||
+             existing.version + 1 !== posted.version ||
+             journalContentFingerprint(existing) !== journalContentFingerprint(posted))) {
+          throw new AccountingPersistenceConflictError("The journal is not at the approved version expected by the posting batch.", {
+            bookId: batch.bookId,
+            journalId: posted.id,
+            currentVersion: existing.version,
+            postedVersion: posted.version,
+          });
+        }
+      }
+
+      const seenOriginals = new Set<string>();
+      for (const [index, reversed] of batch.reversedOriginals.entries()) {
+        const key = journalKey(batch.bookId, reversed.id);
+        const current = journals.get(key);
+        if (current === undefined || current.status !== "posted" ||
+            reversed.status !== "reversed" ||
+            reversed.version !== current.version + 1 ||
+            reversed.reversedByJournalId === undefined ||
+            journalContentFingerprint(current) !== journalContentFingerprint(reversed) ||
+            seenOriginals.has(reversed.id)) {
+          throw new AccountingPersistenceConflictError("A reversal requires the current posted original journal and its next reversed snapshot.", {
+            bookId: batch.bookId,
+            journalId: reversed.id,
+            reversalIndex: index,
+          });
+        }
+        seenOriginals.add(reversed.id);
+      }
+
+      const result: JournalPostingCommitResult = Object.freeze({
+        outcome: "committed",
+        batchId: batch.id,
+        requestFingerprint: batch.requestFingerprint,
+        journals: Object.freeze(batch.journals.map((journal) => freezeJournalEntry(journal))),
+        reversedOriginals: Object.freeze(batch.reversedOriginals.map((journal) => freezeJournalEntry(journal))),
+      });
+
+      // All validation is complete. The following synchronous map writes are atomic
+      // from this adapter's event-loop perspective; no await occurs within the mutation.
+      for (const journal of result.journals) {
+        journals.set(journalKey(batch.bookId, journal.id), journal);
+      }
+      for (const journal of result.reversedOriginals) {
+        journals.set(journalKey(batch.bookId, journal.id), journal);
+      }
+      journalBatches.set(batchKey, { fingerprint: batch.requestFingerprint, result });
+      bump(journalRevisions, batch.bookId);
+      return cloneJournalCommitResult(result, "committed");
+    },
+  };
+
+  const generalLedgerRepository: GeneralLedgerRepository = {
+    async appendBatch(batch) {
+      const key = projectionBatchKey(batch.bookId, batch.id);
+      const prior = projectionBatches.get(key);
+      if (prior !== undefined) {
+        if (prior.fingerprint !== batch.requestFingerprint) {
+          throw new GeneralLedgerProjectionConflictError(batch.bookId, batch.id);
+        }
+        return cloneLedgerCommitResult(prior.result, "replayed");
+      }
+      validateProjectionBatch(batch);
+      const prepared: GeneralLedgerPosting[] = batch.postings.map(cloneLedgerPosting);
+      const uniqueKeys = new Set<string>();
+      for (const posting of prepared) {
+        const key = postingKey(posting.bookId, posting.id);
+        if (uniqueKeys.has(key) || ledgerPostings.has(key)) {
+          throw new AccountingPersistenceConflictError("A General Ledger posting with this source identity already exists.", {
+            bookId: posting.bookId,
+            journalId: posting.journalId,
+            journalLineId: posting.journalLineId,
+          });
+        }
+        uniqueKeys.add(key);
+      }
+      const result: GeneralLedgerProjectionCommitResult = Object.freeze({
+        outcome: "committed",
+        batchId: batch.id,
+        requestFingerprint: batch.requestFingerprint,
+        postings: Object.freeze(prepared),
+      });
+      for (const posting of prepared) {
+        ledgerPostings.set(postingKey(posting.bookId, posting.id), posting);
+      }
+      projectionBatches.set(key, { fingerprint: batch.requestFingerprint, result });
+      bump(projectionRevisions, batch.bookId);
+      return cloneLedgerCommitResult(result, "committed");
+    },
+
+    async getPosting(bookId, id) {
+      const posting = ledgerPostings.get(postingKey(bookId, id));
+      return posting === undefined ? undefined : cloneLedgerPosting(posting);
+    },
+
+    async queryPostings(filter) {
+      validateDateRange(filter.accountingDateFromInclusive, filter.accountingDateToExclusive);
+      const limit = pageLimit(filter.limit);
+      const signature = stableJson({
+        bookId: filter.bookId,
+        accountingPeriodId: filter.accountingPeriodId ?? null,
+        accountIds: filter.accountIds === undefined ? null : [...filter.accountIds].sort(),
+        accountingDateFromInclusive: filter.accountingDateFromInclusive ?? null,
+        accountingDateToExclusive: filter.accountingDateToExclusive ?? null,
+        dimensionFilters: filter.dimensionFilters === undefined
+          ? null
+          : [...filter.dimensionFilters].sort((left, right) =>
+              left.dimensionId.localeCompare(right.dimensionId) ||
+              left.valueCode.localeCompare(right.valueCode)),
+      });
+      const generation = getRevision(projectionRevisions, filter.bookId);
+      const after = readCursor(filter.cursor, generation, signature);
+      const matches = [...ledgerPostings.values()]
+        .filter((posting) => posting.bookId === filter.bookId)
+        .filter((posting) => filter.accountingPeriodId === undefined ||
+          posting.accountingPeriodId === filter.accountingPeriodId)
+        .filter((posting) => filter.accountIds === undefined || filter.accountIds.includes(posting.accountId))
+        .filter((posting) => filter.accountingDateFromInclusive === undefined ||
+          posting.accountingDate >= filter.accountingDateFromInclusive)
+        .filter((posting) => filter.accountingDateToExclusive === undefined ||
+          posting.accountingDate < filter.accountingDateToExclusive)
+        .filter((posting) => matchesDimensions(posting, filter.dimensionFilters))
+        .sort(comparePostings)
+        .filter((posting) => after === undefined || postingSortKey(posting).localeCompare(after) > 0);
+      const items = matches.slice(0, limit).map(cloneLedgerPosting);
+      const nextCursor = matches.length > limit && items.length > 0
+        ? writeCursor(generation, signature, postingSortKey(items[items.length - 1]!))
+        : undefined;
+      return Object.freeze({
+        items: Object.freeze(items),
+        ...(nextCursor === undefined ? {} : { nextCursor }),
+      });
+    },
+
+    async getProjectionRevision(bookId) {
+      return getRevision(projectionRevisions, bookId);
+    },
+
+    async replaceProjection(input: ReplaceGeneralLedgerProjectionInput) {
+      const rebuild = input.rebuild;
+      const currentProjectionRevision = getRevision(projectionRevisions, rebuild.bookId);
+      const currentJournalRevision = getRevision(journalRevisions, rebuild.bookId);
+      const previousFingerprint = rebuildFingerprints.get(rebuild.bookId);
+      if (previousFingerprint === rebuild.sourceHistoryFingerprint &&
+          currentJournalRevision === rebuild.sourceHistoryRevision) {
+        const count = [...ledgerPostings.values()].filter((posting) => posting.bookId === rebuild.bookId).length;
+        return Object.freeze({
+          outcome: "unchanged",
+          projectionRevision: currentProjectionRevision,
+          postingCount: count,
+        });
+      }
+      if (input.expectedProjectionRevision !== currentProjectionRevision ||
+          rebuild.sourceHistoryRevision !== currentJournalRevision) {
+        throw new AccountingPersistenceConflictError("The source journal history or ledger projection changed while the rebuild was being prepared.", {
+          bookId: rebuild.bookId,
+          expectedProjectionRevision: input.expectedProjectionRevision,
+          actualProjectionRevision: currentProjectionRevision,
+          expectedJournalRevision: rebuild.sourceHistoryRevision,
+          actualJournalRevision: currentJournalRevision,
+        });
+      }
+
+      const prepared = rebuild.postings.map(cloneLedgerPosting);
+      const nextKeys = new Set<string>();
+      for (const posting of prepared) {
+        if (posting.bookId !== rebuild.bookId || nextKeys.has(postingKey(posting.bookId, posting.id))) {
+          throw new AccountingPersistenceValidationError([{
+            code: "inconsistent",
+            path: "rebuild.postings",
+            message: "A rebuild must contain unique postings for exactly one ledger book.",
+          }]);
+        }
+        if (!(posting.amount instanceof MajikMoney) ||
+            posting.amount.toMinorBigInt() <= 0n ||
+            posting.amount.currency.code !== posting.currencyCode) {
+          throw new AccountingPersistenceValidationError([{
+            code: "invalid-value",
+            path: "rebuild.postings.amount",
+            message: "A rebuilt posting must contain a positive MajikMoney amount in its declared currency.",
+          }]);
+        }
+        nextKeys.add(postingKey(posting.bookId, posting.id));
+      }
+
+      // This replaces only derived General Ledger rows. Journal history is untouched.
+      for (const [key, posting] of ledgerPostings.entries()) {
+        if (posting.bookId === rebuild.bookId) ledgerPostings.delete(key);
+      }
+      for (const posting of prepared) {
+        ledgerPostings.set(postingKey(posting.bookId, posting.id), posting);
+      }
+      rebuildFingerprints.set(rebuild.bookId, rebuild.sourceHistoryFingerprint);
+      const projectionRevision = bump(projectionRevisions, rebuild.bookId);
+      return Object.freeze({
+        outcome: "rebuilt",
+        projectionRevision,
+        postingCount: prepared.length,
+      });
+    },
+  };
+
+  return Object.freeze({
+    journals: journalRepository,
+    generalLedger: generalLedgerRepository,
+  });
+}
+
+function validateProjectionBatch(batch: {
+  readonly bookId: LedgerBookId;
+  readonly id: string;
+  readonly sourceJournalRequestFingerprint: string;
+  readonly requestFingerprint: string;
+  readonly postings: readonly GeneralLedgerPosting[];
+}): void {
+  if (batch.postings.length === 0 || batch.postings.length > 5_000) {
+    throw new AccountingPersistenceValidationError([{
+      code: "resource-limit",
+      path: "postings",
+      message: "A General Ledger projection batch must contain between 1 and 5,000 postings.",
+    }]);
+  }
+  const invalid = batch.postings.find((posting) =>
+    posting.bookId !== batch.bookId ||
+    posting.sourceJournalBatchId !== batch.id ||
+    posting.sourceJournalRequestFingerprint !== batch.sourceJournalRequestFingerprint ||
+    !(posting.amount instanceof MajikMoney) ||
+    posting.amount.toMinorBigInt() <= 0n ||
+    posting.amount.currency.code !== posting.currencyCode);
+  if (invalid !== undefined) {
+    throw new AccountingPersistenceValidationError([{
+      code: "inconsistent",
+      path: "postings",
+      message: "Every projection posting must match its source batch/book and contain a positive MajikMoney amount.",
+    }]);
+  }
+  if (batch.requestFingerprint.length === 0 || batch.sourceJournalRequestFingerprint.length === 0) {
+    throw new AccountingPersistenceValidationError([{
+      code: "required",
+      path: "requestFingerprint",
+      message: "Projection and source fingerprints are required.",
+    }]);
+  }
+}
+
+function cloneLedgerPosting(posting: GeneralLedgerPosting): GeneralLedgerPosting {
+  const amount = MajikMoney.fromMinor(posting.amount.toMinorString(), posting.currencyCode);
+  Object.freeze(amount);
+  return Object.freeze({
+    ...posting,
+    id: Object.freeze({ ...posting.id }),
+    amount,
+    dimensions: Object.freeze(posting.dimensions.map((item) => Object.freeze({ ...item }))),
+    postedBy: Object.freeze({ ...posting.postedBy }),
+  });
+}
+
+function cloneJournalCommitResult(
+  result: JournalPostingCommitResult,
+  outcome: "committed" | "replayed",
+): JournalPostingCommitResult {
+  return Object.freeze({
+    ...result,
+    outcome,
+    journals: Object.freeze(result.journals.map(freezeJournalEntry)),
+    reversedOriginals: Object.freeze(result.reversedOriginals.map(freezeJournalEntry)),
+  });
+}
+
+function cloneLedgerCommitResult(
+  result: GeneralLedgerProjectionCommitResult,
+  outcome: "committed" | "replayed",
+): GeneralLedgerProjectionCommitResult {
+  return Object.freeze({
+    ...result,
+    outcome,
+    postings: Object.freeze(result.postings.map(cloneLedgerPosting)),
+  });
+}
+
+function journalContentFingerprint(journal: JournalEntry): string {
+  return stableJson({
+    id: journal.id,
+    entityId: journal.entityId,
+    bookId: journal.bookId,
+    accountingBasisId: journal.accountingBasisId,
+    accountingPeriodId: journal.accountingPeriodId,
+    chartOfAccountsId: journal.chartOfAccountsId,
+    journalType: journal.journalType,
+    accountingDate: journal.accountingDate,
+    documentDate: journal.documentDate ?? null,
+    transactionDate: journal.transactionDate ?? null,
+    effectiveDate: journal.effectiveDate ?? null,
+    memo: journal.memo,
+    reference: journal.reference ?? null,
+    lines: journal.lines.map((line) => ({
+      id: line.id,
+      lineNumber: line.lineNumber,
+      accountId: line.accountId,
+      side: line.side,
+      amount: line.amount.toJSON(),
+      description: line.description ?? null,
+      dimensions: line.dimensions ?? [],
+      reversesLineId: line.reversesLineId ?? null,
+    })),
+    sourceTransactionReference: journal.sourceTransactionReference ?? null,
+    reversalOfJournalId: journal.reversalOfJournalId ?? null,
+    audit: journal.audit,
+  });
+}
+
+function journalKey(bookId: string, journalId: string): string {
+  return \`\${bookId}\u0000\${journalId}\`;
+}
+
+function journalBatchKey(bookId: string, idempotencyKey: string): string {
+  return \`\${bookId}\u0000\${idempotencyKey}\`;
+}
+
+function projectionBatchKey(bookId: string, batchId: string): string {
+  return \`\${bookId}\u0000\${batchId}\`;
+}
+
+function postingKey(bookId: string, id: LedgerPostingId): string {
+  return \`\${bookId}\u0000\${id.journalId}\u0000\${id.journalLineId}\`;
+}
+
+function postingSortKey(posting: GeneralLedgerPosting): string {
+  return \`\${posting.accountingDate}\u0000\${posting.journalId}\u0000\${String(posting.lineNumber).padStart(12, "0")}\`;
+}
+
+function comparePostings(left: GeneralLedgerPosting, right: GeneralLedgerPosting): number {
+  return postingSortKey(left).localeCompare(postingSortKey(right));
+}
+
+function matchesDimensions(
+  posting: GeneralLedgerPosting,
+  filters: GeneralLedgerQueryFilter["dimensionFilters"],
+): boolean {
+  if (filters === undefined || filters.length === 0) return true;
+  return filters.every((filter) => posting.dimensions.some((assignment) =>
+    assignment.dimensionId === filter.dimensionId && assignment.valueCode === filter.valueCode));
+}
+
+function validateDateRange(from: string | undefined, toExclusive: string | undefined): void {
+  if (from !== undefined && toExclusive !== undefined && from >= toExclusive) {
+    throw new AccountingPersistenceValidationError([{
+      code: "out-of-range",
+      path: "accountingDateToExclusive",
+      message: "The exclusive end date must be later than the inclusive start date.",
+    }]);
+  }
+}
+
+function pageLimit(value: number | undefined): number {
+  const limit = value ?? DEFAULT_PAGE_SIZE;
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
+    throw new AccountingPersistenceValidationError([{
+      code: "resource-limit",
+      path: "limit",
+      message: \`Page size must be an integer between 1 and \${MAX_PAGE_SIZE}.\`,
+    }]);
+  }
+  return limit;
+}
+
+function writeCursor(generation: number, filter: string, after: string): string {
+  return encodeURIComponent(JSON.stringify({ generation, filter, after } satisfies CursorPayload));
+}
+
+function readCursor(cursor: string | undefined, generation: number, filter: string): string | undefined {
+  if (cursor === undefined) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(decodeURIComponent(cursor)) as unknown;
+  } catch {
+    throw new AccountingPersistenceCursorError("Query cursor is malformed.");
+  }
+  if (parsed === null || typeof parsed !== "object") {
+    throw new AccountingPersistenceCursorError("Query cursor is malformed.");
+  }
+  const payload = parsed as Record<string, unknown>;
+  if (payload.generation !== generation || payload.filter !== filter || typeof payload.after !== "string") {
+    throw new AccountingPersistenceCursorError("Query cursor is stale or belongs to a different filter.", {
+      expectedGeneration: generation,
+    });
+  }
+  return payload.after;
+}
+
+function getRevision(revisions: ReadonlyMap<string, number>, key: string): number {
+  return revisions.get(key) ?? 0;
+}
+
+function bump(revisions: Map<string, number>, key: string): number {
+  const next = getRevision(revisions, key) + 1;
+  revisions.set(key, next);
+  return next;
+}
+
+function sameJson(left: unknown, right: unknown): boolean {
+  return stableJson(left) === stableJson(right);
+}
+
+function stableJson(value: unknown): string {
+  return JSON.stringify(sortKeys(value));
+}
+
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value !== null && typeof value === "object") {
+    const source = value as Record<string, unknown>;
+    const target: Record<string, unknown> = {};
+    for (const key of Object.keys(source).sort()) target[key] = sortKeys(source[key]);
+    return target;
+  }
+  return value;
+}
