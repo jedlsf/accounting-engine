@@ -12,6 +12,14 @@ import type {
   AccountingSourceReference,
 } from "../common/audit.js";
 import type { AccountingValidationIssue } from "../common/types.js";
+import type { AccountingPolicyReference } from "../financial-accounting/types.js";
+import type {
+  FinancialStatementLineValue,
+  FinancialStatementNote,
+  FinancialStatementProjection,
+  FinancialStatementProjectionColumn,
+  FinancialStatementProjectionStatement,
+} from "../financial-reporting/types.js";
 import type {
   DisclosureAssemblyInput,
   DisclosureMeasurement,
@@ -49,7 +57,7 @@ export function validateDisclosureAssemblyInput(
     issues.push(...validateAuditMetadata(input.audit));
   }
 
-  const projection = input.projection;
+  const projection: FinancialStatementProjection = input.projection;
   if (projection === undefined || projection === null || typeof projection !== "object") {
     add(issues, "required", "projection", "A complete Financial Reporting projection is required.");
     return Object.freeze(issues);
@@ -71,7 +79,7 @@ export function validateDisclosureAssemblyInput(
     add(issues, "out-of-range", "columnIndex", "Selected column index must identify an existing projection column.");
     return Object.freeze(issues);
   }
-  const column = projection.columns[input.columnIndex];
+  const column: FinancialStatementProjectionColumn | undefined = projection.columns[input.columnIndex];
   if (column === undefined || column === null || typeof column !== "object") {
     add(issues, "required", "projection.columns[" + input.columnIndex + "]", "Selected projection column must be an object.");
     return Object.freeze(issues);
@@ -128,7 +136,7 @@ export function validateDisclosureAssemblyInput(
 
   const statementLineIds = new Set<string>();
   let statementLineCount = 0;
-  column.statements.forEach((statement, statementIndex) => {
+  column.statements.forEach((statement: FinancialStatementProjectionStatement, statementIndex: number) => {
     if (statement === undefined || statement === null || typeof statement !== "object") {
       add(issues, "required", "column.statements[" + statementIndex + "]", "Statement projection must be an object.");
       return;
@@ -143,7 +151,7 @@ export function validateDisclosureAssemblyInput(
     }
     const linesToValidate = statement.lines.slice(0, remainingStatementLines);
     statementLineCount += linesToValidate.length;
-    linesToValidate.forEach((line, lineIndex) => {
+    linesToValidate.forEach((line: FinancialStatementLineValue, lineIndex: number) => {
       const path = "column.statements[" + statementIndex + "].lines[" + lineIndex + "]";
       if (line === undefined || line === null || typeof line !== "object") {
         add(issues, "required", path, "Statement line must be an object.");
@@ -164,7 +172,7 @@ export function validateDisclosureAssemblyInput(
     if (column.policyReferences.length > NOTES_AND_DISCLOSURES_LIMITS.maxPolicyReferences) {
       add(issues, "resource-limit", "column.policyReferences", "Selected column contains more policy snapshots than the supported maximum.");
     }
-    column.policyReferences.slice(0, NOTES_AND_DISCLOSURES_LIMITS.maxPolicyReferences).forEach((policy, index) => {
+    column.policyReferences.slice(0, NOTES_AND_DISCLOSURES_LIMITS.maxPolicyReferences).forEach((policy: AccountingPolicyReference, index: number) => {
       if (policy === undefined || policy === null || typeof policy !== "object") {
         add(issues, "required", "column.policyReferences[" + index + "]", "Policy reference must be an object.");
         return;
@@ -182,7 +190,7 @@ export function validateDisclosureAssemblyInput(
     if (column.notes.length > NOTES_AND_DISCLOSURES_LIMITS.maxNotes) {
       add(issues, "resource-limit", "column.notes", "Report column contains too many note metadata records.");
     }
-    column.notes.slice(0, NOTES_AND_DISCLOSURES_LIMITS.maxNotes).forEach((note, index) => {
+    column.notes.slice(0, NOTES_AND_DISCLOSURES_LIMITS.maxNotes).forEach((note: FinancialStatementNote, index: number) => {
       const path = "column.notes[" + index + "]";
       if (note === undefined || note === null || typeof note !== "object") {
         add(issues, "required", path, "Financial Reporting note metadata must be an object.");
@@ -235,7 +243,7 @@ export function validateDisclosureAssemblyInput(
     }
     const sectionsToValidate = noteInput.sections.slice(0, remainingSections);
     sectionCount += sectionsToValidate.length;
-    sectionsToValidate.forEach((section, sectionIndex) => {
+    sectionsToValidate.forEach((section: DisclosureSection, sectionIndex: number) => {
       const sectionPath = notePath + ".sections[" + sectionIndex + "]";
       if (section === undefined || section === null || typeof section !== "object") {
         add(issues, "required", sectionPath, "Disclosure section must be an object.");

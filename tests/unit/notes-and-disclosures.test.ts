@@ -11,6 +11,7 @@ import {
   validateDisclosureAssemblyInput,
 } from "../../src/core/notes-and-disclosures/index.js";
 import type {
+  CalculatedDisclosureSection,
   DisclosureAssemblyInput,
   DisclosureSection,
   DisclosureSectionId,
@@ -100,7 +101,7 @@ function baseSection(id: string, code: string): {
   };
 }
 
-function calculatedSection(amount = MajikMoney.fromMinor("12500", "PHP")): DisclosureSection {
+function calculatedSection(amount = MajikMoney.fromMinor("12500", "PHP")): CalculatedDisclosureSection {
   return {
     ...baseSection("section:calculated", "property-schedule"),
     kind: "calculated-schedule",
