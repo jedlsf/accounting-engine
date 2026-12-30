@@ -155,7 +155,10 @@ export function calculateTrialBalance(input: TrialBalanceCalculationInput): Tria
   const selectedPostings = input.postings.filter((posting) =>
     posting.accountingDate <= input.asOfDate &&
     (input.accountIds === undefined || input.accountIds.includes(posting.accountId)) &&
-    matchesDimensions(posting, filters));
+    matchesDimensions(posting, filters) &&
+    (posting.accountingDate < period.startDateInclusive ||
+      (posting.accountingPeriodId === period.id &&
+       isIncludedInStage(effectiveTypes.get(posting.journalId), input.stage))));
 
   for (const posting of selectedPostings) {
     if (posting.accountingDate >= period.startDateInclusive &&
