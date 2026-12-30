@@ -17,6 +17,8 @@ import type {
 } from "./types.js";
 import { AccountingPersistenceConflictError, AccountingPersistenceCursorError, AccountingPersistenceValidationError } from "./errors.js";
 
+const MAX_JOURNAL_POSTING_BATCHES_PER_CALL = 100;
+const MAX_JOURNAL_LINES_PER_POSTING_BATCH = 5_000;
 const DEFAULT_PAGE_SIZE = 100;
 const MAX_PAGE_SIZE = 500;
 
@@ -186,21 +188,33 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
         return cloneJournalCommitResult(prior.result, "replayed");
       }
 
-      if (batch.journals.length === 0) {
+      if (batch.journals.length === 0 || batch.journals.length > MAX_JOURNAL_POSTING_BATCHES_PER_CALL) {
         throw new AccountingPersistenceValidationError([{
-          code: "required",
+          code: "resource-limit",
           path: "journals",
-          message: "A committed journal batch must contain at least one journal.",
+          message: `A committed journal batch must contain between 1 and ${MAX_JOURNAL_POSTING_BATCHES_PER_CALL} journals.`,
+        }]);
+      }
+      if (batch.id.length === 0 || batch.idempotencyKey.length === 0 ||
+          batch.idempotencyKey.length > 128 ||
+          !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(batch.idempotencyKey) ||
+          batch.requestFingerprint.length === 0) {
+        throw new AccountingPersistenceValidationError([{
+          code: "invalid-format",
+          path: "batch",
+          message: "Posting batch ID, fingerprint, and 1–128 character idempotency key are required.",
         }]);
       }
       const seenJournalIds = new Set<string>();
+      let totalLines = 0;
       for (const [index, posted] of batch.journals.entries()) {
         if (posted.bookId !== batch.bookId || posted.status !== "posted" ||
             posted.posting === undefined ||
             posted.posting.batchId !== batch.id ||
             posted.posting.idempotencyKey !== batch.idempotencyKey ||
             posted.posting.requestFingerprint !== batch.requestFingerprint ||
-            seenJournalIds.has(posted.id)) {
+            seenJournalIds.has(posted.id) ||
+            !isValidPostedJournal(posted)) {
           throw new AccountingPersistenceValidationError([{
             code: "inconsistent",
             path: `journals[${index}]`,
@@ -208,6 +222,14 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
           }]);
         }
         seenJournalIds.add(posted.id);
+        totalLines += posted.lines.length;
+        if (totalLines > MAX_JOURNAL_LINES_PER_POSTING_BATCH) {
+          throw new AccountingPersistenceValidationError([{
+            code: "resource-limit",
+            path: "journals",
+            message: `A posting batch may contain at most ${MAX_JOURNAL_LINES_PER_POSTING_BATCH} journal lines.`,
+          }]);
+        }
         const existing = journals.get(journalKey(batch.bookId, posted.id));
         const postedEvent = posted.lifecycleEvents[posted.lifecycleEvents.length - 1];
         if (existing === undefined ||
@@ -562,6 +584,43 @@ function cloneLedgerCommitResult(
     outcome,
     postings: Object.freeze(result.postings.map(cloneLedgerPosting)),
   });
+}
+
+function isValidPostedJournal(journal: JournalEntry): boolean {
+  const supportedTypes = ["general", "adjusting", "opening", "closing", "reversal", "system"];
+  if (!supportedTypes.includes(journal.journalType) ||
+      journal.lines.length < 2 ||
+      journal.lines.length > 5_000 ||
+      journal.lifecycleEvents.length < 2) {
+    return false;
+  }
+  if (journal.journalType === "reversal" && journal.reversalOfJournalId === undefined) return false;
+  if (journal.journalType !== "reversal" && journal.reversalOfJournalId !== undefined) return false;
+
+  let debitMinor = 0n;
+  let creditMinor = 0n;
+  let currencyCode: string | undefined;
+  const lineIds = new Set<string>();
+  const lineNumbers = new Set<number>();
+  for (const line of journal.lines) {
+    if (typeof line.id !== "string" || line.id.length === 0 ||
+        typeof line.accountId !== "string" || line.accountId.length === 0 ||
+        !Number.isSafeInteger(line.lineNumber) || line.lineNumber < 1 ||
+        lineIds.has(line.id) || lineNumbers.has(line.lineNumber) ||
+        !(line.amount instanceof MajikMoney)) {
+      return false;
+    }
+    const amount = line.amount.toMinorBigInt();
+    if (amount <= 0n) return false;
+    if (currencyCode === undefined) currencyCode = line.amount.currency.code;
+    if (line.amount.currency.code !== currencyCode) return false;
+    if (line.side === "debit") debitMinor += amount;
+    else if (line.side === "credit") creditMinor += amount;
+    else return false;
+    lineIds.add(line.id);
+    lineNumbers.add(line.lineNumber);
+  }
+  return debitMinor === creditMinor;
 }
 
 function reversalLinesMatch(reversal: JournalEntry, original: JournalEntry): boolean {
