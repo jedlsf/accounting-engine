@@ -1,6 +1,6 @@
-# Specialized Accounting — Wave D Prototype
+# Specialized Accounting Foundations
 
-> **Status:** In progress; not a supported public API. The reviewed branch contains `wave-d.ts`, but the module barrel and policy/error dependencies it imports are not yet present. Package typecheck/build and consumer imports are therefore not verified.
+> **Status:** In progress; not a supported public API. The reviewed branch contains `foundations.ts`, but the module barrel and policy/error dependencies it imports are not yet present. Package typecheck/build and consumer imports are therefore not verified.
 
 ## Purpose
 
@@ -20,9 +20,9 @@ These are prototypes and validation helpers only. They do not implement a comple
 
 ## Outstanding integration work
 
-- Implement the policy-reference contract/resolver and specialized validation error imported by `wave-d.ts`, or refactor to existing supported policy/error APIs.
+- Implement the policy-reference contract/resolver and specialized validation error imported by `foundations.ts`, or refactor to existing supported policy/error APIs.
 - Define all referenced tax-assessment and specialist-measurement types with complete validation and JSDoc.
-- Align `tests/unit/wave-d-domains.test.ts` with actual API names and types.
+- Align `tests/unit/specialized-accounting-foundations.test.ts` with actual API names and types.
 - Add curated module barrels only after the domain contracts are stable.
 - Keep `src/core/index.ts` and `package.json` from referencing absent domain barrels; remove premature exports or implement and verify corresponding modules.
 - Add API Reference entries and public examples only after a packed-consumer import passes.

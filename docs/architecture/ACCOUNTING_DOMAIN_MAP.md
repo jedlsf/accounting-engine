@@ -67,7 +67,7 @@ Management, cost, and project outputs use explicit account classifications, posi
 
 ## Wave D implementation status and domain boundaries
 
-Wave D currently has a shared prototype source file at `src/core/specialized-accounting/wave-d.ts`. It is not yet a coherent public module: the local policy/error barrel it imports is absent, several referenced contracts are unresolved, the Wave D test imports do not align with the current helper names, and the public core/package export maps point to multiple domain barrels that are not present in the reviewed tree. Treat all listed functionality below as in progress and not consumer-verified.
+Wave D currently has a shared prototype source file at `src/core/specialized-accounting/foundations.ts`. It is not yet a coherent public module: the local policy/error barrel it imports is absent, several referenced contracts are unresolved, the Wave D test imports do not align with the current helper names, and the public core/package export maps point to multiple domain barrels that are not present in the reviewed tree. Treat all listed functionality below as in progress and not consumer-verified.
 
 | Milestone | Domain | Prototype present in shared file | Not yet implemented / ownership boundary |
 |---|---|---|---|
