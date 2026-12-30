@@ -262,12 +262,11 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [ ] Add book/basis/account/period scoping, confirmations, partial settlement, exception reasons and idempotent import/replay semantics.
 - [ ] Test wrong transaction/counterparty, reciprocal direction, variance sign, duplicate source, currency and period differences.
 
-**Consolidation — runtime pending**
-- [ ] Add effective-dated group scope with source-backed ownership/control, entity inclusion, accounting basis, reporting period and currency.
-- [ ] Add separate, balanced, reversible consolidation adjustment/elimination entries linked to subsidiary journals/lines.
-- [ ] Add foreign-operation translation, ownership changes, NCI evidence and consolidated statement projections.
-- [ ] Ensure subsidiary journals and entity GL projections are never mutated.
-- [ ] Test nested groups, excluded entities, ownership changes, period/basis mismatch, elimination reversal and deterministic rebuild.
+**Consolidation — bounded scope and pre-translated projection prototype present**
+- [x] Add a source-backed effective-dated scope snapshot with parent/book/basis/period/currency and explicit entity membership, method and ownership fields.
+- [x] Project only caller-pretranslated, scope-method-applied entity balances and validate separate posted elimination evidence; never mutate subsidiary journals or entity GL projections.
+- [ ] Resolve legal control/consolidation method, compute ownership/NCI, perform foreign-operation translation, and generate/reverse approved elimination journals.
+- [ ] Add consolidated financial-statement projections, nested groups, ownership changes, exclusions, period/basis boundaries and deterministic rebuild tests.
 
 ### Milestone 12 — Philippine frameworks and regulatory overlays
 
@@ -282,10 +281,11 @@ Wave B's exit condition is met by report-level identification and immutable rete
 - [ ] Implement individual regulator schedules/mappings only against official schema versions and approved entity scope.
 - [ ] Test amendment/supersession, dates, applicability, unsupported schedules and report reproducibility.
 
-**Government accounting — posted-effect validator prototype only**
+**Government accounting — posted-effect and caller-supplied budget-control prototypes**
 - [x] Validate a government effect against authority/source and posted journal context.
-- [ ] Add appropriation/allotment/obligation/disbursement control snapshots and calculations using authoritative external budget inputs.
-- [ ] Add COA chart/manual mappings and IPSAS/PAG statement behavior only after current source review and professional approval.
+- [x] Capture caller-supplied appropriation, allotment, obligation and disbursement balances with effective policy/source context and exact arithmetic for unobligated appropriation, unobligated allotment and unpaid obligations.
+- [ ] Integrate authoritative budget-source versions, agency/account mappings, adjustment/reversion workflows and COA chart/manual mappings.
+- [ ] Implement IPSAS/PAG statement behavior only after current source review and professional approval.
 
 ### Milestone 13 — Further specialist and global frameworks
 
