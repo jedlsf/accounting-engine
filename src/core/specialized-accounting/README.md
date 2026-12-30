@@ -16,13 +16,14 @@ This directory is the shared experimental foundation for Wave D specialized acco
 - Report-artifact evidence manifest creation; `submitted-by-consumer` is consumer-provided evidence, not regulator acceptance.
 - Tax-assessment journal recorder for an externally determined assessment, a government-effect/journal validator, and caller-valued sector measurement aggregation.
 
-These are prototypes and validation helpers only. The tax recorder accepts an externally determined assessment and checks balanced journal evidence; the industry helper only aggregates caller-valued monetary measurements. They do not implement complete accounting treatments, framework packs, regulator schedules, consolidation, government budget controls or public workflows.
+These are prototypes and validation helpers only. The tax recorder accepts an externally determined assessment and checks balanced journal evidence; the industry helper only aggregates caller-valued monetary measurements. They do not implement complete accounting treatments, framework packs, regulator schedules, legal consolidation decisions, ownership/NCI calculations, translation, budget execution workflows or public-sector statement/reporting packs.
 
 ## Outstanding integration work
 
 - Split the shared prototype into domain-owned modules with narrowly scoped types, validation, factories, tests and READMEs.
 - Expand adversarial tests for policy scope/date boundaries, FX quote evidence and rounding, journal-link mismatches, duplicate/replayed source facts and immutable snapshots.
-- Implement consolidation scope/projection and government budget-control calculations only as separately scoped, source-backed modules; current focused tests make no claim that these APIs exist.
+- Complete consolidation legal-control determinations, ownership/NCI, foreign-operation translation and approval/reversal workflows; current projection accepts only pretranslated and scope-method-applied balances plus posted elimination evidence.
+- Integrate authoritative government budget-source versions, adjustments/reversions, agency/account mappings and COA/PAG reporting; current budget calculations only use caller-supplied snapshots.
 - Add curated root/package exports only after each domain contract is stable, tested and verified through a packed consumer.
 - Wave D domain paths are intentionally omitted from `src/core/index.ts` and `package.json` until their module barrels, implementation, tests, and packed-consumer verification exist.
 - Add API Reference entries and public examples only after a packed-consumer import passes.
