@@ -275,56 +275,101 @@ Exit criteria:
 
 ## Phase 10 — Foreign currency, lease, financial instruments, and tax accounting
 
+> Wave D implementation status: bounded contract foundations are added in this branch. No complete standards interpretation, actuarial model, tax calculation, or automated rate selection is included.
+
 Deliver:
-- Foreign currency accounting and explicit exchange-difference workflows.
-- Lease accounting schedules and postings under selected framework versions.
-- Financial-instrument accounting extensions where supported.
-- Current/deferred tax accounting balances and reconciliation.
-- Tax Engine integration ports without embedding tax law in Accounting Engine.
+- Exact effective-dated policy references with authority, source links, jurisdiction, scope, review date, implementation maturity and limitations.
+- Explicit rational FX quote records, caller-selected rounding, BigInt minor-unit conversion, monetary position and caller-classified remeasurement results.
+- Caller-valued lease accounting records and bounded schedules; period recognition requires exact posted journal links for principal, cash, interest and depreciation.
+- Financial instrument identity/classification snapshots and external gross/fair-value/ECL measurement inputs with source evidence and posted journal links.
+- Current/deferred tax assessment capture with jurisdiction, regime, external rule-set ID/version, source references, account mappings, policy and journal evidence.
+- Dedicated public entrypoints, JSDoc, tests and README documentation.
+
+Explicit non-goals:
+- Automatic exchange-rate choice, exchangeability assessment or foreign-operation translation policy.
+- Lease identification/exemption assessment, discount-rate selection, present-value calculation, or term judgements.
+- IFRS/PFRS 9 classification, effective-interest, ECL, fair-value or hedge-effectiveness calculations.
+- Taxable-income, tax-rate, credit, return, filing or legal interpretation.
 
 Exit criteria:
-- Currency/rate/date conventions are explicit.
-- Tax computations are sourced from selected versioned tax rules outside this engine.
-- Framework-specific treatment and limitations are documented.
+- Policy IDs/versions, effective dates, quote direction/rational convention, rounding and currency context are explicit.
+- Currency conversions and differences use exact MajikMoney/BigInt minor-unit arithmetic.
+- Schedule/measurement effects require matching posted journal and source evidence.
+- External calculation results retain method/source fingerprints and versions.
+- Qualified review and regression/consumer verification are recorded before any framework-specific treatment is claimed.
 
 ## Phase 11 — Intercompany and consolidation accounting
 
-Deliver:
-- Intercompany accounts, confirmations, settlement matching, and elimination journals.
-- Group hierarchy, consolidation scope, translation and adjustment entries.
-- Consolidated reporting projections and non-controlling-interest accounting metadata.
-
-Exit criteria:
-- Consolidation scope and ownership inputs are explicit.
-- Eliminations preserve source references.
-- Consolidated reports can be reproduced.
-
-## Phase 12 — Philippine specialized framework and regulator packs
+> Wave D implementation status: reciprocal balance and group-projection contracts are added; ownership/control and consolidation-method judgements remain caller-reviewed.
 
 Deliver:
-- CDA amended cooperative financial reporting framework support.
-- IPSAS with Philippine Application Guidance and applicable COA government accounting mappings.
-- BSP Financial Reporting Package and Manual of Accounts adapter.
-- Insurance Commission/PFRS 17 reporting extensions.
-- BIR books-of-accounts and computerized accounting records/export adapter.
+- Entity-side intercompany receivable/payable snapshots with transaction/counterparty identity and source provenance.
+- Exact reciprocal matching and counterparty confirmation evidence; mismatches remain visible.
+- Explicit consolidation scope for parent and components, books, bases, method, ownership percentage and effective windows.
+- Component projection in reporting currency using caller-provided mappings/translations and a flag that confirms upstream ownership/method adjustments were applied.
+- Elimination amounts linked to posted journals in the consolidation book/entity/basis/account.
+- Reproducible source lineage for component balances and elimination entries.
+
+Explicit non-goals:
+- Automatic control determination, acquisition/disposal accounting, equity-method calculation, non-controlling-interest measurement, settlement or elimination-journal creation.
+- Silent netting of reciprocal mismatches.
+- Automatic foreign-operation translation or currency-rate selection.
 
 Exit criteria:
-- Each pack has current official source references and effective dates.
-- Each overlay is distinct from the accounting framework.
-- Regulator formats and recordkeeping status are not overstated as certification or approval.
+- Component entity/book/basis/method/date context is explicit and validated.
+- Method/ownership workpaper evidence is available before a component contributes.
+- Elimination signed amount matches the linked posted journal line.
+- Group projection preserves component, source and elimination lineage.
+- Multi-book/multi-currency integration tests and qualified consolidation review are recorded before statutory group reporting claims.
 
-## Phase 13 — Specialized accounting and further global frameworks
+## Phase 12 — Philippine specialized framework and regulatory overlays
+
+> Wave D implementation status: source catalogues are metadata-only. No regulator report renderer, filing connector, computerized-system registration or compliance verifier is included.
 
 Deliver:
-- Fund, nonprofit, government, cooperative, and specialized industry extensions.
-- Agriculture/biological asset, insurance, financial services, extractive, utility, and other bounded sector modules.
-- US GAAP and other global/local framework packs as prioritized and researched.
-- Additional language, localization, and report presentation support where justified.
+- Specialized framework metadata for CDA MC 2022-25, IPSAS with Philippine Application Guidance / COA Circular 2021-004, IPSASB 2026 Handbook, FASB ASC, IASB-issued IFRS and SEC MC 22-2026 adoption sources.
+- A separate regulator/recordkeeping catalogue for IC CL 2025-04, BSP CL 2026-002, SEC MC 22-2026, BIR RMO 9-2021, BIR RMC 65-2025 and BIR RMC 123-2026.
+- Distinct date fields for issue/publication, source-as-of, mandatory effective, early-application, compliance deadline, commencement, and publication/filing-dependent effectivity.
+- Per-entry source links, source review date, implementation maturity, scope limitations and a stable exact-ID lookup.
+- Reporting artifact manifests binding output fingerprints to reporting context, framework/overlay metadata, policies and source provenance.
+
+Explicit non-goals:
+- CDA/COA/BSP/IC/SEC/BIR certification, portal submission, registration, e-invoicing or tax filing.
+- Treating issue/publication/source-as-of dates as universal effective-from dates.
+- Treating regulator/recordkeeping overlays as GAAP frameworks.
+- Inferring taxpayer, institution, issuer or cooperative eligibility.
 
 Exit criteria:
-- Each specialized module has an explicit owner and non-goals.
-- Framework source and professional review evidence are retained.
-- Global compatibility does not require country-specific branches of the general ledger.
+- Every catalogue entry has an authoritative source and current source-review date.
+- Source supersession, entity/institution scope and individual pronouncement dates are revalidated before release.
+- Framework and regulator overlays remain separate, versioned records.
+- Each claimed output has executable validation/tests, dedicated documentation and qualified professional review.
+- Report manifests never imply regulator acceptance or compliance merely because the SDK validated the data.
+
+## Phase 13 — Further specialist and global framework foundations
+
+> Wave D implementation status: source-linked accounting-side records and metadata foundations are added. Domain-specific recognition/measurement rules remain separately scoped and professionally reviewed work.
+
+Deliver:
+- Fund restrictions and contribution/transfer/expense/release movements with exact balances and posted journal evidence.
+- Nonprofit donation/grant and expense activity grouped by explicit donor restriction/function/currency with source lineage.
+- Cooperative member share-capital and patronage events with policy, source and journal references.
+- Government appropriation/allotment/obligation/disbursement snapshots and availability calculations from source-supplied controls.
+- Specialist-industry measurement records with sector/fact-kind/method, assumptions fingerprint, policy, source and posted journal linkage.
+- Metadata-only local/global framework references and reporting artifact manifests.
+- Public exports, domain READMEs, API reference, tests, ADRs and routing guidance.
+
+Explicit non-goals:
+- Donor restriction eligibility/release judgement, legal cooperative classification, government spending authority or budget approval.
+- Insurance actuarial/technical reserves, biological-asset valuation, decommissioning estimates, prudential capital and other sector-specific calculations.
+- Assuming IPSAS/IFRS/FASB/sector catalogue entries implement their standards.
+
+Exit criteria:
+- Each specialist domain has a bounded public contract, owner, source/policy provenance, limitations, tests, README and agent routing.
+- Monetary summaries use MajikMoney and exact minor units; posted effects preserve journal lineage.
+- Framework/adoption and regulator overlays remain separately identified and effective-dated.
+- Qualified professional review is recorded before sector/framework-specific accounting treatment is claimed.
+- Full regression, typecheck/build and packed-consumer import evidence is retained.
 
 ## Phase 14 — Production hardening and ecosystem integration
 
