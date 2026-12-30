@@ -179,11 +179,6 @@
       "import": "./dist/core/specialized-industry-accounting/index.js",
       "default": "./dist/core/specialized-industry-accounting/index.js"
     },
-    "./specialized-framework-support": {
-      "types": "./dist/core/specialized-framework-support/index.d.ts",
-      "import": "./dist/core/specialized-framework-support/index.js",
-      "default": "./dist/core/specialized-framework-support/index.js"
-    },
     "./regulatory-overlays": {
       "types": "./dist/core/regulatory-overlays/index.d.ts",
       "import": "./dist/core/regulatory-overlays/index.js",

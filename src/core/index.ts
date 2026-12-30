@@ -25,7 +25,7 @@ export * from "./management-accounting/index.js";
 export * from "./cost-accounting/index.js";
 export * from "./project-accounting/index.js";
 
-// Wave D — advanced, group, sector and jurisdictional accounting.
+// Specialized, group, sector, and jurisdiction-specific accounting.
 export * from "./specialized-accounting/index.js";
 export * from "./foreign-currency-accounting/index.js";
 export * from "./lease-accounting/index.js";
@@ -38,6 +38,5 @@ export * from "./nonprofit-accounting/index.js";
 export * from "./cooperative-accounting/index.js";
 export * from "./government-accounting/index.js";
 export * from "./specialized-industry-accounting/index.js";
-export * from "./specialized-framework-support/index.js";
 export * from "./regulatory-overlays/index.js";
 export * from "./reporting-adapters/index.js";

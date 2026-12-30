@@ -2,17 +2,17 @@ import { describe,expect,it } from "vitest";
 import { MajikMoney } from "@thezelijah/majik-money";
 import {
  createAccountingIdentifier,createEffectiveDatedAccountingPolicy,resolveAccountingPolicySelection,
- createExchangeRateQuote,convertForeignCurrencyAmount,calculateForeignCurrencyRemeasurement,
+ createForeignCurrencyExchangeRateQuote,convertForeignCurrencyAmount,calculateForeignCurrencyRemeasurement,
  createIntercompanyBalanceSnapshot,matchIntercompanyBalances,createConsolidationScope,projectConsolidatedBalances,
  createFundDefinition,calculateFundBalance,createGovernmentBudgetControlSnapshot,calculateGovernmentBudgetAvailability,
- findSpecializedFrameworkProfile,findRegulatoryOverlay,createReportingArtifactManifest,
+ findSpecializedFrameworkProfile,findRegulatoryOverlayProfile,createReportingArtifactManifest,
  createSubledgerProvenance,parseAccountingDate,parseAccountingInstant
 } from "../../src/index.js";
 import type { AccountingSubledgerDomain,GeneralLedgerPosting,SubledgerJournalLink } from "../../src/index.js";
 import { phase3Fixture } from "./phase3-fixtures.js";
 
 function source(id:string){
- return createSubledgerProvenance({source:{system:"wave-d-tests",type:"source",identifier:id,version:"1"},recordId:id,recordVersion:1,eventId:id,sourceFingerprint:"fingerprint:"+id,capturedAt:parseAccountingInstant("2026-12-30T10:15:30+08:00"),capturedBy:{id:"wave-d-test",kind:"user"}});
+ return createSubledgerProvenance({source:{system:"specialized-accounting-tests",type:"source",identifier:id,version:"1"},recordId:id,recordVersion:1,eventId:id,sourceFingerprint:"fingerprint:"+id,capturedAt:parseAccountingInstant("2026-12-30T10:15:30+08:00"),capturedBy:{id:"specialized-accounting-test",kind:"user"}});
 }
 function policy(id:string,scopeCode:string){
  return createEffectiveDatedAccountingPolicy({id:"policy:"+id,version:1,code:id.toUpperCase(),title:"Wave D test policy",authority:"Test Authority",authorityKind:"standard-setter",jurisdictionCode:"PH",scopeCode,effectiveFrom:parseAccountingDate("2020-01-01"),effectiveToExclusive:parseAccountingDate("2030-01-01"),sourceReviewedOn:parseAccountingDate("2026-12-30"),sourceReferences:["https://example.org/"+id],implementationStatus:"contract-foundation",limitations:["Caller-supplied policy metadata only."],provenance:source("policy:"+id)});
@@ -22,14 +22,14 @@ function link(context:ReturnType<typeof phase3Fixture>["context"],domain:Account
  return {domain,bookId:context.ledgerBook.id,entityId:context.entity.id,accountingBasisId:context.accountingBasis.id,accountId,side,amount:MajikMoney.fromMinor(minor,"PHP"),currencyCode:"PHP",accountingDate:context.accountingDate,journal:{journalId,journalLineId,postingBatchId:createAccountingIdentifier("posting-batch","batch:"+eventId)},provenance:source(eventId),journalRequestFingerprint:"journal:"+eventId,postedAt:parseAccountingInstant("2026-12-30T13:00:00+08:00"),postedBy:{id:"posting-service",kind:"service"}};
 }
 
-describe("Wave D — specialized accounting and group reporting",()=>{
+describe("Specialized accounting foundations",()=>{
  it("resolves an exact effective policy and rejects an out-of-window date",()=>{
   const p=policy("effective","foreign-currency-accounting");
   expect(resolveAccountingPolicySelection({policy:p,accountingDate:parseAccountingDate("2026-12-30"),jurisdictionCode:"PH",scopeCode:"foreign-currency-accounting"}).policy.version).toBe(1);
   expect(()=>resolveAccountingPolicySelection({policy:p,accountingDate:parseAccountingDate("2030-01-01"),jurisdictionCode:"PH",scopeCode:"foreign-currency-accounting"})).toThrow();
  });
  it("converts FX amounts using rational minor units and explicit rounding",()=>{
-  const quote=createExchangeRateQuote({id:"fx:1",sourceCurrencyCode:"PHP",targetCurrencyCode:"USD",rateDate:parseAccountingDate("2026-12-30"),kind:"spot",targetMinorNumerator:"1",sourceMinorDenominator:"2",policy:policy("fx","foreign-currency-accounting"),provenance:source("fx:1")});
+  const quote=createForeignCurrencyExchangeRateQuote({id:"fx:1",sourceCurrencyCode:"PHP",targetCurrencyCode:"USD",rateDate:parseAccountingDate("2026-12-30"),kind:"spot",targetMinorNumerator:"1",sourceMinorDenominator:"2",policy:policy("fx","foreign-currency-accounting"),provenance:source("fx:1")});
   const amount=MajikMoney.fromMinor("10001","PHP"),converted=convertForeignCurrencyAmount(amount,quote,"half-up");
   expect(converted.targetAmount.toMinorBigInt()).toBe(5001n);
   const result=calculateForeignCurrencyRemeasurement({id:"position:1",foreignAmount:amount,functionalCarryingAmount:MajikMoney.fromMinor("4900","USD"),measurementDate:parseAccountingDate("2026-01-01"),itemSide:"asset",sourceReference:source("position:1")},converted,"profit-or-loss",parseAccountingDate("2026-12-30"),source("remeasurement:1"));
@@ -60,7 +60,7 @@ describe("Wave D — specialized accounting and group reporting",()=>{
   const budget=createGovernmentBudgetControlSnapshot({id:"budget:1",agencyReference:"AGENCY",entityId:context.entity.id,bookId:context.ledgerBook.id,accountingBasisId:context.accountingBasis.id,authorityReference:"GAA-2026",appropriation:MajikMoney.fromMinor("10000","PHP"),allotment:MajikMoney.fromMinor("8000","PHP"),obligation:MajikMoney.fromMinor("6000","PHP"),disbursement:MajikMoney.fromMinor("3000","PHP"),asOfDate:context.accountingDate,policy:policy("government","government-accounting"),sourceReference:source("budget:1")});
   expect(calculateGovernmentBudgetAvailability(budget).unobligatedAllotmentMinorUnits).toBe("2000");
   expect(findSpecializedFrameworkProfile("PH-COOP-PFRF-2022-25")?.effectiveDateModel).toBe("publication-and-filing-dependent");
-  expect(findRegulatoryOverlay("PH-IC-CL-2025-04-PFRS17-AFS")?.effectiveFrom).toBe("2027-01-01");
+  expect(findRegulatoryOverlayProfile("PH-IC-CL-2025-04-PFRS17-AFS")?.effectiveFrom).toBe("2027-01-01");
   const manifest=createReportingArtifactManifest({id:"manifest:1",kind:"regulatory-schedule",artifactSystem:"test",artifactReference:"report:1",mediaType:"application/pdf",contentFingerprint:"sha256:report",jurisdictionCode:"PH",periodStartDateInclusive:context.accountingPeriod.startDateInclusive,periodEndDateExclusive:context.accountingPeriod.endDateExclusive,asOfDate:context.accountingDate,generatedAt:"2026-12-30T15:00:00+08:00",regulatoryOverlayId:"PH-IC-CL-2025-04-PFRS17-AFS",policyReferences:["policy:1"],sourceReferences:[source("report:source")],status:"prepared",limitations:["Not submitted or approved by a regulator."]});
   expect(manifest.status).toBe("prepared");
  });
