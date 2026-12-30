@@ -214,7 +214,7 @@ Import from the package root or `@thezelijah/accounting-engine/general-ledger`.
 - `PreparedGeneralLedgerProjectionBatch`, `GeneralLedgerProjectionCommitResult`, and `GeneralLedgerProjectionPort`
 - `PreparedGeneralLedgerRebuild` and `GeneralLedgerRebuildResult`
 - `LedgerAccountBalance`
-- `MAX_GENERAL_LEDGER_PROJECTION_POSTINGS` and `MAX_GENERAL_LEDGER_REBUILD_POSTINGS`
+- `MAX_GENERAL_LEDGER_PROJECTION_POSTINGS`, `MAX_GENERAL_LEDGER_REBUILD_POSTINGS`, and `MAX_REVERSAL_CHAIN_DEPTH`
 
 Each committed journal line produces exactly one General Ledger posting with a composite source identity (`journalId` + `journalLineId`). The record preserves its entity, book, accounting basis, period, chart version, account, side, MajikMoney amount, dimensions, accounting date, source journal batch, posting fingerprint, timestamp, and actor.
 
@@ -244,6 +244,7 @@ Import from the package root or `@thezelijah/accounting-engine/trial-balance`.
 - `TrialBalanceQuery` and `TrialBalanceCalculationInput`
 - `TrialBalanceDimensionValue`, `TrialBalanceRow`, and `TrialBalance`
 - `TrialBalanceValidationError`
+- `MAX_TRIAL_BALANCE_POSTINGS`
 - `calculateTrialBalance(input)`
 
 The query requires a resolved `AccountingContext`, matching `ChartOfAccountsDefinition`, an explicit `asOfDate` inside the selected period, and complete General Ledger history for the book. The pure calculation API accepts the same query plus `postings`; `AccountingStore.queryTrialBalance` reads the history through its configured persistence adapter.
