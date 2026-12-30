@@ -1,4 +1,6 @@
 import { MajikMoney } from "@thezelijah/majik-money";
+import { cloneAndFreeze } from "../common/immutable.js";
+import { validateAccountingPolicyReference } from "../financial-accounting/validation.js";
 import { isAccountingIdentifier } from "../common/identifiers.js";
 import { isNonEmptyString, isValidAccountingDate } from "../common/validation.js";
 import type { AccountingSourceReference } from "../common/audit.js";
@@ -133,6 +135,16 @@ function validatePeriodInput(
       add(issues, "missing-reference", path + ".chart.accounts[" + accountIndex + "]", "Postable account " + account.code + " has no statement mapping or explicit exclusion for this chart version.");
     }
   });
+  const hasOpeningCash = mappings.some((mapping) => lines.get(mapping.lineId)?.cashFlowRole === "opening-cash");
+  const hasClosingCash = mappings.some((mapping) => lines.get(mapping.lineId)?.cashFlowRole === "closing-cash");
+  if (!hasOpeningCash) add(issues, "missing-reference", path + ".mappingSet.accountMappings", "At least one opening-cash account mapping is required for the selected chart version.");
+  if (!hasClosingCash) add(issues, "missing-reference", path + ".mappingSet.accountMappings", "At least one closing-cash account mapping is required for the selected chart version.");
+  period.trialBalance.rows.forEach((row, rowIndex) => {
+    const account = accounts.get(row.accountId);
+    if (account === undefined || account.postingBehavior !== "postable") {
+      add(issues, "missing-reference", path + ".trialBalance.rows[" + rowIndex + "].accountId", "Trial Balance row must resolve to a postable account in the selected chart.");
+    }
+  });
   mappings.forEach((mapping, mappingIndex) => {
     const account = accounts.get(mapping.accountId);
     if (account === undefined || account.postingBehavior !== "postable") {
@@ -152,6 +164,7 @@ function validatePeriodInput(
 
   const policyIds = new Set<string>();
   period.policyReferences.forEach((policy, policyIndex) => {
+    issues.push(...validateAccountingPolicyReference(policy).map((issue) => ({ ...issue, path: path + ".policyReferences[" + policyIndex + "]." + issue.path })));
     if (policyIds.has(policy.id)) add(issues, "duplicate", path + ".policyReferences[" + policyIndex + "].id", "Policy reference IDs must be unique within the period.");
     policyIds.add(policy.id);
     if (policy.status !== "approved") add(issues, "inconsistent", path + ".policyReferences[" + policyIndex + "].status", "Only approved policy references may support financial statements.");
@@ -304,7 +317,7 @@ function projectColumn(
         label: line.label,
         kind: line.kind,
         ...(magnitude === undefined ? {} : { amount: financialAmount(magnitude, currencyCode) }),
-        sourceAccounts: Object.freeze([...accountSources]),
+        sourceAccounts: Object.freeze(accountSources.map((source) => Object.freeze({ ...source }))),
         sourceReferences: Object.freeze(movementSources.map((source) => Object.freeze({ ...source }))),
       });
     });
@@ -351,7 +364,7 @@ function projectColumn(
     includedPostingCount: period.trialBalance.includedPostingCount,
   });
   const notes = period.notes.map((note) => freezeNote(note));
-  const policies = period.policyReferences.map((policy) => policy);
+  const policies = period.policyReferences.map((policy) => cloneAndFreeze(policy));
   return Object.freeze({
     label: period.label,
     trialBalanceSource: source,

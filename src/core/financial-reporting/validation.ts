@@ -95,20 +95,28 @@ export function validateFinancialStatementMappingSet(
       add(issues, "required", "lines[" + index + "]", "Subtotal and total lines must have at least one child.");
     }
     if (line.kind === "detail" && childLines.length > 0) add(issues, "inconsistent", "lines[" + index + "]", "Detail lines cannot contain child lines.");
-    if (line.cashFlowRole !== undefined && line.cashFlowRole !== "opening-cash" &&
-        line.cashFlowRole !== "closing-cash" && line.kind !== "detail") {
+    if (line.cashFlowRole !== undefined && line.kind !== "detail") {
       add(issues, "inconsistent", "lines[" + index + "].cashFlowRole", "Cash-flow activity roles must be detail lines.");
     }
     validateDepth(line, lineById, issues, index);
   });
 
   const mappingKeys = new Set<string>();
+  const accountStatementMeasureKeys = new Set<string>();
   mappingSet.accountMappings.forEach((mapping, index) => {
     const path = "accountMappings[" + index + "]";
     validateAccountMapping(mapping, path, lineById, issues);
     const key = [mapping.chartOfAccountsId, mapping.accountId, mapping.lineId, mapping.amountBasis].join("|");
     if (mappingKeys.has(key)) add(issues, "duplicate", path, "An account cannot be mapped to the same line and measure more than once.");
     mappingKeys.add(key);
+    const target = lineById.get(mapping.lineId);
+    if (target !== undefined) {
+      const statementMeasureKey = [mapping.chartOfAccountsId, mapping.accountId, target.statementType, mapping.amountBasis].join("|");
+      if (accountStatementMeasureKeys.has(statementMeasureKey)) {
+        add(issues, "duplicate", path, "One chart account and measure cannot feed multiple lines in the same statement; use one explicit destination line.");
+      }
+      accountStatementMeasureKeys.add(statementMeasureKey);
+    }
   });
 
   const exclusionKeys = new Set<string>();
