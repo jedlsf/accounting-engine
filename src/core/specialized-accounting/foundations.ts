@@ -196,11 +196,14 @@ export function createIntercompanyBalanceSnapshot(input: IntercompanyBalanceSnap
     throw new SpecializedAccountingValidationError([invalid("balance", "Intercompany ID, reciprocal entities, date and positive amount are required.")]);
   }
   assertProvenance(input.sourceReference, "sourceReference");
-  return cloneAndFreeze({ ...input, amount: cloneMoney(input.amount) });
+  return Object.freeze({ ...input, amount: cloneMoney(input.amount), sourceReference: cloneAndFreeze(input.sourceReference) });
 }
 /** Matches only reciprocal parties, transaction ID, opposite balance direction and same currency. */
 export function matchIntercompanyBalances(left: IntercompanyBalanceSnapshot, right: IntercompanyBalanceSnapshot): IntercompanyBalanceMatch {
-  const base = { left: Object.freeze({...left,amount:cloneMoney(left.amount),sourceReference:cloneAndFreeze(left.sourceReference)}), right: Object.freeze({...right,amount:cloneMoney(right.amount),sourceReference:cloneAndFreeze(right.sourceReference)}) };
+  const base = {
+    left: Object.freeze({ ...left, amount: cloneMoney(left.amount), sourceReference: cloneAndFreeze(left.sourceReference) }),
+    right: Object.freeze({ ...right, amount: cloneMoney(right.amount), sourceReference: cloneAndFreeze(right.sourceReference) }),
+  };
   if (left.entityId !== right.counterpartyEntityId || right.entityId !== left.counterpartyEntityId ||
       left.transactionReference !== right.transactionReference || left.kind === right.kind) return Object.freeze({ ...base, status: "context-mismatch" });
   if (left.amount.currency.code !== right.amount.currency.code) return Object.freeze({ ...base, status: "currency-mismatch" });
@@ -407,7 +410,12 @@ export function projectConsolidatedBalances(
       groups.set(elimination.consolidationAccountId, group);
     }
     group.total += signed;
-    group.eliminations.push(cloneAndFreeze(elimination));
+    group.eliminations.push(Object.freeze({
+      ...elimination,
+      sourceEntityIds: Object.freeze([...elimination.sourceEntityIds]),
+      sourceReference: cloneAndFreeze(elimination.sourceReference),
+      journalLink: cloneJournalLinkSnapshot(elimination.journalLink),
+    }));
   }
   return Object.freeze([...groups.entries()]
     .sort(([left], [right]) => left.localeCompare(right))
@@ -578,7 +586,7 @@ export function recordTaxAssessmentResult(
     throw new SpecializedAccountingValidationError([invalid("journalLinks", "Tax journal links must balance and debit the assessed tax expense exactly.")]);
   }
   return Object.freeze({
-    assessment: cloneAndFreeze({ ...assessment, taxExpense: cloneMoney(assessment.taxExpense), sourceReference: cloneAndFreeze(assessment.sourceReference) }),
+    assessment: Object.freeze({ ...assessment, taxExpense: cloneMoney(assessment.taxExpense), sourceReference: cloneAndFreeze(assessment.sourceReference) }),
     journalLinks: Object.freeze(event.journalLinks.map(cloneJournalLinkSnapshot)),
     recordedAt,
   });
@@ -589,7 +597,7 @@ export interface GovernmentAccountingEffect {readonly id:string;readonly transac
 /** Validates a government transaction against the journal line that posted its accounting effect. */
 export function createGovernmentAccountingEffect(x:GovernmentAccountingEffect):GovernmentAccountingEffect{
  const l=x.journalLink;if(!isNonEmptyString(x.id,256)||!isNonEmptyString(x.transactionReference,256)||!isNonEmptyString(x.authorityReference,512)||!isValidAccountingDate(x.accountingDate)||!(x.amount instanceof MajikMoney)||x.amount.toMinorBigInt()<=0n||l.domain!=="government-accounting"||l.entityId!==x.entityId||l.bookId!==x.bookId||l.accountingBasisId!==x.accountingBasisId||l.accountId!==x.accountId||l.amount.currency.code!==x.amount.currency.code||l.amount.toMinorBigInt()!==x.amount.toMinorBigInt()||l.provenance.eventId!==x.sourceReference.eventId)throw new SpecializedAccountingValidationError([invalid("governmentEffect","Government effect must match authority, source and posted journal context.")]);
- assertProvenance(x.sourceReference,"sourceReference");return cloneAndFreeze({...x,amount:cloneMoney(x.amount)});
+ assertProvenance(x.sourceReference,"sourceReference");return Object.freeze({...x,amount:cloneMoney(x.amount),journalLink:cloneJournalLinkSnapshot(x.journalLink),sourceReference:cloneAndFreeze(x.sourceReference)});
 }
 
 /** Supported broad industry families for caller-supplied measurement facts. */
@@ -658,7 +666,7 @@ export function createGovernmentBudgetControlSnapshot(input: GovernmentBudgetCon
   }
   assertPolicy(input.policy, input.asOfDate, "government-accounting");
   assertProvenance(input.sourceReference, "sourceReference");
-  return cloneAndFreeze({
+  return Object.freeze({
     ...input,
     appropriation: cloneMoney(input.appropriation),
     allotment: cloneMoney(input.allotment),
@@ -720,7 +728,7 @@ export function summarizeSpecializedIndustryMeasurements(
       groups.set(key, group);
     }
     group.total += item.measuredAmount.toMinorBigInt();
-    group.sources.push(cloneAndFreeze({ ...item, measuredAmount: cloneMoney(item.measuredAmount), sourceReference: cloneAndFreeze(item.sourceReference) }));
+    group.sources.push(Object.freeze({ ...item, measuredAmount: cloneMoney(item.measuredAmount), sourceReference: cloneAndFreeze(item.sourceReference) }));
   }
   return Object.freeze([...groups.values()].map((group) => Object.freeze({
     entityId: group.first.entityId,
