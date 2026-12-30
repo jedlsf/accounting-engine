@@ -2,6 +2,7 @@ import type { JournalPostingPort } from "../journal-accounting/interfaces.js";
 import type { JournalEntry, JournalEntryId, JournalStatus } from "../journal-accounting/types.js";
 import type {
   GeneralLedgerPosting,
+  LedgerAccountBalance,
   GeneralLedgerProjectionCommitResult,
   GeneralLedgerProjectionPort,
   GeneralLedgerRebuildResult,
@@ -19,6 +20,7 @@ import type {
   LedgerBookId,
 } from "../accounting-foundations/types.js";
 import type { TrialBalance, TrialBalanceQuery } from "../trial-balance/types.js";
+import type { AccountingContext } from "../accounting-foundations/types.js";
 
 /** Opaque cursor and bounded page size shared by accounting repositories. */
 export interface AccountingPageRequest {
@@ -113,6 +115,17 @@ export interface GeneralLedgerRepository extends GeneralLedgerProjectionPort {
   replaceProjection(input: ReplaceGeneralLedgerProjectionInput): Promise<GeneralLedgerRebuildResult>;
 }
 
+/** Filters for an exact account-balance query through the Accounting Store. */
+export interface GeneralLedgerAccountBalanceQuery extends Omit<
+  GeneralLedgerQueryFilter,
+  "bookId" | "accountIds"
+> {
+  /** Resolved context supplies the book and functional currency. */
+  readonly context: AccountingContext;
+  /** One account whose debit/credit position is requested. */
+  readonly accountId: string;
+}
+
 /** Composite provider boundary for the accounting records implemented in this phase. */
 export interface AccountingPersistenceAdapter {
   /** Journal history, snapshot transitions, posting and reversal commits. */
@@ -133,6 +146,8 @@ export interface AccountingStore {
   projectJournalBatch(result: import("../journal-accounting/types.js").JournalPostingCommitResult): Promise<GeneralLedgerProjectionCommitResult>;
   /** Rebuilds one book's ledger read model from complete stored posted journal history. */
   rebuildGeneralLedger(bookId: LedgerBookId): Promise<GeneralLedgerRebuildResult>;
+  /** Queries account activity and calculates exact debit/credit/net balances. */
+  getAccountBalance(input: GeneralLedgerAccountBalanceQuery): Promise<LedgerAccountBalance>;
   /** Queries and calculates a Trial Balance from the selected book's ledger history. */
   queryTrialBalance(input: TrialBalanceQuery): Promise<TrialBalance>;
 }
