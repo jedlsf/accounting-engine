@@ -138,7 +138,7 @@ export function createAccountingStore(options: AccountingStoreOptions = {}): Acc
     ]);
     const [journalHistory, postings] = await Promise.all([
       readAllJournals(adapter, bookId),
-      readAllPostings(adapter, bookId),
+      readAllPostings(adapter, { bookId }),
     ]);
     const [journalRevisionAfterRead, projectionRevisionAfterRead] = await Promise.all([
       adapter.journals.getRevision(bookId),
