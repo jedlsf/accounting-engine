@@ -197,30 +197,9 @@ export function prepareGeneralLedgerRebuild(
   const sourceHistoryFingerprint = stableJson({
     bookId,
     journals: [...journalHistory]
+      .filter((journal) => journal.bookId === bookId)
       .sort((left, right) => left.id.localeCompare(right.id))
-      .map((journal) => ({
-        id: journal.id,
-        version: journal.version,
-        status: journal.status,
-        entityId: journal.entityId,
-        bookId: journal.bookId,
-        accountingBasisId: journal.accountingBasisId,
-        accountingPeriodId: journal.accountingPeriodId,
-        chartOfAccountsId: journal.chartOfAccountsId,
-        journalType: journal.journalType,
-        reversalOfJournalId: journal.reversalOfJournalId ?? null,
-        accountingDate: journal.accountingDate,
-        lines: journal.lines.map((line) => ({
-          id: line.id,
-          accountId: line.accountId,
-          lineNumber: line.lineNumber,
-          side: line.side,
-          amount: line.amount.toJSON(),
-          dimensions: line.dimensions ?? [],
-          reversesLineId: line.reversesLineId ?? null,
-        })),
-        posting: journal.posting ?? null,
-      })),
+      .map(fullJournalSnapshotPayload),
   });
   return Object.freeze({
     bookId,
@@ -314,12 +293,16 @@ function indexJournalHistory(
   const result = new Map<string, JournalEntry>();
   for (const [index, journal] of history.entries()) {
     if (bookId !== undefined && journal.bookId !== bookId) continue;
+    if (journal.status !== "posted" && journal.status !== "reversed") continue;
     const existing = result.get(journal.id);
-    if (existing !== undefined && existing.version !== journal.version) {
-      issues.push(issue(\`journalHistory[\${index}].id\`, "Journal history contains conflicting versions of the same journal."));
+    if (existing === undefined || journal.version > existing.version) {
+      result.set(journal.id, journal);
       continue;
     }
-    result.set(journal.id, journal);
+    if (journal.version === existing.version &&
+        stableJson(fullJournalSnapshotPayload(journal)) !== stableJson(fullJournalSnapshotPayload(existing))) {
+      issues.push(issue(`journalHistory[${index}].id`, "Journal history contains conflicting snapshots at the same version."));
+    }
   }
   return result;
 }
