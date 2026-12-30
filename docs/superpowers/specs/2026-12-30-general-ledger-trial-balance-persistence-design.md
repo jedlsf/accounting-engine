@@ -74,6 +74,7 @@ createAccountingStore() creates a new in-memory adapter per invocation. No modul
 - Journal repository pagination is bounded; default page size 100 and maximum 500.
 - A query cursor is opaque to the caller and scoped to its filter and collection generation. A stale cursor yields a stable persistence cursor error.
 - Batch projection limits are bounded and validated before persistence.
+- Full rebuild and Trial Balance calculations are limited to 1,000,000 postings per operation; reversal lineage resolution is limited to 128 links.
 - Dates remain QuantiFi AccountingDate values and use half-open date range conventions, except explicit asOfDate inclusive queries.
 - Stable output ordering is accounting date, journal ID, line number for ledger postings; journal ID for journal queries; account code then account ID then grouped dimensions for Trial Balance rows.
 
