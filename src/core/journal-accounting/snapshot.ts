@@ -29,7 +29,9 @@ function cloneFrozenMoney(amount: MajikMoney): MajikMoney {
     throw new Error("Cannot snapshot a MajikMoney amount with an unregistered currency.");
   }
   const currency = Object.freeze({ ...registeredCurrency });
-  return Object.freeze(new MajikMoney(amount.toMinorString(), currency));
+  const clone = new MajikMoney(amount.toMinorString(), currency);
+  Object.freeze(clone);
+  return clone;
 }
 
 /** Creates a detached, recursively frozen journal snapshot while preserving MajikMoney instances. */
