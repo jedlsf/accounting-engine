@@ -3,7 +3,7 @@ import {
   AccountingPersistenceCursorError,
   createAccountingStore,
 } from "../../src/index.js";
-import { phase3CreateApproved, phase3Fixture } from "./phase3-fixtures.js";
+import { phase3CreateApproved, phase3Fixture, phase3PostJournal } from "./phase3-fixtures.js";
 
 describe("Accounting persistence adapter", () => {
   it("creates an isolated in-memory adapter by default", async () => {
@@ -60,20 +60,20 @@ describe("Accounting persistence adapter", () => {
   it("provides bounded General Ledger query pages and rejects stale cursors", async () => {
     const store = createAccountingStore();
     const { context, chart } = phase3Fixture();
-    await phase3CreateApproved(store, { id: "journal:ledger-page-a", context, chart });
-    await phase3CreateApproved(store, { id: "journal:ledger-page-b", context, chart });
-    const { commitJournalPostingBatch, createAccountingIdentifier, parseAccountingInstant, prepareJournalPostingBatch, submitJournalEntry, approveJournalEntry } = await import("../../src/index.js");
+    await phase3PostJournal(store, { id: "journal:ledger-page-a", context, chart });
+    await phase3PostJournal(store, { id: "journal:ledger-page-b", context, chart });
+    const firstPage = await store.generalLedger.queryPostings({
+      bookId: context.ledgerBook.id,
+      limit: 1,
+    });
+    expect(firstPage.items).toHaveLength(1);
+    expect(firstPage.nextCursor).toBeDefined();
 
-    for (const id of ["journal:ledger-page-a", "journal:ledger-page-b"]) {
-      const approved = await store.journals.getJournal(context.ledgerBook.id, createAccountingIdentifier("journal", id));
-      if (approved === undefined) throw new Error("Expected approved journal.");
-      const submitted = await submitJournalEntry(approved, {
-        actor: { id: "reviewer", kind: "user" },
-        occurredAt: parseAccountingInstant("2026-12-30T11:30:00+08:00"),
-        reason: "Test resubmission",
-      }, { context, chart });
-      // Already-approved journals cannot be submitted again; this line is deliberately unreachable.
-      expect(submitted.status).toBe("submitted");
-    }
+    await phase3PostJournal(store, { id: "journal:ledger-page-c", context, chart });
+    await expect(store.generalLedger.queryPostings({
+      bookId: context.ledgerBook.id,
+      limit: 1,
+      cursor: firstPage.nextCursor,
+    })).rejects.toBeInstanceOf(AccountingPersistenceCursorError);
   });
 });
