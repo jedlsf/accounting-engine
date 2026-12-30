@@ -28,6 +28,7 @@ The package exposes the following entrypoints:
 | `@thezelijah/accounting-engine/general-ledger` | Journal-derived ledger postings and account balances |
 | `@thezelijah/accounting-engine/trial-balance` | Unadjusted, adjusted, and post-closing Trial Balance calculations |
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral persistence contracts and Accounting Store |
+| `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorization, close checklists, and recurring schedules |
 
 ## Create an Accounting Store
 
