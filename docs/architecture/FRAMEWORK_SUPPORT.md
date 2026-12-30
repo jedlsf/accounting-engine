@@ -107,3 +107,15 @@ The metadata-selection foundation is accepted only when:
 - No compliance claim exceeds the implemented and independently reviewed scope.
 
 Full standards implementation, transition calculations, dual-book posting, and statutory reporting require separate implementation and professional review.
+
+## Wave D — specialized framework source catalogue
+
+Wave D adds a separate metadata-only specialized source catalogue for CDA MC 2022-25, IPSAS with Philippine Application Guidance (COA Circular 2021-004), the IPSASB 2026 Handbook, FASB ASC, IASB-issued IFRS standards and SEC MC 22-2026 local adoption metadata. These records extend source discovery and future implementation planning; they do not execute recognition, measurement, transition or disclosure rules.
+
+The regulator/recordkeeping catalogue is separate. It currently references IC CL 2025-04, BSP CL 2026-002, SEC MC 22-2026, BIR RMO 9-2021, BIR RMC 65-2025 and BIR RMC 123-2026. The latter catalogue does not replace the selected financial reporting framework.
+
+### Date rules
+
+Keep issue date, publication date, publication/filing-dependent effectivity, standard-specific effective date, early-application start, source-as-of date, filing deadline and commencement date as separate fields. Do not infer a universal effective date from the date of a circular or handbook.
+
+All Wave D catalogue entries are marked metadata-only. An implementation claiming a specific framework/regulator output must have current authority sources, applicable entity scope, effective-date logic, executable tests, dedicated documentation and qualified professional review. A catalogue lookup or manifest is not a compliance assertion.
