@@ -12,7 +12,7 @@
 | Profit and Loss Account | Financial Reporting | Implemented as the Income Statement using explicit account mappings and current-period Trial Balance movements. |
 | Audited Balance Sheet | Financial Reporting + planned Audit Support | Financial reports and accounting evidence can support audit preparation. An independent auditor's opinion, certification or sign-off is external evidence; the SDK must not self-certify a report as audited. |
 | Statement of Changes in Equity | Financial Reporting | Implemented as a generic mapped statement using explicit opening, movement and ending account mappings. The SDK does not synthesize equity journals or infer owner/reserve/OCI events. |
-| Notes to Accounts | Planned Notes and Disclosures | Current FinancialStatementNote stores metadata, external content source, related statement lines and policy references. Complete disclosure content and framework-specific note assembly are not implemented. |
+| Notes to Accounts | Structured assembly foundation | FinancialStatementNote remains the metadata/source contract; Notes and Disclosures assembles four explicit caller-supplied section kinds and preserves line/policy/source references. Framework-specific required-note applicability and completeness are not assessed. |
 | Budget Report | Budget Engine + consuming application | Budget Engine owns budget records, calculations, commitments, forecasts and budget-versus-actual. Accounting Engine supplies posted actuals and accounting context only. |
 | MIS Report | Management Accounting + planned MIS Reporting | Management, cost and project actual views exist. A complete MIS composition layer and operational KPI adapters remain planned. Budget/forecast values remain external. |
 | Reconciliation Statement | Existing reconciliation primitives + planned Reconciliation Framework | Existing subledger-to-GL exact reconciliation, bank statement candidate matching and financial-statement equations are bounded capabilities. A unified statement/workflow across accounting domains is planned. |
@@ -34,7 +34,9 @@ Comparative output must retain each period's exact historical selection and char
 
 ## Notes and Disclosures
 
-A planned Notes and Disclosures capability should assemble structured disclosure schedules from accounting data, policy snapshots and selected framework packs. Candidate schedules include accounting policies, property and equipment, inventory, receivables, payables, revenue, leases, financial instruments, related parties, taxation, equity, contingencies and subsequent events.
+The Notes and Disclosures module provides an initial structured assembly layer for caller-supplied content against an existing report column. Each section is explicitly a calculated schedule, externally supplied fact, professional judgment or unsupported item. The module preserves exact report, policy, line and evidence links and exposes assembly/review state.
+
+Framework-pack applicability, required-note catalogues and complete framework-aware disclosure generation remain planned. Candidate topics include accounting policies, property and equipment, inventory, receivables, payables, revenue, leases, financial instruments, related parties, taxation, equity, contingencies and subsequent events. No topic is automatically treated as applicable or complete.
 
 Every disclosure must identify whether it is:
 - Calculated from verified accounting facts.

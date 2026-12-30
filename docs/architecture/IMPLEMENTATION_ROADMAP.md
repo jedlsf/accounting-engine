@@ -410,10 +410,10 @@ Exit criteria:
 
 ## Phase 14 — Reporting, audit and reconciliation completeness
 
-> Planned. Existing four-statement projections and bounded reconciliation primitives remain implemented as described in the current API Reference; the following extensions are not yet runtime capabilities.
+> Partially implemented. PR #13 introduces the bounded Notes and Disclosures assembly foundation. Framework-pack applicability and completeness, Audit Support, expanded Cash Flow, unified Reconciliation and MIS remain planned; existing four-statement projections and bounded reconciliation primitives retain their documented limits.
 
 Deliver:
-- Notes and Disclosures assembly with framework-pack applicability, source-linked note contents, disclosure schedules, policy cross-references and explicit unsupported items.
+- Framework/industry-pack disclosure applicability, required-note catalogues and complete disclosure coverage on top of the implemented structured assembly foundation. The foundation already records caller-calculated schedules, externally supplied facts, professional judgments and unsupported items with source and report links.
 - Audit Support records for audit requests, evidence registers, working-paper references, findings, proposed audit adjustments, responses and external auditor opinion/sign-off references.
 - Reproducible report artifacts with immutable inputs, source fingerprints, policy/framework/chart/mapping versions, generation metadata and reconciliation outcomes.
 - Expanded Cash Flow Statement preparation (direct/indirect methods, non-cash adjustments, working capital and currency effects) only where supported by explicit source facts and reviewed policy.
@@ -423,7 +423,7 @@ Deliver:
 Exit criteria:
 - Each report type has deterministic fixtures, source-lineage tests, boundary/adversarial tests and clear unsupported cases.
 - Audit-ready output is not represented as an independent audit opinion without external auditor evidence.
-- Notes distinguish calculated schedules, supplied source facts and professional narrative judgments.
+- Notes distinguish calculated schedules, supplied source facts and professional narrative judgments; structured assembly preserves unsupported items and preparer/reviewer state. Framework-specific completeness requires an authoritative pack and qualified review.
 - Reconciliation preserves variance, exceptions and resolution evidence; it never silently forces balances.
 - MIS output distinguishes actual accounting facts from budgets, commitments, forecasts and operational indicators.
 - Qualified professional review is recorded before any standards-specific output claim.

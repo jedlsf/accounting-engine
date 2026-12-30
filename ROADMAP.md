@@ -62,7 +62,9 @@ Wave D is a four-milestone delivery, not one general compliance switch:
 
 ### Wave E — Reporting, audit and reconciliation completeness
 
-**Scope:** Complete the ten requested reporting deliverables with honest capability boundaries: preserve existing Trial Balance and four-statement projections; implement structured Notes and Disclosures; provide audit-support schedules/evidence and external auditor sign-off references; expand reconciliation into a unified cross-domain workflow; and compose financial actuals with external operational measures for MIS. Budget reports remain Budget Engine-owned. Accounting Engine supplies posted actuals and period/account/dimension context through its own public APIs.
+**Scope:** Complete the ten requested reporting deliverables with honest capability boundaries: preserve existing Trial Balance and four-statement projections; extend the initial structured Notes and Disclosures assembly into reviewed framework/industry-pack applicability and complete coverage; provide audit-support schedules/evidence and external auditor sign-off references; expand reconciliation into a unified cross-domain workflow; and compose financial actuals with external operational measures for MIS. Budget reports remain Budget Engine-owned. Accounting Engine supplies posted actuals and period/account/dimension context through its own public APIs.
+
+**Delivery status:** The initial structured Notes and Disclosures assembly foundation is introduced in PR #13. This does not complete framework-specific disclosure applicability, mandatory-note determination or assurance.
 
 **Exit condition:** Reporting outputs are reproducible from complete accounting facts and exact policy/framework versions; notes distinguish calculated data from externally supplied narrative; audit outputs never imply an independent opinion; reconciliations preserve variances and evidence; MIS labels financial actuals separately from external operational metrics, budgets and forecasts.
 

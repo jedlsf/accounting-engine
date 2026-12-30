@@ -33,7 +33,10 @@ export type AccountingIdentifierKind =
   | "financial-statement-mapping"
   | "financial-statement-line"
   | "financial-statement-note"
-  | "financial-statement-movement";
+  | "financial-statement-movement"
+  | "disclosure-assembly"
+  | "disclosure-section"
+  | "disclosure-measurement";
 
 /** Branded identifier that prevents accidental interchange of unrelated accounting IDs. */
 export type AccountingIdentifier<

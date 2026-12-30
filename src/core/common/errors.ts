@@ -30,7 +30,8 @@ export type AccountingErrorCode =
   | "ACCOUNTING_POLICY_RESOLUTION_FAILED"
   | "ACCOUNTING_FRAMEWORK_VALIDATION_FAILED"
   | "ACCOUNTING_FRAMEWORK_RESOLUTION_FAILED"
-  | "FINANCIAL_STATEMENT_VALIDATION_FAILED";
+  | "FINANCIAL_STATEMENT_VALIDATION_FAILED"
+  | "DISCLOSURE_VALIDATION_FAILED";
 
 /** Optional structured diagnostic information for a domain error. */
 export interface AccountingErrorOptions {

@@ -118,6 +118,11 @@
       "types": "./dist/core/framework-support/index.d.ts",
       "import": "./dist/core/framework-support/index.js",
       "default": "./dist/core/framework-support/index.js"
+    },
+    "./notes-and-disclosures": {
+      "types": "./dist/core/notes-and-disclosures/index.d.ts",
+      "import": "./dist/core/notes-and-disclosures/index.js",
+      "default": "./dist/core/notes-and-disclosures/index.js"
     }
   },
   "files": [
