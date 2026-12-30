@@ -1,6 +1,7 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { cloneAndFreeze } from "../common/immutable.js";
 import { assertJournalPostingAllowed } from "../accounting-periods-and-close/posting-policy.js";
+import { AccountingPeriodPostingError } from "../accounting-periods-and-close/errors.js";
 import {
   validateAccountingPeriodControl,
   validatePeriodAdjustmentAuthorization,
