@@ -68,6 +68,12 @@ Never:
 - Comparative financial statements must use the same entity, book, basis, functional currency, and Trial Balance stage; chart versions may differ only with explicit account mappings for each version.
 - Every postable chart account must be mapped or explicitly excluded with a reason before it can be omitted from a generated statement.
 - Every state-changing command must have explicit actor, source, timestamp, accounting date, idempotency, and audit semantics where applicable.
+- Specialized accounting policy references must be exact-version, authority/source-backed, jurisdiction/scoped, and effective-dated. Never use a latest-version fallback or infer policy treatment.
+- Keep reporting framework families/local adoptions separate from regulator, prudential, filing, e-invoicing and recordkeeping overlays. Issue, publication, legal effective, early-application, source-as-of, deadline and commencement dates are distinct.
+- Foreign-currency conversion requires an explicit source quote, rational rate convention, date and rounding policy; never select a rate automatically.
+- Lease, financial-instrument, tax, fund, nonprofit, cooperative, public-sector and sector measurements are caller/source-supplied unless a separately reviewed calculation provider is explicitly integrated.
+- Group consolidation requires explicit group scope and caller-applied ownership/method adjustments on component balances. Every elimination must link to a posted consolidation journal.
+- Metadata catalogues and report manifests are provenance records, not evidence of standards compliance, regulator approval, portal submission or accreditation.
 - Distinguish transaction date, effective date, accounting date, document date, and processing timestamp.
 - Support explicit entity, ledger book, accounting period, functional currency, transaction currency, and reporting currency contexts.
 - Preserve source identity and provenance for imported instructions.
