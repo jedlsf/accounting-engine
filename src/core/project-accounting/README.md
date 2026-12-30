@@ -1,28 +1,21 @@
 # Project Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 9.
+> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/project-accounting`.
 
 ## Purpose and ownership
 
-Project accounting dimensions, project ledger balances, project cost/revenue posting references, WIP/capitalization accounting, and profitability views.
+Ledger-derived project actuals for revenue, direct cost, indirect cost, work-in-progress, and project contribution, grouped by a controlled project dimension.
 
-## Intended workflows
+## Public API
 
-Construction, consulting, engineering, grants, and long-running product development.
+- `calculateProjectAccountingView` calculates a project financial view for one entity/book/basis, period, currency, and project dimension value.
+- `AccountingProjectReference` binds an external project reference to an explicit versioned accounting dimension mapping.
+- `ProjectAccountClassification` assigns each account a project category and positive debit/credit side.
 
-## Explicit non-goals
+## Integrity and non-goals
 
-Work execution, project plans, resource schedules, budgets, or enterprise cost pools.
+Only posted General Ledger facts matching exact book/entity/basis/dimension/date scope contribute. Output preserves journal IDs, line IDs, batch IDs, dates, categories, sides, signed minor-unit amounts, and source fingerprints. Contribution is revenue less direct and indirect costs; WIP is reported separately. No budgets, forecasts, estimates, percentage-of-completion, resource plans, or automatic capitalization/recognition are inferred.
 
-## Related modules and integrations
+## Related domains
 
-General Ledger, Management Accounting, Cost Accounting, Budget Management and Costing Engine ports.
-
-## Agent routing guidance
-
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
-
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+Management Accounting, Cost Accounting, General Ledger, Financial Accounting, and external project-management/budget systems.

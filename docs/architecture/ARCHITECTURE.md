@@ -1,6 +1,6 @@
 # Accounting Engine Architecture
 
-> Status: Architecture baseline updated for merged Phases 0–4; period controls, close workflows, and atomic posting gates landed in PR #5.
+> Status: Architecture baseline covers merged Phases 0–6 and the current Wave C Milestones 7–9 implementation branch. Wave B framework-selection profiles landed in PR #9; Wave C runtime and consumer verification remain checklist gates.
 > Package: @thezelijah/accounting-engine
 > Upstream calculation foundation: @thezelijah/quanti-fi
 > Money foundation: @thezelijah/majik-money
@@ -212,3 +212,28 @@ Build general-ledger foundations first, then deliver independently testable vert
 - QuantiFi ecosystem architecture: https://github.com/jedlsf/quanti-fi/blob/main/docs/architecture/MAJIKAH_FINANCE_ENGINE_ECOSYSTEM.md
 - QuantiFi commercial SDK integration: https://github.com/jedlsf/quanti-fi/blob/main/docs/architecture/MAJIKAH_FINANCE_ENGINE_COMMERCIAL_INTEGRATIONS.md
 - QuantiFi calculation domains: https://github.com/jedlsf/quanti-fi/tree/main/src/core
+
+
+## 17. Wave C — subledger, management, and project accounting contracts
+
+Wave C introduces bounded vertical slices above the immutable General Ledger rather than additional sources of truth for operational transactions.
+
+### Shared subledger boundary
+
+Subledger modules retain their own accounting-side source snapshots and expose `SubledgerControlBalance` positions. The common reconciliation function compares those positions against caller-supplied complete General Ledger history. It does not bypass the persistence port or mutate journal/ledger records. Signed balances are debit-positive and credit-negative minor-unit strings; the result is exact GL-minus-subledger variance and retains contributing journal-line lineage.
+
+Source provenance is part of the accounting contract: system/type/identifier/version, record version, event ID, source fingerprint, capture timestamp, actor, and optional correlation ID. A `SubledgerJournalLink` identifies the exact posted journal, line, batch, book/entity/basis, accounting date, amount, side, and originating source event.
+
+### Domain schedule boundaries
+
+Accounts Receivable and Accounts Payable reuse immutable open-item mechanics for outstanding balances, idempotent settlement allocations, aging, and control-balance calculations. Cash and Bank Accounting imports source statements and evaluates caller-selected GL candidates; it does not connect to bank APIs or guess matches.
+
+Fixed Asset, Inventory, Revenue Recognition, and Expense Accounting accept explicit caller-supplied policy references and planned amounts. Their APIs validate limits, currency, dates, schedule totals, and journal evidence, but do not choose framework treatment, valuation methodology, useful life, performance obligations, accrual assumptions, or tax treatment. Operational master records remain external.
+
+### Management, cost, and project views
+
+Management, Cost, and Project Accounting project actual posted ledger facts. Account category, positive debit/credit side, center/project dimension, and reporting window are explicit. Output preserves journal IDs, line IDs, posting batch, date, side, exact signed amount, and source fingerprint. A view must not quietly turn forecasts, budgets, estimates, or allocations into actual accounting facts.
+
+### Dependency direction
+
+All Wave C domain modules depend on Accounting Engine core contracts and MajikMoney. QuantiFi remains the reusable calculation foundation. Costing, tax, HR/payroll, budget, project execution, bank connectivity, procurement, and product/service/subscription systems integrate through source references and optional adapter boundaries; none becomes a required runtime dependency.

@@ -129,7 +129,7 @@
 
 ## 7A. Wave B — Financial reporting foundation (Milestones 5–6)
 
-> **Implementation status:** The Phase 5 reporting foundation is merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7). The Milestone 6 metadata-selection integration is proposed in the current Wave B branch. These checks record implementation scope, not package release verification or professional approval.
+> **Implementation status:** Phase 5 is merged in [PR #7](https://github.com/jedlsf/accounting-engine/pull/7); Wave B / Milestone 6 is merged in [PR #9](https://github.com/jedlsf/accounting-engine/pull/9). These checks record implementation scope, not package release verification or professional approval.
 
 - [x] Add immutable, metadata-only profile records for Full PFRS Accounting Standards, PFRS for SMEs Third Edition, PFRS for SEs, and the global IFRS Accounting Standards reference edition.
 - [x] Keep Philippine adoption profiles distinct from the global IFRS reference and keep regulator overlays outside the universal framework registry.
@@ -146,6 +146,58 @@
 - [ ] Record qualified accounting-professional review of profile sources, effective-date posture, eligibility process, and sample reports before making framework compliance claims.
 
 Wave B's exit condition is met by report-level identification and immutable retention of the selected reporting basis/profile version, tested effective-date posture, and historical selection snapshots. Full framework rules, transition-adjustment calculations, automatic framework conversion, dual-book journal workflows, and statutory compliance are separate future deliverables and must not be checked off by this metadata milestone.
+
+## 7B. Wave C — Subledgers and managerial accounting (Milestones 7–9)
+
+> **Implementation status:** The current consolidated Wave C branch adds runtime contracts, public exports, focused tests, and domain documentation for Milestones 7–9. Implementation checkboxes below refer to the scoped APIs in this branch. The Wave C exit condition is not marked release-verified until the required test, consumer, reconciliation, and domain-review evidence is recorded.
+
+### Milestone 7 — Receivables, payables, and cash
+
+- [x] Add shared subledger provenance, control-balance, and journal-link contracts.
+- [x] Add exact signed-minor-unit reconciliation between subledger control balances and supplied General Ledger history.
+- [x] Preserve contributing General Ledger journal, line, batch, date, side, amount, and source-fingerprint references in reconciliation results.
+- [x] Add receivable/payable open items with customer/supplier source references, book/basis/control-account context, due dates, and source snapshots.
+- [x] Add idempotent receipt/payment allocation, replay conflict detection, over-allocation rejection, aging buckets, and AR/AP control-balance calculations.
+- [x] Add immutable bank statement imports with separate transaction/value dates and source-line provenance.
+- [x] Add explicit candidate bank-line matching using accounting context, account, currency, exact amount, and expected debit/credit side.
+- [ ] Add/verify provider integration tests and complete statement reconciliation against production-shaped bank/GL fixtures.
+- [ ] Implement future write-off/credit-note/settlement workflows only with explicit policy and journal lineage.
+
+### Milestone 8 — Asset, inventory, revenue, and expense accounting
+
+- [x] Add fixed-asset accounting records with explicit asset/contra-asset accounts and source provenance.
+- [x] Add caller-calculated depreciation schedules with policy version, period boundaries, depreciable-base validation, and journal-linked recognition.
+- [x] Add inventory valuation snapshots with explicit decimal quantity, monetary carrying value, method/policy version, and source reference.
+- [x] Add inventory issue records requiring explicit inventory-credit and COGS-debit journal evidence.
+- [x] Add revenue schedules whose caller-supplied period amounts sum exactly to transaction price and recognition events link to posted journals.
+- [x] Add prepaid/accrual expense schedules whose period amounts sum exactly to the schedule total and recognition events link to posted journals.
+- [ ] Add complete domain-specific control-balance builders and balanced/out-of-balance integration tests for asset, inventory, deferred revenue, and prepaid/accrual positions.
+- [ ] Add professionally reviewed framework-specific valuation/recognition policy packs separately; Wave C schedule validation alone is not framework compliance.
+
+### Milestone 9 — Management, cost, and project accounting
+
+- [x] Add versioned management centers mapped to explicit accounting dimension values.
+- [x] Add explicit account category/positive-side mapping; no account-name or normal-balance inference.
+- [x] Add ledger-derived management views with journal/line/batch/source-fingerprint provenance.
+- [x] Add actual posted cost-account reporting and exact caller-supplied standard/actual variance.
+- [x] Add project dimension mapping and ledger-derived project revenue/direct-cost/indirect-cost/WIP/contribution views.
+- [ ] Add adversarial tests for duplicate source lines, unmatched dimensions, multiple currencies, and missing account classifications.
+- [ ] Add reconciliation examples tying management/cost/project views back to their source Trial Balance and General Ledger scope.
+- [ ] Keep budgets, forecasts, enterprise cost pools, allocation drivers, and operational project execution in their owning systems.
+
+### Wave C exit and verification gates
+
+- [x] Add a shared control-account reconciliation function that returns exact variance and source journal-line lineage.
+- [x] Add management/project projections that retain source journal, line, posting batch, and source fingerprint.
+- [x] Add focused unit tests covering control-account equality, receipt replay/aging, and management/project provenance; add cash, fixed-asset, inventory, revenue, and expense workflow tests.
+- [ ] Run focused Wave C tests and the complete regression suite on the final PR head; retain actual output.
+- [ ] Run `npm run check` (typecheck, Vitest, and build) on the final PR head; retain actual output.
+- [ ] Verify packed root and all Wave C subpath imports through a consumer install.
+- [ ] Verify subledger-to-GL control balances for each supported subledger domain against complete history, including opening balances and exceptions.
+- [ ] Record accounting-domain review of AR/AP aging, depreciation inputs, inventory valuation boundaries, revenue/expense policy boundaries, cost classifications, and project reporting semantics.
+- [ ] Confirm README/API_REFERENCE/package exports/AGENTS/domain map/roadmap/checklist are aligned and no package version was changed.
+
+**Wave C scope boundary:** These APIs do not own upstream operational records or create journals. They preserve and validate explicit caller-supplied facts, policy references, schedules, mappings, and posted journal links. Bank connections, payments, invoice lifecycles, physical asset/inventory operations, enterprise costing, budgets/forecasts, and standards interpretation remain separate work.
 
 ## 8. Subledger and workflow acceptance
 

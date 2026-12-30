@@ -1,28 +1,26 @@
 # Accounts Receivable
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 7.
+> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/accounts-receivable`.
 
 ## Purpose and ownership
 
-Accounting receivable balances, control-account reconciliation, aging projections, receipt allocation, and write-off accounting.
+Accounting-side customer open items, outstanding balances, receipt allocations, aging, and receivable control-account positions.
 
-## Intended workflows
+## Public API
 
-Commerce, wholesale, B2B services, SaaS, property, and professional services.
+- `createReceivable` creates an immutable receivable from an external invoice/credit source reference.
+- `allocateReceipt` applies a positive settlement amount immutably, with idempotent replay semantics.
+- `calculateReceivableAging` groups outstanding balances by currency and due-date bucket.
+- `calculateReceivableControlBalances` derives signed control-account balances with original document provenance.
 
-## Explicit non-goals
+## Boundaries
 
-Customer master data, invoices lifecycle, credit underwriting, collections, or settlement execution.
+Customer and invoice master records, invoice issuance, credit decisions, collections, cash custody, and receipt execution remain source-system responsibilities. The module does not create/post journals automatically; callers must provide and retain the posted journal links through their accounting workflow.
 
-## Related modules and integrations
+## Integrity and non-goals
 
-General Ledger, Journal Accounting, Cash and Bank Accounting.
+Amounts use MajikMoney; cross-currency settlement is rejected. Allocation keys are idempotent and conflicting replays fail. Settlement cannot exceed the outstanding balance. Due dates, source provenance, and document references are explicit. No tax, revenue-recognition, or collection policy is inferred.
 
-## Agent routing guidance
+## Related domains
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
-
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+Shared Subledger Accounting, General Ledger, Journal Accounting, Cash and Bank Accounting, Financial Accounting, and external CRM/billing systems.

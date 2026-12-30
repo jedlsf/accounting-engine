@@ -11,3 +11,16 @@ export * from "./accounting-periods-and-close/index.js";
 export * from "./persistence/index.js";
 
 export * from "./framework-support/index.js";
+
+// Wave C — accounting subledgers and management views.
+export * from "./subledger-accounting/index.js";
+export * from "./accounts-receivable/index.js";
+export * from "./accounts-payable/index.js";
+export * from "./cash-and-bank-accounting/index.js";
+export * from "./fixed-asset-accounting/index.js";
+export * from "./inventory-accounting/index.js";
+export * from "./revenue-recognition/index.js";
+export * from "./expense-accounting/index.js";
+export * from "./management-accounting/index.js";
+export * from "./cost-accounting/index.js";
+export * from "./project-accounting/index.js";

@@ -21,6 +21,17 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
 | `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
+| `@thezelijah/accounting-engine/subledger-accounting` | Source provenance, open-item primitives, journal links, and subledger-to-GL reconciliation |
+| `@thezelijah/accounting-engine/accounts-receivable` | Receivable records, receipt allocations, aging, and control balances |
+| `@thezelijah/accounting-engine/accounts-payable` | Payable records, payment allocations, aging, and control balances |
+| `@thezelijah/accounting-engine/cash-and-bank-accounting` | Bank statement import and explicit GL matching |
+| `@thezelijah/accounting-engine/fixed-asset-accounting` | Asset snapshots, caller-valued depreciation schedules, and journal-linked recognition |
+| `@thezelijah/accounting-engine/inventory-accounting` | Inventory valuation snapshots and issue-to-COGS journal evidence |
+| `@thezelijah/accounting-engine/revenue-recognition` | Contract-referenced schedules and posted recognition events |
+| `@thezelijah/accounting-engine/expense-accounting` | Prepaid/accrual schedules and posted expense recognition |
+| `@thezelijah/accounting-engine/management-accounting` | Ledger-derived responsibility-center views with source provenance |
+| `@thezelijah/accounting-engine/cost-accounting` | Actual posted cost reporting and standard/actual variance |
+| `@thezelijah/accounting-engine/project-accounting` | Project actuals, WIP, contribution, and source-line lineage |
 
 The shared `common` kernel is re-exported through the root package only. Internal source files are not public import paths.
 
@@ -485,3 +496,26 @@ General Ledger repository operations:
 The public persistence API intentionally does not expose a generic `put`, `update`, or `delete` for posted journals or ledger postings. Corrections use new journals and reversals. Only the derived General Ledger projection can be replaced through the explicit full-book rebuild contract.
 
 All query pages default to 100 records and accept a maximum of 500. Cursors are opaque and scoped to their query filter and collection generation; stale cursors are rejected to prevent missing or duplicated records. The default in-memory adapter is isolated per `createAccountingStore()` call and loses data when its instance/process is discarded. It is intended for tests, prototypes, and ephemeral workflows, not durable production storage.
+
+
+## Wave C — subledgers and management accounting
+
+Wave C adds bounded accounting-side contracts for the following workflows. The domain READMEs under `src/core` document the full field-level contracts and limitations.
+
+- `createSubledgerProvenance`, `createSubledgerControlBalance`, and `reconcileSubledgerControlAccounts` create traceable source snapshots and compare debit-positive/credit-negative subledger balances with General Ledger control-account history using exact minor units. Results include variance and journal-line/batch provenance.
+- `createReceivable`, `allocateReceipt`, `calculateReceivableAging`, and `calculateReceivableControlBalances` cover customer open items. The payable equivalents are `createPayable`, `allocatePayment`, `calculatePayableAging`, and `calculatePayableControlBalances`.
+- `prepareBankStatementImport` validates immutable statement imports. `matchBankStatementLine` validates a caller-selected candidate against accounting context, control account, currency, exact amount, and bank direction; it does not guess matches.
+- `createFixedAsset`, `createDepreciationSchedule`, and `recordDepreciation` accept explicit asset inputs, selected policy versions, caller-calculated schedule amounts, and posted journal evidence.
+- `createInventoryValuationSnapshot` and `createInventoryIssue` capture source valuation data and require explicit inventory-credit / COGS-debit links. The engine does not select FIFO or weighted-average valuation.
+- `createRevenueRecognitionSchedule` / `recordRevenueRecognition` and `createExpenseSchedule` / `recordExpenseRecognition` require caller-selected policy references, explicit period amounts, and posted journal links.
+- `calculateManagementAccountingView`, `calculateCostAccountingReport`, `calculateCostVariance`, and `calculateProjectAccountingView` project actual ledger facts using explicit dimension/account classifications and retain journal-line source fingerprints.
+
+All monetary values use MajikMoney. Monetary aggregation and variances use BigInt minor units. Subledger inputs preserve source system, source record/version, event, fingerprint, capture timestamp, and actor. Management and project outputs preserve original posted journal and line identities. The engine does not own upstream customer, supplier, bank, asset, inventory, contract, project-management, procurement, budget, or forecast records.
+
+### Reconciliation convention
+
+Control balances use signed minor units: debit balances are positive and credit balances are negative. The reconciliation variance is General Ledger balance minus the subledger balance. A result is reconciled only when the variance is exactly zero. Callers must supply complete relevant ledger history, including opening postings, and a matching book, entity, basis, control account, currency, and as-of date.
+
+### Scope limitations
+
+These APIs provide accounting records, exact calculations, and provenance contracts; they are not a full ERP implementation. Cash connectivity/payment execution, invoice and procurement lifecycles, physical asset/inventory management, valuation and recognition judgments, enterprise cost models, allocations, budgets, forecasts, and statutory framework interpretation remain external or separately reviewed responsibilities. A scheduled/recognized amount must not be described as compliant with a reporting framework solely because it passes validation.

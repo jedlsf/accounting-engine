@@ -1,28 +1,24 @@
 # Revenue Recognition
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 8.
+> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/revenue-recognition`.
 
 ## Purpose and ownership
 
-Contract/obligation references, deferred revenue balances, recognition schedules, and revenue journals under explicit policy/framework.
+Accounting-side recognition schedules for externally sourced contract/obligation facts, deferred-revenue references, explicit policy versions, and posted recognition events.
 
-## Intended workflows
+## Public API
 
-SaaS, subscriptions, licensing, services, construction, and long-term contracts.
+- `createRevenueRecognitionSchedule` creates a bounded immutable plan from caller-supplied period amounts whose exact sum equals the supplied transaction price.
+- `recordRevenueRecognition` records recognized amounts only with a posted journal link matching the selected accounting context and source event.
 
-## Explicit non-goals
+## Boundaries
 
-Customer contracts, order/subscription lifecycle, invoicing, billing, or implicit framework selection.
+Contracts, performance obligations, billing, customer/subscription lifecycle, transaction-price allocation, and recognition policy interpretation remain external or in a separately reviewed framework/policy layer. Optional MajikProduct, MajikService, and MajikSubscription composition uses source references; no peer engine dependency is added.
 
-## Related modules and integrations
+## Integrity and non-goals
 
-Accounting Foundations, Journal Accounting, Financial Accounting, MajikProduct/MajikService/MajikSubscription composition.
+Policy ID/version, framework metadata, period dates, source references, and journal provenance remain explicit. Recognized amounts cannot exceed the planned amount for a schedule line. The engine does not determine whether or when revenue is earned and does not claim PFRS/IFRS compliance.
 
-## Agent routing guidance
+## Related domains
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
-
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+Financial Accounting, Framework Support, General Ledger, Journal Accounting, Accounts Receivable, and external contract/billing systems.

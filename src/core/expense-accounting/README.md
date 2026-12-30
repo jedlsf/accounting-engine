@@ -1,28 +1,24 @@
 # Expense Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 8.
+> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/expense-accounting`.
 
 ## Purpose and ownership
 
-Expense classifications, prepaid balances, accrual/deferral schedules, amortization records, and adjustment journals.
+Accounting-side prepaid and accrual schedules, expense recognition, explicit control and expense accounts, and posted journal provenance.
 
-## Intended workflows
+## Public API
 
-All organizations with periodic operating costs and prepayments.
+- `createExpenseSchedule` creates a bounded immutable prepaid/accrual plan from explicit caller-approved amounts and a versioned policy reference.
+- `recordExpenseRecognition` records an expense amount only when supported by a posted journal link to the configured expense account.
 
-## Explicit non-goals
+## Boundaries
 
-Procurement, employee expense claims, payroll calculation, tax rules, or payment execution.
+Procurement, employee expense claims, payroll, tax computation, invoice lifecycle, cash settlement, and recognition-policy decisions remain external or separately owned. This domain does not automatically calculate accruals or deferrals.
 
-## Related modules and integrations
+## Integrity and non-goals
 
-Accounts Payable, Journal Accounting, Financial Accounting, General Ledger.
+Planned amounts must sum exactly to the schedule total. Recognition cannot exceed each period's planned amount. Amounts use MajikMoney; source and journal lineage are retained. No tax or framework treatment is inferred.
 
-## Agent routing guidance
+## Related domains
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
-
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+Accounts Payable, Journal Accounting, General Ledger, Financial Accounting, and the independent Tax/Payroll/Procurement engines.

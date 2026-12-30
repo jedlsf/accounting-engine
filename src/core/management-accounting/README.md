@@ -1,28 +1,21 @@
 # Management Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 9.
+> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/management-accounting`.
 
 ## Purpose and ownership
 
-Responsibility dimensions, cost/profit-center views, internal performance classifications, and reports from accounting facts.
+Ledger-derived historical views grouped by explicit cost, profit, or responsibility centers, management dimensions, and caller-defined account classifications.
 
-## Intended workflows
+## Public API
 
-Management reporting for SMEs, SaaS, services, retail, manufacturing, and groups.
+- `calculateManagementAccountingView` projects posted General Ledger lines to defined centers and account categories for a bounded reporting period.
+- `ManagementCenter` maps a controlled accounting dimension value to a versioned internal responsibility center.
+- `ManagementAccountClassification` declares the category and positive debit/credit side for each account.
 
-## Explicit non-goals
+## Integrity and non-goals
 
-Approved budgets, forecasts, enterprise cost pools, or operational KPIs.
+No account type, normal balance, account name, or dimension value is used to infer presentation. Each row preserves journal ID, journal-line ID, posting batch, accounting date, source fingerprint, account, side, and exact signed minor-unit contribution. Management classifications and dimension mappings are caller-supplied. This is not a budget, forecast, KPI engine, or automated allocation model.
 
-## Related modules and integrations
+## Related domains
 
-Accounting Foundations, General Ledger, Cost Accounting, Budget Management Engine.
-
-## Agent routing guidance
-
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
-
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+Accounting Foundations, General Ledger, Cost Accounting, Project Accounting, and external Budget Management / Financial Modeling systems.

@@ -192,3 +192,28 @@ This file records the decisions that govern the Accounting Engine architecture. 
 **Decision:** Each Financial Reporting period input must include a resolved framework selection. Each output column retains the immutable profile metadata/version and accounting-basis identity/version together with the reporting-period dates and application posture. The legacy optional freeform framework label on the mapping set is removed in favor of this typed selection.
 
 **Reason:** A report should remain reproducible when a profile or accounting-basis register adds a later version. Each comparative period may have its own historical selection; a mutable registry lookup at report-display time must not rewrite the original report basis.
+
+
+## ADR-032 — Shared subledger reconciliation uses signed minor-unit control balances
+
+**Decision:** Subledger control balances use debit-positive and credit-negative signed minor-unit integer strings. A shared reconciler compares an explicit book/entity/basis/control-account/currency/as-of tuple against complete General Ledger history and returns exact GL-minus-subledger variance with journal-line lineage.
+
+**Reason:** Each subledger needs a consistent, deterministic way to reconcile its accounting-side aggregate without owning or rewriting General Ledger records. Explicit scope and opening history prevent false matches caused by partial queries.
+
+## ADR-033 — Subledger source and posting provenance are first-class contracts
+
+**Decision:** Subledger source snapshots retain source system/type/identifier/version, record version, event ID, source fingerprint, capture timestamp, actor, and optional correlation ID. A posted journal link retains journal, line, batch, source request fingerprint, accounting context, date, amount, side, actor, and timestamp.
+
+**Reason:** An accounting balance must be explainable back to the authoritative operational source and the committed journal line. A schedule or source document alone is not evidence of a posted accounting effect.
+
+## ADR-034 — Subledger schedules accept caller-selected methods and amounts
+
+**Decision:** Asset depreciation, inventory valuation/issue costing, revenue recognition, and prepaid/accrual expense schedules accept explicit policy references and caller-supplied planned amounts. Validation may enforce bounds, totals, currencies, chronology, and posted journal links, but it does not choose accounting treatment or generate journals.
+
+**Reason:** Recognition and measurement choices depend on framework, source facts, contracts, and professional judgement. Keeping these inputs explicit avoids implying standards interpretation or duplicating QuantiFi/Costing Engine ownership.
+
+## ADR-035 — Management, cost, and project actuals are ledger-derived and provenance-preserving
+
+**Decision:** Management, cost, and project views use only posted General Ledger lines within explicit book/entity/basis/period/dimension/account mappings. Account categories and positive sides are caller-supplied. Every included amount retains source journal, line, posting batch, accounting date, side, signed minor-unit value, and source fingerprint.
+
+**Reason:** Internal performance views must be reproducible from actual ledger facts. Explicit mappings prevent silent account semantics, and retained lineage enables drill-through, reconciliation, and audit support.
