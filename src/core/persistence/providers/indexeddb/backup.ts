@@ -93,17 +93,31 @@ export async function createIndexedDBNamespaceBackup(
       }
 
       let remainingRows = MAX_BACKUP_ROWS;
+      let estimatedPayloadBytes = 512;
       const read = async <T>(storeName: string): Promise<readonly T[]> => {
-        const rows = await transaction.getAllFromIndex<T>(
+        const rows: T[] = [];
+        await transaction.iterate<T>(
           storeName,
           "byNamespace",
           IDBKeyRange.only(namespace),
-          remainingRows + 1,
+          "next",
+          (row) => {
+            if (remainingRows === 0) {
+              throw validation("payload", "IndexedDB namespace backup exceeds the " + MAX_BACKUP_ROWS + "-row limit.");
+            }
+            const rowJson = JSON.stringify(row);
+            if (typeof rowJson !== "string") {
+              throw validation("payload", "IndexedDB namespace contains a record that cannot be serialized.");
+            }
+            estimatedPayloadBytes += byteLength(rowJson) + 1;
+            if (estimatedPayloadBytes > MAX_BACKUP_BYTES) {
+              throw validation("payload", "IndexedDB namespace backup exceeds the " + MAX_BACKUP_BYTES + "-byte limit.");
+            }
+            rows.push(row);
+            remainingRows -= 1;
+            return true;
+          },
         );
-        if (rows.length > remainingRows) {
-          throw validation("payload", "IndexedDB namespace backup exceeds the " + MAX_BACKUP_ROWS + "-row limit.");
-        }
-        remainingRows -= rows.length;
         return rows;
       };
 
@@ -165,11 +179,11 @@ export async function restoreIndexedDBNamespaceBackup(
   }
 
   const payload = assertBackupPayload(backup.payload, namespace);
+  validateIndexedDBBackupPayload(payload, namespace);
   const digest = await calculatePayloadDigest(payload);
   if (digest !== backup.sha256.toLowerCase()) {
     throw validation("backup.sha256", "IndexedDB backup payload checksum does not match its contents.");
   }
-  validateIndexedDBBackupPayload(payload, namespace);
 
   await runIndexedDBTransaction(
     database,
@@ -341,8 +355,24 @@ function validateIndexedDBBackupPayload(payload: IndexedDBNamespaceBackupPayload
     throw validation("stores.domainHeads", "Every immutable domain snapshot chain must have exactly one current head.");
   }
 
-  const canonical = canonicalJson(payload);
-  if (byteLength(canonical) > MAX_BACKUP_BYTES) {
+  let estimatedBytes = 512;
+  const allRows: readonly unknown[] = [
+    ...stores.snapshots,
+    ...stores.domainSnapshots,
+    ...stores.domainHeads,
+    ...stores.revisions,
+    ...stores.batchRecords,
+    ...stores.generalLedgerPostings,
+  ];
+  for (const row of allRows) {
+    const json = JSON.stringify(row);
+    if (typeof json !== "string") throw validation("payload", "IndexedDB backup row is not serializable.");
+    estimatedBytes += byteLength(json) + 1;
+    if (estimatedBytes > MAX_BACKUP_BYTES) {
+      throw validation("payload", "IndexedDB namespace backup exceeds the " + MAX_BACKUP_BYTES + "-byte limit.");
+    }
+  }
+  if (byteLength(canonicalJson(payload)) > MAX_BACKUP_BYTES) {
     throw validation("payload", "IndexedDB namespace backup exceeds the " + MAX_BACKUP_BYTES + "-byte limit.");
   }
 }
@@ -435,7 +465,7 @@ function isText(value: unknown, maxLength: number): value is string {
 }
 
 function validateText(value: string, path: string, maxLength: number): void {
-  if (!isText(value, maxLength)) {
+  if (!isText(value, maxLength) || value.trim().length === 0) {
     throw new AccountingPersistenceValidationError([{
       code: "invalid-value",
       path,
