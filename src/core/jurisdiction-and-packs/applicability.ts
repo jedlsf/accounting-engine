@@ -288,6 +288,11 @@ export function assessPackApplicability(input: PackApplicabilityAssessmentInput)
     status,
     matchedRuleIds: Object.freeze(matchedRuleIds),
     reasons: Object.freeze([...new Set(reasons)]),
+    authorityRegistry: Object.freeze({
+      id: input.authorityRegistry.id,
+      version: input.authorityRegistry.version,
+      reviewedAt: input.authorityRegistry.reviewedAt,
+    }),
     authoritySources: ruleSet.authoritySources,
     factSources: Object.freeze(input.facts.map((fact) => fact.source)),
     ...(input.decisionReview === undefined ? {} : { decisionReview: input.decisionReview }),
