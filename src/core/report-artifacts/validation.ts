@@ -93,7 +93,7 @@ export function validateReportArtifactInput(input: ReportArtifactInput): readonl
   return Object.freeze(issues.map((item) => Object.freeze({ ...item })));
 }
 
-function isRecord(value: unknown): value is Record<string, any> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
