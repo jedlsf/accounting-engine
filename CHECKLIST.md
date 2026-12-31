@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes Wave H PR #23 at `821033cd05c656822100221e7bd7734b860801515ed996b7a3aecd45d3633205` (31 December 2026). PR #23 adds the first-party SQLite AccountingPersistenceAdapter. This branch adds namespace-scoped logical backup and restore; full durable-provider conformance, IndexedDB, and PostgreSQL remain outstanding.
+> **Baseline:** `main` includes Wave H PR #23 at `821033cd05c656822100221e7bd7734b860801515ed996b7a3aecd45d3633205` (31 December 2026). PR #23 adds the first-party SQLite AccountingPersistenceAdapter. The SQLite recovery increment adds namespace-scoped logical backup and restore; full durable-provider conformance, IndexedDB, and PostgreSQL remain outstanding.
 
 ## 1. Current progress snapshot
 
