@@ -1,7 +1,7 @@
 # Accounting Engine Roadmap
 
-> **Current baseline:** `main` at `792647b8d1c8b9859dacd445a0cbc6b023fc50c5fb3445c19e91cd9a5cba4f8a` (30 December 2026).
-> **Status:** Waves A–C are merged. Wave D contains merged but incomplete internal prototypes. Wave E has Notes and Disclosures, Audit Support, Accounting Actuals, and MIS composition foundations; unified Reconciliation and disclosure completeness remain open. Wave F has jurisdiction/pack metadata and actuals-reader foundations; applicability, downstream consumer integration, and persistence expansion remain open. Wave G is planned.
+> **Current baseline:** `main` includes Wave E PR #18 at `89619031b4159d831cfd888a0ff2fa02d5c9c63b31efdab40159a9b512fe7a59` (31 December 2026).
+> **Status:** Waves A–C are merged. Wave D contains merged but incomplete internal prototypes. Wave E PR #18 is merged with source-versioned Reconciliation, disclosure coverage assessment, in-memory reporting snapshots and artifact manifests. Wave F is proposed as one consolidated SDK-foundations PR covering authority records, fail-closed applicability evaluation, fixture conformance, Philippine metadata-only pack blueprints, in-memory Wave F repositories, and a downstream actuals consumer contract. Source revalidation/qualified rule approval, durable persistence, CI/security, and actual downstream Budget bridge implementation remain separate gates.
 > **Detailed source of truth:** [CHECKLIST.md](CHECKLIST.md) and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 This is a milestone roadmap, not a dated delivery commitment. Merge status, software verification, durable-provider conformance, and qualified professional review are separate states.
@@ -25,7 +25,7 @@ This is a milestone roadmap, not a dated delivery commitment. Merge status, soft
 | 12. Philippine frameworks and overlays | CDA, IPSAS/PAG/COA, SEC, BSP, Insurance Commission, BIR records boundaries | Source-backed local profile and overlay behavior | Partial metadata/evidence foundations; reviewed schedules and treatments remain open |
 | 13. Specialist and global packs | Fund, nonprofit, cooperative, public sector, sector-specific and other local frameworks | Versioned specialist coverage | Partial fund/sector prototypes; specialist treatments remain open |
 | 14. Reporting, audit and reconciliation | Notes/coverage assessment, audit evidence, unified reconciliation, MIS and artifact manifests | Reproducible reporting/control snapshots with explicit evidence and assurance boundaries | Wave E SDK foundation implemented: source-versioned reconciliation, caller-set disclosure assessment, Audit Support, MIS, and report-artifact manifests; external integration, authority catalogues, rendering, durable providers and professional assurance remain open |
-| 15. Jurisdiction, packs and accounting actuals | Hierarchical jurisdiction registry, exact-version pack selection, actuals read model | Reproducible jurisdiction/pack selection and downstream actuals contracts | Partial: registry, manifest selection and complete Accounting Actuals reader implemented; applicability, consumer bridge and persistence expansion remain open |
+| 15. Jurisdiction, packs and accounting actuals | Hierarchical jurisdiction registry, exact-version pack selection, source-backed applicability, conformance evidence, actuals consumer contract | Reproducible exact-version source and rule lineage, fail-closed decisions, fixture assessment and downstream actuals scope contract | SDK foundations added in Wave F PR: source registry, applicability evaluator, fixture conformance, PH metadata-only catalogue and in-memory persistence; qualified source activation, durable providers, and downstream bridge implementation remain open |
 | 16. Production and ecosystem readiness | Durable persistence, adapters, security, CI, migrations, observability, package verification | Production-ready standalone SDK and supported integration surface | Planned |
 
 ## Delivery waves
@@ -73,13 +73,13 @@ Budget reports and budget calculations remain Budget Engine-owned. Accounting En
 
 ### Wave F — jurisdiction, framework packs and downstream actuals
 
-The current package includes an effective-dated jurisdiction registry, multi-valued subject relationships, exact-version pack manifests/selection, and a revision-pinned Accounting Actuals reader.
+The consolidated Wave F SDK foundation adds an exact authority-source registry; date posture, currentness and review evidence; a fail-closed declarative applicability evaluator requiring exact pack/jurisdiction versions, declared verified facts, reviewed source versions, non-conflicting rules and case-specific review; conformance fixture/observation contracts; a 17-entry Philippine metadata-only discovery catalogue with distinct SEC, BSP, IC, CDA, COA and BIR overlays; process-local Wave F snapshot repositories; and a documented downstream Accounting Actuals consumer contract.
 
-Remaining work:
-- Source-backed applicability evaluation and reviewed executable rules for packs that claim accounting behavior.
-- Conformance fixtures for each supported framework, adoption, regulatory, recordkeeping, industry, or reporting/export pack.
-- A consumer-side Accounting Actuals adapter in Budget Engine or consuming-application composition. It must not be hosted by Accounting Engine.
-- Expanded persistence for additional supported aggregates as their lifecycle and replay semantics stabilize.
+Remaining gates:
+- Revalidate every source against the signed current authority instrument, amendments and applicable effective-date rules; qualified reviewers must approve actual executable rule sets. The bundled Philippine source records remain `revalidation-required`, and no Philippine executable rule set is shipped.
+- Add pack-specific adversarial conformance fixtures as actual professionally reviewed rules are implemented; the generic suite evaluator only compares observations supplied by an external runner.
+- Implement any Budget Engine/actuals bridge in Budget Engine or application composition, not in Accounting Engine.
+- Prove Wave F persistence against real durable providers in Wave G.
 
 ### Wave G — production and ecosystem readiness
 
@@ -87,17 +87,15 @@ Wave G completes durable provider conformance, broader persistence, package/expo
 
 **Adapter packaging rule:** first-party adapters are part of this repository and the `@thezelijah/accounting-engine` package. Place them with their owning domain or under a focused in-package integration/provider module and expose opt-in subpaths. Do not create separate official first-party adapter repositories or npm packages by default. Optional external SDKs must not be mandatory dependencies of the core/root import. Consumer-owned custom adapters remain supported.
 
-Wave E's default reporting repositories are process-local in-memory snapshots. A custom composite adapter that omits `reporting` receives an in-memory fallback; Wave E records are not durable unless the provider implements the optional `reporting` adapter.
+Wave E `reporting` and Wave F `jurisdictionPacks` snapshot repositories default to isolated process-local in-memory adapters. A custom provider omitting either optional property receives a store-local fallback; those records are not durable unless the provider implements the corresponding repository contract.
 
 The current repository contains no `.github/workflows` files. The latest main commit has a successful Socket Security project report, but no conventional GitHub Actions CI status. Restoring repeatable CI is part of Wave G.
 
 ## Recommended next implementation PR
 
-**Wave F — source-backed jurisdiction and Accounting Pack applicability/conformance.**
+**Wave G — production hardening and ecosystem integration.**
 
-Now that Wave E can assess an explicit caller-maintained disclosure requirement set and retain exact report/source snapshots, the next logical vertical slice is to turn selected jurisdiction/pack metadata into source-backed, effective-dated applicability contracts. Begin with a bounded Philippine framework/overlay scope: primary authority/source records, entity class, exact framework and basis versions, jurisdiction relationships, effective windows, adoption posture, explicit exclusions, and conformance fixtures. Keep SEC, BSP, Insurance Commission, CDA, COA/IPSAS-PAG and BIR recordkeeping/tax obligations as distinct overlays rather than one generic Philippine switch.
-
-Do not auto-select legal applicability from address, currency, locale or entity label. Each implemented rule requires current authority/source validation and qualified professional review. Keep downstream Budget Engine integration downstream-owned.
+Wave F establishes the contracts for source-backed applicability, exact-version authority records, fixture conformance, Philippine overlay discovery, Wave F snapshot persistence, and downstream actuals consumption. Wave G should first restore repeatable CI and run `npm ci`, typecheck, tests, build, package/tarball validation, and public-subpath import tests against the final merged Wave F state. It should then establish durable provider conformance for Wave E/F snapshot repositories, including transactional create/append, sequential versions, idempotent replay, conflict handling, concurrency, isolation, backup/recovery and migration. Add security/dependency automation and observability/release evidence. Any actual Budget Engine bridge remains owned by Budget Engine or consuming-application composition.
 
 ## Framework priorities
 
