@@ -1,5 +1,4 @@
 import type {
-  AccountingActorReference,
   AccountingAuditMetadata,
   AccountingSourceReference,
 } from "../common/audit.js";
@@ -52,13 +51,13 @@ export function validatePackConformanceSuite(input: PackConformanceSuite): reado
         add(issues, "required", path, "Conformance fixture must be an object.");
         return;
       }
-      if (!isNonEmptyString(fixture.id, 128)) add(issues, "required", path + ".id", "Fixture ID is required.");
+      if (typeof fixture.id !== "string" || !isNonEmptyString(fixture.id, 128)) add(issues, "required", path + ".id", "Fixture ID is required.");
       if (typeof fixture.id === "string") {
         if (fixtureIds.has(fixture.id)) add(issues, "duplicate", path + ".id", "Fixture IDs must be unique.");
         fixtureIds.add(fixture.id);
       }
-      if (!isNonEmptyString(fixture.capability, 128)) add(issues, "required", path + ".capability", "Fixture capability code is required.");
-      if (!isNonEmptyString(fixture.description, PACK_CONFORMANCE_LIMITS.maxTextLength)) {
+      if (typeof fixture.capability !== "string" || !isNonEmptyString(fixture.capability, 128)) add(issues, "required", path + ".capability", "Fixture capability code is required.");
+      if (typeof fixture.description !== "string" || !isNonEmptyString(fixture.description, PACK_CONFORMANCE_LIMITS.maxTextLength)) {
         add(issues, "required", path + ".description", "Fixture description is required and bounded.");
       }
       if (!isFingerprint(fixture.inputFingerprint)) add(issues, "invalid-format", path + ".inputFingerprint", "Input fingerprint must be a lower-case SHA-256 value.");
@@ -157,7 +156,7 @@ export function validatePackConformanceAssessmentInput(
         add(issues, "required", path, "Conformance observation must be an object.");
         return;
       }
-      if (!isNonEmptyString(observation.fixtureId, 128)) add(issues, "required", path + ".fixtureId", "Observation fixture ID is required.");
+      if (typeof observation.fixtureId !== "string" || !isNonEmptyString(observation.fixtureId, 128)) add(issues, "required", path + ".fixtureId", "Observation fixture ID is required.");
       if (typeof observation.fixtureId === "string") {
         if (seen.has(observation.fixtureId)) add(issues, "duplicate", path + ".fixtureId", "Only one observation per fixture may be recorded.");
         seen.add(observation.fixtureId);
