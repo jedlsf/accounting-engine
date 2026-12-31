@@ -442,7 +442,7 @@ Cash-flow movements must be supplied explicitly. Each movement contains a positi
 
 Statement amounts contain a non-negative MajikMoney magnitude, explicit positive/negative/zero sign, and exact signed minor-unit string. All aggregation uses BigInt minor units.
 
-FinancialStatementNote remains the metadata record for an external note source, related statement-line IDs and policy-reference IDs. The separate Notes and Disclosures module assembles explicit calculated-schedule, externally-supplied, professional-judgment and unsupported sections against one selected projection column; it preserves the report framework/basis snapshot, statement-line and policy references, and evidence sources. Its assembled/requires-review/incomplete states describe workflow only. Framework and industry disclosure coverage remains not assessed.
+FinancialStatementNote remains the metadata record for an external note source, related statement-line IDs and policy-reference IDs. The separate Notes and Disclosures module assembles explicit calculated-schedule, externally-supplied, professional-judgment and unsupported sections against one selected projection column; it preserves the report framework/basis snapshot, statement-line and policy references, and evidence sources. A separate coverage assessor compares an assembly with a caller-maintained, exact-version, effective-dated DisclosureRequirementSet and reports missing/unsupported sections and review gaps. It assesses only that supplied set; it does not authenticate authority or certify that the catalogue is legally exhaustive.
 
 Caller-defined reconciliation equations compare exact sums of specified lines. The automatic cash-flow equation is also included. A failed reconciliation is returned as a failed outcome; the engine never changes or forces a statement amount to balance.
 
@@ -460,12 +460,12 @@ The current public reporting APIs expose the following scope:
 | Profit and Loss | Implemented as Income Statement | Explicit mappings and current-period movements are required. |
 | Audited Balance Sheet | Not an audit opinion | Accounting reports/evidence can support external audit preparation; independent auditor sign-off remains external. |
 | Statement of Changes in Equity | Implemented as mapped projection | Explicit opening, movement and ending mappings; no equity journal generation is inferred. |
-| Notes to Accounts | Structured assembly foundation | FinancialStatementNote retains metadata; the Notes and Disclosures module assembles four explicit source-linked section kinds. Framework-specific applicability and completeness remain unassessed. |
+| Notes to Accounts | Structured assembly and caller-set coverage assessment | The Notes and Disclosures module assembles four explicit source-linked section kinds and can assess coverage against a caller-maintained exact-version requirement set. The SDK does not curate or certify the completeness of that set. |
 | Budget Report | Externally owned | Budget Engine owns budget records and calculations; Accounting Engine supplies posted actuals and accounting context only. |
-| MIS Report | Bounded composition foundation | Complete actuals are composed with explicitly sourced operational and planning series; external ingestion/calculations remain downstream. |
-| Reconciliation Statement | Partial primitives | Subledger-to-GL reconciliation, bank-candidate matching and statement equations exist; a unified workflow is planned. |
+| MIS Report | Bounded composition implemented | Complete revision-pinned actuals are composed with explicitly sourced operational and planning series; external ingestion and calculations remain downstream. |
+| Reconciliation Statement | Unified source-versioned workflow implemented | Reconciles normalized source snapshots against complete Accounting Actuals, preserving exact variances, revisions, and unmatched/ambiguous/mismatched exceptions. External source integrations remain separate; line matching uses explicit caller references, not fuzzy matching. |
 
-The Notes and Disclosures, Audit Support and MIS Reporting foundation APIs are published. Framework-pack disclosure applicability/completeness and unified Reconciliation remain planned capabilities. See [Notes and Disclosures](src/core/notes-and-disclosures/README.md), [MIS Reporting](src/core/mis-reporting/README.md) and [Reporting and Assurance](docs/architecture/REPORTING_AND_ASSURANCE.md).
+The Notes and Disclosures, Audit Support, MIS Reporting, unified Reconciliation, and report-artifact manifest APIs are published. Authoritative framework/industry disclosure catalogues and professional applicability review remain open; the coverage assessor evaluates only the caller-maintained requirement set. External bank/payroll/tax/regulator integrations and report rendering/storage remain separate work. See [Notes and Disclosures](src/core/notes-and-disclosures/README.md), [MIS Reporting](src/core/mis-reporting/README.md), [Reconciliation](src/core/reconciliation/README.md), and [Reporting and Assurance](docs/architecture/REPORTING_AND_ASSURANCE.md).
 
 ### Downstream Budget Engine integration
 
