@@ -182,6 +182,19 @@ async function readNamespacePayload(
   const migrations = await transaction.all<SQLiteMigrationBackupRow>(
     "SELECT version, migration_id, checksum FROM accounting_engine_schema_migrations ORDER BY version ASC",
   );
+  const payloadSize = await transaction.get<{ readonly total_bytes: number }>(
+    "SELECT " +
+      "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_snapshots WHERE namespace = ?) + " +
+      "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_domain_snapshots WHERE namespace = ?) + " +
+      "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_batch_records WHERE namespace = ?) + " +
+      "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_general_ledger_postings WHERE namespace = ?) " +
+      "AS total_bytes",
+    [namespace, namespace, namespace, namespace],
+  );
+  if (payloadSize === undefined || !Number.isSafeInteger(payloadSize.total_bytes) ||
+      payloadSize.total_bytes < 0 || payloadSize.total_bytes > MAX_BACKUP_BYTES) {
+    throw persistenceValidation("backup", "The namespace backup exceeds the " + MAX_BACKUP_BYTES + "-byte payload limit.");
+  }
   let remainingRows = MAX_BACKUP_ROWS;
   const readBoundedRows = async <T>(query: string): Promise<readonly T[]> => {
     const rows = await transaction.all<T>(query + " LIMIT " + String(remainingRows + 1), [namespace]);
