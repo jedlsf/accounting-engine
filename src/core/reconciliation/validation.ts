@@ -90,7 +90,7 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
       if (!isAccountingIdentifier(item.accountId)) add(issues, "invalid-format", path + ".accountId", "Source control-account ID is malformed.");
       if (!isValidAccountingDate(item.accountingDate)) {
         add(issues, "invalid-format", path + ".accountingDate", "Source accounting date is invalid.");
-      } else if (scope !== undefined && item.accountingDate > scope.asOfDate) {
+      } else if (scope !== undefined && scope !== null && item.accountingDate > scope.asOfDate) {
         add(issues, "out-of-range", path + ".accountingDate", "Source item accounting date is after the selected as-of date.");
       } else if (scope !== undefined && input.mode === "period-movement" &&
           (item.accountingDate < scope.periodStartDateInclusive || item.accountingDate >= scope.periodEndDateExclusive)) {
@@ -136,9 +136,14 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
       history.periodStartDateInclusive !== scope.periodStartDateInclusive ||
       history.periodEndDateExclusive !== scope.periodEndDateExclusive ||
       history.asOfDate !== scope.asOfDate ||
+      history.trialBalance === undefined || history.trialBalance === null ||
       history.trialBalance.currencyCode !== scope.currencyCode
     )) {
       add(issues, "inconsistent", "ledgerHistory", "Accounting Actuals snapshot must match the exact entity, book, basis, period, as-of date, and functional-currency reconciliation scope.");
+    }
+    if (history.trialBalance === undefined || history.trialBalance === null ||
+        typeof history.trialBalance !== "object") {
+      add(issues, "required", "ledgerHistory.trialBalance", "Accounting Actuals must contain its Trial Balance snapshot.");
     }
     if (!Array.isArray(history.postings)) {
       add(issues, "required", "ledgerHistory.postings", "Accounting Actuals ledger postings must be an array.");
@@ -190,6 +195,10 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
     const seenLines = new Set<string>();
     matchingReferences.slice(0, RECONCILIATION_LIMITS.maxMatchingReferences).forEach((reference, index) => {
       const path = `ledgerMatchingReferences[${index}]`;
+      if (reference === undefined || reference === null || typeof reference !== "object") {
+        add(issues, "required", path, "Matching-reference entry must be an object.");
+        return;
+      }
       const key = `${reference.journalId}\u0000${reference.journalLineId}`;
       if (seenLines.has(key)) add(issues, "duplicate", path, "A journal line may have only one explicit matching reference.");
       seenLines.add(key);
