@@ -11,3 +11,4 @@ export * from "./general-ledger-repository.js";
 export * from "./period-repository.js";
 export * from "./node-sqlite-database.js";
 export * from "./adapter.js";
+export * from "./backup.js";
