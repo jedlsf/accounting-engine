@@ -1,5 +1,4 @@
 import type {
-  AccountingActorReference,
   AccountingAuditMetadata,
   AccountingSourceReference,
 } from "../common/audit.js";
@@ -22,7 +21,6 @@ import type {
   ApplicabilityPredicate,
   PackApplicabilityAssessment,
   PackApplicabilityAssessmentInput,
-  PackApplicabilityRule,
   PackApplicabilityRuleSet,
 } from "./wave-f-types.js";
 
@@ -53,16 +51,21 @@ export function validatePackApplicabilityRuleSet(input: PackApplicabilityRuleSet
   if (!isAccountingIdentifier(input.packId)) add(issues, "invalid-format", "packId", "Exact accounting-pack identifier is malformed.");
   if (!isPositiveSafeInteger(input.packVersion)) add(issues, "out-of-range", "packVersion", "Exact accounting-pack version must be positive.");
   if (!isNonEmptyString(input.packCode, 128)) add(issues, "required", "packCode", "Pack code is required.");
-  if (!isAccountingIdentifier(input.jurisdiction.jurisdictionId)) add(issues, "invalid-format", "jurisdiction.jurisdictionId", "Jurisdiction identifier is malformed.");
-  if (!isPositiveSafeInteger(input.jurisdiction.jurisdictionVersion)) add(issues, "out-of-range", "jurisdiction.jurisdictionVersion", "Jurisdiction version must be positive.");
+  if (!isRecord(input.jurisdiction)) {
+    add(issues, "required", "jurisdiction", "Exact jurisdiction scope is required.");
+  } else {
+    if (typeof input.jurisdiction.jurisdictionId !== "string" || !isAccountingIdentifier(input.jurisdiction.jurisdictionId)) add(issues, "invalid-format", "jurisdiction.jurisdictionId", "Jurisdiction identifier is malformed.");
+    if (typeof input.jurisdiction.jurisdictionVersion !== "number" || !isPositiveSafeInteger(input.jurisdiction.jurisdictionVersion)) add(issues, "out-of-range", "jurisdiction.jurisdictionVersion", "Jurisdiction version must be positive.");
+  }
   if (!isNonEmptyString(input.jurisdictionCode, 32)) add(issues, "required", "jurisdictionCode", "Jurisdiction code is required.");
   if (!Array.isArray(input.entityClasses) || input.entityClasses.length === 0 ||
       input.entityClasses.length > PACK_APPLICABILITY_LIMITS.maxEntityClasses) {
     add(issues, "resource-limit", "entityClasses", "Rule set must declare between 1 and 100 entity classes.");
   } else validateUniqueStrings(input.entityClasses, "entityClasses", 128, issues);
-  if (!isValidAccountingDate(input.effectiveFrom)) add(issues, "invalid-format", "effectiveFrom", "Rule-set effective-from date is invalid.");
+  if (typeof input.effectiveFrom !== "string" || !isValidAccountingDate(input.effectiveFrom)) add(issues, "invalid-format", "effectiveFrom", "Rule-set effective-from date is invalid.");
   if (input.effectiveToExclusive !== undefined &&
-      (!isValidAccountingDate(input.effectiveToExclusive) || input.effectiveToExclusive <= input.effectiveFrom)) {
+      (typeof input.effectiveToExclusive !== "string" || !isValidAccountingDate(input.effectiveToExclusive) ||
+       typeof input.effectiveFrom !== "string" || input.effectiveToExclusive <= input.effectiveFrom)) {
     add(issues, "inconsistent", "effectiveToExclusive", "Rule-set exclusive end must be later than its effective start.");
   }
   if (!Array.isArray(input.requiredFacts) || input.requiredFacts.length > PACK_APPLICABILITY_LIMITS.maxRequiredFacts) {
@@ -76,10 +79,10 @@ export function validatePackApplicabilityRuleSet(input: PackApplicabilityRuleSet
         add(issues, "required", path, "Fact requirement must be an object.");
         return;
       }
-      if (!isNonEmptyString(requirement.code, 128)) add(issues, "required", path + ".code", "Fact code is required.");
+      if (typeof requirement.code !== "string" || !isNonEmptyString(requirement.code, 128)) add(issues, "required", path + ".code", "Fact code is required.");
       if (!isSupportedFactType(requirement.valueType)) add(issues, "unsupported-value", path + ".valueType", "Fact value type is unsupported.");
       if (typeof requirement.required !== "boolean") add(issues, "invalid-value", path + ".required", "Fact required flag must be boolean.");
-      if (!isNonEmptyString(requirement.description, PACK_APPLICABILITY_LIMITS.maxTextLength)) {
+      if (typeof requirement.description !== "string" || !isNonEmptyString(requirement.description, PACK_APPLICABILITY_LIMITS.maxTextLength)) {
         add(issues, "required", path + ".description", "Fact description is required and bounded.");
       }
       if (typeof requirement.code === "string") {
@@ -100,7 +103,7 @@ export function validatePackApplicabilityRuleSet(input: PackApplicabilityRuleSet
         add(issues, "required", path, "Applicability rule must be an object.");
         return;
       }
-      if (!isNonEmptyString(rule.id, 128)) add(issues, "required", path + ".id", "Rule ID is required.");
+      if (typeof rule.id !== "string" || !isNonEmptyString(rule.id, 128)) add(issues, "required", path + ".id", "Rule ID is required.");
       if (typeof rule.id === "string") {
         if (ruleIds.has(rule.id)) add(issues, "duplicate", path + ".id", "Rule IDs must be unique.");
         ruleIds.add(rule.id);
@@ -108,7 +111,7 @@ export function validatePackApplicabilityRuleSet(input: PackApplicabilityRuleSet
       if (rule.outcome !== "applicable" && rule.outcome !== "not-applicable") {
         add(issues, "unsupported-value", path + ".outcome", "Rule outcome must be applicable or not-applicable.");
       }
-      if (!isNonEmptyString(rule.explanation, PACK_APPLICABILITY_LIMITS.maxTextLength)) {
+      if (typeof rule.explanation !== "string" || !isNonEmptyString(rule.explanation, PACK_APPLICABILITY_LIMITS.maxTextLength)) {
         add(issues, "required", path + ".explanation", "Rule explanation is required and bounded.");
       }
       if (!Array.isArray(rule.allOf) || rule.allOf.length > PACK_APPLICABILITY_LIMITS.maxPredicatesPerRule) {
@@ -133,8 +136,14 @@ export function validatePackApplicabilityRuleSet(input: PackApplicabilityRuleSet
       validateActor(input.professionalReview.reviewer, "professionalReview.reviewer", issues);
       validateSource(input.professionalReview.qualificationReference, "professionalReview.qualificationReference", issues);
       validateSource(input.professionalReview.evidence, "professionalReview.evidence", issues);
-      if (!isValidAccountingInstant(input.professionalReview.reviewedAt)) {
+      if (typeof input.professionalReview.reviewedAt !== "string" || !isValidAccountingInstant(input.professionalReview.reviewedAt)) {
         add(issues, "invalid-format", "professionalReview.reviewedAt", "Professional review timestamp is invalid.");
+      }
+      if (isRecord(input.audit) && typeof input.professionalReview.reviewedAt === "string" &&
+          isValidAccountingInstant(input.professionalReview.reviewedAt) &&
+          typeof input.audit.createdAt === "string" && isValidAccountingInstant(input.audit.createdAt) &&
+          input.professionalReview.reviewedAt > input.audit.createdAt) {
+        add(issues, "inconsistent", "professionalReview.reviewedAt", "Professional review cannot occur after the rule-set creation timestamp.");
       }
     }
   }
@@ -290,8 +299,8 @@ export function validatePackApplicabilityAssessmentInput(
   if (!isRecord(input.jurisdiction)) {
     add(issues, "required", "jurisdiction", "Exact jurisdiction definition is required.");
   } else {
-    if (!isAccountingIdentifier(input.jurisdiction.id) ||
-        !isPositiveSafeInteger(input.jurisdiction.version)) {
+    if (typeof input.jurisdiction.id !== "string" || !isAccountingIdentifier(input.jurisdiction.id) ||
+        typeof input.jurisdiction.version !== "number" || !isPositiveSafeInteger(input.jurisdiction.version)) {
       add(issues, "invalid-value", "jurisdiction", "Exact jurisdiction ID/version is malformed.");
     }
   }
@@ -407,7 +416,7 @@ function validatePredicate(
   requirements: ReadonlyMap<string, ApplicabilityFactRequirement>,
   issues: AccountingValidationIssue[],
 ): void {
-  if (!isRecord(value) || !isNonEmptyString(value.factCode, 128)) {
+  if (!isRecord(value) || typeof value.factCode !== "string" || !isNonEmptyString(value.factCode, 128)) {
     add(issues, "required", path, "Predicate must identify a valid fact code.");
     return;
   }
@@ -487,7 +496,7 @@ function validateDecisionReview(value: ApplicabilityDecisionReview, path: string
   validateActor(value.reviewer, path + ".reviewer", issues);
   validateSource(value.qualificationReference, path + ".qualificationReference", issues);
   validateSource(value.evidence, path + ".evidence", issues);
-  if (!isValidAccountingInstant(value.reviewedAt)) add(issues, "invalid-format", path + ".reviewedAt", "Decision review timestamp is invalid.");
+  if (typeof value.reviewedAt !== "string" || !isValidAccountingInstant(value.reviewedAt)) add(issues, "invalid-format", path + ".reviewedAt", "Decision review timestamp is invalid.");
 }
 
 function validateAudit(value: AccountingAuditMetadata, path: string, issues: AccountingValidationIssue[]): void {
