@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes Wave F PR #19 at `d8036b63709b657caf098f9a1e4ef6013b129d5b74544f0c275326d5a93c7abe` (31 December 2026). This is the current source of truth for implementation, verification, integration, and release acceptance. Merge status, software verification, durable-provider conformance, and professional review are separate states.
+> **Baseline:** `main` includes Wave G PR #20 at `958afc1ad08de8484e25f705125fe2ddbd30168a16a5fb71a8b5f4b957eb5033` (31 December 2026). Wave G establishes the extensible adapter framework and production-verification foundation; durable provider implementations remain outstanding.
 
 ## 1. Current progress snapshot
 
@@ -168,24 +168,17 @@
 - [x] Add in-memory persistence repositories for jurisdiction registry snapshots, pack manifests, authority-source registries, applicability rules/assessments, and conformance suites/assessments.
 - [ ] Implement durable provider persistence for Wave F with real database transaction, concurrency, replay, isolation, migration, backup, and recovery evidence.
 
-## 9. Wave G — production and ecosystem readiness
+## 9. Wave G — extensible persistence adapter framework
 
-- [x] Add configurable `BaseAdapter` extension point with safe descriptor/configuration, declared capabilities, lifecycle and health hooks, and migration/backup/restore contracts.
-- [x] Keep `AbstractAccountingPersistenceAdapter` as a compatibility subclass while deprecating it for new adapters.
-- [x] Add a transactional provider snapshot-driver contract and reusable immutable Wave E/F snapshot repositories with sequential versions, exact replay, conflict rejection, clone/freeze behavior, and an in-memory driver.
-- [x] Add concrete `InMemoryAdapter` derived from `BaseAdapter` and use it as the default store adapter.
-- [ ] Implement first-party durable IndexedDB, SQLite and PostgreSQL adapters with Journal, General Ledger, Period and snapshot repositories and provider-native migrations/recovery.
-- [ ] Add provider-specific conformance suites covering atomic posting/reversal, concurrent idempotency, optimistic writes, multi-instance isolation, cursor stability, projection rebuild, migrations, consistent backup, restore verification and recovery.
-- [ ] Keep first-party provider/source/reporting adapters in this repository/package under domain-owned folders or opt-in subpaths; do not create separate official adapter packages by default.
-- [ ] Keep optional SDKs out of mandatory core dependencies and prevent package-root imports from eagerly loading provider modules.
-- [ ] Retain support for consumer-owned custom adapters through public ports and BaseAdapter.
-- [x] Add GitHub Actions CI for clean install, typecheck, tests, build and packed-package imports across supported Node versions.
-- [x] Add CodeQL static analysis for TypeScript. Dependabot already updates npm and GitHub Actions dependencies weekly.
-- [x] Add a packed-tarball consumer script that imports every public export and checks development-only material is excluded.
-- [ ] Record successful local and CI execution of every public subpath and example from the packed consumer.
-- [ ] Configure repository branch protection/required checks where repository administration permits.
-- [ ] Add provider-specific migration/recovery/observability guides and record durable release evidence.
-- [ ] Record qualified professional review before standards, statutory, prudential, audit, or regulatory claims.
+- [x] Add configurable `BaseAdapter<TConfiguration>` as the reusable provider extension point with safe descriptors, protected configuration, declared capabilities, lifecycle, health, migration, backup, and restore hooks.
+- [x] Retain `AbstractAccountingPersistenceAdapter` as a deprecated source-compatibility subclass.
+- [x] Add the transactional snapshot-storage contract and reusable Wave E/F immutable snapshot repositories.
+- [x] Add `InMemoryAdapter` as the isolated reference implementation and default store adapter.
+- [x] Keep provider-neutral accounting repository interfaces and consumer-owned custom adapter support.
+- [x] Add the packed-package consumer verification script and CodeQL analysis.
+- [ ] Durable IndexedDB, SQLite, and PostgreSQL implementations and provider-specific conformance are carried into Wave H; they are not delivered by Wave G.
+
+Wave G is complete as an adapter-framework milestone. It does not establish durable storage, cross-process guarantees, or production readiness for any database provider.
 
 ## 10. Current verification record
 
@@ -200,13 +193,17 @@
 
 ## 11. Recommended next implementation PR
 
-**Wave G — extensible persistence adapters, durable provider conformance, CI/security, migrations and production evidence.**
+**Wave H — durable IndexedDB, SQLite, and PostgreSQL providers with provider-specific conformance.**
 
-Wave F now adds the source registry, exact-version declarative applicability evaluator, external-runner conformance comparison, Philippine metadata-only catalogue, Wave F in-memory persistence, and downstream actuals consumer contract. The next step is productionization: restore repeatable CI and run `npm ci`, typecheck, tests, build, package/tarball validation, and public-subpath import tests against the final PR head. Then establish provider conformance, durable transactions/concurrency, migration/recovery, and security/dependency automation.
+Wave G provides the common `BaseAdapter` extension surface and a transactional snapshot driver. Wave H must implement first-party durable adapters under opt-in persistence subpaths, backed by provider-native transactions and migrations. Each provider must implement the Journal, General Ledger, Period, Wave E reporting-snapshot, and Wave F jurisdiction/pack persistence contracts (or explicitly document any supported subset without claiming complete Accounting Store support).
 
-Qualified reviewers must still revalidate each authority source and approve exact executable rule sets before a pack can return a definitive applicability result. The 17 Philippine blueprints are intentionally not selectable rule-bearing manifests. Any actual Budget Engine bridge remains downstream-owned.
+The conformance suite must verify the actual provider boundary, including concurrent independent adapter instances, atomic posting and reversal, book-scoped idempotency, optimistic snapshots, period-close enforcement, stable cursors, projection replacement/rebuild, snapshot replay/conflict behavior, ordered checksummed migrations, consistent backup, checksum validation, restore, and recovery. A mock, in-memory test double, or capability declaration is not provider conformance evidence.
 
-**Why this is next:** Wave F establishes the source and decision contracts. Wave G must prove operational persistence, security, packaging, and repeatable verification in supported environments.
+Provider dependencies must remain optional and isolated behind provider-specific subpaths. The package root and `/persistence` entrypoint must not eagerly load browser or database SDKs. Supabase may use the PostgreSQL adapter only where the selected Supabase connection interface demonstrably satisfies its contract; AWS, GCP, Firebase, MongoDB, and other services remain consumer-owned `BaseAdapter` implementations unless a separate first-party adapter is later justified.
+
+The current `main` branch has CodeQL analysis but no conventional `.github/workflows/ci.yml`; Wave H restores Node-matrix CI and records successful checks on the final head. No durable provider may be advertised as supported or production-ready until its conformance run and operational guidance are complete.
+
+**Why this is next:** the current SDK can be extended safely but still defaults to process-local memory. Durable storage is the next blocking infrastructure capability for reliable persistence across process restarts, concurrent workers, and real deployments.
 
 ## 12. Pull request completion gate
 
