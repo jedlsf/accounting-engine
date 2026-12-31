@@ -55,9 +55,9 @@ Snapshots use a bounded JSON representation that explicitly encodes \`MajikMoney
 
 ## Shared provider conformance tests
 
-The shared provider contract is registered from `tests/unit/persistence-provider-conformance.test.ts`. It opens two independent IndexedDB connections to the same fake database and checks cross-connection idempotent posting, exact MajikMoney values, changed-request conflicts, stale ledger cursors, ledger rebuild, immutable Wave E snapshot replay/conflicts, and period-close policy enforcement.
+The shared provider contract is registered from `tests/unit/persistence-provider-conformance.test.ts`. It opens two independent IndexedDB connections to the same fake database and checks cross-connection idempotent posting, exact MajikMoney values, changed-request conflicts, stale ledger cursors, source-history-guarded rebuilds, atomic reversal commits (including the original journal's reversed state), reversal ledger rows, immutable Wave E snapshot replay/conflicts, and period-close policy enforcement.
 
-A separate failure-injection test forces an object-store write to fail after namespace deletion and earlier restore writes have started. It verifies that IndexedDB aborts the transaction and preserves the target namespace's pre-restore records. These tests use `fake-indexeddb`; they do not replace real-browser/worker multi-tab, quota, eviction, or crash/restart testing. The `crossProcessConcurrency` capability therefore remains false.
+A separate failure-injection test forces an object-store write to fail after namespace deletion and earlier restore writes have started. It verifies that IndexedDB aborts the transaction and preserves the target namespace's pre-restore records. The shared suite also exercises atomic reversal and rejects a stale General Ledger rebuild after journal history changes between rebuild preparation and projection replacement. These tests use `fake-indexeddb`; they do not replace real-browser/worker multi-tab, quota, eviction, or crash/restart testing. The `crossProcessConcurrency` capability therefore remains false.
 
 ## Capabilities and limitations
 
