@@ -17,6 +17,7 @@ import {
   IndexedDBPersistenceSnapshotStorageDriver,
   openIndexedDBDatabase,
   runIndexedDBTransaction,
+  stableIndexedDBJson,
 } from "../../src/core/persistence/providers/indexeddb/index.js";
 import { phase3Audit, phase3CreateApproved, phase3Fixture, phase3PostJournal } from "./phase3-fixtures.js";
 
@@ -58,6 +59,31 @@ describe("IndexedDB AccountingPersistenceAdapter", () => {
     database.close();
     openDatabases.splice(openDatabases.indexOf(database), 1);
     await expect(openIndexedDBDatabase(name)).rejects.toThrow("checksum mismatch");
+  });
+
+
+  it("closes an existing connection when a newer schema version is requested", async () => {
+    const name = nextDatabaseName();
+    let versionChangeCount = 0;
+    const database = await openIndexedDBDatabase(name, {
+      onVersionChange: () => {
+        versionChangeCount += 1;
+      },
+    });
+    openDatabases.push(database);
+
+    const upgraded = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name, 2);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore("futureSchemaProbe");
+      };
+      request.onerror = () => reject(request.error ?? new Error("IndexedDB version-change probe failed."));
+      request.onsuccess = () => resolve(request.result);
+      request.onblocked = () => reject(new Error("The original IndexedDB connection did not close on versionchange."));
+    });
+    openDatabases.push(upgraded);
+    expect(versionChangeCount).toBe(1);
+    upgraded.close();
   });
 
   it("preserves exact MajikMoney values in the shared Wave E/F snapshot driver", async () => {
@@ -265,6 +291,12 @@ describe("IndexedDB AccountingPersistenceAdapter", () => {
       expect(backup.sha256).toMatch(/^[a-f0-9]{64}$/);
 
       await targetAdapter.restoreBackup(backup);
+      const restoredSnapshotDriver = new IndexedDBPersistenceSnapshotStorageDriver(targetDatabase, {
+        namespace: "tenant-backup",
+      });
+      const restoredSnapshot = await restoredSnapshotDriver.transaction((transaction) =>
+        transaction.readLatest("report-artifacts", "artifact:indexeddb-backup"));
+      expect(restoredSnapshot).toMatchObject({ id: "artifact:indexeddb-backup", version: 1 });
       expect((await targetStore.journals.queryJournals({
         bookId: fixture.context.ledgerBook.id,
       })).items).toHaveLength(1);
@@ -279,9 +311,37 @@ describe("IndexedDB AccountingPersistenceAdapter", () => {
 
       const tampered = { ...backup, sha256: "0".repeat(64) };
       await expect(targetAdapter.restoreBackup(tampered)).rejects.toThrow("checksum");
+
+      const duplicatePayload = structuredClone(backup.payload) as {
+        stores: { snapshots: unknown[] };
+      };
+      const firstSnapshot = duplicatePayload.stores.snapshots[0];
+      if (firstSnapshot === undefined) throw new Error("Expected the backup to contain a snapshot.");
+      duplicatePayload.stores.snapshots.push(structuredClone(firstSnapshot));
+      const canonicalPayload = stableIndexedDBJson(duplicatePayload);
+      const digestBytes = await globalThis.crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(canonicalPayload),
+      );
+      const duplicateDigest = [...new Uint8Array(digestBytes)]
+        .map((value) => value.toString(16).padStart(2, "0"))
+        .join("");
+      const duplicateSnapshotBackup = {
+        ...backup,
+        payload: duplicatePayload,
+        sha256: duplicateDigest,
+      };
+      await expect(targetAdapter.restoreBackup(duplicateSnapshotBackup)).rejects.toThrow();
+
       expect((await targetStore.generalLedger.queryPostings({
         bookId: fixture.context.ledgerBook.id,
       })).items).toHaveLength(2);
+      expect((await restoredSnapshotDriver.transaction((transaction) =>
+        transaction.readLatest("report-artifacts", "artifact:indexeddb-backup"))))
+        .toMatchObject({ id: "artifact:indexeddb-backup", version: 1 });
+      expect((await preservedStore.journals.queryJournals({
+        bookId: fixture.context.ledgerBook.id,
+      })).items).toHaveLength(1);
       await expect(preservedAdapter.restoreBackup(backup)).rejects.toThrow("namespace");
     } finally {
       await sourceAdapter.close();
