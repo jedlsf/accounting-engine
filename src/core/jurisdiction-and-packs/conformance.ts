@@ -5,7 +5,6 @@ import { isNonEmptyString, isPositiveSafeInteger, isValidAccountingInstant } fro
 import type { AccountingValidationIssue } from "../common/types.js";
 import { JurisdictionPackValidationError } from "./errors.js";
 import type {
-  AuthoritySourceVersionReference,
   PackConformanceAssessment,
   PackConformanceAssessmentInput,
   PackConformanceSuite,
@@ -190,7 +189,7 @@ export function validatePackConformanceAssessmentInput(
 }
 
 function validateSourceRefs(
-  values: readonly AuthoritySourceVersionReference[],
+  values: unknown,
   path: string,
   issues: AccountingValidationIssue[],
 ): void {
@@ -199,7 +198,7 @@ function validateSourceRefs(
     return;
   }
   const seen = new Set<string>();
-  values.forEach((value, index) => {
+  values.forEach((value: unknown, index: number) => {
     if (!isRecord(value) || typeof value.id !== "string" || !isAccountingIdentifier(value.id) ||
         typeof value.version !== "number" || !isPositiveSafeInteger(value.version)) {
       add(issues, "invalid-value", `${path}[${index}]`, "Source reference must contain an exact ID and positive version.");
@@ -227,13 +226,13 @@ function validateActor(value: unknown, path: string, issues: AccountingValidatio
   }
 }
 
-function validateTextArray(values: readonly string[], path: string, issues: AccountingValidationIssue[]): void {
+function validateTextArray(values: unknown, path: string, issues: AccountingValidationIssue[]): void {
   if (!Array.isArray(values) || values.length > 100) {
     add(issues, "resource-limit", path, "Text list must be an array of at most 100 entries.");
     return;
   }
-  values.forEach((value, index) => {
-    if (!isNonEmptyString(value, PACK_CONFORMANCE_LIMITS.maxTextLength)) {
+  values.forEach((value: unknown, index: number) => {
+    if (typeof value !== "string" || !isNonEmptyString(value, PACK_CONFORMANCE_LIMITS.maxTextLength)) {
       add(issues, "invalid-value", `${path}[${index}]`, "Text entry must be non-empty and bounded.");
     }
   });
