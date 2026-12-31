@@ -5,7 +5,7 @@
 
 ## Purpose and ownership
 
-Persistence defines provider-neutral storage ports for Accounting Engine records and read models. First-party provider adapters are maintained in this repository/package as opt-in subpaths; no separate official first-party adapter packages are intended by default. Consumer-owned custom adapters remain supported. The current package does not bundle a durable database provider.
+Persistence defines provider-neutral storage ports for Accounting Engine records and read models. First-party provider adapters are maintained in this repository/package as opt-in subpaths; no separate official first-party adapter packages are intended by default. Consumer-owned custom adapters remain supported. The package does not bundle a mandatory database client. First-party SQLite and IndexedDB implementations use their runtime-native database APIs; PostgreSQL accepts an application-injected pool and keeps the `pg` client optional.
 
 The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable database. First-party SQLite, IndexedDB, and PostgreSQL adapters are available through opt-in provider subpaths. Each implements the required Journal, General Ledger, and Period repositories plus Wave E/F snapshot repositories, with namespace-scoped logical backup and checksum-verified atomic restore. None is certified by the complete durable-provider conformance suite.
 
