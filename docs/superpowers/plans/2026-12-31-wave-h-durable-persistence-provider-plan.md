@@ -1,6 +1,6 @@
 # Wave H Implementation Plan — Durable Persistence Providers
 
-**Status:** In progress; this PR introduces the first SQLite snapshot-storage foundation. Full accounting repositories and provider conformance remain open.  
+**Status:** In progress; Wave H is being delivered as one consolidated PR per provider. SQLite and its logical namespace backup/restore are merged. The current consolidated PR implements IndexedDB repositories and logical namespace backup/restore; local final-head verification and full real-browser provider conformance remain open.  
 **Design:** [Wave H Durable Persistence Providers and Conformance](../specs/2026-12-31-wave-h-durable-persistence-provider-design.md)
 
 ## Phase 0 — baseline and compatibility
@@ -21,19 +21,20 @@
 
 ## Phase 2 — IndexedDB provider
 
-- [ ] Implement database open/upgrade lifecycle, object stores, indexes, version migrations, and blocked/version-change handling.
-- [ ] Implement atomic repository operations using one active readwrite transaction for all participating stores.
-- [ ] Implement Journal, General Ledger, Period, Wave E, and Wave F persistence.
-- [ ] Implement bounded indexed queries, deterministic ordering, generation-bound cursors, and safe transaction abort behavior.
-- [ ] Add multi-connection/tab concurrency, quota, blocked-upgrade, transaction-abort, and restart tests.
-- [ ] Export through `/persistence/indexeddb` only.
+- [x] Implement database open/upgrade lifecycle, version-one object stores/indexes, checksummed migration metadata, and blocked/version-change callbacks (real-browser callback coverage remains open).
+- [x] Implement atomic repository operations using one native readwrite transaction for all participating stores.
+- [x] Implement Journal, General Ledger, Period, Wave E, and Wave F persistence.
+- [x] Implement bounded indexed queries, deterministic ordering, revision/filter-bound cursors, and safe transaction abort behavior.
+- [x] Add fake-indexeddb tests for concurrent independent connections, transaction abort, stale cursors, and namespace backup/restore.
+- [ ] Verify real-browser multi-tab behavior, blocked upgrades, version-change, quota/eviction failures, worker contexts, and restart/recovery.
+- [x] Export through `/persistence/indexeddb` only; keep root and generic `/persistence` imports provider-neutral.
 
 ## Phase 3 — SQLite provider
 
 - [ ] Select and pin a concrete SQLite runtime/driver based on supported Node versions and installation constraints; this PR provides only the injectable connection contract.
 - [x] Implement the initial namespace-aware snapshot schema, primary-key uniqueness, latest-version index, and ordered checksummed snapshot migration.
 - [ ] Implement transaction-safe Journal, General Ledger, and Period repositories; this PR only implements Wave E/F snapshot storage.
-- [ ] Implement consistent backup/restore and bounded busy/locked retry behavior.
+- [x] Implement consistent namespace backup/restore and bounded payload/row preflight. SQLite-specific busy/locked retry evidence remains a separate gap.
 - [ ] Add real separate-connection race, restart, migration, backup, restore, and corruption tests; this PR adds unit coverage using a transactional fake only.
 - [ ] Export through `/persistence/sqlite` only.
 
@@ -59,17 +60,19 @@
 ## Phase 6 — documentation and acceptance
 
 - [ ] Publish each provider's configuration, lifecycle, migration, backup, restore, diagnostics, and recovery guide.
-- [ ] Update API Reference, persistence README, README, ADRs, architecture map, roadmap, checklist, and AGENTS guidance.
+- [x] Update API Reference, persistence README, README, changelog, architecture roadmap, provider guide, and checklist for the IndexedDB scope.
+- [ ] Update remaining architecture/AGENTS references after final PR verification.
 - [ ] Verify claims against actual passing conformance output; leave incomplete provider capabilities explicitly unsupported.
 - [ ] Record security review and migration compatibility notes before release.
 
 ## Consolidated PR acceptance checklist
 
-- [ ] All three provider implementations are included or the PR is explicitly re-scoped before implementation; no partial provider is presented as fully supported.
-- [ ] Journal posting/reversal and period enforcement are atomic at the real provider boundary.
-- [ ] Cross-instance idempotency, optimistic writes, cursor stability, and projection rebuild semantics pass.
-- [ ] Wave E/F snapshot persistence passes sequential/replay/conflict/rollback tests.
-- [ ] Migrations are checksummed and concurrency-safe; backup and restore are verified against corruption and restart.
+- [x] Re-scope the consolidated implementation plan to one provider per PR: SQLite recovery is merged; this PR is IndexedDB; PostgreSQL follows separately. No partial provider is presented as production-ready.
+- [x] Implement native IndexedDB transaction boundaries for Journal posting/reversal and period enforcement; independent real-browser conformance remains open.
+- [ ] Cross-instance idempotency, optimistic writes, cursor stability, and projection rebuild semantics pass the full real-provider conformance suite.
+- [ ] Wave E/F snapshot persistence passes the complete provider replay/conflict/rollback conformance suite.
+- [x] Add checksummed schema migration metadata and checksum-validated namespace backup/atomic restore.
+- [ ] Verify concurrent migrations, browser crash/restart recovery, quota failure, and complete recovery conformance.
 - [ ] Optional provider dependencies remain isolated from root imports.
 - [ ] Manual full tests, typecheck, build, and packed-consumer imports pass on final head. No new CI workflows are required for this wave.
 - [ ] Documentation contains no unsupported durability or production-readiness claims.
