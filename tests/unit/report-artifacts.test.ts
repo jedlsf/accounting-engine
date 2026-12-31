@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createReportArtifact, ReportArtifactValidationError } from "../../src/core/report-artifacts/index.js";
+import type { ReportArtifactInput } from "../../src/core/report-artifacts/types.js";
 import { reportArtifactInput } from "./report-artifact-fixtures.js";
 
 describe("Report artifact manifests", () => {
@@ -37,7 +38,7 @@ describe("Report artifact manifests", () => {
       storageReference: null,
       audit: null,
       sourceSnapshots: [null],
-    };
+    } as unknown as ReportArtifactInput;
     expect(() => createReportArtifact(invalid)).toThrow(ReportArtifactValidationError);
   });
 
