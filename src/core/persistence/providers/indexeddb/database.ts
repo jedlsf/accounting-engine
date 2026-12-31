@@ -115,7 +115,7 @@ export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
 }
 
 /** Creates a bounded key range for a string prefix in a compound key. */
-export function indexedDBPrefixRange(prefix: readonly (string | number)[]): IDBKeyRange {
+export function indexedDBPrefixRange(prefix: readonly string[]): IDBKeyRange {
   if (prefix.length === 0) throw validation("prefix", "A compound-key prefix cannot be empty.");
   const lower = [...prefix];
   const upper = [...prefix.slice(0, -1), String(prefix[prefix.length - 1]) + "\uffff"];
