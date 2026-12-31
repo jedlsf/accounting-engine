@@ -264,7 +264,15 @@ function validateBalanceInputInternal(input: IntercompanyBalanceInput): readonly
   validatePeriod(input.accountingPeriod, input.bookId, "accountingPeriod", issues);
   if (!isValidAccountingDate(input.accountingDate)) issue(issues, "invalid-format", "accountingDate", "Original accounting date must be valid.");
   if (!isValidAccountingDate(input.asOfDate)) issue(issues, "invalid-format", "asOfDate", "Balance as-of date must be valid.");
-  if (isValidAccountingDate(input.accountingDate) && isValidAccountingDate(input.asOfDate)) {
+  if (
+    isValidAccountingDate(input.accountingDate) &&
+    isValidAccountingDate(input.asOfDate) &&
+    input.accountingPeriod !== null &&
+    typeof input.accountingPeriod === "object" &&
+    isValidAccountingDate(input.accountingPeriod.startDateInclusive) &&
+    isValidAccountingDate(input.accountingPeriod.endDateExclusive) &&
+    input.accountingPeriod.startDateInclusive < input.accountingPeriod.endDateExclusive
+  ) {
     if (input.accountingDate > input.asOfDate) issue(issues, "inconsistent", "asOfDate", "Balance as-of date cannot precede the original accounting date.");
     if (input.accountingDate < input.accountingPeriod.startDateInclusive ||
         input.accountingDate >= input.accountingPeriod.endDateExclusive ||
@@ -333,7 +341,7 @@ export function createIntercompanyBalanceSnapshot(
 function validateSettlementAgainstBalance(
   balance: IntercompanyBalanceSnapshot,
   input: IntercompanySettlementInput,
-  currentOutstanding: MajikMoney,
+  currentOutstandingMinorUnits: bigint,
   path: string,
   issues: AccountingValidationIssue[],
 ): void {
@@ -355,7 +363,7 @@ function validateSettlementAgainstBalance(
     issue(issues, "out-of-range", path + ".amount", "Settlement amount must be a positive MajikMoney value.");
   } else {
     if (input.amount.currency.code !== balance.currencyCode) issue(issues, "inconsistent", path + ".amount", "Settlement currency must equal the intercompany balance currency.");
-    if (input.amount.toMinorBigInt() > currentOutstanding.toMinorBigInt()) issue(issues, "out-of-range", path + ".amount", "Settlement cannot exceed the remaining intercompany balance.");
+    if (input.amount.toMinorBigInt() > currentOutstandingMinorUnits) issue(issues, "out-of-range", path + ".amount", "Settlement cannot exceed the remaining intercompany balance.");
     validateJournalLink(input.journalLink, {
       entityId: balance.entityId,
       bookId: balance.bookId,
@@ -372,6 +380,11 @@ function validateSettlementAgainstBalance(
 }
 
 function sameSettlement(left: IntercompanySettlement, right: IntercompanySettlementInput): boolean {
+  if (right === null || typeof right !== "object" ||
+      !(right.amount instanceof MajikMoney) ||
+      right.journalLink === null || typeof right.journalLink !== "object" ||
+      right.journalLink.journal === null || typeof right.journalLink.journal !== "object" ||
+      right.provenance === null || typeof right.provenance !== "object") return false;
   return left.id === right.id &&
     left.idempotencyKey === right.idempotencyKey &&
     left.settlementReference === right.settlementReference &&
@@ -437,7 +450,7 @@ export function validateIntercompanyBalanceSnapshot(
     settlementIds.add(settlement.id);
     idempotencyKeys.add(settlement.idempotencyKey);
     eventIds.add(settlement.provenance.eventId);
-    validateSettlementAgainstBalance(balance, settlement, MajikMoney.fromMinor(remaining.toString(), balance.currencyCode), path, issues);
+    validateSettlementAgainstBalance(balance, settlement, remaining, path, issues);
     if (settlement.amount instanceof MajikMoney && settlement.amount.currency.code === balance.currencyCode &&
         settlement.amount.toMinorBigInt() > 0n && settlement.amount.toMinorBigInt() <= remaining) {
       remaining -= settlement.amount.toMinorBigInt();
@@ -483,6 +496,13 @@ export function recordIntercompanySettlement(
 ): IntercompanySettlementResult {
   const existingIssues = validateIntercompanyBalanceSnapshot(balance);
   if (existingIssues.length > 0) throw new IntercompanyAccountingValidationError(existingIssues);
+  if (input === null || typeof input !== "object") {
+    throw new IntercompanyAccountingValidationError([{
+      code: "required",
+      path: "settlement",
+      message: "Settlement input is required.",
+    }]);
+  }
   const matchingKey = balance.settlements.find((item) => item.idempotencyKey === input.idempotencyKey);
   if (matchingKey !== undefined) {
     if (sameSettlement(matchingKey, input)) return Object.freeze({ balance: cloneBalance(balance), outcome: "replayed" });
@@ -491,7 +511,8 @@ export function recordIntercompanySettlement(
       idempotencyKey: input.idempotencyKey,
     });
   }
-  if (balance.settlements.some((item) => item.provenance.eventId === input.provenance.eventId)) {
+  if (balance.settlements.some((item) => item.provenance.eventId === input.provenance?.eventId) ||
+      input.provenance?.eventId === balance.sourceReference.eventId) {
     throw new AccountingConflictError("Intercompany settlement source event was already recorded.", {
       balanceId: balance.id,
       eventId: input.provenance.eventId,
@@ -504,8 +525,18 @@ export function recordIntercompanySettlement(
       message: "Intercompany balance version cannot be incremented safely.",
     }]);
   }
+  if (balance.settlements.length >= MAX_SETTLEMENTS) {
+    throw new IntercompanyAccountingValidationError([{
+      code: "resource-limit",
+      path: "settlements",
+      message: "Intercompany settlement history has reached its configured limit.",
+    }]);
+  }
+  if (balance.settlements.some((item) => item.id === input.id)) {
+    throw new AccountingConflictError("Intercompany settlement ID was reused.", { balanceId: balance.id, settlementId: input.id });
+  }
   const issues: AccountingValidationIssue[] = [];
-  validateSettlementAgainstBalance(balance, input, balance.outstandingAmount, "settlement", issues);
+  validateSettlementAgainstBalance(balance, input, balance.outstandingAmount.toMinorBigInt(), "settlement", issues);
   if (issues.length > 0) throw new IntercompanyAccountingValidationError(issues);
   if (!(input.amount instanceof MajikMoney)) {
     throw new IntercompanyAccountingValidationError([{
@@ -526,6 +557,9 @@ export function recordIntercompanySettlement(
 }
 
 function sameConfirmation(left: IntercompanyBalanceConfirmation, right: IntercompanyConfirmationInput): boolean {
+  if (right === null || typeof right !== "object" ||
+      !(right.confirmedAmount instanceof MajikMoney) ||
+      right.provenance === null || typeof right.provenance !== "object") return false;
   return left.id === right.id &&
     left.confirmedByEntityId === right.confirmedByEntityId &&
     left.confirmedAmount.currency.code === right.confirmedAmount.currency.code &&
@@ -556,6 +590,17 @@ export function recordIntercompanyConfirmation(
     throw new AccountingConflictError("Intercompany confirmation source event was reused with different content.", {
       balanceId: balance.id,
       eventId: input.provenance.eventId,
+    });
+  }
+  if (balance.confirmations.some((item) => item.id === input.id)) {
+    throw new AccountingConflictError("Intercompany confirmation ID was reused.", { balanceId: balance.id, confirmationId: input.id });
+  }
+  if (balance.confirmations.some((item) => item.provenance.eventId === input.provenance?.eventId) ||
+      input.provenance?.eventId === balance.sourceReference.eventId ||
+      balance.settlements.some((item) => item.provenance.eventId === input.provenance?.eventId)) {
+    throw new AccountingConflictError("Intercompany confirmation source event was already recorded.", {
+      balanceId: balance.id,
+      eventId: input.provenance?.eventId ?? "",
     });
   }
   if (balance.confirmations.length >= MAX_CONFIRMATIONS) {
@@ -649,6 +694,7 @@ export function validateIntercompanyLedgerSnapshot(
       ...item,
       path: path + "." + item.path,
     })));
+    if (balance === null || typeof balance !== "object") continue;
     if (
       balance.entityId !== ledger.entityId ||
       balance.bookId !== ledger.bookId ||
