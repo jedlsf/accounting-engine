@@ -36,9 +36,9 @@ class ConfigurableTestAdapter extends BaseAdapter<{ readonly connectionName: str
       descriptor: { id: "test-adapter", provider: "custom", version: "1", namespace: "tenant-a" },
       configuration: { connectionName: "integration-test" },
       capabilities: {
-        durable: true,
+        durable: false,
         atomicTransactions: true,
-        crossProcessConcurrency: true,
+        crossProcessConcurrency: false,
         ...capabilities,
       },
       lifecycle,
@@ -64,7 +64,8 @@ describe("extensible persistence adapter framework", () => {
       namespace: "tenant-a",
     });
     expect(adapter.getConnectionName()).toBe("integration-test");
-    expect(adapter.capabilities.crossProcessConcurrency).toBe(true);
+    expect(adapter.capabilities.durable).toBe(false);
+    expect(adapter.capabilities.crossProcessConcurrency).toBe(false);
     expect(adapter.reporting).toBeDefined();
     expect(adapter.jurisdictionPacks).toBeDefined();
   });

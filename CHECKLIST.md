@@ -189,8 +189,9 @@
 
 ## 10. Current verification record
 
-- [ ] Run `npm ci` and `npm run check` on the final Wave G PR head; no local compiler/test run has been performed by this implementation environment.
-- [ ] Confirm CI Node matrix and CodeQL results are green before merge.
+- [x] GitHub Actions `npm ci` and `npm run check` passed on Node 22.12.0, 24.x, and 26.x for PR #20 head `3e85c1b`.
+- [x] GitHub Actions CodeQL analysis passed for PR #20 head `3e85c1b`.
+- [ ] Re-run verification after any subsequent implementation changes; local Windows checkout verification remains outstanding.
 - [x] Current main checklist marks `npm run check` and packed-tarball consumer verification complete.
 - [x] Latest main commit has a successful Socket Security project report.
 - [x] Add GitHub Actions so checks are repeatable; workflow presence does not itself configure repository branch protection or required checks.
