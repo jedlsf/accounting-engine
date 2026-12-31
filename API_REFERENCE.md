@@ -726,6 +726,7 @@ Import the SQLite provider explicitly from `@thezelijah/accounting-engine/persis
 - `NodeSQLiteDatabase` and `openNodeSQLiteDatabase` provide an optional wrapper over Node's built-in `node:sqlite` API without adding a native npm dependency.
 - `applySQLiteMigrations`, `SQLiteMigration`, and `calculateSQLiteMigrationChecksum` expose ordered checksummed migrations: v1 creates Wave E/F snapshots and v2 creates accounting repository tables.
 - `encodeSQLiteSnapshot` and `decodeSQLiteSnapshot` preserve MajikMoney currency codes and exact minor-unit strings.
+- `createSQLiteNamespaceBackup` and `restoreSQLiteNamespaceBackup` provide namespace-scoped logical export and atomic restore. `SQLiteAdapter.createBackup()` and `restoreBackup()` expose them through the standard adapter lifecycle.
 
 Example:
 
@@ -745,8 +746,12 @@ const adapter = new SQLiteAdapter(database, {
 });
 const store = createAccountingStore({ adapter });
 await adapter.initialize();
+
+// The adapter's logical backup includes only this namespace.
+const backup = await adapter.createBackup();
+// Store the backup securely outside the database before relying on it for recovery.
 ~~~
 
 Declare `durable` and `crossProcessConcurrency` only when they accurately describe the configured database and transaction implementation. The first-party Node wrapper uses native SQLite transaction locks; its default journal mode is WAL. In Node 22.5–22.12, the runtime requires `--experimental-sqlite`; Node 22.13 and later supported releases do not require that flag.
 
-Journal history and its General Ledger projection intentionally commit separately; the projection is retryable and rebuildable from committed journal history. Backup/restore and full independent-connection, multi-process, contention, and provider-conformance evidence remain outstanding. The provider implementation and real-database tests must pass the manual supported-Node checks before being described as production-ready.
+Journal history and its General Ledger projection intentionally commit separately; the projection is retryable and rebuildable from committed journal history. Backup/restore is a checksummed logical namespace export, not a raw database-file/WAL copy; restore requires the exact installed schema version, verifies the payload and migration checksums, and atomically replaces only the target namespace. Full independent-connection, multi-process, contention, and provider-conformance evidence remain outstanding, so this is not a production-readiness certification.
