@@ -449,6 +449,12 @@ export function validatePackApplicabilityAssessmentInput(
     }
   }
   validateAudit(input.audit, "audit", issues);
+  if (isRecord(input.authorityRegistry) && typeof input.authorityRegistry.reviewedAt === "string" &&
+      isValidAccountingDate(input.authorityRegistry.reviewedAt) && isRecord(input.audit) &&
+      typeof input.audit.createdAt === "string" && isValidAccountingInstant(input.audit.createdAt) &&
+      input.authorityRegistry.reviewedAt > input.audit.createdAt.slice(0, 10)) {
+    add(issues, "inconsistent", "authorityRegistry.reviewedAt", "Authority registry review date cannot be after the applicability assessment creation date.");
+  }
   return Object.freeze(issues.map((item) => Object.freeze({ ...item })));
 }
 
