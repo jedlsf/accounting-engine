@@ -196,9 +196,9 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "fake-indexeddb": "^6.2.9",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2",
-    "fake-indexeddb": "^6.2.9"
+    "vitest": "^5.1.2"
   },
   "repository": {
     "type": "git",
