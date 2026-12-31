@@ -41,8 +41,6 @@ export class SQLiteAdapter extends BaseAdapter<Pick<SQLiteAdapterOptions, "names
   public readonly generalLedger: SQLiteGeneralLedgerRepository;
   public readonly periods: SQLiteAccountingPeriodRepository;
 
-  private readonly ensureSchema: () => Promise<void>;
-
   /** Creates a SQLite adapter around an application-owned SQLiteDatabase connection. */
   public constructor(database: SQLiteDatabase, options: SQLiteAdapterOptions = {}) {
     const namespace = options.namespace ?? "default";
@@ -103,7 +101,6 @@ export class SQLiteAdapter extends BaseAdapter<Pick<SQLiteAdapterOptions, "names
       snapshotStorageDriver,
     });
 
-    this.ensureSchema = ensureSchema;
     this.journals = new SQLiteJournalRepository(database, namespace, ensureSchema);
     this.generalLedger = new SQLiteGeneralLedgerRepository(database, namespace, ensureSchema);
     this.periods = new SQLiteAccountingPeriodRepository(database, namespace, ensureSchema);
