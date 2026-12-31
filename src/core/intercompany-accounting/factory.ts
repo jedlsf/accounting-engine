@@ -423,6 +423,8 @@ function sameSettlement(left: IntercompanySettlement, right: IntercompanySettlem
       right.journalLink.journal === null || typeof right.journalLink.journal !== "object" ||
       right.journalLink.amount === null || !(right.journalLink.amount instanceof MajikMoney) ||
       right.journalLink.provenance === null || typeof right.journalLink.provenance !== "object" ||
+      right.journalLink.provenance.source === null || typeof right.journalLink.provenance.source !== "object" ||
+      right.journalLink.provenance.capturedBy === null || typeof right.journalLink.provenance.capturedBy !== "object" ||
       right.journalLink.postedBy === null || typeof right.journalLink.postedBy !== "object" ||
       right.provenance === null || typeof right.provenance !== "object" ||
       right.provenance.source === null || typeof right.provenance.source !== "object" ||
@@ -472,7 +474,12 @@ export function validateIntercompanyBalanceSnapshot(
   if (!Array.isArray(balance.confirmations) || balance.confirmations.length > MAX_CONFIRMATIONS) {
     issue(issues, "resource-limit", "confirmations", "Confirmation history must be an array within the configured limit.");
   }
-  if (!Array.isArray(balance.settlements) || !Array.isArray(balance.confirmations)) return Object.freeze(issues);
+  if (
+    !Array.isArray(balance.settlements) ||
+    !Array.isArray(balance.confirmations) ||
+    balance.settlements.length > MAX_SETTLEMENTS ||
+    balance.confirmations.length > MAX_CONFIRMATIONS
+  ) return Object.freeze(issues);
 
   let remaining = balance.originalAmount instanceof MajikMoney ? balance.originalAmount.toMinorBigInt() : 0n;
   const settlementIds = new Set<string>();
@@ -778,6 +785,9 @@ function sameImportedBalance(left: IntercompanyBalanceSnapshot, right: Intercomp
     left.bookId === right.bookId &&
     left.accountingBasisId === right.accountingBasisId &&
     left.accountingPeriod.id === right.accountingPeriod.id &&
+    left.accountingPeriod.version === right.accountingPeriod.version &&
+    left.accountingPeriod.startDateInclusive === right.accountingPeriod.startDateInclusive &&
+    left.accountingPeriod.endDateExclusive === right.accountingPeriod.endDateExclusive &&
     left.accountId === right.accountId &&
     left.kind === right.kind &&
     left.balanceSide === right.balanceSide &&
@@ -786,10 +796,22 @@ function sameImportedBalance(left: IntercompanyBalanceSnapshot, right: Intercomp
     left.asOfDate === right.asOfDate &&
     left.originalAmount.currency.code === right.originalAmount.currency.code &&
     left.originalAmount.toMinorBigInt() === right.originalAmount.toMinorBigInt() &&
+    left.outstandingAmount.currency.code === right.outstandingAmount.currency.code &&
+    left.outstandingAmount.toMinorBigInt() === right.outstandingAmount.toMinorBigInt() &&
     sameProvenance(left.sourceReference, right.sourceReference) &&
     sameJournalLink(left.journalLink, right.journalLink) &&
     left.policy.id === right.policy.id &&
-    left.policy.version === right.policy.version;
+    left.policy.version === right.policy.version &&
+    left.settlements.length === right.settlements.length &&
+    left.settlements.every((item, index) => {
+      const candidate = right.settlements[index];
+      return candidate !== undefined && sameSettlement(item, candidate);
+    }) &&
+    left.confirmations.length === right.confirmations.length &&
+    left.confirmations.every((item, index) => {
+      const candidate = right.confirmations[index];
+      return candidate !== undefined && sameConfirmation(item, candidate);
+    });
 }
 
 /** Imports one validated balance into a ledger snapshot; identical source replay is idempotent. */
