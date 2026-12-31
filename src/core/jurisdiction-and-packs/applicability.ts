@@ -356,23 +356,32 @@ export function validatePackApplicabilityAssessmentInput(
         ruleSet.jurisdiction.jurisdictionId !== jurisdiction.id ||
         ruleSet.jurisdiction.jurisdictionVersion !== jurisdiction.version ||
         ruleSet.jurisdictionCode !== jurisdiction.code ||
+        !Array.isArray(manifest.jurisdictions) ||
+        !manifest.jurisdictions.some((item) => isRecord(item) &&
+          item.jurisdictionId === jurisdiction.id && item.jurisdictionVersion === jurisdiction.version) ||
         !selectedJurisdictions.some((item) => isRecord(item) &&
           item.jurisdictionId === jurisdiction.id && item.jurisdictionVersion === jurisdiction.version)) {
-      add(issues, "inconsistent", "jurisdiction", "Assessed jurisdiction must be one of the exact caller-selected jurisdiction versions and match the rule set.");
+      add(issues, "inconsistent", "jurisdiction", "Assessed jurisdiction must be declared by the exact pack manifest and rule set and be one of the caller-selected jurisdiction versions.");
     }
-    if (!Array.isArray(ruleSet.entityClasses) || !ruleSet.entityClasses.includes(input.selection.entityClass)) {
-      add(issues, "unsupported-value", "selection.entityClass", "Selected entity class is outside the exact rule-set scope.");
+    if (!Array.isArray(ruleSet.entityClasses) || !ruleSet.entityClasses.includes(input.selection.entityClass) ||
+        !Array.isArray(manifest.entityClasses) || !manifest.entityClasses.includes(input.selection.entityClass)) {
+      add(issues, "unsupported-value", "selection.entityClass", "Selected entity class must be declared by both the exact pack manifest and rule set.");
     }
     if (typeof input.selection.reportingPeriodStartDate !== "string" ||
         typeof input.selection.reportingPeriodEndDateExclusive !== "string" ||
         !isValidAccountingDate(input.selection.reportingPeriodStartDate) ||
         !isValidAccountingDate(input.selection.reportingPeriodEndDateExclusive) ||
         typeof ruleSet.effectiveFrom !== "string" || !isValidAccountingDate(ruleSet.effectiveFrom) ||
+        typeof manifest.effectiveFrom !== "string" || !isValidAccountingDate(manifest.effectiveFrom) ||
         input.selection.reportingPeriodStartDate >= input.selection.reportingPeriodEndDateExclusive ||
         input.selection.reportingPeriodStartDate < ruleSet.effectiveFrom ||
+        input.selection.reportingPeriodStartDate < manifest.effectiveFrom ||
         (ruleSet.effectiveToExclusive !== undefined &&
          (typeof ruleSet.effectiveToExclusive !== "string" || !isValidAccountingDate(ruleSet.effectiveToExclusive) ||
-          input.selection.reportingPeriodEndDateExclusive > ruleSet.effectiveToExclusive))) {
+          input.selection.reportingPeriodEndDateExclusive > ruleSet.effectiveToExclusive)) ||
+        (manifest.effectiveToExclusive !== undefined &&
+         (typeof manifest.effectiveToExclusive !== "string" || !isValidAccountingDate(manifest.effectiveToExclusive) ||
+          input.selection.reportingPeriodEndDateExclusive > manifest.effectiveToExclusive))) {
       add(issues, "out-of-range", "selection.reportingPeriodStartDate", "The full reporting period must fit inside the rule-set effective window.");
     }
   }
