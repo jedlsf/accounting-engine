@@ -429,6 +429,7 @@ export function validateIntercompanyBalanceSnapshot(
     policy: balance.policy,
   };
   const issues = [...validateBalanceInputInternal(input)];
+  if (issues.length > 0) return Object.freeze(issues);
   if (!isPositiveSafeInteger(balance.version)) issue(issues, "out-of-range", "version", "Intercompany balance version must be a positive safe integer.");
   if (!Array.isArray(balance.settlements) || balance.settlements.length > MAX_SETTLEMENTS) {
     issue(issues, "resource-limit", "settlements", "Settlement history must be an array within the configured limit.");
@@ -665,7 +666,8 @@ export function createIntercompanyLedgerSnapshot(
     !isNonEmptyString(input.id, 256) ||
     !isAccountingIdentifier(input.entityId) ||
     !isAccountingIdentifier(input.bookId) ||
-    !isAccountingIdentifier(input.accountingBasisId)
+    !isAccountingIdentifier(input.accountingBasisId) ||
+    !isSupportedCurrencyCode(input.functionalCurrencyCode)
   ) {
     throw new IntercompanyAccountingValidationError([{
       code: "invalid-value",
@@ -678,6 +680,7 @@ export function createIntercompanyLedgerSnapshot(
   if (issues.length > 0) throw new IntercompanyAccountingValidationError(issues);
   return Object.freeze({
     ...input,
+    functionalCurrencyCode: input.functionalCurrencyCode,
     accountingPeriod: cloneAndFreeze(input.accountingPeriod),
     balances: Object.freeze([]),
     version: 1,
@@ -696,6 +699,7 @@ export function validateIntercompanyLedgerSnapshot(
   if (!isAccountingIdentifier(ledger.entityId)) issue(issues, "invalid-format", "entityId", "Ledger entity identifier is malformed.");
   if (!isAccountingIdentifier(ledger.bookId)) issue(issues, "invalid-format", "bookId", "Ledger book identifier is malformed.");
   if (!isAccountingIdentifier(ledger.accountingBasisId)) issue(issues, "invalid-format", "accountingBasisId", "Ledger accounting-basis identifier is malformed.");
+  if (!isSupportedCurrencyCode(ledger.functionalCurrencyCode)) issue(issues, "invalid-format", "functionalCurrencyCode", "Ledger functional currency must be supported.");
   validatePeriod(ledger.accountingPeriod, ledger.bookId, "accountingPeriod", issues);
   if (!isPositiveSafeInteger(ledger.version)) issue(issues, "out-of-range", "version", "Ledger snapshot version must be a positive safe integer.");
   if (!Array.isArray(ledger.balances) || ledger.balances.length > MAX_BALANCES) {
@@ -706,16 +710,18 @@ export function validateIntercompanyLedgerSnapshot(
   const eventIds = new Set<string>();
   for (const [index, balance] of ledger.balances.entries()) {
     const path = "balances[" + index + "]";
-    issues.push(...validateIntercompanyBalanceSnapshot(balance).map((item) => ({
+    const balanceIssues = validateIntercompanyBalanceSnapshot(balance);
+    issues.push(...balanceIssues.map((item) => ({
       ...item,
       path: path + "." + item.path,
     })));
-    if (balance === null || typeof balance !== "object") continue;
+    if (balance === null || typeof balance !== "object" || balanceIssues.length > 0) continue;
     if (
       balance.entityId !== ledger.entityId ||
       balance.bookId !== ledger.bookId ||
       balance.accountingBasisId !== ledger.accountingBasisId ||
-      balance.accountingPeriod.id !== ledger.accountingPeriod.id
+      balance.accountingPeriod.id !== ledger.accountingPeriod.id ||
+      balance.currencyCode !== ledger.functionalCurrencyCode
     ) {
       issue(issues, "inconsistent", path, "Imported balance must match the exact ledger entity, book, basis and period.");
     }
@@ -763,7 +769,8 @@ export function recordIntercompanyBalance(
     balance.entityId !== ledger.entityId ||
     balance.bookId !== ledger.bookId ||
     balance.accountingBasisId !== ledger.accountingBasisId ||
-    balance.accountingPeriod.id !== ledger.accountingPeriod.id
+    balance.accountingPeriod.id !== ledger.accountingPeriod.id ||
+    balance.currencyCode !== ledger.functionalCurrencyCode
   ) {
     throw new IntercompanyAccountingValidationError([{
       code: "inconsistent",
