@@ -186,7 +186,7 @@ function aggregateAccounts(
 }
 
 function isIncludedInStage(
-  effectiveJournalType: string,
+  effectiveJournalType: ReconciliationRunInput["ledgerHistory"]["postings"][number]["effectiveJournalType"],
   stage: ReconciliationRunInput["ledgerHistory"]["stage"],
 ): boolean {
   if (stage === "unadjusted") return effectiveJournalType !== "adjusting" && effectiveJournalType !== "closing";
