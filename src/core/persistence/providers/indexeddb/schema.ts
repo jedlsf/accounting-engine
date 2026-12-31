@@ -20,7 +20,7 @@ export const INDEXEDDB_STORES = Object.freeze({
 export function createIndexedDBStores(database: IDBDatabase, transaction: IDBTransaction | null, oldVersion: number): void {
   if (transaction === null) throw new Error("IndexedDB upgrade did not provide a version-change transaction.");
   if (oldVersion < 1) {
-    const migrations = database.createObjectStore(INDEXEDDB_STORES.migrations, { keyPath: "version" });
+    database.createObjectStore(INDEXEDDB_STORES.migrations, { keyPath: "version" });
     migrations.put({ version: 1, migrationId: INDEXEDDB_MIGRATION_ID, checksum: INDEXEDDB_MIGRATION_CHECKSUM, appliedAt: new Date().toISOString() });
     const snapshots = database.createObjectStore(INDEXEDDB_STORES.snapshots, { keyPath: ["namespace", "collection", "snapshotId", "version"] });
     snapshots.createIndex("byIdentity", ["namespace", "collection", "snapshotId", "version"], { unique: true });
