@@ -1,7 +1,4 @@
-import type {
-  AccountingAuditMetadata,
-  AccountingSourceReference,
-} from "../common/audit.js";
+import type { AccountingAuditMetadata } from "../common/audit.js";
 import { cloneAndFreeze } from "../common/immutable.js";
 import { isAccountingIdentifier } from "../common/identifiers.js";
 import { isNonEmptyString, isPositiveSafeInteger, isValidAccountingInstant } from "../common/validation.js";
