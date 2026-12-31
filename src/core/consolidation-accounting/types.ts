@@ -1,5 +1,5 @@
 import type { MajikMoney } from "@thezelijah/majik-money";
-import type { AccountingCurrencyCode, AccountingDate } from "../common/types.js";
+import type { AccountingCurrencyCode, AccountingDate, AccountingIdentifier } from "../common/types.js";
 import type {
   AccountingBasisId,
   AccountingEntityId,

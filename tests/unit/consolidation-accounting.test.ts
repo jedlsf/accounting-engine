@@ -218,7 +218,7 @@ describe("Consolidation Accounting", () => {
       ...scope,
       entities: scope.entities.map((member) => member.entityId === scope.parentEntityId
         ? member
-        : { ...member, accountingBasisId: createAccountingIdentifier("accounting-basis", "basis:incompatible") }),
+        : { ...member, accountingBasisId: createAccountingIdentifier("basis", "basis:incompatible") }),
     })).toThrow();
   });
 

@@ -12,6 +12,13 @@ import { SpecializedAccountingValidationError } from "./errors.js";
 
 const invalid = (path: string, message: string): AccountingValidationIssue => ({ code: "invalid-value", path, message });
 const cloneMoney = (value: MajikMoney): MajikMoney => cloneSubledgerMoney(value);
+const cloneJournalLinkSnapshot = (link: SubledgerJournalLink): SubledgerJournalLink => Object.freeze({
+  ...link,
+  amount: cloneMoney(link.amount),
+  journal: Object.freeze({ ...link.journal }),
+  provenance: cloneAndFreeze(link.provenance),
+  postedBy: Object.freeze({ ...link.postedBy }),
+});
 const assertPolicy = (policy: AccountingPolicyReference, date: string, scopeCode: string): void => {
   resolveAccountingPolicyReference([policy], {
     entityId: policy.entityId,
