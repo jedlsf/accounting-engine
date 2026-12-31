@@ -361,7 +361,14 @@ describe("IndexedDB AccountingPersistenceAdapter", () => {
       expect((await preservedStore.journals.queryJournals({
         bookId: fixture.context.ledgerBook.id,
       })).items).toHaveLength(1);
-      await expect(preservedAdapter.restoreBackup(backup)).rejects.toThrow("namespace");
+      await expect(preservedAdapter.restoreBackup(backup)).rejects.toMatchObject({
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: "backup.namespace",
+            message: expect.stringContaining("namespace"),
+          }),
+        ]),
+      });
     } finally {
       await sourceAdapter.close();
       await targetAdapter.close();
