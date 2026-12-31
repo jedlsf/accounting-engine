@@ -722,7 +722,11 @@ The `persistence` entrypoint exposes the reusable provider extension framework:
 The Wave G framework entrypoint does not load any concrete provider implementation. The package currently ships first-party IndexedDB and SQLite adapters through separate opt-in subpaths; their provider-specific guides document implemented behavior and remaining conformance gaps. PostgreSQL and hosted-provider implementations remain outstanding or consumer-owned. No provider should be described as production-ready until its actual integration and conformance tests pass.
 
 
-## Wave H — SQLite AccountingPersistenceAdapter
+## Wave H — first-party persistence providers
+
+IndexedDB is available through the opt-in `@thezelijah/accounting-engine/persistence/indexeddb` subpath for browser and worker runtimes. The IndexedDB guide documents its native transaction boundaries, checksummed namespace backup/restore, and current browser-conformance limitations. SQLite is available through the opt-in `@thezelijah/accounting-engine/persistence/sqlite` subpath for Node deployments. Both implementations are isolated from the package root and generic `/persistence` entrypoint; neither is certified production-ready until provider-specific conformance and recovery tests pass.
+
+### SQLite AccountingPersistenceAdapter
 
 Import the SQLite provider explicitly from `@thezelijah/accounting-engine/persistence/sqlite`. The package root and generic `/persistence` entrypoint do not eagerly import Node's built-in SQLite module.
 
