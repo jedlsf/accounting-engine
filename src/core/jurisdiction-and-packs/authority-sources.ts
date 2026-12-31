@@ -1,4 +1,3 @@
-import type { AccountingActorReference, AccountingAuditMetadata, AccountingSourceReference } from "../common/audit.js";
 import { isAccountingIdentifier } from "../common/identifiers.js";
 import { cloneAndFreeze } from "../common/immutable.js";
 import { isNonEmptyString, isPositiveSafeInteger, isValidAccountingDate, isValidAccountingInstant } from "../common/validation.js";
@@ -42,7 +41,12 @@ export function createAuthoritySourceRegistry(input: AuthoritySourceRegistry): A
         add(issues, "required", path, "Authority source record must be an object.");
         continue;
       }
-      validateRecordAtPath(record as unknown as AuthoritySourceRecord, path, issues);
+      validateRecordAtPath(record, path, issues);
+      if (typeof record.sourceReviewedAt === "string" && typeof input.reviewedAt === "string" &&
+          isValidAccountingDate(record.sourceReviewedAt) && isValidAccountingDate(input.reviewedAt) &&
+          record.sourceReviewedAt > input.reviewedAt) {
+        add(issues, "inconsistent", path + ".sourceReviewedAt", "A source record cannot be reviewed after the registry snapshot review date.");
+      }
       const key = `${String(record.id)}\u0000${String(record.version)}`;
       if (versions.has(key)) add(issues, "duplicate", path, "Authority source ID/version pairs must be unique.");
       versions.add(key);
@@ -103,14 +107,14 @@ function validateAuthoritySourceRecordInner(
     add(issues, "invalid-format", path + ".authorityHost", "Authority host must be a lowercase DNS hostname.");
   }
   validateOfficialUrl(record.officialUrl, record.authorityHost, path + ".officialUrl", issues);
-  if (![
+  if (typeof record.datePosture !== "string" || ![
     "explicit-effective-window",
     "standard-or-instrument-specific",
     "source-as-of",
     "issue-date-only",
     "conflicting-publication-metadata",
     "not-stated",
-  ].includes(String(record.datePosture))) add(issues, "unsupported-value", path + ".datePosture", "Authority-source date posture is unsupported.");
+  ].includes(record.datePosture)) add(issues, "unsupported-value", path + ".datePosture", "Authority-source date posture is unsupported.");
   validateOptionalDate(record.issueDate, path + ".issueDate", issues);
   validateOptionalDate(record.publicationDate, path + ".publicationDate", issues);
   validateOptionalDate(record.effectiveFrom, path + ".effectiveFrom", issues);
@@ -201,7 +205,7 @@ function validateOfficialUrl(urlValue: unknown, authorityHost: unknown, path: st
     const host = url.hostname.toLowerCase();
     const expected = authorityHost.toLowerCase();
     const matches = host === expected || host.endsWith("." + expected);
-    if (url.protocol !== "https:" || !matches || url.username.length > 0 || url.password.length > 0) {
+    if (url.protocol !== "https:" || !matches || url.username.length > 0 || url.password.length > 0 || url.port.length > 0) {
       add(issues, "invalid-format", path, "Source URL must use HTTPS and the declared authority host or one of its subdomains.");
     }
   } catch {
