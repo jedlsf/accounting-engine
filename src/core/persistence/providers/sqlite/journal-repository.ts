@@ -1,3 +1,5 @@
+import { MajikMoney } from "@thezelijah/majik-money";
+import { decodeSQLiteSnapshot } from "./serialization.js";
 import { assertJournalPostingAllowed } from "../../../accounting-periods-and-close/posting-policy.js";
 import { AccountingPeriodPostingError } from "../../../accounting-periods-and-close/errors.js";
 import { freezeJournalEntry } from "../../../journal-accounting/snapshot.js";
@@ -298,7 +300,6 @@ export class SQLiteJournalRepository implements JournalRepository {
       }
 
       validatePostingBatchHeader(batch);
-      const currentJournals = new Map<string, JournalEntry>();
       const seenJournalIds = new Set<string>();
       let totalLines = 0;
 
@@ -347,7 +348,6 @@ export class SQLiteJournalRepository implements JournalRepository {
             postedVersion: posted.version,
           });
         }
-        currentJournals.set(posted.id, existing.value);
       }
 
       const seenOriginals = new Set<string>();
@@ -530,12 +530,7 @@ async function readJournal(
 
 function decodeJournalRow(json: string): JournalEntry {
   // decodeSQLiteSnapshot revives MajikMoney instances and validates the bounded JSON envelope.
-  return (JSON.parse("null") as unknown, decodeValue(json)) as JournalEntry;
-}
-
-function decodeValue(json: string): unknown {
-  // Kept separate to make the database row boundary explicit.
-  return JSON.parse(json) as unknown;
+  return decodeSQLiteSnapshot(json) as JournalEntry;
 }
 
 function validatePostingBatchHeader(batch: PreparedJournalPostingBatch): void {
@@ -579,7 +574,7 @@ function isValidPostedJournal(journal: JournalEntry): boolean {
         typeof line.accountId !== "string" || line.accountId.length === 0 ||
         !Number.isSafeInteger(line.lineNumber) || line.lineNumber < 1 ||
         lineIds.has(line.id) || lineNumbers.has(line.lineNumber) ||
-        typeof line.amount?.toMinorBigInt !== "function") return false;
+        !(line.amount instanceof MajikMoney)) return false;
     const amount = line.amount.toMinorBigInt();
     if (amount <= 0n) return false;
     if (currencyCode === undefined) currencyCode = line.amount.currency.code;
@@ -601,7 +596,8 @@ function reversalLinesMatch(reversal: JournalEntry, original: JournalEntry): boo
     if (line.reversesLineId === undefined || referenced.has(line.reversesLineId)) return false;
     referenced.add(line.reversesLineId);
     const originalLine = originalLines.get(line.reversesLineId);
-    if (originalLine === undefined ||
+    if (originalLine === undefined || !(line.amount instanceof MajikMoney) ||
+        !(originalLine.amount instanceof MajikMoney) ||
         line.accountId !== originalLine.accountId ||
         line.side !== (originalLine.side === "debit" ? "credit" : "debit") ||
         line.amount.currency.code !== originalLine.amount.currency.code ||
