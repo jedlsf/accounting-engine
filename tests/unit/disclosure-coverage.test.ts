@@ -164,6 +164,28 @@ describe("Disclosure coverage assessment", () => {
     expect(assessment.summary.unfulfilledRequiredCount).toBe(0);
   });
 
+  it("returns validation issues instead of throwing for malformed nested requirement metadata", () => {
+    const invalid = {
+      ...input(),
+      requirementSet: {
+        ...requirementSet(),
+        frameworkProfile: null,
+        accountingBasis: null,
+        requirements: [null],
+        audit: null,
+      },
+      assembly: {
+        ...assembly(),
+        report: null,
+      },
+      audit: null,
+    } as unknown as DisclosureCoverageAssessmentInput;
+
+    expect(() => validateDisclosureCoverageAssessmentInput(invalid)).not.toThrow();
+    expect(validateDisclosureCoverageAssessmentInput(invalid).length).toBeGreaterThan(0);
+    expect(() => assessDisclosureCoverage(invalid)).toThrow(DisclosureValidationError);
+  });
+
   it("rejects a requirement set outside its effective-date window", () => {
     const request = input();
     const invalid = {
