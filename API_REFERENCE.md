@@ -690,3 +690,10 @@ The `jurisdiction-and-packs` entrypoint also exposes the source-backed Wave F co
 - Philippine discovery data is exported as `PHILIPPINES_AUTHORITY_SOURCE_REGISTRY` and `PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS`. The bundled sources are revalidation-required, the blueprints are metadata-only, and no Philippine legal rule set is claimed to be professionally approved.
 
 The downstream consumer contract is documented in [Accounting Actuals Consumer Contract](docs/integrations/ACCOUNTING_ACTUALS_CONSUMER_CONTRACT.md). No Budget Engine adapter or dependency is added to this package.
+
+
+### Wave F provenance rules
+
+- A source marked `reviewed-current` must include `reviewLevel: "professional-review-recorded"` and a source reference for the professional review evidence. Applicability assessments retain the exact authority registry ID/version/review date and exact authority-source IDs/versions.
+- Every applicability outcome is bound to the selected pack manifest's declared jurisdiction and entity class, the corresponding rule-set scope, and the full reporting-period effective window. The engine does not infer missing entity facts.
+- Conformance suites pin an exact authority registry ID/version and pack ID/version. Assessments compare exact observed fingerprints and preserve execution timestamps; they do not execute fixtures.
