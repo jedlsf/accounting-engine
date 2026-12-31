@@ -29,9 +29,9 @@ export function createPackConformanceSuite(input: PackConformanceSuite): PackCon
 export function validatePackConformanceSuite(input: PackConformanceSuite): readonly AccountingValidationIssue[] {
   const issues: AccountingValidationIssue[] = [];
   if (!isRecord(input)) return Object.freeze([issue("required", "input", "Conformance suite must be an object.")]);
-  if (!isAccountingIdentifier(input.id)) add(issues, "invalid-format", "id", "Conformance suite identifier is malformed.");
+  if (typeof input.id !== "string" || !isAccountingIdentifier(input.id)) add(issues, "invalid-format", "id", "Conformance suite identifier is malformed.");
   if (!isPositiveSafeInteger(input.version)) add(issues, "out-of-range", "version", "Conformance suite version must be positive.");
-  if (!isAccountingIdentifier(input.packId)) add(issues, "invalid-format", "packId", "Exact pack identifier is malformed.");
+  if (typeof input.packId !== "string" || !isAccountingIdentifier(input.packId)) add(issues, "invalid-format", "packId", "Exact pack identifier is malformed.");
   if (!isPositiveSafeInteger(input.packVersion)) add(issues, "out-of-range", "packVersion", "Exact pack version must be positive.");
   if (!isNonEmptyString(input.packCode, 128)) add(issues, "required", "packCode", "Pack code is required.");
   if (!isRecord(input.authorityRegistry) || typeof input.authorityRegistry.id !== "string" ||
@@ -133,7 +133,7 @@ export function validatePackConformanceAssessmentInput(
 ): readonly AccountingValidationIssue[] {
   const issues: AccountingValidationIssue[] = [];
   if (!isRecord(input)) return Object.freeze([issue("required", "input", "Conformance assessment input must be an object.")]);
-  if (!isAccountingIdentifier(input.id)) add(issues, "invalid-format", "id", "Assessment identifier is malformed.");
+  if (typeof input.id !== "string" || !isAccountingIdentifier(input.id)) add(issues, "invalid-format", "id", "Assessment identifier is malformed.");
   if (!isPositiveSafeInteger(input.version)) add(issues, "out-of-range", "version", "Assessment version must be positive.");
   if (!isRecord(input.suite)) {
     add(issues, "required", "suite", "Conformance suite is required.");
@@ -165,7 +165,7 @@ export function validatePackConformanceAssessmentInput(
       if (typeof observation.executedAt !== "string" || !isValidAccountingInstant(observation.executedAt)) add(issues, "invalid-format", path + ".executedAt", "Fixture execution timestamp is invalid.");
       validateSource(observation.evidence, path + ".evidence", issues);
       if (isRecord(input.suite) && Array.isArray(input.suite.fixtures) &&
-          !input.suite.fixtures.some((fixture) => fixture.id === observation.fixtureId)) {
+          !input.suite.fixtures.some((fixture) => isRecord(fixture) && fixture.id === observation.fixtureId)) {
         add(issues, "missing-reference", path + ".fixtureId", "Observation does not identify a fixture in the selected suite.");
       }
     });
@@ -229,7 +229,7 @@ function validateAudit(value: AccountingAuditMetadata, path: string, issues: Acc
     add(issues, "required", path, "Audit metadata is required.");
     return;
   }
-  if (!isValidAccountingInstant(value.createdAt)) add(issues, "invalid-format", path + ".createdAt", "Audit timestamp is invalid.");
+  if (typeof value.createdAt !== "string" || !isValidAccountingInstant(value.createdAt)) add(issues, "invalid-format", path + ".createdAt", "Audit timestamp is invalid.");
   validateActor(value.createdBy, path + ".createdBy", issues);
   validateSource(value.source, path + ".source", issues);
 }
