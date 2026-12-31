@@ -21,16 +21,17 @@ import type { ReportArtifact } from "../report-artifacts/types.js";
  */
 export function createInMemoryReportingPersistenceAdapter(): ReportingPersistenceAdapter {
   return Object.freeze({
-    reconciliationRuns: createSnapshotRepository<ReconciliationRun>(),
-    disclosureAssemblies: createSnapshotRepository<DisclosureAssembly>(),
-    disclosureAssessments: createSnapshotRepository<DisclosureCoverageAssessment>(),
-    auditEvidenceRegisters: createSnapshotRepository<AuditEvidenceRegister>(),
-    misReports: createSnapshotRepository<MISReport>(),
-    reportArtifacts: createSnapshotRepository<ReportArtifact>(),
+    reconciliationRuns: createInMemoryReportingSnapshotRepository<ReconciliationRun>(),
+    disclosureAssemblies: createInMemoryReportingSnapshotRepository<DisclosureAssembly>(),
+    disclosureAssessments: createInMemoryReportingSnapshotRepository<DisclosureCoverageAssessment>(),
+    auditEvidenceRegisters: createInMemoryReportingSnapshotRepository<AuditEvidenceRegister>(),
+    misReports: createInMemoryReportingSnapshotRepository<MISReport>(),
+    reportArtifacts: createInMemoryReportingSnapshotRepository<ReportArtifact>(),
   });
 }
 
-function createSnapshotRepository<T extends ImmutableReportingSnapshot>(): ReportingSnapshotRepository<T> {
+/** Creates one isolated in-memory append-only repository with exact replay and sequential-version semantics. */
+export function createInMemoryReportingSnapshotRepository<T extends ImmutableReportingSnapshot>(): ReportingSnapshotRepository<T> {
   const snapshots = new Map<string, Map<number, T>>();
   return Object.freeze({
     async create(snapshot: T): Promise<T> {
