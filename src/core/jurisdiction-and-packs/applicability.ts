@@ -48,9 +48,9 @@ export function createPackApplicabilityRuleSet(input: PackApplicabilityRuleSet):
 export function validatePackApplicabilityRuleSet(input: PackApplicabilityRuleSet): readonly AccountingValidationIssue[] {
   const issues: AccountingValidationIssue[] = [];
   if (!isRecord(input)) return Object.freeze([issue("required", "input", "Applicability rule set must be an object.")]);
-  if (!isAccountingIdentifier(input.id)) add(issues, "invalid-format", "id", "Rule-set identifier is malformed.");
+  if (typeof input.id !== "string" || !isAccountingIdentifier(input.id)) add(issues, "invalid-format", "id", "Rule-set identifier is malformed.");
   if (!isPositiveSafeInteger(input.version)) add(issues, "out-of-range", "version", "Rule-set version must be positive.");
-  if (!isAccountingIdentifier(input.packId)) add(issues, "invalid-format", "packId", "Exact accounting-pack identifier is malformed.");
+  if (typeof input.packId !== "string" || !isAccountingIdentifier(input.packId)) add(issues, "invalid-format", "packId", "Exact accounting-pack identifier is malformed.");
   if (!isPositiveSafeInteger(input.packVersion)) add(issues, "out-of-range", "packVersion", "Exact accounting-pack version must be positive.");
   if (!isNonEmptyString(input.packCode, 128)) add(issues, "required", "packCode", "Pack code is required.");
   if (!isRecord(input.jurisdiction)) {
@@ -310,13 +310,13 @@ export function validatePackApplicabilityAssessmentInput(
 ): readonly AccountingValidationIssue[] {
   const issues: AccountingValidationIssue[] = [];
   if (!isRecord(input)) return Object.freeze([issue("required", "input", "Applicability assessment input must be an object.")]);
-  if (!isAccountingIdentifier(input.id)) add(issues, "invalid-format", "id", "Assessment identifier is malformed.");
+  if (typeof input.id !== "string" || !isAccountingIdentifier(input.id)) add(issues, "invalid-format", "id", "Assessment identifier is malformed.");
   if (!isPositiveSafeInteger(input.version)) add(issues, "out-of-range", "version", "Assessment version must be positive.");
   if (!isRecord(input.selection) || !isRecord(input.selection.manifest)) {
     add(issues, "required", "selection", "An exact Accounting Pack selection is required.");
   } else {
-    if (!isAccountingIdentifier(input.selection.manifest.id) ||
-        !isPositiveSafeInteger(input.selection.manifest.version)) {
+    if (typeof input.selection.manifest.id !== "string" || !isAccountingIdentifier(input.selection.manifest.id) ||
+        typeof input.selection.manifest.version !== "number" || !isPositiveSafeInteger(input.selection.manifest.version)) {
       add(issues, "invalid-value", "selection.manifest", "Pack selection must retain an exact pack ID/version.");
     }
   }
