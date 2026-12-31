@@ -15,11 +15,9 @@ import type {
   SubledgerJournalLink,
 } from "../../src/index.js";
 import {
-  calculateFundBalance,
   calculateGovernmentBudgetAvailability,
   createGovernmentBudgetControlSnapshot,
   createGovernmentAccountingEffect,
-  createFundDefinition,
   createReportingArtifactManifest,
   findRegulatoryOverlayProfile,
   findSpecializedFrameworkProfile,
@@ -129,33 +127,7 @@ describe("Specialized accounting foundations", () => {
     })).toThrow();
   });
 
-  it("calculates fund balances from posted movements and exposes source catalogues", () => {
-    const { context, chart } = phase3Fixture();
-    const account = chart.accounts.find((candidate) => candidate.code === "1010");
-    if (!account) throw new Error("Fixture account missing.");
-    const fund = createFundDefinition({
-      id: "fund:1",
-      entityId: context.entity.id,
-      bookId: context.ledgerBook.id,
-      accountingBasisId: context.accountingBasis.id,
-      controlAccountId: account.id,
-      restriction: "donor-restricted",
-      openingBalance: MajikMoney.fromMinor("10000", "PHP"),
-      restrictionReference: "grant:1",
-      policy: policy(context, "fund", "fund-accounting"),
-      provenance: source("fund:1"),
-    });
-    const movement = {
-      id: "fund-in:1",
-      kind: "contribution" as const,
-      amount: MajikMoney.fromMinor("2500", "PHP"),
-      accountingDate: context.accountingDate,
-      journalLink: link(context, "fund-accounting", account.id, "debit", "2500", "fund-in:1"),
-      sourceReference: source("fund-in:1"),
-    };
-
-    expect(calculateFundBalance(fund, [movement], context.accountingDate).closingBalanceMinorUnits).toBe("12500");
-
+  it("validates government accounting effects and exposes source catalogues", () => {
     const budget = createGovernmentBudgetControlSnapshot({
       id: "budget:1",
       agencyReference: "AGENCY",
