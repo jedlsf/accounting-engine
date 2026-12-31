@@ -193,6 +193,11 @@
       "types": "./dist/core/consolidation-accounting/index.d.ts",
       "import": "./dist/core/consolidation-accounting/index.js",
       "default": "./dist/core/consolidation-accounting/index.js"
+    },
+    "./fund-accounting": {
+      "types": "./dist/core/fund-accounting/index.d.ts",
+      "import": "./dist/core/fund-accounting/index.js",
+      "default": "./dist/core/fund-accounting/index.js"
     }
   },
   "files": [
