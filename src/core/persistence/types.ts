@@ -22,6 +22,12 @@ import type {
 import type { AccountDefinition } from "../chart-of-accounts/types.js";
 import type { TrialBalance, TrialBalanceQuery } from "../trial-balance/types.js";
 import type { AccountingContext } from "../accounting-foundations/types.js";
+import type { ReconciliationRun } from "../reconciliation/types.js";
+import type { DisclosureAssembly } from "../notes-and-disclosures/types.js";
+import type { DisclosureCoverageAssessment } from "../notes-and-disclosures/requirements.js";
+import type { AuditEvidenceRegister } from "../audit-support/types.js";
+import type { MISReport } from "../mis-reporting/types.js";
+import type { ReportArtifact } from "../report-artifacts/types.js";
 import type {
   AccountingPeriodControl,
   PeriodAdjustmentAuthorization,
@@ -161,6 +167,40 @@ export interface AccountingPeriodRepository {
   getRecurringSchedule(bookId: LedgerBookId, scheduleId: RecurringJournalSchedule["id"]): Promise<RecurringJournalSchedule | undefined>;
 }
 
+/** Stable identity/version contract shared by immutable reporting and control snapshots. */
+export interface ImmutableReportingSnapshot {
+  /** Stable domain identifier. */
+  readonly id: string;
+  /** Positive immutable version. */
+  readonly version: number;
+}
+
+/** Append-only repository for one type of immutable reporting snapshot. */
+export interface ReportingSnapshotRepository<T extends ImmutableReportingSnapshot> {
+  /** Creates the next version or returns an identical existing version on exact replay. */
+  create(snapshot: T): Promise<T>;
+  /** Reads one exact immutable version. */
+  get(id: string, version: number): Promise<T | undefined>;
+  /** Reads the highest stored version for an identity. */
+  getLatest(id: string): Promise<T | undefined>;
+}
+
+/** Provider boundary for Wave E reporting, reconciliation, evidence, and artifact snapshots. */
+export interface ReportingPersistenceAdapter {
+  /** Unified reconciliation run snapshots. */
+  readonly reconciliationRuns: ReportingSnapshotRepository<ReconciliationRun>;
+  /** Structured Notes and Disclosures assembly snapshots. */
+  readonly disclosureAssemblies: ReportingSnapshotRepository<DisclosureAssembly>;
+  /** Explicit requirement-set disclosure coverage assessments. */
+  readonly disclosureAssessments: ReportingSnapshotRepository<DisclosureCoverageAssessment>;
+  /** Immutable audit evidence register snapshots. */
+  readonly auditEvidenceRegisters: ReportingSnapshotRepository<AuditEvidenceRegister>;
+  /** Management information report compositions. */
+  readonly misReports: ReportingSnapshotRepository<MISReport>;
+  /** Immutable manifests for externally rendered report files. */
+  readonly reportArtifacts: ReportingSnapshotRepository<ReportArtifact>;
+}
+
 /** Composite provider boundary for the accounting records implemented in this phase. */
 export interface AccountingPersistenceAdapter {
   /** Journal history, snapshot transitions, posting and reversal commits. */
@@ -169,6 +209,8 @@ export interface AccountingPersistenceAdapter {
   readonly generalLedger: GeneralLedgerRepository;
   /** Versioned period controls, adjustment approvals, close checklists, and schedules. */
   readonly periods: AccountingPeriodRepository;
+  /** Optional reporting/control snapshot repositories; the store supplies an isolated in-memory fallback. */
+  readonly reporting?: ReportingPersistenceAdapter;
 }
 
 /** Facade returned by createAccountingStore. Every instance owns its adapter reference. */
@@ -181,6 +223,8 @@ export interface AccountingStore {
   readonly generalLedger: GeneralLedgerRepository;
   /** Period-control and close-workflow repository. */
   readonly periods: AccountingPeriodRepository;
+  /** Reporting/control snapshot repositories; process-local when the provider omits them. */
+  readonly reporting: ReportingPersistenceAdapter;
   /** Projects one committed journal batch and atomically appends its ledger rows. */
   projectJournalBatch(result: import("../journal-accounting/types.js").JournalPostingCommitResult): Promise<GeneralLedgerProjectionCommitResult>;
   /** Rebuilds one book's ledger read model from complete stored posted journal history. */
