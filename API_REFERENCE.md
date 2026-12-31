@@ -640,7 +640,7 @@ const balance = await store.getAccountBalance({
 
 This reads every matching posting page and returns MajikMoney debit/credit totals, ending balance, and signed minor-unit position. The context supplies the ledger book and functional currency.
 
-The core does not bundle IndexedDB, SQLite, Supabase/PostgreSQL, MongoDB, or other provider dependencies. First-party durable adapters are planned as opt-in subpaths in this same repository/package, not separate official adapter packages by default. Consumer-owned custom providers remain supported. Interface compatibility alone does not prove durability or transaction guarantees; one store uses one composite adapter.
+The provider-neutral framework layer does not eagerly load database runtimes. First-party SQLite and IndexedDB implementations ship separately behind opt-in package subpaths in this same repository/package; PostgreSQL and hosted-provider adapters remain future or consumer-owned work. Consumer-owned custom providers remain supported. Interface compatibility alone does not prove durability or transaction guarantees; one store uses one composite adapter.
 
 ### Repository semantics
 
@@ -719,7 +719,7 @@ The `persistence` entrypoint exposes the reusable provider extension framework:
 - `InMemoryPersistenceSnapshotStorageDriver` and `InMemoryAdapter` are isolated in-process reference implementations. `createAccountingStore()` now uses `InMemoryAdapter` by default.
 - `AbstractAccountingPersistenceAdapter` remains available for existing custom adapters but is deprecated for new implementations.
 
-Concrete IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase and MongoDB adapters are not advertised by this framework layer. Each must implement the three accounting repositories with its own transaction/query primitives and pass provider-specific integration/conformance tests before being described as supported or production-ready.
+The Wave G framework entrypoint does not load any concrete provider implementation. The package currently ships first-party IndexedDB and SQLite adapters through separate opt-in subpaths; their provider-specific guides document implemented behavior and remaining conformance gaps. PostgreSQL and hosted-provider implementations remain outstanding or consumer-owned. No provider should be described as production-ready until its actual integration and conformance tests pass.
 
 
 ## Wave H — SQLite AccountingPersistenceAdapter
