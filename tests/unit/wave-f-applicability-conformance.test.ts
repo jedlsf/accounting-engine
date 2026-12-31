@@ -263,6 +263,7 @@ function assessmentInput(options: {
 function conformanceSuite(): PackConformanceSuite {
   const pack = manifest();
   const authority = authorityRecord();
+  const registry = authorityRegistry();
   return createPackConformanceSuite({
     id: createAccountingIdentifier("pack-conformance-suite", "conformance:wave-f:test"),
     version: 1,
@@ -289,6 +290,7 @@ function conformanceSuite(): PackConformanceSuite {
         limitations: ["Test fixture only."],
       },
     ],
+    authorityRegistry: { id: registry.id, version: registry.version },
     authoritySources: [{ id: authority.id, version: 1 }],
     createdBy: actor,
     createdAt: instant("2026-12-31T12:30:00+08:00"),
