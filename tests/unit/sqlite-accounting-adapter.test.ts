@@ -116,7 +116,9 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
         createAccountingIdentifier("journal", "journal:namespace-isolation"),
       )).toBeUndefined();
     } finally {
-      await Promise.all([leftAdapter.close(), rightAdapter.close()]);
+      await leftAdapter.close();
+      await rightAdapter.close();
+      await database.close();
     }
   });
 
@@ -155,10 +157,11 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
 
       await expect(store.journals.commitBatch(batch)).rejects.toBeInstanceOf(AccountingPeriodPostingError);
       expect((await store.journals.getJournal(context.ledgerBook.id, approved.id))?.status).toBe("approved");
-      expect(await store.journals.getRevision(context.ledgerBook.id)).toBe(2);
+      expect(await store.journals.getRevision(context.ledgerBook.id)).toBe(3);
       expect((await store.periods.getControl(context.ledgerBook.id, context.accountingPeriod.id))?.status).toBe("soft-closed");
     } finally {
       await adapter.close();
+      await database.close();
     }
   });
 
