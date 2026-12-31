@@ -114,8 +114,8 @@ export function validatePackApplicabilityRuleSet(input: PackApplicabilityRuleSet
       if (typeof rule.explanation !== "string" || !isNonEmptyString(rule.explanation, PACK_APPLICABILITY_LIMITS.maxTextLength)) {
         add(issues, "required", path + ".explanation", "Rule explanation is required and bounded.");
       }
-      if (!Array.isArray(rule.allOf) || rule.allOf.length > PACK_APPLICABILITY_LIMITS.maxPredicatesPerRule) {
-        add(issues, "resource-limit", path + ".allOf", "Rule predicates must be an array of at most 100 entries.");
+      if (!Array.isArray(rule.allOf) || rule.allOf.length === 0 || rule.allOf.length > PACK_APPLICABILITY_LIMITS.maxPredicatesPerRule) {
+        add(issues, "required", path + ".allOf", "Each applicability rule must declare between 1 and 100 explicit predicates.");
       } else {
         rule.allOf.forEach((predicate, predicateIndex) =>
           validatePredicate(predicate, `${path}.allOf[${predicateIndex}]`, factRequirements, issues));
