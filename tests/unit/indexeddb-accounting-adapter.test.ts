@@ -322,7 +322,14 @@ describe("IndexedDB AccountingPersistenceAdapter", () => {
       })).items).toHaveLength(1);
 
       const tampered = { ...backup, sha256: "0".repeat(64) };
-      await expect(targetAdapter.restoreBackup(tampered)).rejects.toThrow("checksum");
+      await expect(targetAdapter.restoreBackup(tampered)).rejects.toMatchObject({
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: "backup.sha256",
+            message: expect.stringContaining("checksum"),
+          }),
+        ]),
+      });
 
       const duplicatePayload = structuredClone(backup.payload) as {
         stores: { snapshots: unknown[] };
