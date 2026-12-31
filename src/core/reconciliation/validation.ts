@@ -122,7 +122,7 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
       add(issues, "out-of-range", "ledgerHistory.projectionRevision", "General Ledger projection revision must be a non-negative safe integer.");
     }
     // Accounting Actuals retains canonical serialized source history here; it is not a short digest.
-    if (typeof history.sourceHistoryFingerprint !== "string" || history.sourceHistoryFingerprint.length === 0) {
+    if (typeof history.sourceHistoryFingerprint !== "string" || history.sourceHistoryFingerprint.trim().length === 0) {
       add(issues, "required", "ledgerHistory.sourceHistoryFingerprint", "Accounting Actuals source-history payload is required.");
     }
     if (!["unadjusted", "adjusted", "post-closing"].includes(history.stage)) {
