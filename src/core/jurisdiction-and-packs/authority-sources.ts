@@ -42,7 +42,7 @@ export function createAuthoritySourceRegistry(input: AuthoritySourceRegistry): A
         add(issues, "required", path, "Authority source record must be an object.");
         continue;
       }
-      validateAuthoritySourceRecord(record as unknown as AuthoritySourceRecord, path, issues);
+      validateRecordAtPath(record as unknown as AuthoritySourceRecord, path, issues);
       const key = `${String(record.id)}\u0000${String(record.version)}`;
       if (versions.has(key)) add(issues, "duplicate", path, "Authority source ID/version pairs must be unique.");
       versions.add(key);
@@ -143,7 +143,8 @@ function validateAuthoritySourceRecordInner(
           !["issued", "published", "adopted", "effective-from", "effective-to-exclusive", "early-application-from", "transition-deadline", "issuance-start", "source-as-of", "other"].includes(item.meaning)) {
         add(issues, "invalid-value", `${path}.keyDates[${index}]`, "Key-date entry must have a label, valid date, and supported meaning.");
       }
-      if (isRecord(item) && item.note !== undefined && !isNonEmptyString(item.note, 1_000)) {
+      if (isRecord(item) && item.note !== undefined &&
+          (typeof item.note !== "string" || !isNonEmptyString(item.note, 1_000))) {
         add(issues, "invalid-value", `${path}.keyDates[${index}].note`, "Key-date note must be non-empty and bounded.");
       }
     });
@@ -173,7 +174,7 @@ function validateAuthoritySourceRecordInner(
   validateAudit(record.audit, path + ".audit", issues);
 }
 
-function validateAuthoritySourceRecord(
+function validateRecordAtPath(
   record: AuthoritySourceRecord,
   path: string,
   issues: AccountingValidationIssue[],
