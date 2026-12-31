@@ -17,6 +17,8 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/general-ledger` | Journal-derived append-only postings, account balances, projection and rebuild contracts |
 | `@thezelijah/accounting-engine/trial-balance` | Unadjusted, adjusted, and post-closing Trial Balance projections |
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral journal, ledger, period, reporting, and jurisdiction/pack evidence repositories |
+| `@thezelijah/accounting-engine/persistence/indexeddb` | Opt-in browser/worker IndexedDB adapter, transactional repositories, and namespace backup/restore |
+| `@thezelijah/accounting-engine/persistence/sqlite` | Opt-in Node SQLite adapter, transactional repositories, and namespace backup/restore |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
@@ -136,6 +138,12 @@ A manifest binds an external artifact to its accounting period/scope, exact sour
 Every `AccountingStore` exposes `store.reporting` with versioned repositories for reconciliation runs, disclosure assemblies, disclosure coverage assessments, audit evidence registers, MIS reports, and report-artifact manifests, plus `store.jurisdictionPacks` for jurisdiction registry snapshots, pack manifests, authority-source registries, applicability rules/assessments, and conformance suites/assessments. Both default implementations are process-local and isolated per store. Identical replay at the same ID/version returns the stored snapshot; conflicting content is rejected; new versions append sequentially.
 
 A custom `AccountingPersistenceAdapter` may implement optional `reporting` and `jurisdictionPacks` properties to persist Wave E/Wave F snapshots in its own provider. When omitted, `createAccountingStore` supplies separate in-memory fallbacks; these records do not become durable merely because the journal, ledger, or period repositories use a custom provider. Durable transaction, concurrency, access-control, migration, backup and recovery behavior must be tested against the actual provider.
+
+## IndexedDB persistence provider
+
+Import `IndexedDBAdapter` and `openIndexedDBDatabase` from the opt-in `@thezelijah/accounting-engine/persistence/indexeddb` subpath. The adapter uses native IndexedDB object-store transactions for Journal, General Ledger, Accounting Period, and the shared Wave E/F snapshot repositories. It preserves MajikMoney minor units and supports bounded revision-bound queries, idempotent posting/projection commits, checksummed namespace backup, and atomic namespace restore.
+
+The package root and generic `/persistence` entrypoint do not import IndexedDB-specific modules. Call `openIndexedDBDatabase(name)` to open/upgrade the current schema before constructing the adapter. Browser storage may be cleared or evicted; `durable` defaults to false and setting it true is an application/operator attestation, not a guarantee. `crossProcessConcurrency` remains false until supported-browser multi-tab conformance is demonstrated. Backup checksums detect payload changes but do not authenticate the backup source; encryption and remote retention remain application responsibilities. See the [IndexedDB provider guide](src/core/persistence/providers/indexeddb/README.md).
 
 ## Package facade
 
@@ -632,7 +640,7 @@ const balance = await store.getAccountBalance({
 
 This reads every matching posting page and returns MajikMoney debit/credit totals, ending balance, and signed minor-unit position. The context supplies the ledger book and functional currency.
 
-The core does not bundle IndexedDB, SQLite, Supabase/PostgreSQL, MongoDB, or other provider dependencies. First-party durable adapters are planned as opt-in subpaths in this same repository/package, not separate official adapter packages by default. Consumer-owned custom providers remain supported. Interface compatibility alone does not prove durability or transaction guarantees; one store uses one composite adapter.
+The provider-neutral framework layer does not eagerly load database runtimes. First-party SQLite and IndexedDB implementations ship separately behind opt-in package subpaths in this same repository/package; PostgreSQL and hosted-provider adapters remain future or consumer-owned work. Consumer-owned custom providers remain supported. Interface compatibility alone does not prove durability or transaction guarantees; one store uses one composite adapter.
 
 ### Repository semantics
 
@@ -711,10 +719,14 @@ The `persistence` entrypoint exposes the reusable provider extension framework:
 - `InMemoryPersistenceSnapshotStorageDriver` and `InMemoryAdapter` are isolated in-process reference implementations. `createAccountingStore()` now uses `InMemoryAdapter` by default.
 - `AbstractAccountingPersistenceAdapter` remains available for existing custom adapters but is deprecated for new implementations.
 
-Concrete IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase and MongoDB adapters are not advertised by this framework layer. Each must implement the three accounting repositories with its own transaction/query primitives and pass provider-specific integration/conformance tests before being described as supported or production-ready.
+The Wave G framework entrypoint does not load any concrete provider implementation. The package currently ships first-party IndexedDB and SQLite adapters through separate opt-in subpaths; their provider-specific guides document implemented behavior and remaining conformance gaps. PostgreSQL and hosted-provider implementations remain outstanding or consumer-owned. No provider should be described as production-ready until its actual integration and conformance tests pass.
 
 
-## Wave H — SQLite AccountingPersistenceAdapter
+## Wave H — first-party persistence providers
+
+IndexedDB is available through the opt-in `@thezelijah/accounting-engine/persistence/indexeddb` subpath for browser and worker runtimes. The IndexedDB guide documents its native transaction boundaries, checksummed namespace backup/restore, and current browser-conformance limitations. SQLite is available through the opt-in `@thezelijah/accounting-engine/persistence/sqlite` subpath for Node deployments. Both implementations are isolated from the package root and generic `/persistence` entrypoint; neither is certified production-ready until provider-specific conformance and recovery tests pass.
+
+### SQLite AccountingPersistenceAdapter
 
 Import the SQLite provider explicitly from `@thezelijah/accounting-engine/persistence/sqlite`. The package root and generic `/persistence` entrypoint do not eagerly import Node's built-in SQLite module.
 

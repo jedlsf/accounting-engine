@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes Wave H PR #23 at `821033cd05c656822100221e7bd7734b860801515ed996b7a3aecd45d3633205` (31 December 2026). PR #23 adds the first-party SQLite AccountingPersistenceAdapter. The SQLite recovery increment adds namespace-scoped logical backup and restore; full durable-provider conformance, IndexedDB, and PostgreSQL remain outstanding.
+> **Baseline:** `main` includes Wave H PR #24 at `7bbd35b340ece79d364e2512ef435d09c45e382ad44b282c773f2f0257946943` (31 December 2026). PRs #22/#23 add the first-party SQLite AccountingPersistenceAdapter; PR #24 adds checksummed namespace backup and atomic restore. This branch adds the first-party IndexedDB provider; its final local verification and full provider conformance remain outstanding. PostgreSQL is still planned.
 
 ## 1. Current progress snapshot
 
@@ -180,7 +180,7 @@
 
 Wave G is complete as an adapter-framework milestone. It does not establish durable storage, cross-process guarantees, or production readiness for any database provider.
 
-### Wave H implementation progress — SQLite adapter and recovery hardening
+### Wave H implementation progress — SQLite and IndexedDB providers
 
 - [x] Add an opt-in SQLite connection/transaction contract with an explicit provider-native IMMEDIATE transaction requirement.
 - [x] Add namespace-scoped Wave E/F snapshot storage and checksummed v1/v2 migrations.
@@ -198,9 +198,19 @@ Wave G is complete as an adapter-framework milestone. It does not establish dura
 - [x] User confirmed `npm run check` and the test suite passed after merging SQLite adapter PR #23.
 - [ ] Run the new backup/restore integration tests and full `npm run check` on the final PR head.
 - [ ] Complete independent-connection, multi-process, contention, and full adapter conformance testing before claiming provider production readiness.
-- [ ] Implement full IndexedDB and PostgreSQL AccountingPersistenceAdapters.
+- [x] Add the opt-in IndexedDB schema, checksummed v1 migration record, namespace indexes, open/upgrade lifecycle, and version-change handling.
+- [x] Implement the IndexedDB Journal, General Ledger, and Accounting Period repositories using native multi-store transactions and optimistic-version semantics.
+- [x] Compose the shared Wave E/F snapshot driver and accounting repositories in `IndexedDBAdapter extends BaseAdapter`.
+- [x] Add exact MajikMoney minor-unit serialization and rehydration without a Node-only runtime dependency.
+- [x] Implement bounded deterministic Journal/General Ledger queries and revision/filter-bound cursors.
+- [x] Add checksummed IndexedDB namespace backup and validated atomic restore through the standard adapter lifecycle.
+- [x] Author fake-indexeddb integration tests for schema validation, separate adapter instances, exact money, period-close enforcement, stale cursors, transaction abort, and namespace backup/restore.
+- [ ] Run `npm ci` and `npm run check` on the final IndexedDB PR head and resolve all failures.
+- [ ] Verify blocked upgrades, version-change handling, quota errors, restart behavior, and concurrent tabs on supported real browser/worker engines.
+- [ ] Complete independent-tab provider conformance before advertising cross-process concurrency or production readiness.
+- [ ] Implement the PostgreSQL AccountingPersistenceAdapter as a separate consolidated provider PR.
 
-SQLite backup/restore is a logical namespace export, not a raw database/WAL snapshot. Restore requires the exact installed schema version and does not encrypt, store, or schedule backup files. Full independent-connection and durable-provider conformance evidence remains outstanding.
+SQLite and IndexedDB backup/restore are logical namespace exports, not raw database-file or browser-profile snapshots. Both require a compatible schema and provide SHA-256 integrity checks, not encryption or source authentication. Operators remain responsible for secure storage, access control, encryption, remote retention, and recovery drills. IndexedDB data can be evicted or cleared; neither provider has complete independent-connection/tab and durable-provider conformance evidence.
 
 
 ## 10. Current verification record
@@ -208,7 +218,7 @@ SQLite backup/restore is a logical namespace export, not a raw database/WAL snap
 - [x] GitHub Actions `npm ci` and `npm run check` passed on Node 22.12.0, 24.x, and 26.x for PR #20 head `c4f27a7` ([CI run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608753)).
 - [x] GitHub Actions CodeQL analysis passed for PR #20 head `c4f27a7` ([CodeQL run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608770)).
 - [x] User confirmed all tests and `npm run check` passed on merged PR #23 (SQLite adapter).
-- [ ] Re-run verification after the subsequent backup/restore implementation changes; those changes still require manual verification.
+- [ ] Run the final IndexedDB branch verification locally; the test suite has been authored but not yet reported as passing.
 - [x] Current main checklist marks `npm run check` and packed-tarball consumer verification complete.
 - [x] Latest main commit has a successful Socket Security project report.
 - [x] Add GitHub Actions so checks are repeatable; workflow presence does not itself configure repository branch protection or required checks.
@@ -217,9 +227,9 @@ SQLite backup/restore is a logical namespace export, not a raw database/WAL snap
 
 ## 11. Recommended next implementation PR
 
-**Wave H — first-party IndexedDB AccountingPersistenceAdapter.**
+**Wave H — finish IndexedDB verification, then implement PostgreSQL.**
 
-Wave G provides the common `BaseAdapter` extension surface and a transactional snapshot driver. Wave H now has a first-party SQLite adapter with logical namespace backup and atomic restore in this branch. The next provider slice is IndexedDB under an opt-in persistence subpath, backed by native object-store transactions and cross-tab transaction semantics. It must implement the Journal, General Ledger, Period, Wave E reporting-snapshot, and Wave F jurisdiction/pack contracts (or explicitly document a narrower surface without claiming complete Accounting Store support). PostgreSQL follows as a separate provider slice.
+Wave G provides the common `BaseAdapter` extension surface and a transactional snapshot driver. SQLite now has namespace backup/restore; this branch implements the opt-in IndexedDB provider with Journal, General Ledger, Period, Wave E/F snapshots, bounded queries, checksummed migrations, and namespace backup/restore. Its final `npm run check` and real-browser concurrency/quota/recovery conformance remain outstanding. PostgreSQL follows as a separate provider slice.
 
 The conformance suite must verify the actual provider boundary, including concurrent independent adapter instances, atomic posting and reversal, book-scoped idempotency, optimistic snapshots, period-close enforcement, stable cursors, projection replacement/rebuild, snapshot replay/conflict behavior, ordered checksummed migrations, consistent backup, checksum validation, restore, and recovery. A mock, in-memory test double, or capability declaration is not provider conformance evidence.
 

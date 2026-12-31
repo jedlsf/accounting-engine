@@ -1,13 +1,13 @@
 # Persistence Adapter
 
-> Status: Provider-neutral repositories and the default in-memory adapter are implemented. An opt-in SQLite AccountingPersistenceAdapter implements Journal, General Ledger, Period, and Wave E/F snapshot persistence using Node's built-in SQLite runtime or an application-supplied SQLiteDatabase. Namespace-scoped logical backup and checksum-verified atomic restore are implemented; full provider conformance remains outstanding.
+> Status: Provider-neutral repositories and the default in-memory adapter are implemented. Opt-in SQLite and IndexedDB AccountingPersistenceAdapters implement Journal, General Ledger, Period, and Wave E/F snapshot persistence. Both provide checksummed namespace-scoped logical backup and atomic restore; full provider conformance remains outstanding.
 > Package subpath: `@thezelijah/accounting-engine/persistence`
 
 ## Purpose and ownership
 
 Persistence defines provider-neutral storage ports for Accounting Engine records and read models. First-party provider adapters are maintained in this repository/package as opt-in subpaths; no separate official first-party adapter packages are intended by default. Consumer-owned custom adapters remain supported. The current package does not bundle a durable database provider.
 
-The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable database. A first-party SQLite adapter is available through the opt-in `/persistence/sqlite` subpath. It implements the required Journal, General Ledger, and Period repositories plus the Wave E/F snapshot repositories, with namespace-scoped logical backup and checksum-verified atomic restore. It is not yet certified by the complete durable-provider conformance suite.
+The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable database. First-party SQLite and IndexedDB adapters are available through opt-in provider subpaths. Each implements the required Journal, General Ledger, and Period repositories plus Wave E/F snapshot repositories, with namespace-scoped logical backup and checksum-verified atomic restore. Neither is certified by the complete durable-provider conformance suite.
 
 ## Current coverage and expansion target
 
@@ -176,9 +176,22 @@ The opt-in `@thezelijah/accounting-engine/persistence/sqlite` subpath exports:
 
 The generic `/persistence` entrypoint does not import the Node SQLite module. File-backed durability and cross-process locking are declared explicitly in `SQLiteAdapterOptions`; their values must reflect the actual database location and transaction implementation. Logical namespace backup and validated restore are available through `BaseAdapter.createBackup()` and `restoreBackup()`. Full provider-conformance evidence remains open, so do not treat this implementation as production-readiness certification. See [SQLite provider](providers/sqlite/README.md).
 
+## IndexedDB provider (Wave H)
+
+The opt-in `@thezelijah/accounting-engine/persistence/indexeddb` subpath exports:
+
+- `IndexedDBAdapter extends BaseAdapter`, composing Journal, General Ledger, Period, and shared Wave E/F snapshot repositories.
+- `openIndexedDBDatabase` / `closeIndexedDBDatabase`, with ordered schema creation, checksummed migration metadata, blocked-upgrade callback, and version-change connection handling.
+- Native readwrite transaction boundaries for journal posting/reversal and period-policy checks, ledger append/rebuild, immutable period workflows, and snapshot writes.
+- Bounded, deterministic Journal and General Ledger queries with revision/filter-bound cursors.
+- `createBackup()` / `restoreBackup()` through the standard adapter lifecycle, exporting and replacing only one logical namespace in a consistent/atomic provider transaction.
+- Exact MajikMoney serialization using canonical minor-unit strings and rehydration through the MajikMoney public JSON contract.
+
+IndexedDB's database and schema are created with `openIndexedDBDatabase(name)`; the adapter receives the open connection. The `durable` capability defaults to false because IndexedDB data may be cleared or evicted. An application may set it true only after obtaining supported persistent-storage posture and adopting its own operational policy; this is an attestation, not a guarantee. `crossProcessConcurrency` remains false until independent-tab behavior is verified against supported browser engines. A logical backup is checksummed, but SHA-256 is not a signature or authenticity guarantee. The package does not encrypt backup data or provide remote retention. See [IndexedDB provider](providers/indexeddb/README.md).
+
 ## Explicit non-goals
 
-- A third-party native SQLite dependency, browser IndexedDB provider, PostgreSQL provider, or hosted Supabase, MongoDB, AWS, GCP, or Firebase Accounting Store adapter.
+- A third-party native SQLite dependency, PostgreSQL provider, or hosted Supabase, MongoDB, AWS, GCP, or Firebase Accounting Store adapter.
 - Database schema migrations, connection pools, credentials, network requests, authentication, or authorization.
 - Multi-provider distributed transactions. Journal posting and ledger projection are intentionally separate commits; projection can be retried or rebuilt from committed journal history.
 - Generic update/delete for posted accounting facts.
@@ -245,7 +258,8 @@ This is an architectural shape, not a shipped provider implementation. Hold cred
 ### Provider implementation status
 
 - **In memory:** shipped as `InMemoryAdapter`, the reference implementation and default store provider. It is isolated by adapter instance and process-local.
-- **IndexedDB, SQLite, PostgreSQL:** target providers for concrete opt-in adapters; implementations are not shipped by the initial Wave G framework slice.
+- **SQLite and IndexedDB:** first-party opt-in providers are shipped. Their independent-connection/tab conformance and production-readiness remain open.
+- **PostgreSQL:** next first-party provider target; not yet shipped.
 - **Supabase, AWS, GCP, Firebase, MongoDB and custom providers:** can integrate through `BaseAdapter` and/or `PersistenceSnapshotStorageDriver`, but must also implement all accounting repositories and their own provider transactions.
 
 Do not describe an adapter as production-ready merely because it extends `BaseAdapter` or declares `durable: true`. Provider evidence must cover atomic posting/reversal, concurrent idempotency, optimistic concurrency, cross-process isolation, bounded stable cursors, projection rebuilds, snapshot replay/conflicts, schema migrations, consistent backup, restore verification, and recovery. Provider SDKs remain optional and must not be imported from the package root.
