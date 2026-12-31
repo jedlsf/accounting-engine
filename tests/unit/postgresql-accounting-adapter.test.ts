@@ -271,8 +271,8 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
         max: 1,
       });
       const token = randomUUID().replaceAll("-", "");
-      const functionName = "accounting_engine_test_fail_restore_" + token;
-      const triggerName = "accounting_engine_test_fail_restore_trigger_" + token;
+      const functionName = "ae_test_restore_fn_" + token;
+      const triggerName = "ae_test_restore_tr_" + token;
       try {
         await failurePool.query(
           "CREATE FUNCTION " + functionName + "() RETURNS trigger LANGUAGE plpgsql AS $body$ " +
