@@ -151,6 +151,8 @@ export interface IntercompanyLedgerSnapshot {
   readonly accountingBasisId: AccountingBasisId;
   /** Functional currency configured for the ledger book. */
   readonly functionalCurrencyCode: string;
+  /** Exact date for which every balance in this immutable ledger snapshot is stated. */
+  readonly asOfDate: AccountingDate;
   readonly accountingPeriod: AccountingPeriodReference;
   readonly balances: readonly IntercompanyBalanceSnapshot[];
   readonly version: number;
