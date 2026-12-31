@@ -23,7 +23,7 @@ export interface IntercompanySettlement {
   readonly idempotencyKey: string;
   /** External settlement or remittance reference. */
   readonly settlementReference: string;
-  /** Settlement accounting date, within the captured period and balance as-of date. */
+  /** Settlement accounting date, on or after the original transaction date and on or before the balance as-of date; historical settlements may predate the selected balance period. */
   readonly settlementDate: AccountingDate;
   /** Positive settlement magnitude in the balance currency. */
   readonly amount: MajikMoney;
@@ -63,7 +63,7 @@ export interface IntercompanyBalanceSnapshot {
   readonly bookId: LedgerBookId;
   /** Accounting basis assigned to the ledger book. */
   readonly accountingBasisId: AccountingBasisId;
-  /** Immutable selected period definition; matching uses its explicit date window. */
+  /** Immutable period definition containing the balance as-of date; the original posting and settlements may come from earlier periods. */
   readonly accountingPeriod: AccountingPeriodReference;
   /** Intercompany control account assigned in this entity's chart. */
   readonly accountId: AccountingIdentifier<"account">;
