@@ -19,6 +19,7 @@ export type ConsolidationScopeMethod = "full" | "proportionate" | "equity";
 export interface ConsolidationEntityScope {
   readonly entityId: AccountingEntityId;
   readonly bookId: LedgerBookId;
+  /** Must match the consolidation basis; basis conversion is outside this module. */
   readonly accountingBasisId: AccountingBasisId;
   readonly method: ConsolidationScopeMethod;
   /** Caller-supplied ownership percentage in basis points; this module does not infer control or method. */
@@ -50,6 +51,7 @@ export type ConsolidationScopeInput = Omit<ConsolidationScopeSnapshot, "version"
 
 /** Exact rate evidence and rounding policy used to translate one signed component. */
 export interface ConsolidationTranslationEvidence {
+  /** Must be a closing quote dated at the group's exact reporting cut-off. */
   readonly quote: ForeignCurrencyExchangeRateQuote;
   readonly conversionDate: AccountingDate;
   readonly roundingMode: ForeignCurrencyRoundingMode;

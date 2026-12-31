@@ -214,6 +214,12 @@ describe("Consolidation Accounting", () => {
         entities: scope.entities.filter((member) => member.entityId !== scope.parentEntityId),
       });
     }).toThrow();
+    expect(() => createConsolidationScopeSnapshot({
+      ...scope,
+      entities: scope.entities.map((member) => member.entityId === scope.parentEntityId
+        ? member
+        : { ...member, accountingBasisId: createAccountingIdentifier("accounting-basis", "basis:incompatible") }),
+    })).toThrow();
   });
 
   it("requires exactly one complete source snapshot per member at the same cut-off", () => {
@@ -290,6 +296,13 @@ describe("Consolidation Accounting", () => {
     expect(() => createConsolidationBalanceComponentSet(scope, {
       ...set,
       components: [{ ...fxComponent, translatedBalance: MajikMoney.fromMinor("-2999", "PHP") }],
+    })).toThrow();
+    expect(() => createConsolidationBalanceComponentSet(scope, {
+      ...set,
+      components: [{
+        ...fxComponent,
+        translation: { ...fxComponent.translation, quote: { ...quote, kind: "average" as const } },
+      }],
     })).toThrow();
   });
 

@@ -22,7 +22,6 @@ import type {
   ConsolidationBalanceComponentSetInput,
   ConsolidationEliminationEvidence,
   ConsolidationScopeInput,
-  ConsolidationScopeMethod,
   ConsolidationScopeSnapshot,
 } from "./types.js";
 
@@ -108,6 +107,9 @@ function validateScopeFields(input: ConsolidationScopeInput | ConsolidationScope
       if (!isAccountingIdentifier(member.entityId)) issue(issues, "invalid-format", path + ".entityId", "Entity identifier is malformed.");
       if (!isAccountingIdentifier(member.bookId)) issue(issues, "invalid-format", path + ".bookId", "Ledger-book identifier is malformed.");
       if (!isAccountingIdentifier(member.accountingBasisId)) issue(issues, "invalid-format", path + ".accountingBasisId", "Accounting-basis identifier is malformed.");
+      if (isAccountingIdentifier(member.accountingBasisId) && member.accountingBasisId !== input.consolidationBasisId) {
+        issue(issues, "inconsistent", path + ".accountingBasisId", "Every member must use the consolidation accounting basis; basis conversion is outside this module.");
+      }
       if (seen.has(member.entityId)) issue(issues, "duplicate", path + ".entityId", "Each legal entity may appear only once in a scope snapshot.");
       seen.add(member.entityId);
       if (member.entityId === input.parentEntityId) {
@@ -222,10 +224,6 @@ function validateComponent(
     issue(issues, "required", path, "Consolidation component must be an object.");
     return issues;
   }
-  if (input === null || typeof input !== "object") {
-    issue(issues, "required", path, "Consolidation component must be an object.");
-    return issues;
-  }
   const member = findMember(scope, input.entityId, input.sourceBookId, input.sourceBasisId);
   if (!isNonEmptyString(input.id, CONSOLIDATION_ACCOUNTING_LIMITS.maxIdentifierLength)) issue(issues, "required", path + ".id", "Component identifier is required and bounded.");
   if (!isAccountingIdentifier(input.entityId)) issue(issues, "invalid-format", path + ".entityId", "Component entity identifier is malformed.");
@@ -252,21 +250,29 @@ function validateComponent(
       if (input.translatedBalance.toMinorBigInt() !== input.sourceBalance.toMinorBigInt()) {
         issue(issues, "inconsistent", path + ".translatedBalance", "Same-currency component balance must be unchanged by translation.");
       }
-    } else if (input.translation === undefined) {
-      issue(issues, "required", path + ".translation", "Cross-currency components require exact FX quote and rounding evidence.");
+    } else if (
+      input.translation === undefined ||
+      input.translation === null ||
+      typeof input.translation !== "object"
+    ) {
+      issue(issues, "required", path + ".translation", "Cross-currency components require exact closing-rate quote and rounding evidence.");
     } else if (member !== undefined) {
-      const quote = input.translation.quote as ForeignCurrencyExchangeRateQuote;
+      const quote = input.translation.quote as ForeignCurrencyExchangeRateQuote | null | undefined;
+      const quotePolicy = quote !== null && typeof quote === "object" ? quote.policy : undefined;
       if (
         quote === null || typeof quote !== "object" ||
+        quotePolicy === null || typeof quotePolicy !== "object" ||
         quote.sourceCurrencyCode !== input.sourceBalance.currency.code ||
         quote.targetCurrencyCode !== scope.reportingCurrencyCode ||
-        quote.policy.entityId !== member.entityId ||
-        quote.policy.bookId !== member.bookId ||
-        quote.policy.accountingBasisId !== member.accountingBasisId ||
-        quote.policy.subjectCode !== "foreign-currency-accounting" ||
+        quote.kind !== "closing" ||
+        quote.rateDate !== scope.asOfDate ||
+        quotePolicy.entityId !== member.entityId ||
+        quotePolicy.bookId !== member.bookId ||
+        quotePolicy.accountingBasisId !== member.accountingBasisId ||
+        quotePolicy.subjectCode !== "foreign-currency-accounting" ||
         input.translation.conversionDate !== scope.asOfDate
       ) {
-        issue(issues, "inconsistent", path + ".translation", "FX quote direction, source policy scope and conversion date must match the component and consolidation cut-off.");
+        issue(issues, "inconsistent", path + ".translation", "FX evidence must be a closing quote dated at the consolidation cut-off, with direction and source policy scope matching the component.");
       } else {
         try {
           const sourceMinor = input.sourceBalance.toMinorBigInt();
@@ -277,7 +283,7 @@ function validateComponent(
             ? -conversion.targetAmount.toMinorBigInt()
             : conversion.targetAmount.toMinorBigInt();
           if (translatedSigned !== input.translatedBalance.toMinorBigInt()) {
-            issue(issues, "inconsistent", path + ".translatedBalance", "Translated balance does not match the exact FX quote and selected rounding mode.");
+            issue(issues, "inconsistent", path + ".translatedBalance", "Translated balance does not match the exact closing FX quote and selected rounding mode.");
           }
         } catch {
           issue(issues, "inconsistent", path + ".translation", "FX quote, policy, effective date or conversion evidence is invalid.");
