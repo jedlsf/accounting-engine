@@ -7,3 +7,4 @@ export * from "./authority-sources.js";
 export * from "./applicability.js";
 export * from "./conformance.js";
 export * from "./philippines-catalog.js";
+export * from "./registry-snapshots.js";
