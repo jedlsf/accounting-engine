@@ -250,13 +250,30 @@ export function reconcileFinancialStatementColumn(input: {
       message: "Financial statement projection column does not exist.",
     }]);
   }
+  const source = column.trialBalanceSource;
+  const queryScope = input.trialBalance.queryScope;
   if (input.projection.mappingSetId !== input.mappingSet.id ||
       input.projection.mappingSetVersion !== input.mappingSet.version ||
-      input.projection.bookId !== input.trialBalance.bookId ||
-      input.projection.accountingBasisId !== column.trialBalanceSource.accountingBasisId ||
-      input.trialBalance.asOfDate !== column.trialBalanceSource.asOfDate ||
-      input.trialBalance.bookId !== column.trialBalanceSource.bookId ||
-      input.trialBalance.currencyCode !== column.trialBalanceSource.currencyCode) {
+      input.mappingSet.bookId !== input.trialBalance.bookId ||
+      input.mappingSet.accountingBasisId !== input.projection.accountingBasisId ||
+      input.projection.entityId !== source.entityId ||
+      input.projection.bookId !== source.bookId ||
+      input.projection.accountingBasisId !== source.accountingBasisId ||
+      input.projection.currencyCode !== source.currencyCode ||
+      input.projection.stage !== source.stage ||
+      input.trialBalance.asOfDate !== source.asOfDate ||
+      input.trialBalance.bookId !== source.bookId ||
+      input.trialBalance.accountingPeriodId !== source.accountingPeriodId ||
+      input.trialBalance.periodStartDateInclusive !== source.periodStartDateInclusive ||
+      input.trialBalance.periodEndDateExclusive !== source.periodEndDateExclusive ||
+      input.trialBalance.stage !== source.stage ||
+      input.trialBalance.currencyCode !== source.currencyCode ||
+      input.trialBalance.includedPostingCount !== source.includedPostingCount ||
+      input.mappingSet.lines.length === 0 ||
+      queryScope.accountFilterApplied ||
+      queryScope.dimensionFilterCount > 0 ||
+      queryScope.groupByDimensionIds.length > 0 ||
+      queryScope.includeZeroBalances !== true) {
     throw new FinancialStatementValidationError([{
       code: "inconsistent",
       path: "projection",
@@ -275,12 +292,19 @@ export function reconcileFinancialStatementColumn(input: {
         continue;
       }
       let expected = 0n;
-      let missing = false;
-      for (const source of line.sourceAccounts) {
-        const row = rows.get(source.accountId);
+      const missingAccountIds: string[] = [];
+      for (const accountSource of line.sourceAccounts) {
+        if (accountSource.chartOfAccountsId !== column.trialBalanceSource.chartOfAccountsId) {
+          throw new FinancialStatementValidationError([{
+            code: "inconsistent",
+            path: `statements.${statement.statementType}.${line.code}.sourceAccounts`,
+            message: "Statement line account source belongs to a different chart-of-accounts version.",
+          }]);
+        }
+        const row = rows.get(accountSource.accountId);
         if (row === undefined) {
-          missing = true;
-          break;
+          missingAccountIds.push(accountSource.accountId);
+          continue;
         }
         let net: bigint;
         switch (source.amountBasis) {
@@ -294,7 +318,7 @@ export function reconcileFinancialStatementColumn(input: {
             net = BigInt(row.netBalanceMinorUnits);
             break;
         }
-        expected += source.positiveSide === "debit" ? net : -net;
+        expected += accountSource.positiveSide === "debit" ? net : -net;
       }
       if (line.amount.currencyCode !== input.trialBalance.currencyCode) {
         throw new FinancialStatementValidationError([{
@@ -306,14 +330,15 @@ export function reconcileFinancialStatementColumn(input: {
       const actual = BigInt(line.amount.signedMinorUnits);
       const variance = actual - expected;
       compared += 1;
-      if (missing || variance !== 0n) {
+      if (missingAccountIds.length > 0 || variance !== 0n) {
         variances.push(Object.freeze({
           statementType: statement.statementType,
           lineId: line.id,
           lineCode: line.code,
-          expectedMinorUnits: expected.toString(),
+          expectedMinorUnits: missingAccountIds.length === 0 ? expected.toString() : "unavailable",
           actualMinorUnits: actual.toString(),
-          varianceMinorUnits: variance.toString(),
+          varianceMinorUnits: missingAccountIds.length === 0 ? variance.toString() : "unavailable",
+          ...(missingAccountIds.length === 0 ? {} : { missingAccountIds: Object.freeze(missingAccountIds) }),
         }));
       }
     }
