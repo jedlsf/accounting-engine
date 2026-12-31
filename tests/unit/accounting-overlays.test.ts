@@ -31,6 +31,13 @@ describe("accounting overlays",()=>{
     const root=makeOverlay("ROOT"),v2=createAccountingOverlayDefinition({...root,version:2}),child=makeOverlay("US-CHILD",[{id:root.id,version:1}]);
     expect(()=>composeAccountingOverlays([v2,child],{...period,overlayReferences:[ref(child)]})).toThrow(AccountingOverlayValidationError);
   });
+  it.each(["authority","regulatory","recordkeeping"] as const)("requires authorityCode for %s overlays",kind=>{
+    expect(()=>createAccountingOverlayDefinition({
+      id:createAccountingIdentifier("accounting-overlay","accounting-overlay:"+kind),
+      code:"OVERLAY-AUTHORITY",name:"Authority overlay",kind,version:1,
+      extends:[],sourceReferences:[],limitations:[],contribution:{},
+    })).toThrow(AccountingOverlayValidationError);
+  });
   it("rejects circular dependencies",()=>{
     const aId=createAccountingIdentifier("accounting-overlay","accounting-overlay:OVERLAY-A");
     const bId=createAccountingIdentifier("accounting-overlay","accounting-overlay:OVERLAY-B");
