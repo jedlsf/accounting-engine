@@ -18,6 +18,7 @@ import type {
   AccountingBasisId,
   AccountingEntityId,
   AccountingPeriodReference,
+  AccountingIdentifier,
   LedgerBookId,
   IntercompanyBalanceInput,
   IntercompanySettlementInput,
@@ -42,7 +43,7 @@ interface BalanceOptions {
   readonly currencyCode?: string;
   readonly accountingDate?: string;
   readonly asOfDate?: string;
-  readonly accountId?: ReturnType<typeof createAccountingIdentifier<"account">>;
+  readonly accountId?: AccountingIdentifier<"account">;
 }
 
 function source(id: string) {
@@ -92,7 +93,7 @@ function policy(scope: BookScope, id: string) {
 function journalLink(input: {
   readonly scope: BookScope;
   readonly id: string;
-  readonly accountId: ReturnType<typeof createAccountingIdentifier<"account">>;
+  readonly accountId: AccountingIdentifier<"account">;
   readonly side: "debit" | "credit";
   readonly amount: MajikMoney;
   readonly currencyCode: string;
@@ -248,6 +249,7 @@ describe("intercompany accounting", () => {
       entityId: scope.entityId,
       bookId: scope.bookId,
       accountingBasisId: scope.accountingBasisId,
+      functionalCurrencyCode: "PHP",
       accountingPeriod: scope.accountingPeriod,
     });
 
