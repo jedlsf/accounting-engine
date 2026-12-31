@@ -444,6 +444,14 @@ export function validateIntercompanyBalanceSnapshot(
   const eventIds = new Set<string>();
   for (const [index, settlement] of balance.settlements.entries()) {
     const path = "settlements[" + index + "]";
+    if (settlement === null || typeof settlement !== "object") {
+      issue(issues, "invalid-value", path, "Settlement history entries must be objects.");
+      continue;
+    }
+    if (settlement.provenance === null || typeof settlement.provenance !== "object") {
+      issue(issues, "invalid-value", path + ".provenance", "Settlement source provenance is required.");
+      continue;
+    }
     if (settlementIds.has(settlement.id)) issue(issues, "duplicate", path + ".id", "Settlement IDs must be unique.");
     if (idempotencyKeys.has(settlement.idempotencyKey)) issue(issues, "duplicate", path + ".idempotencyKey", "Settlement idempotency keys must be unique.");
     if (eventIds.has(settlement.provenance.eventId)) issue(issues, "duplicate", path + ".provenance.eventId", "Settlement source event IDs must be unique.");
@@ -466,6 +474,14 @@ export function validateIntercompanyBalanceSnapshot(
   const confirmationEvents = new Set<string>();
   for (const [index, confirmation] of balance.confirmations.entries()) {
     const path = "confirmations[" + index + "]";
+    if (confirmation === null || typeof confirmation !== "object") {
+      issue(issues, "invalid-value", path, "Confirmation history entries must be objects.");
+      continue;
+    }
+    if (confirmation.provenance === null || typeof confirmation.provenance !== "object") {
+      issue(issues, "invalid-value", path + ".provenance", "Confirmation source provenance is required.");
+      continue;
+    }
     if (!isNonEmptyString(confirmation.id, 256) || confirmationIds.has(confirmation.id)) {
       issue(issues, "duplicate", path + ".id", "Confirmation IDs must be non-empty and unique.");
     }
