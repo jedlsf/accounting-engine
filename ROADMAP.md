@@ -1,7 +1,7 @@
 # Accounting Engine Roadmap
 
-> **Current baseline:** `main` includes Wave H PR #28 and documentation close-out PR #29 at `364f7cdc8242f2a3b262444477822103cc1c30c833aa9e1c118385b0df320ea6` (1 January 2027).
-> **Status:** Waves A–G are merged as scoped. Wave H PRs #22–#26 deliver first-party SQLite, IndexedDB, and PostgreSQL adapters; PR #27 adds reusable cross-provider conformance and restore-failure tests; PR #28 adds atomic reversal, stale-projection rejection, and SQLite/PostgreSQL migration interruption/retry tests. Maintainer-confirmed: the full test suite and `npm run check` passed after PR #28 merged. Real-browser, opt-in PostgreSQL, deployment-recovery, and professional-review evidence remain open.
+> **Current baseline:** `main` includes Wave H PRs #22–#28, documentation close-out PR #29, and extensible framework/jurisdiction overlays PR #30 at `820df898794fda1352d83ef42e5fae0bd4eafa863a5519932b84ee98315e2456` (1 January 2027). PR #30 adds explicit framework-family basis mapping and the shared exact-version overlay graph with independent Philippine extensions.
+> **Status:** Waves A–C and the PR #30 Wave B/F overlay foundation are merged as scoped. Wave D remains partial. The current branch proposes PR #31 as the first public specialist domain (Foreign Currency Accounting); its final typecheck, test, build, and packed-consumer checks have not yet been reported. Wave H's real-browser, opt-in PostgreSQL, deployment-recovery, and professional-review evidence remain open.
 > **Detailed source of truth:** [CHECKLIST.md](CHECKLIST.md) and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 This is a milestone roadmap, not a dated delivery commitment. Merge status, software verification, durable-provider conformance, and qualified professional review are separate states.
@@ -20,7 +20,7 @@ This is a milestone roadmap, not a dated delivery commitment. Merge status, soft
 | 7. Receivables, payables and cash | Open items, allocations, aging, bank statement import/matching, subledger/GL controls | Accounting-side AR/AP and cash controls | Merged; wider integration and domain review remain open |
 | 8. Asset, inventory, revenue and expense | Asset/depreciation, inventory/issue, revenue/expense schedules and journal links | Journal-linked accounting schedules | Merged; policy decisions remain caller-supplied |
 | 9. Management and project accounting | Ledger-derived management, cost and project actuals | Provenance-preserving internal actuals views | Merged; budgets/forecasts remain outside this package |
-| 10. Advanced accounting | FX, leases, financial instruments and tax accounting | Complete, reviewed specialist accounting modules | Partial internal prototypes; instruments and full FX/lease/tax workflows remain open |
+| 10. Advanced accounting | FX, leases, financial instruments and tax accounting | Complete, reviewed specialist accounting modules | Partial; PR #31 proposes the first dedicated public FX module, while full FX workflows, leases, instruments, tax workflows, and professional review remain open |
 | 11. Intercompany and consolidation | Reciprocal balances, group scope, confirmations, eliminations, translation, NCI | Reproducible group reporting | Partial prototypes; full consolidation workflow remains open |
 | 12. Philippine frameworks and overlays | CDA, IPSAS/PAG/COA, SEC, BSP, Insurance Commission, BIR records boundaries | Source-backed local profile and overlay behavior | Partial metadata/evidence foundations; reviewed schedules and treatments remain open |
 | 13. Specialist and global packs | Fund, nonprofit, cooperative, public sector, sector-specific and other local frameworks | Versioned specialist coverage | Partial fund/sector prototypes; specialist treatments remain open |
@@ -40,7 +40,7 @@ Milestones 0–4 establish Accounting Foundations, Chart of Accounts, journals, 
 
 Milestones 5–6 add effective-dated policy references, explicit statement mappings, four financial-statement projections, comparatives, and exact-version framework-selection snapshots.
 
-**Status:** Merged in PRs #7–#9. Framework-family extensibility and explicit basis-family binding are included in this Wave B/F work. Profiles remain metadata-only; the SDK does not infer eligibility, interpret standards, generate transition journals, or certify compliance.
+**Status:** Merged in PRs #7–#9 and extended by PR #30 with extensible framework-family identifiers, explicit Accounting Basis family binding, and exact-version framework overlays. Profiles remain metadata-only; the SDK does not infer eligibility, interpret standards, generate transition journals, or certify compliance.
 
 ### Wave C — subledgers and managerial accounting
 
@@ -50,14 +50,14 @@ Milestones 7–9 add source-linked AR/AP, cash/bank matching, fixed assets, inve
 
 ### Wave D — specialized accounting and group reporting
 
-Wave D is not a completed accounting-compliance milestone. PR #11 introduced bounded shared prototypes in `src/core/specialized-accounting/foundations.ts`, with an internal barrel and focused tests. The module is deliberately not exported through `src/core/index.ts` or a package subpath.
+Wave D is not a completed accounting-compliance milestone. PR #11 introduced bounded shared prototypes in `src/core/specialized-accounting/foundations.ts`. The current branch proposes PR #31 to extract FX from that catch-all file into the first independently documented, tested, and exported specialist domain; merge and full verification remain pending.
 
-- **Milestone 10:** selected FX, caller-valued lease, and external tax-assessment evidence prototypes exist. Financial-instrument accounting and complete FX/lease workflows remain open.
+- **Milestone 10:** PR #31 proposes source-backed FX quote/position contracts, exact BigInt minor-unit conversion, approved measurement-policy checks, and caller-classified remeasurement. Initial recognition, settlement, foreign-operation translation, source-selection controls, and qualified PAS 21/IAS 21 review remain open. Lease and external tax-assessment prototypes remain internal; financial instruments are not implemented.
 - **Milestone 11:** reciprocal intercompany matching and a limited caller-prepared consolidation projection exist. Full confirmation, settlement, ownership/NCI, translation, elimination, and consolidated reporting workflows remain open.
 - **Milestone 12:** framework/regulatory source metadata and a government accounting-effect validator exist. Metadata does not implement PFRS, IPSAS/PAG/COA, CDA, SEC, BSP, Insurance Commission, or BIR accounting/reporting behavior.
 - **Milestone 13:** fund and caller-valued sector-measurement prototypes exist. Nonprofit, cooperative, government, and industry-specific treatments remain open.
 
-The prototype file and internal barrel are present. They are intentionally not public APIs; do not describe them as missing files or advertised package subpaths. Completion requires domain-owned modules, bounded contracts, authoritative source/effective-date controls, adversarial tests, public documentation, deliberate exports, packed-consumer verification, and professional review where required.
+The remaining internal prototypes and internal barrel are intentionally not public APIs; do not describe them as missing files or advertised package subpaths. The proposed FX module is the first deliberate extraction, but its branch checks must pass and PR #31 must merge before it is part of `main`. Each specialist domain still requires bounded contracts, authoritative source/effective-date controls, adversarial tests, public documentation, deliberate exports, packed-consumer verification, and professional review where required.
 
 ### Wave E — reporting, audit, reconciliation and MIS
 
@@ -74,7 +74,7 @@ Budget reports and budget calculations remain Budget Engine-owned. Accounting En
 
 ### Wave F — jurisdiction, framework packs and downstream actuals
 
-The shared Accounting Overlay architecture (see [ACCOUNTING_OVERLAY_ARCHITECTURE](docs/architecture/ACCOUNTING_OVERLAY_ARCHITECTURE.md)) adds a neutral abstract root, country/subnational/territory extension points, exact-version composition, and independent framework, authority, regulator, recordkeeping, industry and reporting layers. The initial Philippines graph separates PFRS, SEC, BSP, Insurance Commission, CDA, COA and BIR contributions.
+Merged PR #30 delivers the shared Accounting Overlay architecture (see [ACCOUNTING_OVERLAY_ARCHITECTURE](docs/architecture/ACCOUNTING_OVERLAY_ARCHITECTURE.md)): a neutral abstract root, country/subnational/dependent-territory extension points, exact-version composition, and independent framework, authority, regulator, recordkeeping, industry and reporting layers. The initial Philippines graph separates PFRS, SEC, BSP, Insurance Commission, CDA, COA and BIR contributions.
 
 The consolidated Wave F SDK foundation adds an exact authority-source registry; date posture, currentness and review evidence; a fail-closed declarative applicability evaluator requiring exact pack/jurisdiction versions, declared verified facts, reviewed source versions, non-conflicting rules and case-specific review; conformance fixture/observation contracts; a 17-entry Philippine metadata-only discovery catalogue with distinct SEC, BSP, IC, CDA, COA and BIR overlays; versioned Wave F snapshot repositories with an in-memory default and first-party provider-backed storage; and a documented downstream Accounting Actuals consumer contract.
 

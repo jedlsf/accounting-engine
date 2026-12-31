@@ -38,7 +38,8 @@ export type AccountingErrorCode =
   | "AUDIT_SUPPORT_VALIDATION_FAILED"
   | "MIS_REPORT_VALIDATION_FAILED"
   | "RECONCILIATION_VALIDATION_FAILED"
-  | "REPORT_ARTIFACT_VALIDATION_FAILED";
+  | "REPORT_ARTIFACT_VALIDATION_FAILED"
+  | "FOREIGN_CURRENCY_VALIDATION_FAILED";
 
 /** Optional structured diagnostic information for a domain error. */
 export interface AccountingErrorOptions {

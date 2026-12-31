@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Waves A–C are implemented; Wave D remains a set of internal/unexported specialist prototypes. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. Real-runtime provider certification, qualified source review and release/operational gates remain open.
+> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. Wave D remains partial; the current PR #31 branch proposes the first public specialist domain, Foreign Currency Accounting, with final verification and merge pending. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. Real-runtime provider certification, qualified source review and release/operational gates remain open.
 
 ## Delivery principles
 
@@ -275,12 +275,12 @@ Exit criteria:
 
 ## Phase 10 — Advanced accounting: foreign currency, leases, financial instruments, and tax
 
-> **Status:** Partial internal prototype in PR #11. Selected FX conversion/remeasurement, caller-valued lease schedule/recognition, and an external tax-assessment evidence recorder exist in `src/core/specialized-accounting/foundations.ts`. This internal module is deliberately not exported as a supported public API.
+> **Status:** PR #11 introduced partial internal prototypes. The current PR #31 branch extracts Foreign Currency Accounting into `src/core/foreign-currency-accounting` with a dedicated public barrel, root export, package subpath, policy/source/effective-date validation, exact BigInt conversion, and remeasurement verification. PR #31 remains unmerged and its final typecheck, tests, build, and packed-consumer checks are pending; lease and external tax-assessment prototypes remain internal.
 
 Deliver:
-- Split FX into a domain-owned module with quote source/convention/type, observed/effective dates, policy version, functional/presentation currency, rounding/remainder evidence, settlement, and translation scope.
-- Define initial recognition, settlement, closing-rate remeasurement, and foreign-operation translation as distinct workflows.
-- Test stale/inverse/conflicting quotes, dates, currency mismatch, large values, rounding extremes, and replay; obtain qualified PAS 21/PFRS review.
+- [x] Extract FX into a domain-owned public module with typed quote/position/conversion/remeasurement contracts, source provenance, explicit rate convention, observed/effective dates, approved measurement-policy context, exact BigInt minor-unit math, and rounding-remainder evidence (proposed PR #31; merge and verification pending).
+- Define initial recognition, settlement, closing-rate remeasurement, and foreign-operation translation as distinct workflows; only conversion and caller-provided remeasurement inputs are in the current bounded slice.
+- Add further source-selection, stale/conflicting-rate, large-value, rounding-boundary, and replay conformance; the current focused tests are authored but have not been reported as executed. Obtain qualified PAS 21/IAS 21 review.
 - Complete lease inputs for discount-rate evidence, payment timing, options/incentives, direct costs, residual/guarantee assumptions, version, and approvals.
 - Implement lease amortization/right-of-use depreciation, modification, reassessment, termination, and remeasurement; obtain qualified PFRS 16/IFRS 16 review.
 - Define financial-instrument classification/measurement, ECL, fair value, derecognition, hedge accounting, and unsupported scope.
@@ -332,9 +332,9 @@ Exit criteria: each implemented pack passes source, applicability, test, documen
 
 ## Wave D cross-cutting implementation and release gates
 
-The shared `src/core/specialized-accounting/foundations.ts`, internal barrel, and focused tests are present. The module is intentionally omitted from `src/core/index.ts` and `package.json` public subpaths until each domain is complete. Do not describe its internal barrel as missing or its prototypes as published APIs.
+The shared `src/core/specialized-accounting/foundations.ts`, internal barrel, and focused tests remain for unfinished prototypes. Foreign Currency Accounting has been extracted on the proposed PR #31 branch and is added to `src/core/index.ts` plus the `package.json` export map there; it is not part of `main` until merged. Other prototypes remain internal.
 
-- Split prototypes into domain-owned modules and focused contracts.
+- Continue splitting the remaining prototypes into domain-owned modules and focused contracts.
 - Reuse the approved/effective-dated Financial Accounting policy resolver and shared validation errors.
 - Add provenance/effective-date contracts, immutable factories, deterministic/adversarial tests, JSDoc, and domain READMEs.
 - Add only complete domains to curated exports and package subpaths.
