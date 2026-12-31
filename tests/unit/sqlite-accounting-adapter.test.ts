@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   AccountingPeriodPostingError,
+  AccountingPersistenceCursorError,
   approvePeriodAdjustmentAuthorization,
   approvePeriodCloseChecklist,
   completePeriodCloseChecklistItem,
@@ -98,6 +99,56 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
       if (adapter !== undefined) await adapter.close();
       else if (database !== undefined) await database.close();
       await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("replays journal and General Ledger batches once and invalidates changed-revision cursors", async () => {
+    const database = await openNodeSQLiteDatabase(":memory:", { journalMode: "MEMORY" });
+    const adapter = new SQLiteAdapter(database, { namespace: "tenant-idempotency" });
+    try {
+      const store = createAccountingStore({ adapter });
+      const { context, chart } = phase3Fixture();
+      const approved = await phase3CreateApproved(store, {
+        id: "journal:sqlite-idempotency",
+        context,
+        chart,
+      });
+      const batch = prepareJournalPostingBatch({
+        id: createAccountingIdentifier("posting-batch", "batch:sqlite-idempotency"),
+        idempotencyKey: "sqlite-idempotency-key",
+        occurredAt: parseAccountingInstant("2026-12-30T13:00:00+08:00"),
+        actor: { id: "posting-service", kind: "service" },
+        source: { system: "sqlite-tests", type: "journal", identifier: "sqlite-idempotency" },
+        items: [{ journal: approved, context, chart }],
+      });
+      const revisionBefore = await store.journals.getRevision(context.ledgerBook.id);
+      const [first, replay] = await Promise.all([
+        store.journals.commitBatch(batch),
+        store.journals.commitBatch(batch),
+      ]);
+
+      expect([first.outcome, replay.outcome].sort()).toEqual(["committed", "replayed"]);
+      expect(await store.journals.getRevision(context.ledgerBook.id)).toBe(revisionBefore + 1);
+      await store.projectJournalBatch(first);
+      await store.projectJournalBatch(replay);
+      expect(await store.generalLedger.getProjectionRevision(context.ledgerBook.id)).toBe(1);
+
+      const firstPage = await store.generalLedger.queryPostings({
+        bookId: context.ledgerBook.id,
+        limit: 1,
+      });
+      expect(firstPage.nextCursor).toBeDefined();
+      const cursor = firstPage.nextCursor;
+      if (cursor === undefined) throw new Error("Expected a General Ledger cursor.");
+      await store.rebuildGeneralLedger(context.ledgerBook.id);
+      await expect(store.generalLedger.queryPostings({
+        bookId: context.ledgerBook.id,
+        limit: 1,
+        cursor,
+      })).rejects.toBeInstanceOf(AccountingPersistenceCursorError);
+    } finally {
+      await adapter.close();
+      await database.close();
     }
   });
 
