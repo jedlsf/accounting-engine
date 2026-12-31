@@ -174,3 +174,65 @@ Use it for tests, examples, prototypes, and ephemeral workflows. Use a durable c
 ## Agent routing guidance
 
 Use Persistence when constructing an Accounting Store, injecting a database provider, implementing a storage adapter, or reasoning about storage concurrency, idempotency, cursor pagination, and rebuild operations. Do not put database client code inside General Ledger or Trial Balance. Keep provider-specific packages outside core and implement the stable persistence contracts.
+
+
+## Wave G — extensible provider adapter framework
+
+`BaseAdapter` is the primary extension point for new providers. It standardizes a safe adapter descriptor, protected provider configuration, declared capability metadata, lifecycle hooks, health checks, schema-migration hooks, and backup/restore hooks. It does not replace the accounting-specific Journal, General Ledger, and Period repository contracts.
+
+A provider subclass supplies those repositories and may supply a `PersistenceSnapshotStorageDriver`. The driver exposes atomic transactions with `read`, `readLatest`, and `insert` primitives. `BaseSnapshotRepository` uses the driver to implement shared Wave E reporting and Wave F jurisdiction/pack immutable snapshot repositories, including sequential versions, exact replay, conflict detection, cloning, and freezing.
+
+Example provider shape (repository factory functions are supplied by the provider implementation):
+
+```ts
+import { BaseAdapter } from "@thezelijah/accounting-engine/persistence";
+import type {
+  AccountingPeriodRepository,
+  GeneralLedgerRepository,
+  JournalRepository,
+} from "@thezelijah/accounting-engine/persistence";
+
+class ExampleProviderAdapter extends BaseAdapter<{ readonly endpoint: string }> {
+  public readonly journals: JournalRepository;
+  public readonly generalLedger: GeneralLedgerRepository;
+  public readonly periods: AccountingPeriodRepository;
+
+  public constructor(options: ExampleOptions) {
+    const driver = new ExampleTransactionalSnapshotDriver(options.client);
+    super({
+      descriptor: {
+        id: options.adapterId,
+        provider: "example-provider",
+        version: "1",
+        namespace: options.namespace,
+      },
+      configuration: { endpoint: options.endpoint },
+      capabilities: {
+        durable: true,
+        atomicTransactions: true,
+        crossProcessConcurrency: true,
+      },
+      snapshotStorageDriver: driver,
+      lifecycle: {
+        initialize: () => options.client.connect(),
+        close: () => options.client.close(),
+        healthCheck: () => options.client.healthCheck(),
+      },
+    });
+    // Implement with provider-native transactions and indexes.
+    this.journals = createExampleJournalRepository(options.client);
+    this.generalLedger = createExampleGeneralLedgerRepository(options.client);
+    this.periods = createExamplePeriodRepository(options.client);
+  }
+}
+```
+
+This is an architectural shape, not a shipped provider implementation. Hold credential-bearing clients inside the provider implementation. Do not expose secrets through descriptors, health results, errors, or logs.
+
+### Provider implementation status
+
+- **In memory:** shipped as `InMemoryAdapter`, the reference implementation and default store provider. It is isolated by adapter instance and process-local.
+- **IndexedDB, SQLite, PostgreSQL:** target providers for concrete opt-in adapters; implementations are not shipped by the initial Wave G framework slice.
+- **Supabase, AWS, GCP, Firebase, MongoDB and custom providers:** can integrate through `BaseAdapter` and/or `PersistenceSnapshotStorageDriver`, but must also implement all accounting repositories and their own provider transactions.
+
+Do not describe an adapter as production-ready merely because it extends `BaseAdapter` or declares `durable: true`. Provider evidence must cover atomic posting/reversal, concurrent idempotency, optimistic concurrency, cross-process isolation, bounded stable cursors, projection rebuilds, snapshot replay/conflicts, schema migrations, consistent backup, restore verification, and recovery. Provider SDKs remain optional and must not be imported from the package root.

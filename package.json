@@ -176,8 +176,9 @@
     "typecheck": "tsc -p tsconfig.typecheck.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm test && npm run build",
-    "prepack": "npm run build"
+    "check": "npm run typecheck && npm test && npm run build && npm run check:package",
+    "prepack": "npm run build",
+    "check:package": "node scripts/verify-packed-package.mjs"
   },
   "dependencies": {
     "@thezelijah/majik-money": "^2.2.0",

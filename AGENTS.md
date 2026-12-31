@@ -207,3 +207,14 @@ Use the root planning documents together; they serve different purposes:
 - `docs/architecture/IMPLEMENTATION_ROADMAP.md`: detailed technical phase deliverables and exit criteria.
 
 Keep these documents aligned. Do not duplicate the detailed implementation roadmap into the strategic roadmap, and do not mark planned capabilities complete without implementation and verification evidence.
+
+
+## Wave G persistence adapter framework
+
+- Extend `BaseAdapter` for all new provider-specific Accounting Engine persistence adapters. `AbstractAccountingPersistenceAdapter` is retained only as a deprecated compatibility base.
+- A provider adapter must implement the accounting-aware `JournalRepository`, `GeneralLedgerRepository`, and `AccountingPeriodRepository` contracts. Do not replace posting, reversal, optimistic-version, ledger-projection, or period-close semantics with generic CRUD.
+- A provider may reuse `BaseSnapshotRepository` for Wave E/F snapshots by implementing `PersistenceSnapshotStorageDriver`. Its `transaction` operation must make read/latest/insert atomic under concurrent writes across the provider's actual deployment boundary.
+- Keep `BaseAdapter` capability declarations separate from conformance evidence. Setting `durable`, `atomicTransactions`, or `crossProcessConcurrency` to true is not proof that the provider meets the contract.
+- Keep connection strings, credentials, provider SDK clients and secret material out of adapter descriptors, health-check metadata, errors, and logs. Keep optional vendor SDKs isolated from the package root and required dependencies.
+- Durable provider migrations must be ordered, versioned, checksummed, serialized across concurrent instances, and safely retryable. Backup/restore must verify a consistent snapshot and payload checksum before making recovered data available.
+- The in-memory provider is an isolated reference implementation, never durable or cross-process storage. Do not claim IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase, MongoDB or other provider support until concrete repositories and provider-specific conformance evidence are shipped.

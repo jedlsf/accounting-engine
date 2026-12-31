@@ -1,7 +1,7 @@
 # Accounting Engine Roadmap
 
-> **Current baseline:** `main` includes Wave E PR #18 at `89619031b4159d831cfd888a0ff2fa02d5c9c63b31efdab40159a9b512fe7a59` (31 December 2026).
-> **Status:** Waves A–C are merged. Wave D contains merged but incomplete internal prototypes. Wave E PR #18 is merged with source-versioned Reconciliation, disclosure coverage assessment, in-memory reporting snapshots and artifact manifests. Wave F is proposed as one consolidated SDK-foundations PR covering authority records, fail-closed applicability evaluation, fixture conformance, Philippine metadata-only pack blueprints, in-memory Wave F repositories, and a downstream actuals consumer contract. Source revalidation/qualified rule approval, durable persistence, CI/security, and actual downstream Budget bridge implementation remain separate gates.
+> **Current baseline:** `main` includes Wave F PR #19 at `d8036b63709b657caf098f9a1e4ef6013b129d5b74544f0c275326d5a93c7abe` (31 December 2026).
+> **Status:** Waves A–C and Wave F PR #19 are merged. Wave D contains merged but incomplete internal prototypes. Wave E includes source-versioned Reconciliation, disclosure coverage assessment, in-memory reporting snapshots and artifact manifests. Wave G PR #20 introduces the configurable BaseAdapter, transactional snapshot-driver framework, in-memory reference adapter, CI, CodeQL and packed-consumer verification. Durable provider implementations and provider-specific conformance evidence remain separate gates.
 > **Detailed source of truth:** [CHECKLIST.md](CHECKLIST.md) and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 This is a milestone roadmap, not a dated delivery commitment. Merge status, software verification, durable-provider conformance, and qualified professional review are separate states.
@@ -26,7 +26,7 @@ This is a milestone roadmap, not a dated delivery commitment. Merge status, soft
 | 13. Specialist and global packs | Fund, nonprofit, cooperative, public sector, sector-specific and other local frameworks | Versioned specialist coverage | Partial fund/sector prototypes; specialist treatments remain open |
 | 14. Reporting, audit and reconciliation | Notes/coverage assessment, audit evidence, unified reconciliation, MIS and artifact manifests | Reproducible reporting/control snapshots with explicit evidence and assurance boundaries | Wave E SDK foundation implemented: source-versioned reconciliation, caller-set disclosure assessment, Audit Support, MIS, and report-artifact manifests; external integration, authority catalogues, rendering, durable providers and professional assurance remain open |
 | 15. Jurisdiction, packs and accounting actuals | Hierarchical jurisdiction registry, exact-version pack selection, source-backed applicability, conformance evidence, actuals consumer contract | Reproducible exact-version source and rule lineage, fail-closed decisions, fixture assessment and downstream actuals scope contract | SDK foundations added in Wave F PR: source registry, applicability evaluator, fixture conformance, PH metadata-only catalogue and in-memory persistence; qualified source activation, durable providers, and downstream bridge implementation remain open |
-| 16. Production and ecosystem readiness | Durable persistence, adapters, security, CI, migrations, observability, package verification | Production-ready standalone SDK and supported integration surface | Planned |
+| 16. Production and ecosystem readiness | Extensible BaseAdapter, provider implementations, security, CI, migrations, observability, package verification | Verified durable persistence and supported integration surface | In progress (Wave G PR #20; durable providers remain open) |
 
 ## Delivery waves
 
@@ -83,13 +83,13 @@ Remaining gates:
 
 ### Wave G — production and ecosystem readiness
 
-Wave G completes durable provider conformance, broader persistence, package/export verification, security and dependency automation, migrations/recovery, observability, and end-to-end integration evidence.
+Wave G introduces an extensible, configurable persistence adapter framework and establishes repeatable CI, package/export verification, security scanning, migrations/recovery hooks, observability guidance, and end-to-end provider conformance requirements.
 
 **Adapter packaging rule:** first-party adapters are part of this repository and the `@thezelijah/accounting-engine` package. Place them with their owning domain or under a focused in-package integration/provider module and expose opt-in subpaths. Do not create separate official first-party adapter repositories or npm packages by default. Optional external SDKs must not be mandatory dependencies of the core/root import. Consumer-owned custom adapters remain supported.
 
 Wave E `reporting` and Wave F `jurisdictionPacks` snapshot repositories default to isolated process-local in-memory adapters. A custom provider omitting either optional property receives a store-local fallback; those records are not durable unless the provider implements the corresponding repository contract.
 
-The current repository contains no `.github/workflows` files. The latest main commit has a successful Socket Security project report, but no conventional GitHub Actions CI status. Restoring repeatable CI is part of Wave G.
+Wave G PR #20 adds GitHub Actions CI across supported Node versions, CodeQL analysis, and packed-consumer export verification. The package currently ships the in-memory reference adapter only; IndexedDB, SQLite, PostgreSQL and cloud/vendor adapters remain to be implemented and independently verified.
 
 ## Recommended next implementation PR
 
