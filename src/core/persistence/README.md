@@ -1,13 +1,13 @@
 # Persistence Adapter
 
-> Status: Provider-neutral repositories and the default in-memory adapter are implemented. Opt-in SQLite and IndexedDB AccountingPersistenceAdapters implement Journal, General Ledger, Period, and Wave E/F snapshot persistence. Both provide checksummed namespace-scoped logical backup and atomic restore; full provider conformance remains outstanding.
+> Status: Provider-neutral repositories and the default in-memory adapter are implemented. Opt-in SQLite, IndexedDB, and PostgreSQL AccountingPersistenceAdapters implement Journal, General Ledger, Period, and Wave E/F snapshot persistence and checksummed namespace-scoped logical backup/atomic restore. Complete independent-connection, recovery, and provider-conformance evidence remains outstanding.
 > Package subpath: `@thezelijah/accounting-engine/persistence`
 
 ## Purpose and ownership
 
 Persistence defines provider-neutral storage ports for Accounting Engine records and read models. First-party provider adapters are maintained in this repository/package as opt-in subpaths; no separate official first-party adapter packages are intended by default. Consumer-owned custom adapters remain supported. The current package does not bundle a durable database provider.
 
-The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable database. First-party SQLite and IndexedDB adapters are available through opt-in provider subpaths. Each implements the required Journal, General Ledger, and Period repositories plus Wave E/F snapshot repositories, with namespace-scoped logical backup and checksum-verified atomic restore. Neither is certified by the complete durable-provider conformance suite.
+The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable database. First-party SQLite, IndexedDB, and PostgreSQL adapters are available through opt-in provider subpaths. Each implements the required Journal, General Ledger, and Period repositories plus Wave E/F snapshot repositories, with namespace-scoped logical backup and checksum-verified atomic restore. None is certified by the complete durable-provider conformance suite.
 
 ## Current coverage and expansion target
 
@@ -189,9 +189,22 @@ The opt-in `@thezelijah/accounting-engine/persistence/indexeddb` subpath exports
 
 IndexedDB's database and schema are created with `openIndexedDBDatabase(name)`; the adapter receives the open connection. The `durable` capability defaults to false because IndexedDB data may be cleared or evicted. An application may set it true only after obtaining supported persistent-storage posture and adopting its own operational policy; this is an attestation, not a guarantee. `crossProcessConcurrency` remains false until independent-tab behavior is verified against supported browser engines. A logical backup is checksummed, but SHA-256 is not a signature or authenticity guarantee. The package does not encrypt backup data or provide remote retention. See [IndexedDB provider](providers/indexeddb/README.md).
 
+
+
+## PostgreSQL provider (Wave H)
+
+The opt-in `@thezelijah/accounting-engine/persistence/postgresql` subpath exports:
+
+- `PostgreSQLAdapter extends BaseAdapter`, composing Journal, General Ledger, Period, and shared Wave E/F snapshot repositories.
+- `PostgreSQLDatabase`, `PostgreSQLPool`, `PostgreSQLClient`, and transaction contracts for an application-injected pool; the `pg` package is an optional peer, not a bundled runtime dependency.
+- Serializable accounting write transactions, repeatable-read read-only snapshots, transaction-scoped connection pinning, bounded retries for serialization/deadlock/unique-key races, and advisory-locked schema migrations.
+- Ordered checksummed v1/v2 migrations, exact MajikMoney minor-unit serialization, bounded deterministic queries, revision-bound cursors, and namespace-scoped logical backup/atomic restore.
+
+The package root and generic `/persistence` entrypoint do not import PostgreSQL clients. Keep `durable` and `crossProcessConcurrency` false until the actual deployment has passed recovery and independent-pool conformance. A passing driver test does not establish PostgreSQL service, pool, or failover conformance. See [PostgreSQL provider](providers/postgresql/README.md).
+
 ## Explicit non-goals
 
-- A third-party native SQLite dependency, PostgreSQL provider, or hosted Supabase, MongoDB, AWS, GCP, or Firebase Accounting Store adapter.
+- A third-party native SQLite dependency or first-party PostgreSQL client dependency. PostgreSQL is provided through the opt-in adapter subpath with an application-injected pool; hosted Supabase, MongoDB, AWS, GCP, and Firebase Accounting Store adapters remain consumer-owned.
 - Database schema migrations, connection pools, credentials, network requests, authentication, or authorization.
 - Multi-provider distributed transactions. Journal posting and ledger projection are intentionally separate commits; projection can be retried or rebuilt from committed journal history.
 - Generic update/delete for posted accounting facts.
@@ -258,8 +271,7 @@ This is an architectural shape, not a shipped provider implementation. Hold cred
 ### Provider implementation status
 
 - **In memory:** shipped as `InMemoryAdapter`, the reference implementation and default store provider. It is isolated by adapter instance and process-local.
-- **SQLite and IndexedDB:** first-party opt-in providers are shipped. Their independent-connection/tab conformance and production-readiness remain open.
-- **PostgreSQL:** next first-party provider target; not yet shipped.
+- **SQLite, IndexedDB, and PostgreSQL:** first-party opt-in providers are shipped. Their provider-specific independent-connection/tab or pool contention, crash/recovery, and full conformance evidence remain open; none is certified production-ready.
 - **Supabase, AWS, GCP, Firebase, MongoDB and custom providers:** can integrate through `BaseAdapter` and/or `PersistenceSnapshotStorageDriver`, but must also implement all accounting repositories and their own provider transactions.
 
 Do not describe an adapter as production-ready merely because it extends `BaseAdapter` or declares `durable: true`. Provider evidence must cover atomic posting/reversal, concurrent idempotency, optimistic concurrency, cross-process isolation, bounded stable cursors, projection rebuilds, snapshot replay/conflicts, schema migrations, consistent backup, restore verification, and recovery. Provider SDKs remain optional and must not be imported from the package root.
