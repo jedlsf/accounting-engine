@@ -14,11 +14,11 @@ This directory is the shared experimental foundation for Wave D specialized acco
 - Consolidation Accounting moved to `../consolidation-accounting` as a merged public module in PR #34; this shared prototype no longer owns consolidation-scope or balance-projection APIs.
 - Fund Accounting is being extracted to `../fund-accounting` as a proposed public module in PR #35; this shared prototype no longer owns fund definitions or fund-balance aggregation.
 - Fund definition and movement balance aggregation have moved to `../fund-accounting` in proposed PR #35.
-- Caller-supplied government budget-control snapshots with exact arithmetic over appropriation, allotment, obligation and disbursement balances; no authoritative budget-source integration or COA/PAG reporting.
+- Government Accounting budget-control snapshots and posted-effect validation have moved to `../government-accounting` in proposed PR #36.
 - Metadata-only specialized framework and regulatory-overlay catalogues with exact-ID lookups.
 - Report-artifact evidence manifest creation; `submitted-by-consumer` is consumer-provided evidence, not regulator acceptance.
 - Monetary snapshots explicitly clone/freeze MajikMoney instances without passing them through the plain-record `cloneAndFreeze` utility; nested journal-link amounts retain their class behavior.
-- Tax-assessment journal recorder for an externally determined assessment, a government-effect/journal validator, and caller-valued sector measurement aggregation.
+- Tax-assessment journal recorder for an externally determined assessment and caller-valued sector measurement aggregation.
 
 These are prototypes and validation helpers only. The tax recorder accepts an externally determined assessment and checks balanced journal evidence; the industry helper only aggregates caller-valued monetary measurements. They do not implement complete accounting treatments, framework packs, regulator schedules, legal consolidation decisions, ownership/NCI calculations, translation, budget execution workflows or public-sector statement/reporting packs.
 
@@ -27,9 +27,9 @@ These are prototypes and validation helpers only. The tax recorder accepts an ex
 - Split the shared prototype into domain-owned modules with narrowly scoped types, validation, factories, tests and READMEs.
 - Expand adversarial tests for policy scope/date boundaries, FX quote evidence and rounding, journal-link mismatches, duplicate/replayed source facts and immutable snapshots.
 - Consolidation ownership is now in `../consolidation-accounting`; nested groups, legal-control determinations, ownership/NCI, generated translation/elimination workflows and consolidated statements remain separate future work.
-- Integrate authoritative government budget-source versions, adjustments/reversions, agency/account mappings and COA/PAG reporting; current budget calculations only use caller-supplied snapshots.
+- Government budget-control snapshots and posted-effect contracts have moved to `../government-accounting`; authoritative government budget-source versions, adjustments/reversions, agency/account mappings and COA/PAG reporting remain follow-on work.
 - Add curated root/package exports only after each domain contract is stable, tested and verified through a packed consumer.
-- Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33), and Consolidation Accounting (PR #34) are merged public Wave D domains. Fund Accounting is extracted into `../fund-accounting` and added to the curated root/package export map in proposed PR #35. Typecheck, tests, build and packed-consumer verification remain pending. Government, tax and industry prototypes remain internal until their complete implementation and verification gates are satisfied.
+- Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33), Consolidation Accounting (PR #34), and Fund Accounting (PR #35) are merged public Wave D domains. Government Accounting is extracted into `../government-accounting` and added to the curated root/package export map in proposed PR #36. Typecheck, tests, build and packed-consumer verification remain pending. Tax and industry prototypes remain internal until their complete implementation and verification gates are satisfied.
 - Add API Reference entries and public examples only after a packed-consumer import passes.
 
 ## Ownership and non-goals
