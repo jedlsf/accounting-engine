@@ -265,8 +265,19 @@ describe("Fund Accounting", () => {
   });
 
   it("rejects malformed and over-sized movement histories", () => {
-    const { context, fund } = fixture();
+    const { context, account, fund } = fixture();
     expect(() => projectFundBalance(fund, null as never, context.accountingDate)).toThrow();
+    const validMovement = movement(context, account.id, {
+      id: "fund-movement:malformed",
+      kind: "contribution",
+      direction: "increase",
+      amount: MajikMoney.fromMinor("10", "PHP"),
+    });
+    expect(() => projectFundBalance(
+      fund,
+      [{ ...validMovement, amount: undefined } as never],
+      context.accountingDate,
+    )).toThrow();
     expect(() => projectFundBalance(
       fund,
       Array.from({ length: 100_001 }, (_, index) => ({ id: "unused:" + index })) as never,
