@@ -16,7 +16,8 @@
 ### Remaining delivery
 
 - [ ] Complete and split Wave D prototypes into bounded domain modules with full contracts, tests, source/effective-date evidence, and qualified review.
-- [ ] Complete Wave E unified Reconciliation, framework-aware disclosure applicability/completeness, persistence for reporting/evidence aggregates, and report artifact workflows.
+- [x] Deliver Wave E SDK foundations: unified source-versioned Reconciliation; built-in normalizers for existing accounting domains; a caller-maintained disclosure coverage assessment; persisted-in-memory reporting snapshots; and immutable report-artifact manifests.
+- [ ] Complete Wave E external integrations, authoritative requirement catalogues, durable-provider persistence, file rendering/storage, and professional review before making framework/assurance claims.
 - [ ] Complete Wave F source-backed applicability/conformance and downstream consumer integration. A Budget Engine bridge belongs downstream, not in Accounting Engine.
 - [ ] Complete Wave G durable persistence, in-package first-party adapters, automated CI/security, migrations, recovery, and release evidence.
 
@@ -126,19 +127,24 @@
 
 ## 7. Wave E — reporting, audit, reconciliation and MIS
 
-**Implemented foundations:** Notes and Disclosures (PR #13), Audit Support, Accounting Actuals, and MIS Reporting.
+**Implemented foundations:** Notes and Disclosures (PR #13), caller-maintained disclosure coverage assessment, Audit Support, Accounting Actuals, MIS Reporting, unified Reconciliation, first-party normalizers for existing accounting-side domains, report-artifact manifests, and Wave E reporting snapshot repositories.
 
 - [x] Assemble caller-supplied schedules, external facts, professional judgments, and unsupported disclosure sections against a selected Financial Reporting column.
 - [x] Preserve statement-line, policy, source, reviewer, mapping-set, framework/basis, and Trial Balance references.
 - [x] Create immutable evidence registers for audit requests, schedules, working papers, findings, proposed adjustments, responses, and external opinion references.
 - [x] Keep disclosure coverage and audit assurance explicitly `not-assessed`; external evidence is not authenticated by the SDK.
 - [x] Compose complete, revision-pinned Accounting Actuals with caller-supplied external KPI/planning/budget/commitment/forecast/scenario series.
-- [ ] Implement framework/industry disclosure applicability, mandatory-note catalogues, completeness evaluation, and reviewed mappings.
-- [ ] Implement unified Reconciliation for bank, AR/AP, inventory, fixed assets, payroll/tax integrations, intercompany, suspense/clearing, opening balances, and statements.
-- [ ] Preserve match/unmatch states, exact variances, authorized tolerances, source/evidence links, exceptions, reasons, resolution history, and approvals. Never force balances or post automatic adjustments.
-- [ ] Add first-party adapters for existing accounting domains inside this package; no separate official adapter repos/packages by default.
-- [ ] Add persistence for disclosure assemblies, audit registers, reconciliation runs/exceptions, and report artifacts once lifecycle/version semantics are stable.
-- [ ] Add sample outputs, adversarial lineage/mapping tests, and qualified review for each supported reporting scope.
+- [x] Implement the unified Reconciliation foundation against a complete `AccountingActualsSnapshot` from `readAccountingActuals`, including exact scope/revisions, account variances, explicit matching keys, and exception preservation.
+- [x] Add first-party normalizers for Bank/Cash statements, AR/AP open items, subledger control balances, fixed-asset cost/depreciation, inventory valuation, and Trial Balance positions.
+- [x] Add exact Trial Balance/mapping-set comparison for account-backed financial-statement lines; externally sourced lines remain unassessed.
+- [x] Add disclosure coverage assessment against a caller-maintained, exact-version, effective-dated requirement set with source/reviewer metadata and required-note/section diagnostics.
+- [x] Add immutable report-artifact manifests retaining file digest/size, renderer/version, external storage reference, and exact source snapshots.
+- [x] Add in-memory versioned repositories on `AccountingStore.reporting` for reconciliation, disclosure, audit evidence, MIS and report-artifact snapshots. Identical replay is idempotent; conflicting replay is rejected.
+- [ ] Build authoritative framework/industry disclosure requirement catalogues, applicability rules, and reviewed mappings. The SDK's coverage result only assesses the exact caller-supplied set; it does not authenticate authority or certify legal completeness.
+- [ ] Add source-specific integrations for Payroll, Tax Engine, intercompany, suspense/clearing, opening-balance migration, external bank systems and regulator platforms.
+- [ ] Implement durable providers for all Wave E reporting repositories and prove transactions, concurrency, replay, isolation, migration, backup and recovery against a real database. A custom provider omitting `reporting` receives an in-memory fallback.
+- [ ] Add renderer/file-store integrations, digest verification against actual bytes, access/retention controls, and export workflow. The current artifact module stores a manifest only; it does not render or upload files.
+- [ ] Add sample outputs, adversarial lineage/mapping tests, and qualified professional review for each supported reporting scope.
 
 ## 8. Wave F — jurisdiction, packs and downstream actuals
 
@@ -173,13 +179,13 @@
 
 ## 11. Recommended next implementation PR
 
-**Wave E — unified Reconciliation Framework plus in-package adapters for the accounting domains already implemented.**
+**Wave F — source-backed jurisdiction and Accounting Pack applicability/conformance.**
 
-Start with Bank/Cash-to-GL, AR/AP/Subledger-to-control-account, and Trial Balance/Financial Reporting reconciliation. Add immutable reconciliation runs, exact scope, source revisions, matched/unmatched items, exact variances, exceptions, evidence, resolution/approval history, and idempotency. Matching must be explicit and reproducible; never rewrite source records, force a balance, or post a balancing journal.
+Build on the exact-version jurisdiction/pack registry and the new caller-maintained disclosure assessment. Start with a bounded Philippine framework/overlay scope that records the primary authority, source edition/version, entity class, exact framework/basis versions, jurisdiction relationships, adoption posture, effective windows, explicit exclusions, and conformance fixtures. Keep SEC, BSP, Insurance Commission, CDA, COA/IPSAS-PAG and BIR recordkeeping/tax obligations separate.
 
-Add a curated `reconciliation` package subpath only when contracts, tests, domain README, and consumer-import checks are ready. Design persistence ports but do not claim durability until a real provider demonstrates its guarantees.
+Do not infer legal applicability from address, currency, locale, or entity label. Each implemented rule needs current authoritative-source validation, adversarial effective-date/entity-scope tests, and qualified professional review. The Budget Engine actuals bridge remains downstream-owned.
 
-**Why this is next:** it consolidates existing accounting controls without depending on unreviewed specialist rules. First-party adapters stay inside this repository/package; separate adapter repositories/packages are unnecessary.
+**Why this is next:** Wave E now provides the report, evidence, reconciliation and explicit-coverage primitives that a source-backed pack can consume without mixing up metadata selection and legal/accounting applicability.
 
 ## 12. Pull request completion gate
 

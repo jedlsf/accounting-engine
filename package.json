@@ -143,6 +143,16 @@
       "types": "./dist/core/mis-reporting/index.d.ts",
       "import": "./dist/core/mis-reporting/index.js",
       "default": "./dist/core/mis-reporting/index.js"
+    },
+    "./reconciliation": {
+      "types": "./dist/core/reconciliation/index.d.ts",
+      "import": "./dist/core/reconciliation/index.js",
+      "default": "./dist/core/reconciliation/index.js"
+    },
+    "./report-artifacts": {
+      "types": "./dist/core/report-artifacts/index.d.ts",
+      "import": "./dist/core/report-artifacts/index.js",
+      "default": "./dist/core/report-artifacts/index.js"
     }
   },
   "files": [

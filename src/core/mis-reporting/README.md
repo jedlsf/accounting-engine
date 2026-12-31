@@ -27,7 +27,7 @@ Import from the package root or `@thezelijah/accounting-engine/mis-reporting`.
 
 ## Limits and non-goals
 
-Series and metric counts, identifiers, labels, decimal lengths, and source references are bounded. The module does not own operational KPIs, create budgets, calculate commitments/forecasts/scenarios, or connect to external systems. Persistence and access authorization belong to the consumer/provider.
+Series and metric counts, identifiers, labels, decimal lengths, and source references are bounded. The module does not own operational KPIs, create budgets, calculate commitments/forecasts/scenarios, or connect to external systems. Immutable MIS compositions can be persisted through `store.reporting.misReports`. The default repository is process-local in-memory; consumers needing durable retention must provide a durable `ReportingPersistenceAdapter` implementation.
 
 ## Related domains
 

@@ -32,6 +32,7 @@ import type {
   AccountingPeriodRepository,
 } from "./types.js";
 import { AccountingPersistenceConflictError, AccountingPersistenceCursorError, AccountingPersistenceValidationError } from "./errors.js";
+import { createInMemoryReportingPersistenceAdapter } from "./reporting-snapshots.js";
 
 const MAX_JOURNAL_POSTING_BATCHES_PER_CALL = 100;
 const MAX_JOURNAL_LINES_PER_POSTING_BATCH = 5_000;
@@ -62,6 +63,7 @@ interface CursorPayload {
  * concurrency, bounded pagination, and rebuild contracts required of custom adapters.
  */
 export function createInMemoryAccountingPersistenceAdapter(): AccountingPersistenceAdapter {
+  const reporting = createInMemoryReportingPersistenceAdapter();
   const journals = new Map<string, JournalEntry>();
   const journalBatches = new Map<string, StoredJournalBatch>();
   const journalRevisions = new Map<string, number>();
@@ -695,6 +697,7 @@ export function createInMemoryAccountingPersistenceAdapter(): AccountingPersiste
     journals: journalRepository,
     generalLedger: generalLedgerRepository,
     periods: periodRepository,
+    reporting,
   });
 }
 

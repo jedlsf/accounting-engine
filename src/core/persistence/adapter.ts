@@ -3,6 +3,7 @@ import type {
   AccountingPersistenceAdapter,
   GeneralLedgerRepository,
   JournalRepository,
+  ReportingPersistenceAdapter,
 } from "./types.js";
 
 /**
@@ -19,4 +20,6 @@ export abstract class AbstractAccountingPersistenceAdapter implements Accounting
   public abstract readonly generalLedger: GeneralLedgerRepository;
   /** Accounting-period workflow repository for the selected provider. */
   public abstract readonly periods: AccountingPeriodRepository;
+  /** Optional Wave E repositories; omitted providers receive an in-memory store-level fallback. */
+  public readonly reporting?: ReportingPersistenceAdapter;
 }

@@ -24,7 +24,7 @@ This is a milestone roadmap, not a dated delivery commitment. Merge status, soft
 | 11. Intercompany and consolidation | Reciprocal balances, group scope, confirmations, eliminations, translation, NCI | Reproducible group reporting | Partial prototypes; full consolidation workflow remains open |
 | 12. Philippine frameworks and overlays | CDA, IPSAS/PAG/COA, SEC, BSP, Insurance Commission, BIR records boundaries | Source-backed local profile and overlay behavior | Partial metadata/evidence foundations; reviewed schedules and treatments remain open |
 | 13. Specialist and global packs | Fund, nonprofit, cooperative, public sector, sector-specific and other local frameworks | Versioned specialist coverage | Partial fund/sector prototypes; specialist treatments remain open |
-| 14. Reporting, audit and reconciliation | Notes, audit evidence, unified reconciliation, MIS and report artifacts | Reproducible reporting/control workflows with explicit assurance boundaries | Partial: Notes, Audit Support and MIS composition foundations implemented; unified Reconciliation and disclosure completeness remain open |
+| 14. Reporting, audit and reconciliation | Notes/coverage assessment, audit evidence, unified reconciliation, MIS and artifact manifests | Reproducible reporting/control snapshots with explicit evidence and assurance boundaries | Wave E SDK foundation implemented: source-versioned reconciliation, caller-set disclosure assessment, Audit Support, MIS, and report-artifact manifests; external integration, authority catalogues, rendering, durable providers and professional assurance remain open |
 | 15. Jurisdiction, packs and accounting actuals | Hierarchical jurisdiction registry, exact-version pack selection, actuals read model | Reproducible jurisdiction/pack selection and downstream actuals contracts | Partial: registry, manifest selection and complete Accounting Actuals reader implemented; applicability, consumer bridge and persistence expansion remain open |
 | 16. Production and ecosystem readiness | Durable persistence, adapters, security, CI, migrations, observability, package verification | Production-ready standalone SDK and supported integration surface | Planned |
 
@@ -87,15 +87,17 @@ Wave G completes durable provider conformance, broader persistence, package/expo
 
 **Adapter packaging rule:** first-party adapters are part of this repository and the `@thezelijah/accounting-engine` package. Place them with their owning domain or under a focused in-package integration/provider module and expose opt-in subpaths. Do not create separate official first-party adapter repositories or npm packages by default. Optional external SDKs must not be mandatory dependencies of the core/root import. Consumer-owned custom adapters remain supported.
 
+Wave E's default reporting repositories are process-local in-memory snapshots. A custom composite adapter that omits `reporting` receives an in-memory fallback; Wave E records are not durable unless the provider implements the optional `reporting` adapter.
+
 The current repository contains no `.github/workflows` files. The latest main commit has a successful Socket Security project report, but no conventional GitHub Actions CI status. Restoring repeatable CI is part of Wave G.
 
 ## Recommended next implementation PR
 
-**Wave E — implement the unified Reconciliation Framework and in-package adapters for accounting domains already implemented.**
+**Wave F — source-backed jurisdiction and Accounting Pack applicability/conformance.**
 
-Start with bank/cash-to-GL, AR/AP/subledger-to-control-account, and Trial Balance/Financial Reporting reconciliation. Add immutable reconciliation runs, exact scope, matched/unmatched items, variance, evidence, exception resolution, approval references, idempotency, and source-version lineage. Keep matching decisions explicit; never force balances or post balancing journals. Add a `reconciliation` public subpath only when its contracts and tests are stable.
+Now that Wave E can assess an explicit caller-maintained disclosure requirement set and retain exact report/source snapshots, the next logical vertical slice is to turn selected jurisdiction/pack metadata into source-backed, effective-dated applicability contracts. Begin with a bounded Philippine framework/overlay scope: primary authority/source records, entity class, exact framework and basis versions, jurisdiction relationships, effective windows, adoption posture, explicit exclusions, and conformance fixtures. Keep SEC, BSP, Insurance Commission, CDA, COA/IPSAS-PAG and BIR recordkeeping/tax obligations as distinct overlays rather than one generic Philippine switch.
 
-This is the strongest next vertical slice because it consolidates existing accounting controls without requiring unreviewed specialist accounting rules. First-party adapters remain in this package; no separate adapter repositories or packages are needed.
+Do not auto-select legal applicability from address, currency, locale or entity label. Each implemented rule requires current authority/source validation and qualified professional review. Keep downstream Budget Engine integration downstream-owned.
 
 ## Framework priorities
 

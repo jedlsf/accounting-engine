@@ -1,6 +1,6 @@
 # Reporting, Audit Support and Reconciliation Architecture
 
-> **Status:** Approved architecture. Implemented foundations are separated from planned completeness and assurance work; see the status statements below.
+> **Status:** Wave E runtime foundations are implemented in this PR. Framework/industry source catalogues, non-built-in external integrations, durable-provider guarantees, report rendering/storage, and independent assurance remain separate requirements.
 
 ## Reporting capability matrix
 
@@ -12,10 +12,10 @@
 | Profit and Loss Account | Financial Reporting | Implemented as the Income Statement using explicit account mappings and current-period Trial Balance movements. |
 | Audited Balance Sheet | Financial Reporting + Audit Support evidence references | Financial reports and evidence registers can support audit preparation. An independent auditor's opinion, certification or sign-off is external evidence; the SDK must not self-certify a report as audited. |
 | Statement of Changes in Equity | Financial Reporting | Implemented as a generic mapped statement using explicit opening, movement and ending account mappings. The SDK does not synthesize equity journals or infer owner/reserve/OCI events. |
-| Notes to Accounts | Structured assembly foundation | FinancialStatementNote remains the metadata/source contract; Notes and Disclosures assembles four explicit caller-supplied section kinds and preserves line/policy/source references. Framework-specific required-note applicability and completeness are not assessed. |
+| Notes to Accounts | Structured assembly + explicit coverage assessment | Notes and Disclosures assembles caller-supplied sections and can assess them against an exact, reviewed, caller-maintained requirement set. This is coverage against that set, not an authoritative or legally certified completeness determination. |
 | Budget Report | Budget Engine + consuming application | Budget Engine owns budget records, calculations, commitments, forecasts and budget-versus-actual. Accounting Engine supplies posted actuals and accounting context only. |
-| MIS Report | MIS Reporting + Accounting Actuals | Implemented composition foundation: one complete, revision-pinned actuals snapshot plus explicitly sourced operational KPI, budget, commitment, forecast and scenario series. Operational source adapters and calculations remain separate implementation work; first-party adapters for supported accounting domains will ship as in-package opt-in modules. Budget/forecast values remain externally owned. |
-| Reconciliation Statement | Existing reconciliation primitives + planned Reconciliation Framework | Existing subledger-to-GL exact reconciliation, bank statement candidate matching and financial-statement equations are bounded capabilities. A unified statement/workflow across accounting domains is planned. |
+| MIS Report | MIS Reporting + Accounting Actuals | Implemented composition of one complete, revision-pinned actuals snapshot with explicitly sourced external series. Operational source adapters/calculations and budget/forecast ownership remain external. Immutable compositions can be stored through the Wave E reporting snapshot repository. |
+| Reconciliation Statement | Unified Reconciliation | Implemented foundation compares normalized source positions/movements with verified Accounting Actuals, retaining exact variances, optional explicit line matches, exceptions, and source revisions. Built-in normalizers cover Bank/Cash, AR/AP, subledger controls, fixed assets, inventory and Trial Balance; external payroll/tax/intercompany/provider integrations remain separate. |
 
 ## Financial reporting
 
@@ -34,71 +34,66 @@ Comparative output must retain each period's exact historical selection and char
 
 ## Notes and Disclosures
 
-The Notes and Disclosures module provides an initial structured assembly layer for caller-supplied content against an existing report column. Each section is explicitly a calculated schedule, externally supplied fact, professional judgment or unsupported item. The module preserves exact report, policy, line and evidence links and exposes assembly/review state.
+The Notes and Disclosures module assembles caller-supplied calculated schedules, externally supplied facts, professional judgments, and unsupported items against one exact Financial Reporting column. It preserves the selected mapping-set, statement-line references, policy snapshots, framework/basis versions, source evidence and preparer/reviewer state.
 
-Framework-pack applicability, required-note catalogues and complete framework-aware disclosure generation remain planned. Candidate topics include accounting policies, property and equipment, inventory, receivables, payables, revenue, leases, financial instruments, related parties, taxation, equity, contingencies and subsequent events. No topic is automatically treated as applicable or complete.
+The new disclosure coverage assessment consumes a versioned `DisclosureRequirementSet` maintained by the caller. That set explicitly records the selected framework-profile and accounting-basis IDs/versions, jurisdiction, entity class, effective-date window, authority-source record/version, catalogue revision, reviewer and exact note/section requirements. The assessment rejects mismatched report scope and reports missing notes/sections, unsupported sections, and pending professional-judgment review.
 
-Every disclosure must identify whether it is:
-- Calculated from verified accounting facts.
-- Populated from an explicitly supplied operational/legal source.
-- A required narrative or judgment that needs a qualified preparer/reviewer.
-- Not supported by the selected pack.
+This feature deliberately assesses only the caller-maintained set. The SDK does not fetch or authenticate authoritative material, determine legal applicability, research whether the requirement set is exhaustive, interpret PFRS/IFRS, or certify statutory completeness. An assessment marked `complete` means all required entries in that exact supplied set passed—not that every applicable disclosure under law has been identified.
 
-The existing `FinancialStatementNote` contract is metadata/source linkage only; it is not a complete notes generator.
+The original assembly's `coverageAssessment` remains `not-assessed`; a coverage assessment is a separate immutable versioned record. Assemblies and assessments can be stored through `store.reporting.disclosureAssemblies` and `store.reporting.disclosureAssessments`. The default repository is process-local in-memory.
 
 ## Audit Support
 
-Audit Support implements an immutable, scoped evidence-register foundation for audit requests, working-paper and schedule references, findings, proposed adjustment references, management responses, and externally attributed auditor opinion/sign-off evidence. It validates source links, register-local cross-references, record bounds, and the explicit reporting period.
+Audit Support provides immutable, scoped evidence-register snapshots for audit requests, working-paper/schedule references, findings, proposed adjustment references, management responses, and externally attributed auditor opinion/sign-off references. It validates source links, register-local cross-references, bounded records and reporting-period scope.
 
-The register does not authenticate evidence or auditor credentials, evaluate independence, perform audit procedures, calculate materiality, post proposed adjustments, or determine the audit scope. Its assurance assessment is always `not-assessed`.
+The register does not authenticate evidence or auditor credentials, evaluate independence, perform audit procedures, calculate materiality, post proposed adjustments, or determine audit scope. Its assurance assessment remains `not-assessed`. A stored external opinion reference does not prove that independent audit work occurred or that a report is audited.
 
-Provider persistence, authorization/access controls, report-artifact fingerprints, and workflow transitions remain planned.
-
-A prepared or reconciled statement is not an audited statement. A stored external opinion reference alone does not prove that independent audit work occurred or that a report is audited.
+Evidence registers can be persisted through `store.reporting.auditEvidenceRegisters`. The default snapshot repository is isolated, process-local in-memory; durable storage, authorization/access controls, retention and audit-log guarantees require an implemented and tested provider/application integration.
 
 ## Reconciliation Framework
 
-A planned unified Reconciliation Framework should build on existing primitives and support, as applicable:
+Unified Reconciliation is implemented as a deterministic comparison workflow over:
+1. a caller-supplied, versioned source snapshot with source revision, fingerprint, capture time and completeness declaration; and
+2. a complete, reconciled `AccountingActualsSnapshot` returned by `readAccountingActuals`.
 
-- Bank-to-cash/GL reconciliation.
-- AR/AP subledger-to-control-account reconciliation.
-- Inventory-to-GL reconciliation.
-- Fixed-asset-to-GL reconciliation.
-- Payroll-to-GL reconciliation through an external payroll integration.
-- Tax result-to-GL reconciliation through the Tax Engine integration.
-- Intercompany reciprocal balance confirmation/reconciliation.
-- Suspense and clearing-account reconciliation.
-- Trial Balance and financial-statement equations.
-- Opening-balance and migration reconciliation.
+The Accounting Actuals snapshot must match the exact entity, book, accounting basis, period, date range, as-of date and functional currency. The run retains both journal-history and General Ledger projection revisions/fingerprint, along with the source snapshot version.
 
-A reconciliation result should include exact scope, source system and version, as-of date, expected and observed values, variance, matched/unmatched items, tolerances where policy permits, exceptions, evidence, resolution history, actor/approval history and final status.
+The first-party source normalizers currently cover:
+- **Bank/Cash:** statement inflows are debit-positive and outflows credit-negative; callers choose transaction date or value date.
+- **AR/AP:** open receivable items are debit-positive and payable items credit-negative.
+- **Subledger control balances:** exact signed minor-unit aggregate and source references are retained.
+- **Inventory:** carrying value is mapped to its explicit inventory control account.
+- **Fixed assets:** gross cost and accumulated depreciation are mapped to their respective control accounts using one selected schedule version.
+- **Trial Balance:** account-level ending positions can be normalized as a source snapshot.
+- **Financial Reporting:** account-backed statement lines are recomputed against the exact Trial Balance and mapping-set version. Caller-supplied/external lines remain unassessed.
 
-Matching suggestions may assist a user, but candidate selection, tolerance approval and posting adjustments must be explicit. Reconciliation must not silently rewrite source data or post a balancing journal.
+Account/currency totals use signed minor-unit integers and exact `BigInt` comparisons. Line matching is optional and only uses a caller-supplied identical matching reference. A match is accepted only when the account, currency, signed amount and accounting date also agree. Duplicate references, missing counterparts, ambiguous matches and value mismatches remain explicit exceptions. No fuzzy matching, automatic tolerance, currency conversion, source mutation, forced balance or balancing journal is produced.
+
+The current in-package normalizers do not connect to external bank APIs, Payroll, Tax Engine, intercompany systems, regulator portals, or suspense/clearing source systems. Those need explicit opt-in adapters and source-specific conformance work. A reconciled account total or an exact match is not proof of source authenticity or complete extraction; the source completeness flag and fingerprint remain caller-provided evidence.
+
+Runs can be stored through `store.reporting.reconciliationRuns`. The default implementation is process-local in-memory; it is not a durable reconciliation database.
 
 ## MIS and management reporting
 
 Management Accounting, Cost Accounting and Project Accounting provide bounded, ledger-derived actual views. MIS Reporting composes a complete, revision-pinned Accounting Actuals snapshot with caller-supplied external series. Each series and metric preserves its owner, source revision, source references and kind; metric dates must lie within the actuals period. External inputs may include approved operational measures such as sales, production, headcount, service delivery, customer activity and other KPIs.
 
-The composition supports financial actuals and external operational metrics, budgets, commitments, forecasts and scenarios as distinct series. It does not adapt external systems, calculate a management-center projection, calculate budget/forecast values, convert currency, or make recommendations. Money metrics use MajikMoney in the actuals functional currency; quantities require explicit units.
+The composition supports financial actuals and external operational metrics, budgets, commitments, forecasts and scenarios as distinct series. It does not adapt external systems, calculate operational source values, calculate budgets/forecasts, convert currency, or make recommendations. Money metrics use MajikMoney in the actuals functional currency; quantities require explicit units. Immutable reports can be stored through `store.reporting.misReports`.
 
 Budget data and budget-versus-actual calculations are consumed from Budget Engine; they are not implemented as Accounting Engine budget modules.
 
 ## Report artifact and export requirements
 
-Future report artifacts should be reproducible and immutable, preserving:
-- Entity, jurisdiction(s), ledger book, accounting basis and period.
-- Chart, mapping, framework-pack, regulatory-overlay and policy versions.
-- Trial Balance stage and completeness checks.
-- Source references, posting/projection revisions and calculation inputs.
-- Generated timestamp, preparer, reviewer and artifact fingerprint.
-- Reconciliation outcomes and disclosed limitations.
-- External submission, auditor or regulator evidence, when supplied.
+The Wave E `report-artifacts` module implements an immutable manifest for an externally rendered report. It binds:
+- entity/book/basis/period/as-of scope;
+- exact source snapshot kind, identity, version, fingerprint and source reference;
+- renderer name and version;
+- output format, MIME type, byte length and caller-supplied SHA-256 digest;
+- external storage record/version; and
+- generation actor/time and creation provenance.
 
-PDF, spreadsheet, XBRL, regulator-specific or other serializers should live in reporting adapters or separately versioned format packages. Core report models must not require a specific renderer or filing portal.
+A caller must render the statement/disclosure/audit/MIS/reconciliation output and store the bytes in an external file/object store before creating the manifest. The SDK validates digest shape and metadata but does not read the file, compute/verify the digest, render PDF/XLSX/CSV/XBRL, upload bytes, manage credentials, implement retention/legal hold, or submit regulatory filings. Artifact manifests are stored through `store.reporting.reportArtifacts`; the default repository is in-memory and process-local.
 
-Retention periods, legal holds, deletion restrictions, and permitted export destinations must be selected by the consuming organization under its applicable legal and contractual obligations; the core does not select a retention rule. A provider or report-artifact service should preserve immutable source snapshots and serializer versions, enforce access controls, document backup/restore procedures, and exercise recovery tests before production use. Exported files and their source references require the same sensitivity controls as the underlying accounting data.
-
-The package does not currently implement a report-artifact repository, PDF/spreadsheet/XBRL serializer, retention scheduler, or backup/restore service. The requirements above are integration guidance, not evidence that an artifact or provider is durable or compliant.
+The underlying report file and its source references require the same sensitivity controls as the accounting data. Durable object retention, access control, backup/restore and deletion restrictions remain consuming-organization/provider responsibilities.
 
 ## Adapter packaging boundary
 

@@ -2,7 +2,7 @@
 
 This document is the domain-routing index for Accounting Engine. It defines what the package owns, how accounting domains relate, which industries and workflows benefit, and where to start when a task crosses boundaries.
 
-The map is both a domain-routing index and a status-aware architecture reference, not a claim that every planned domain is implemented. Waves A–C are merged. Wave D has internal, non-public specialist prototypes. Wave E has Notes and Disclosures, Audit Support, Accounting Actuals, and MIS composition foundations; unified Reconciliation and disclosure completeness remain open. Wave F has effective-dated jurisdiction/relationship, exact-version pack-manifest, and actuals-reader foundations. Durable-provider conformance, first-party in-package adapters, source revalidation, and qualified professional review remain separate gates. Per-domain status and limitations are governed by the roadmap and each domain README.
+The map is both a domain-routing index and a status-aware architecture reference, not a claim that every planned domain is implemented. Waves A–C are merged. Wave D has internal, non-public specialist prototypes. Wave E SDK foundations include Notes and Disclosures/caller-set coverage assessment, Audit Support, Accounting Actuals, MIS, unified Reconciliation, first-party normalizers, report-artifact manifests, and in-memory reporting snapshots. Official source catalogues, non-built-in integrations, durable providers, rendering/storage, and qualified professional review remain separate gates. Wave F has effective-dated jurisdiction/relationship, exact-version pack-manifest, and actuals-reader foundations. Per-domain status and limitations are governed by the roadmap and each domain README.
 
 ## Domain selection principles
 
@@ -96,11 +96,14 @@ Do not interpret this table as API documentation or a statement that the branch 
 
 ### Wave E — reporting, audit, reconciliation and MIS
 
-- **Notes and Disclosures:** structured caller-supplied assembly is implemented. Framework/industry applicability, mandatory-note catalogues, and complete disclosure coverage are not assessed.
+- **Notes and Disclosures:** structured assembly is implemented. A separate coverage assessor evaluates an exact, reviewed, caller-maintained requirement set with authority source/version, jurisdiction, entity-class, basis/profile version and effective date. It does not authenticate that source or certify the catalogue as legally exhaustive.
 - **Audit Support:** immutable evidence-register snapshots are implemented. Evidence authenticity, auditor identity/independence, audit procedures, and assurance remain external and unverified.
 - **Accounting Actuals:** a revision-pinned reader verifies the General Ledger projection against posted journal history and rejects incomplete/mismatched histories.
 - **MIS Reporting:** composes a complete actuals snapshot with caller-supplied external series. It does not calculate operational KPIs, budgets, commitments, forecasts, or scenarios.
-- **Unified Reconciliation:** planned. Existing subledger-to-GL, bank-candidate, and statement-equation functions remain bounded primitives rather than one complete reconciliation workflow.
+- **Unified Reconciliation:** compares normalized source positions/movements with verified Accounting Actuals. It preserves exact account/currency variances, explicit matching outcomes, unmatched/ambiguous/mismatched exceptions and source revisions.
+- **First-party normalizers:** Bank/Cash statements, AR/AP open items, subledger control balances, Inventory valuation, Fixed Asset snapshots, Trial Balance positions, and account-backed Financial Reporting line comparisons.
+- **Report Artifacts:** immutable manifests bind a renderer/version and external file reference/digest to exact source snapshots. This package does not render, upload or verify file bytes.
+- **Persistence:** `store.reporting` exposes versioned repositories. The default implementation is process-local memory; durable-provider conformance is not implied.
 
 ### Wave F — jurisdiction, packs and downstream actuals
 
