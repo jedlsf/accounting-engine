@@ -1,4 +1,5 @@
 export { IndexedDBAdapter } from "./adapter.js";
+export { createIndexedDBNamespaceBackup, restoreIndexedDBNamespaceBackup } from "./backup.js";
 export type { IndexedDBAdapterOptions } from "./adapter.js";
 export { openIndexedDBDatabase, closeIndexedDBDatabase, runIndexedDBTransaction } from "./database.js";
 export type { IndexedDBOpenOptions, IndexedDBTransaction } from "./database.js";
@@ -7,5 +8,5 @@ export { IndexedDBGeneralLedgerRepository } from "./general-ledger-repository.js
 export { IndexedDBAccountingPeriodRepository } from "./period-repository.js";
 export { IndexedDBPersistenceSnapshotStorageDriver } from "./snapshot-driver.js";
 export type { IndexedDBPersistenceSnapshotStorageDriverOptions } from "./snapshot-driver.js";
-export { INDEXEDDB_SCHEMA_VERSION, INDEXEDDB_STORES } from "./schema.js";
+export { INDEXEDDB_SCHEMA_VERSION, INDEXEDDB_MIGRATION_ID, INDEXEDDB_MIGRATION_CHECKSUM, INDEXEDDB_SCHEMA_DEFINITION, INDEXEDDB_STORES } from "./schema.js";
 export { encodeIndexedDBSnapshot, decodeIndexedDBSnapshot, sameIndexedDBJson, stableIndexedDBJson, INDEXEDDB_SNAPSHOT_MAX_BYTES } from "./serialization.js";
