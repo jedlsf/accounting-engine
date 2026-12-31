@@ -240,6 +240,20 @@ function cloneBalance(balance: IntercompanyBalanceSnapshot): IntercompanyBalance
   });
 }
 
+function sameAccountingPeriod(left: AccountingPeriodReference, right: AccountingPeriodReference): boolean {
+  return left.id === right.id &&
+    left.bookId === right.bookId &&
+    left.fiscalCalendarId === right.fiscalCalendarId &&
+    left.fiscalYearLabel === right.fiscalYearLabel &&
+    left.sequence === right.sequence &&
+    left.code === right.code &&
+    left.name === right.name &&
+    left.startDateInclusive === right.startDateInclusive &&
+    left.endDateExclusive === right.endDateExclusive &&
+    left.kind === right.kind &&
+    left.version === right.version;
+}
+
 function samePeriodWindow(left: AccountingPeriodReference, right: AccountingPeriodReference): boolean {
   return left.startDateInclusive === right.startDateInclusive &&
     left.endDateExclusive === right.endDateExclusive;
@@ -718,10 +732,16 @@ export function createIntercompanyLedgerSnapshot(
   }
   const issues: AccountingValidationIssue[] = [];
   validatePeriod(input.accountingPeriod, input.bookId, "accountingPeriod", issues);
+  if (!isValidAccountingDate(input.asOfDate) ||
+      input.asOfDate < input.accountingPeriod.startDateInclusive ||
+      input.asOfDate >= input.accountingPeriod.endDateExclusive) {
+    issue(issues, "out-of-range", "asOfDate", "Ledger as-of date must fall inside the selected accounting period.");
+  }
   if (issues.length > 0) throw new IntercompanyAccountingValidationError(issues);
   return Object.freeze({
     ...input,
     functionalCurrencyCode: input.functionalCurrencyCode,
+    asOfDate: input.asOfDate,
     accountingPeriod: cloneAndFreeze(input.accountingPeriod),
     balances: Object.freeze([]),
     version: 1,
@@ -742,6 +762,11 @@ export function validateIntercompanyLedgerSnapshot(
   if (!isAccountingIdentifier(ledger.accountingBasisId)) issue(issues, "invalid-format", "accountingBasisId", "Ledger accounting-basis identifier is malformed.");
   if (!isSupportedCurrencyCode(ledger.functionalCurrencyCode)) issue(issues, "invalid-format", "functionalCurrencyCode", "Ledger functional currency must be supported.");
   validatePeriod(ledger.accountingPeriod, ledger.bookId, "accountingPeriod", issues);
+  if (!isValidAccountingDate(ledger.asOfDate) ||
+      ledger.asOfDate < ledger.accountingPeriod.startDateInclusive ||
+      ledger.asOfDate >= ledger.accountingPeriod.endDateExclusive) {
+    issue(issues, "out-of-range", "asOfDate", "Ledger as-of date must fall inside the selected accounting period.");
+  }
   if (!isPositiveSafeInteger(ledger.version)) issue(issues, "out-of-range", "version", "Ledger snapshot version must be a positive safe integer.");
   if (issues.length > 0) return Object.freeze(issues);
   if (!Array.isArray(ledger.balances) || ledger.balances.length > MAX_BALANCES) {
@@ -762,7 +787,8 @@ export function validateIntercompanyLedgerSnapshot(
       balance.entityId !== ledger.entityId ||
       balance.bookId !== ledger.bookId ||
       balance.accountingBasisId !== ledger.accountingBasisId ||
-      balance.accountingPeriod.id !== ledger.accountingPeriod.id ||
+      !sameAccountingPeriod(balance.accountingPeriod, ledger.accountingPeriod) ||
+      balance.asOfDate !== ledger.asOfDate ||
       balance.currencyCode !== ledger.functionalCurrencyCode
     ) {
       issue(issues, "inconsistent", path, "Imported balance must match the exact ledger entity, book, basis and period.");
@@ -782,10 +808,7 @@ function sameImportedBalance(left: IntercompanyBalanceSnapshot, right: Intercomp
     left.counterpartyEntityId === right.counterpartyEntityId &&
     left.bookId === right.bookId &&
     left.accountingBasisId === right.accountingBasisId &&
-    left.accountingPeriod.id === right.accountingPeriod.id &&
-    left.accountingPeriod.version === right.accountingPeriod.version &&
-    left.accountingPeriod.startDateInclusive === right.accountingPeriod.startDateInclusive &&
-    left.accountingPeriod.endDateExclusive === right.accountingPeriod.endDateExclusive &&
+    sameAccountingPeriod(left.accountingPeriod, right.accountingPeriod) &&
     left.accountId === right.accountId &&
     left.kind === right.kind &&
     left.balanceSide === right.balanceSide &&
@@ -825,7 +848,8 @@ export function recordIntercompanyBalance(
     balance.entityId !== ledger.entityId ||
     balance.bookId !== ledger.bookId ||
     balance.accountingBasisId !== ledger.accountingBasisId ||
-    balance.accountingPeriod.id !== ledger.accountingPeriod.id ||
+    !sameAccountingPeriod(balance.accountingPeriod, ledger.accountingPeriod) ||
+    balance.asOfDate !== ledger.asOfDate ||
     balance.currencyCode !== ledger.functionalCurrencyCode
   ) {
     throw new IntercompanyAccountingValidationError([{
