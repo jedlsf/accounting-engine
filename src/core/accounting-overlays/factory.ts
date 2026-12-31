@@ -18,7 +18,7 @@ export function validateAccountingOverlayDefinition(input: AccountingOverlayDefi
   if (!isPositiveSafeInteger(input.version)) add(issues,"out-of-range","version","Overlay version must be positive.");
   if (input.countryCode !== undefined && input.countryCode !== "GLOBAL" && !/^[A-Z]{2}$/.test(input.countryCode)) add(issues,"invalid-format","countryCode","Country scope must be GLOBAL or ISO alpha-2.");
   if (input.kind === "base" && input.countryCode !== undefined) add(issues,"inconsistent","countryCode","Shared root cannot be tied to one country.");
-  if (["authority","regulatory","recordkeeping"].includes(input.kind) && !isNonEmptyString(input.authorityCode,32)) add(issues,"required","authorityCode","Authority-specific overlays require an authority code.");
+  if (["authority","regulatory","recordkeeping"].includes(input.kind) && (input.authorityCode === undefined || !isNonEmptyString(input.authorityCode,32))) add(issues,"required","authorityCode","Authority-specific overlays require an authority code.");
   if (input.authorityCode !== undefined && !/^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(input.authorityCode)) add(issues,"invalid-format","authorityCode","Authority code is malformed.");
   if (input.targetJurisdiction !== undefined) {
     if (!isAccountingIdentifier(input.targetJurisdiction.id)) add(issues,"invalid-format","targetJurisdiction.id","Target jurisdiction ID is malformed.");
