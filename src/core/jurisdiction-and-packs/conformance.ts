@@ -163,7 +163,7 @@ export function validatePackConformanceAssessmentInput(
         seen.add(observation.fixtureId);
       }
       if (!isFingerprint(observation.actualResultFingerprint)) add(issues, "invalid-format", path + ".actualResultFingerprint", "Observed fingerprint must be a lower-case SHA-256 value.");
-      if (!isValidAccountingInstant(observation.executedAt)) add(issues, "invalid-format", path + ".executedAt", "Fixture execution timestamp is invalid.");
+      if (typeof observation.executedAt !== "string" || !isValidAccountingInstant(observation.executedAt)) add(issues, "invalid-format", path + ".executedAt", "Fixture execution timestamp is invalid.");
       validateSource(observation.evidence, path + ".evidence", issues);
       if (isRecord(input.suite) && Array.isArray(input.suite.fixtures) &&
           !input.suite.fixtures.some((fixture) => fixture.id === observation.fixtureId)) {
@@ -186,7 +186,8 @@ function validateSourceRefs(
   }
   const seen = new Set<string>();
   values.forEach((value, index) => {
-    if (!isRecord(value) || !isAccountingIdentifier(value.id) || !isPositiveSafeInteger(value.version)) {
+    if (!isRecord(value) || typeof value.id !== "string" || !isAccountingIdentifier(value.id) ||
+        typeof value.version !== "number" || !isPositiveSafeInteger(value.version)) {
       add(issues, "invalid-value", `${path}[${index}]`, "Source reference must contain an exact ID and positive version.");
       return;
     }
@@ -205,10 +206,9 @@ function validateSource(value: unknown, path: string, issues: AccountingValidati
   }
 }
 
-function validateActor(value: AccountingActorReference, path: string, issues: AccountingValidationIssue[]): void {
-  if (value === undefined || value === null || typeof value !== "object" ||
-      !isNonEmptyString(value.id, 128) ||
-      !["user", "system", "service", "integration"].includes(value.kind)) {
+function validateActor(value: unknown, path: string, issues: AccountingValidationIssue[]): void {
+  if (!isRecord(value) || typeof value.id !== "string" || !isNonEmptyString(value.id, 128) ||
+      typeof value.kind !== "string" || !["user", "system", "service", "integration"].includes(value.kind)) {
     add(issues, "invalid-value", path, "Actor reference is invalid.");
   }
 }
