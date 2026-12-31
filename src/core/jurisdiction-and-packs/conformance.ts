@@ -196,12 +196,11 @@ function validateSourceRefs(
   });
 }
 
-function validateSource(value: AccountingSourceReference, path: string, issues: AccountingValidationIssue[]): void {
-  if (value === undefined || value === null || typeof value !== "object" ||
-      !isNonEmptyString(value.system, 128) ||
-      !isNonEmptyString(value.type, 128) ||
-      !isNonEmptyString(value.identifier, 256) ||
-      (value.version !== undefined && !isNonEmptyString(value.version, 128))) {
+function validateSource(value: unknown, path: string, issues: AccountingValidationIssue[]): void {
+  if (!isRecord(value) || typeof value.system !== "string" || !isNonEmptyString(value.system, 128) ||
+      typeof value.type !== "string" || !isNonEmptyString(value.type, 128) ||
+      typeof value.identifier !== "string" || !isNonEmptyString(value.identifier, 256) ||
+      (value.version !== undefined && (typeof value.version !== "string" || !isNonEmptyString(value.version, 128)))) {
     add(issues, "invalid-value", path, "Source evidence reference is invalid.");
   }
 }
