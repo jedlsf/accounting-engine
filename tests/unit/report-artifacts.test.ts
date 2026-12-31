@@ -28,6 +28,19 @@ describe("Report artifact manifests", () => {
     expect(() => createReportArtifact(invalid)).toThrow(ReportArtifactValidationError);
   });
 
+  it("returns validation errors for malformed nested metadata rather than throwing", () => {
+    const invalid = {
+      ...reportArtifactInput(),
+      scope: null,
+      renderer: null,
+      content: null,
+      storageReference: null,
+      audit: null,
+      sourceSnapshots: [null],
+    };
+    expect(() => createReportArtifact(invalid)).toThrow(ReportArtifactValidationError);
+  });
+
   it("rejects artifacts whose as-of date is outside their reporting period", () => {
     const input = reportArtifactInput();
     const invalid = {
