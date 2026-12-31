@@ -33,6 +33,6 @@ The package provides an instance-scoped in-memory persistence adapter and provid
 - For multi-tenant storage, enforce tenant scope in provider keys, uniqueness constraints, and every read/write query. Include adversarial cross-tenant access tests; book scope alone does not establish tenant isolation.
 - Enforce segregation of duties in the consumer workflow. Distinct submitted/approved actor values are not proof that the actors are different authenticated principals.
 - Record access decisions, security-sensitive reads/exports, authorization changes, and administrative actions in a tamper-resistant security audit system outside this package. Accounting audit metadata tracks domain events, not access history.
-- Provider packages own database credentials, encryption, key management, transaction isolation, backups, restoration, and schema migration controls. Never place secrets in accounting snapshots or source references.
+- Provider implementations own database-specific transaction isolation, migrations, and storage mechanics. The consuming application/operator owns credentials, grants, encryption, key management, backup destinations, retention, restore procedures, and deployment recovery policy. Never place secrets in accounting snapshots or source references.
 
 These are integration requirements, not implemented security controls or a certification of a provider or deployment.
