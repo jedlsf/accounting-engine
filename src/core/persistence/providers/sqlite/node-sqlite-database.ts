@@ -219,7 +219,7 @@ export class NodeSQLiteDatabase implements SQLiteDatabase {
   private allNow<T>(sql: string, parameters: readonly SQLiteParameter[]): readonly T[] {
     const statement = this.database.prepare(sql);
     const values = parameters as unknown as Parameters<ReturnType<NodeDatabaseSync["prepare"]>["all"]>;
-    return statement.all(...values) as readonly T[];
+    return statement.all(...values) as unknown as readonly T[];
   }
 
   private assertOpen(): void {
