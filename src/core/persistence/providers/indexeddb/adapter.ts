@@ -2,6 +2,7 @@ import { BaseAdapter } from "../../base-adapter.js";
 import type { PersistenceMigrationResult } from "../../types.js";
 import { AccountingPersistenceConflictError, AccountingPersistenceValidationError } from "../../errors.js";
 import { closeIndexedDBDatabase, runIndexedDBTransaction } from "./database.js";
+import { createIndexedDBNamespaceBackup, restoreIndexedDBNamespaceBackup } from "./backup.js";
 import { IndexedDBPersistenceSnapshotStorageDriver } from "./snapshot-driver.js";
 import { IndexedDBAccountingPeriodRepository } from "./period-repository.js";
 import { IndexedDBGeneralLedgerRepository } from "./general-ledger-repository.js";
@@ -67,7 +68,7 @@ export class IndexedDBAdapter extends BaseAdapter<Pick<IndexedDBAdapterOptions, 
         // Independent-tab concurrency is not marked complete until the provider conformance suite passes.
         crossProcessConcurrency: false,
         schemaMigrations: true,
-        backupRestore: false,
+        backupRestore: true,
       },
       lifecycle: {
         initialize: ensureInitialized,
@@ -78,6 +79,14 @@ export class IndexedDBAdapter extends BaseAdapter<Pick<IndexedDBAdapterOptions, 
             currentVersion: INDEXEDDB_SCHEMA_VERSION,
             appliedMigrations: Object.freeze([]),
           });
+        },
+        createBackup: async () => {
+          await ensureInitialized();
+          return createIndexedDBNamespaceBackup(database, namespace, adapterId);
+        },
+        restoreBackup: async (backup) => {
+          await ensureInitialized();
+          await restoreIndexedDBNamespaceBackup(database, namespace, backup);
         },
         healthCheck: async () => {
           try {
