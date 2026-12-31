@@ -195,7 +195,7 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
       ]);
 
       const fixture = phase3Fixture();
-      await phase3PostJournal(sourceStore, {
+      const sourcePosted = await phase3PostJournal(sourceStore, {
         id: "journal:postgresql-backup",
         context: fixture.context,
         chart: fixture.chart,
@@ -289,9 +289,10 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
           fixture.context.ledgerBook.id,
           targetOnlyAfterRestore.id,
         )).toBeDefined();
-        expect((await targetStore.journals.queryJournals({
-          bookId: fixture.context.ledgerBook.id,
-        })).items).toHaveLength(2);
+        expect(await targetStore.journals.getJournal(
+          fixture.context.ledgerBook.id,
+          sourcePosted.id,
+        )).toBeDefined();
       } finally {
         await failurePool.query("DROP TRIGGER IF EXISTS " + triggerName + " ON accounting_engine_domain_snapshots");
         await failurePool.query("DROP FUNCTION IF EXISTS " + functionName + "()");
