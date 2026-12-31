@@ -14,6 +14,7 @@ import { resolveAccountingPolicyReference } from "../financial-accounting/factor
 import { cloneSubledgerMoney, validateProvenance } from "../subledger-accounting/factory.js";
 import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-accounting/types.js";
 import { IntercompanyAccountingValidationError } from "./errors.js";
+import { INTERCOMPANY_ACCOUNTING_LIMITS } from "./types.js";
 import type {
   IntercompanyBalanceConfirmation,
   IntercompanyBalanceIngestionResult,
@@ -30,9 +31,9 @@ import type {
   IntercompanySettlementResult,
 } from "./types.js";
 
-const MAX_BALANCES = 100_000;
-const MAX_SETTLEMENTS = 10_000;
-const MAX_CONFIRMATIONS = 1_000;
+const MAX_BALANCES = INTERCOMPANY_ACCOUNTING_LIMITS.maxBalances;
+const MAX_SETTLEMENTS = INTERCOMPANY_ACCOUNTING_LIMITS.maxSettlementsPerBalance;
+const MAX_CONFIRMATIONS = INTERCOMPANY_ACCOUNTING_LIMITS.maxConfirmationsPerBalance;
 
 type JournalExpectation = {
   readonly entityId: string;
@@ -379,27 +380,61 @@ function validateSettlementAgainstBalance(
   validateProvenanceRecord(input.provenance, path + ".provenance", issues);
 }
 
+function sameProvenance(left: SubledgerProvenance, right: SubledgerProvenance): boolean {
+  return left.recordId === right.recordId &&
+    left.recordVersion === right.recordVersion &&
+    left.eventId === right.eventId &&
+    left.sourceFingerprint === right.sourceFingerprint &&
+    left.capturedAt === right.capturedAt &&
+    left.capturedBy.id === right.capturedBy.id &&
+    left.capturedBy.kind === right.capturedBy.kind &&
+    left.source.system === right.source.system &&
+    left.source.type === right.source.type &&
+    left.source.identifier === right.source.identifier &&
+    left.source.version === right.source.version &&
+    left.correlationId === right.correlationId;
+}
+
+function sameJournalLink(left: SubledgerJournalLink, right: SubledgerJournalLink): boolean {
+  return left.domain === right.domain &&
+    left.entityId === right.entityId &&
+    left.bookId === right.bookId &&
+    left.accountingBasisId === right.accountingBasisId &&
+    left.accountId === right.accountId &&
+    left.side === right.side &&
+    left.currencyCode === right.currencyCode &&
+    left.amount.currency.code === right.amount.currency.code &&
+    left.amount.toMinorBigInt() === right.amount.toMinorBigInt() &&
+    left.accountingDate === right.accountingDate &&
+    left.journal.journalId === right.journal.journalId &&
+    left.journal.journalLineId === right.journal.journalLineId &&
+    left.journal.postingBatchId === right.journal.postingBatchId &&
+    sameProvenance(left.provenance, right.provenance) &&
+    left.journalRequestFingerprint === right.journalRequestFingerprint &&
+    left.postedAt === right.postedAt &&
+    left.postedBy.id === right.postedBy.id &&
+    left.postedBy.kind === right.postedBy.kind;
+}
+
 function sameSettlement(left: IntercompanySettlement, right: IntercompanySettlementInput): boolean {
   if (right === null || typeof right !== "object" ||
       !(right.amount instanceof MajikMoney) ||
       right.journalLink === null || typeof right.journalLink !== "object" ||
       right.journalLink.journal === null || typeof right.journalLink.journal !== "object" ||
-      right.provenance === null || typeof right.provenance !== "object") return false;
+      right.journalLink.amount === null || !(right.journalLink.amount instanceof MajikMoney) ||
+      right.journalLink.provenance === null || typeof right.journalLink.provenance !== "object" ||
+      right.journalLink.postedBy === null || typeof right.journalLink.postedBy !== "object" ||
+      right.provenance === null || typeof right.provenance !== "object" ||
+      right.provenance.source === null || typeof right.provenance.source !== "object" ||
+      right.provenance.capturedBy === null || typeof right.provenance.capturedBy !== "object") return false;
   return left.id === right.id &&
     left.idempotencyKey === right.idempotencyKey &&
     left.settlementReference === right.settlementReference &&
     left.settlementDate === right.settlementDate &&
     left.amount.currency.code === right.amount.currency.code &&
     left.amount.toMinorBigInt() === right.amount.toMinorBigInt() &&
-    left.provenance.eventId === right.provenance.eventId &&
-    left.provenance.sourceFingerprint === right.provenance.sourceFingerprint &&
-    left.journalLink.journal.journalId === right.journalLink.journal.journalId &&
-    left.journalLink.journal.journalLineId === right.journalLink.journal.journalLineId &&
-    left.journalLink.journal.postingBatchId === right.journalLink.journal.postingBatchId &&
-    left.journalLink.side === right.journalLink.side &&
-    left.journalLink.amount.currency.code === right.journalLink.amount.currency.code &&
-    left.journalLink.amount.toMinorBigInt() === right.journalLink.amount.toMinorBigInt() &&
-    left.journalLink.journalRequestFingerprint === right.journalLink.journalRequestFingerprint;
+    sameProvenance(left.provenance, right.provenance) &&
+    sameJournalLink(left.journalLink, right.journalLink);
 }
 
 /** Validates the complete balance snapshot and recomputes the remaining amount from its settlements. */
@@ -442,7 +477,7 @@ export function validateIntercompanyBalanceSnapshot(
   let remaining = balance.originalAmount instanceof MajikMoney ? balance.originalAmount.toMinorBigInt() : 0n;
   const settlementIds = new Set<string>();
   const idempotencyKeys = new Set<string>();
-  const eventIds = new Set<string>();
+  const eventIds = new Set<string>([balance.sourceReference.eventId]);
   for (const [index, settlement] of balance.settlements.entries()) {
     const path = "settlements[" + index + "]";
     if (settlement === null || typeof settlement !== "object") {
@@ -472,7 +507,7 @@ export function validateIntercompanyBalanceSnapshot(
   }
 
   const confirmationIds = new Set<string>();
-  const confirmationEvents = new Set<string>();
+
   for (const [index, confirmation] of balance.confirmations.entries()) {
     const path = "confirmations[" + index + "]";
     if (confirmation === null || typeof confirmation !== "object") {
@@ -486,11 +521,11 @@ export function validateIntercompanyBalanceSnapshot(
     if (!isNonEmptyString(confirmation.id, 256) || confirmationIds.has(confirmation.id)) {
       issue(issues, "duplicate", path + ".id", "Confirmation IDs must be non-empty and unique.");
     }
-    if (confirmationEvents.has(confirmation.provenance.eventId)) {
-      issue(issues, "duplicate", path + ".provenance.eventId", "Confirmation source event IDs must be unique.");
+    if (eventIds.has(confirmation.provenance.eventId)) {
+      issue(issues, "duplicate", path + ".provenance.eventId", "Source event IDs must be unique across the balance, settlements, and confirmations.");
     }
     confirmationIds.add(confirmation.id);
-    confirmationEvents.add(confirmation.provenance.eventId);
+    eventIds.add(confirmation.provenance.eventId);
     if (
       confirmation.confirmedByEntityId !== balance.counterpartyEntityId ||
       confirmation.asOfDate !== balance.asOfDate ||
@@ -576,15 +611,16 @@ export function recordIntercompanySettlement(
 function sameConfirmation(left: IntercompanyBalanceConfirmation, right: IntercompanyConfirmationInput): boolean {
   if (right === null || typeof right !== "object" ||
       !(right.confirmedAmount instanceof MajikMoney) ||
-      right.provenance === null || typeof right.provenance !== "object") return false;
+      right.provenance === null || typeof right.provenance !== "object" ||
+      right.provenance.source === null || typeof right.provenance.source !== "object" ||
+      right.provenance.capturedBy === null || typeof right.provenance.capturedBy !== "object") return false;
   return left.id === right.id &&
     left.confirmedByEntityId === right.confirmedByEntityId &&
     left.confirmedAmount.currency.code === right.confirmedAmount.currency.code &&
     left.confirmedAmount.toMinorBigInt() === right.confirmedAmount.toMinorBigInt() &&
     left.asOfDate === right.asOfDate &&
     left.status === right.status &&
-    left.provenance.eventId === right.provenance.eventId &&
-    left.provenance.sourceFingerprint === right.provenance.sourceFingerprint;
+    sameProvenance(left.provenance, right.provenance);
 }
 
 /** Appends a counterparty confirmation/dispute without changing the entity's recorded balance. */
@@ -750,11 +786,10 @@ function sameImportedBalance(left: IntercompanyBalanceSnapshot, right: Intercomp
     left.asOfDate === right.asOfDate &&
     left.originalAmount.currency.code === right.originalAmount.currency.code &&
     left.originalAmount.toMinorBigInt() === right.originalAmount.toMinorBigInt() &&
-    left.sourceReference.eventId === right.sourceReference.eventId &&
-    left.sourceReference.sourceFingerprint === right.sourceReference.sourceFingerprint &&
-    left.journalLink.journal.journalId === right.journalLink.journal.journalId &&
-    left.journalLink.journal.journalLineId === right.journalLink.journal.journalLineId &&
-    left.journalLink.journal.postingBatchId === right.journalLink.journal.postingBatchId;
+    sameProvenance(left.sourceReference, right.sourceReference) &&
+    sameJournalLink(left.journalLink, right.journalLink) &&
+    left.policy.id === right.policy.id &&
+    left.policy.version === right.policy.version;
 }
 
 /** Imports one validated balance into a ledger snapshot; identical source replay is idempotent. */
