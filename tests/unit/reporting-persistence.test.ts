@@ -42,4 +42,15 @@ describe("Wave E reporting snapshot repositories", () => {
 
     expect(await secondAdapter.reportArtifacts.get(artifact.id, 1)).toBeUndefined();
   });
+
+  it("exposes process-local Wave E repositories from each Accounting Store", async () => {
+    const { createAccountingStore } = await import("../../src/index.js");
+    const firstStore = createAccountingStore();
+    const secondStore = createAccountingStore();
+    const artifact = createReportArtifact(reportArtifactInput());
+    await firstStore.reporting.reportArtifacts.create(artifact);
+
+    expect(await firstStore.reporting.reportArtifacts.getLatest(artifact.id)).toEqual(artifact);
+    expect(await secondStore.reporting.reportArtifacts.get(artifact.id, 1)).toBeUndefined();
+  });
 });
