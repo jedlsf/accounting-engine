@@ -1,6 +1,6 @@
 # Wave H — Durable Persistence Providers and Conformance
 
-**Status:** Design specification for the next implementation wave  
+**Status:** Active design specification. SQLite plus backup/restore are merged; the current consolidated IndexedDB provider PR implements the required accounting repositories and namespace backup/restore. PostgreSQL and full provider conformance remain open.  
 **Baseline:** Wave G PR #20 merged to `main` on 31 December 2026  
 **Repository:** `jedlsf/accounting-engine`
 
@@ -20,7 +20,7 @@ Wave H targets three opt-in provider modules:
 | SQLite | Embedded and local Node deployments | Provider-native write transactions, uniqueness constraints, revision checks, migrations, and consistent database backup |
 | PostgreSQL | Server and managed relational deployments | Connection-scoped transactions, database-enforced uniqueness/locking, bounded serialization retry, and migration locking |
 
-The exact client/driver package is an implementation decision that must be checked against the supported Node/browser matrix before adoption. Provider-specific dependencies are optional and isolated; no provider SDK may become a mandatory core dependency.
+IndexedDB uses the browser/worker Web Platform API and does not add a runtime package dependency; `fake-indexeddb` is used only as a development test harness. SQLite uses Node's built-in `node:sqlite`. Provider-specific runtime modules remain isolated; no provider SDK may become a mandatory core dependency.
 
 ### Not first-party in this wave
 
