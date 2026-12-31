@@ -33,7 +33,7 @@ export async function openIndexedDBDatabase(name: string, options: IndexedDBOpen
   }
   const request = factory.open(name, version);
   const opened = await new Promise<IDBDatabase>((resolve, reject) => {
-    request.onupgradeneeded = () => createIndexedDBStores(request.result, request.transaction, request.oldVersion);
+    request.onupgradeneeded = (event) => createIndexedDBStores(request.result, request.transaction, event.oldVersion);
     request.onblocked = () => options.onBlocked?.();
     request.onerror = () => reject(request.error ?? new Error("IndexedDB database open failed."));
     request.onsuccess = () => resolve(request.result);
@@ -124,14 +124,15 @@ export function indexedDBPrefixRange(prefix: readonly (string | number)[]): IDBK
 
 async function validateMigrationLedger(database: IDBDatabase): Promise<void> {
   const transaction = database.transaction(["migrations"], "readonly");
-  const row = await requestResult(transaction.objectStore("migrations").get(INDEXEDDB_SCHEMA_VERSION)) as
-    | { readonly version?: number; readonly migrationId?: string; readonly checksum?: string }
-    | undefined;
-  await new Promise<void>((resolve, reject) => {
+  const completed = new Promise<void>((resolve, reject) => {
     transaction.oncomplete = () => resolve();
     transaction.onabort = () => reject(transaction.error ?? new Error("Migration validation transaction aborted."));
     transaction.onerror = () => reject(transaction.error ?? new Error("Migration validation transaction failed."));
   });
+  const row = await requestResult(transaction.objectStore("migrations").get(INDEXEDDB_SCHEMA_VERSION)) as
+    | { readonly version?: number; readonly migrationId?: string; readonly checksum?: string }
+    | undefined;
+  await completed;
   if (row?.version !== INDEXEDDB_SCHEMA_VERSION || row.migrationId !== INDEXEDDB_MIGRATION_ID || row.checksum !== INDEXEDDB_MIGRATION_CHECKSUM) {
     throw new AccountingPersistenceConflictError("IndexedDB migration history is missing or has a checksum mismatch.", { version: INDEXEDDB_SCHEMA_VERSION });
   }
