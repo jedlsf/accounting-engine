@@ -17,6 +17,7 @@ All notable package changes are documented here. Unreleased entries describe the
 - Checksummed IndexedDB namespace backup and validated atomic restore through the standard adapter lifecycle.
 - First-party `PostgreSQLAdapter` under the opt-in `/persistence/postgresql` subpath, with pool-injected connection-scoped transactions, ordered advisory-locked migrations, and Journal, General Ledger, Period, and Wave E/F snapshot repositories.
 - Checksummed PostgreSQL namespace backup and validated atomic restore through the standard adapter lifecycle.
+- Reusable cross-provider conformance coverage for independent adapter instances, journal idempotency, exact MajikMoney persistence, revision-bound cursors, snapshot replay/conflicts, period-close policy, and restore-failure rollback.
 - Repository-controlled Node-version CI, CodeQL, dependency-audit, and Dependabot workflow definitions.
 
 ### Changed
