@@ -256,6 +256,17 @@ function validateBackupEnvelope(
   if (backup === null || typeof backup !== "object" || Array.isArray(backup)) {
     throw persistenceValidation("backup", "The PostgreSQL backup envelope must be an object.");
   }
+  assertExactKeys(backup as unknown as Record<string, unknown>, [
+    "format",
+    "formatVersion",
+    "sourceProvider",
+    "sourceAdapterId",
+    "namespace",
+    "schemaVersion",
+    "createdAt",
+    "sha256",
+    "payload",
+  ], "backup");
   if (backup.format !== "majikah-accounting-backup" || backup.formatVersion !== 1) {
     throw persistenceValidation("backup.format", "The PostgreSQL backup format or envelope version is unsupported.");
   }
@@ -296,7 +307,11 @@ function validateBackupEnvelope(
       { backupSchemaVersion: backup.schemaVersion, supportedSchemaVersion: expectedSchemaVersion },
     );
   }
-  return payload;
+
+  // Detach the validated data from the caller before the following async migration
+  // and restore transaction; a mutable input object must not create a TOCTOU gap.
+  const detachedValue: unknown = JSON.parse(canonical);
+  return validatePayload(detachedValue, targetNamespace);
 }
 
 function validatePayload(value: unknown, expectedNamespace: string): PostgreSQLNamespaceBackupPayload {
