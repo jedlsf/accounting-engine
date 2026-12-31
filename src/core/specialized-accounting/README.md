@@ -11,8 +11,9 @@ This directory is the shared experimental foundation for Wave D specialized acco
 - Public FX contracts have moved to `../foreign-currency-accounting`; this internal prototype file no longer owns foreign-currency accounting APIs.
 - Lease accounting has moved to `../lease-accounting`; the remaining shared prototype file no longer owns lease measurement or recognition APIs.
 - Intercompany balance contracts have moved to `../intercompany-accounting`; the shared prototype no longer owns intercompany balance, confirmation, settlement, or matching APIs (merged PR #33).
-- Consolidation Accounting has moved to `../consolidation-accounting` as a proposed public module in PR #34; this shared prototype no longer owns consolidation-scope or balance-projection APIs.
-- Restricted/unrestricted fund definition and source-linked movement balance aggregation.
+- Consolidation Accounting moved to `../consolidation-accounting` as a merged public module in PR #34; this shared prototype no longer owns consolidation-scope or balance-projection APIs.
+- Fund Accounting is being extracted to `../fund-accounting` as a proposed public module in PR #35; this shared prototype no longer owns fund definitions or fund-balance aggregation.
+- Fund definition and movement balance aggregation have moved to `../fund-accounting` in proposed PR #35.
 - Caller-supplied government budget-control snapshots with exact arithmetic over appropriation, allotment, obligation and disbursement balances; no authoritative budget-source integration or COA/PAG reporting.
 - Metadata-only specialized framework and regulatory-overlay catalogues with exact-ID lookups.
 - Report-artifact evidence manifest creation; `submitted-by-consumer` is consumer-provided evidence, not regulator acceptance.
@@ -28,7 +29,7 @@ These are prototypes and validation helpers only. The tax recorder accepts an ex
 - Consolidation ownership is now in `../consolidation-accounting`; nested groups, legal-control determinations, ownership/NCI, generated translation/elimination workflows and consolidated statements remain separate future work.
 - Integrate authoritative government budget-source versions, adjustments/reversions, agency/account mappings and COA/PAG reporting; current budget calculations only use caller-supplied snapshots.
 - Add curated root/package exports only after each domain contract is stable, tested and verified through a packed consumer.
-- Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), and Intercompany Accounting (PR #33) are merged public Wave D domains. Consolidation Accounting is extracted into `../consolidation-accounting` and added to the curated root/package export map in proposed PR #34. Final typecheck, tests, build and packed-consumer verification remain pending. Other unfinished specialist domains remain internal until their complete implementation and verification gates are satisfied.
+- Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33), and Consolidation Accounting (PR #34) are merged public Wave D domains. Fund Accounting is extracted into `../fund-accounting` and added to the curated root/package export map in proposed PR #35. Typecheck, tests, build and packed-consumer verification remain pending. Government, tax and industry prototypes remain internal until their complete implementation and verification gates are satisfied.
 - Add API Reference entries and public examples only after a packed-consumer import passes.
 
 ## Ownership and non-goals
