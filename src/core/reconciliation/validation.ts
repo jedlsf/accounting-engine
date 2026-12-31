@@ -89,8 +89,11 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
       if (!isAccountingIdentifier(item.accountId)) add(issues, "invalid-format", path + ".accountId", "Source control-account ID is malformed.");
       if (!isValidAccountingDate(item.accountingDate)) {
         add(issues, "invalid-format", path + ".accountingDate", "Source accounting date is invalid.");
-      } else if (scope !== undefined && scope !== null && scope !== null && item.accountingDate > scope.asOfDate) {
+      } else if (scope !== undefined && scope !== null && item.accountingDate > scope.asOfDate) {
         add(issues, "out-of-range", path + ".accountingDate", "Source item accounting date is after the selected as-of date.");
+      } else if (scope !== undefined && scope !== null && input.mode === "period-movement" &&
+          (item.accountingDate < scope.periodStartDateInclusive || item.accountingDate >= scope.periodEndDateExclusive)) {
+        add(issues, "out-of-range", path + ".accountingDate", "Period-movement source items must fall inside the selected period.");
       }
       if (!isNonEmptyString(item.currencyCode, 3) || item.currencyCode.length !== 3) {
         add(issues, "invalid-format", path + ".currencyCode", "Source currency must be a three-character code.");
@@ -118,8 +121,9 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
     if (!Number.isSafeInteger(history.projectionRevision) || history.projectionRevision < 0) {
       add(issues, "out-of-range", "ledgerHistory.projectionRevision", "General Ledger projection revision must be a non-negative safe integer.");
     }
-    if (!isNonEmptyString(history.sourceHistoryFingerprint, 256)) {
-      add(issues, "required", "ledgerHistory.sourceHistoryFingerprint", "Accounting Actuals source-history fingerprint is required.");
+    // Accounting Actuals retains canonical serialized source history here; it is not a short digest.
+    if (typeof history.sourceHistoryFingerprint !== "string" || history.sourceHistoryFingerprint.length === 0) {
+      add(issues, "required", "ledgerHistory.sourceHistoryFingerprint", "Accounting Actuals source-history payload is required.");
     }
     if (!["unadjusted", "adjusted", "post-closing"].includes(history.stage)) {
       add(issues, "unsupported-value", "ledgerHistory.stage", "Accounting Actuals Trial Balance stage is unsupported.");
