@@ -123,7 +123,7 @@ export class SQLiteJournalRepository implements JournalRepository {
           actualVersion: current.version,
         });
       }
-      if (current.status === "posted" || current.status === "reversed" ||
+      if (current.value.status === "posted" || current.value.status === "reversed" ||
           journal.status === "posted" || journal.status === "reversed" ||
           journal.posting !== undefined ||
           journalContentFingerprint(current.value) !== journalContentFingerprint(journal) ||
