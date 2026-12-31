@@ -164,7 +164,7 @@ export type IntercompanyLedgerSnapshotInput = Omit<IntercompanyLedgerSnapshot, "
 /** Result from importing a source balance into an immutable ledger snapshot. */
 export interface IntercompanyBalanceIngestionResult {
   readonly ledger: IntercompanyLedgerSnapshot;
-  readonly outcome: "imported" | "replayed";
+  readonly outcome: "imported" | "updated" | "replayed";
 }
 
 /** Resource limits for caller-supplied intercompany histories. */
