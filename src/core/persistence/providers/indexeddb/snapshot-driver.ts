@@ -43,15 +43,20 @@ export class IndexedDBPersistenceSnapshotStorageDriver implements PersistenceSna
         },
         readLatest: async (collection, id) => {
           validateSnapshotKey(collection, id, 1);
-          const rows = await transaction.getAllFromIndex<{ readonly payloadJson: string; readonly version: number }>(
+          let latest: { readonly payloadJson: string; readonly version: number } | undefined;
+          await transaction.iterate<{ readonly payloadJson: string; readonly version: number }>(
             "snapshots",
             "byIdentity",
             IDBKeyRange.bound(
               [this.namespace, collection, id, 1],
               [this.namespace, collection, id, Number.MAX_SAFE_INTEGER],
             ),
+            "prev",
+            (row) => {
+              latest = row;
+              return false;
+            },
           );
-          const latest = rows[rows.length - 1];
           return latest === undefined ? undefined : decodeIndexedDBSnapshot(latest.payloadJson);
         },
         insert: async (collection, id, version, snapshot) => {
