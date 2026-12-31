@@ -16,6 +16,8 @@ class ScriptedPostgreSQLPool implements PostgreSQLPool {
   public connectionCount = 0;
   public releaseCount = 0;
   public serializationFailuresRemaining = 0;
+  public rollbackFailuresRemaining = 0;
+  public releaseWithErrorCount = 0;
 
   public async query(
     sql: string,
@@ -28,8 +30,9 @@ class ScriptedPostgreSQLPool implements PostgreSQLPool {
     this.connectionCount += 1;
     return {
       query: async (sql, parameters = []) => this.execute(sql, parameters),
-      release: () => {
+      release: (error) => {
         this.releaseCount += 1;
+        if (error !== undefined) this.releaseWithErrorCount += 1;
       },
     };
   }
@@ -41,6 +44,12 @@ class ScriptedPostgreSQLPool implements PostgreSQLPool {
     _parameters: PostgreSQLParameter[],
   ): Promise<PostgreSQLQueryResult> {
     this.statements.push(sql);
+    if (sql === "ROLLBACK" && this.rollbackFailuresRemaining > 0) {
+      this.rollbackFailuresRemaining -= 1;
+      const error = new Error("connection lost during rollback") as Error & { code: string };
+      error.code = "08006";
+      throw error;
+    }
     if (sql.startsWith("UPDATE retry_probe") && this.serializationFailuresRemaining > 0) {
       this.serializationFailuresRemaining -= 1;
       const error = new Error("serialization failure") as Error & { code: string };
@@ -102,6 +111,20 @@ describe("PostgreSQL persistence driver", () => {
     expect(pool.releaseCount).toBe(2);
     expect(pool.statements.filter((statement) => statement === "ROLLBACK")).toHaveLength(1);
     expect(pool.statements.filter((statement) => statement === "COMMIT")).toHaveLength(1);
+  });
+
+  it("discards a pooled connection when rollback fails", async () => {
+    const pool = new ScriptedPostgreSQLPool();
+    pool.serializationFailuresRemaining = 1;
+    pool.rollbackFailuresRemaining = 1;
+    const database = new PostgreSQLDatabase(pool, { maxTransactionRetries: 0, retryDelayMs: 0 });
+
+    await expect(database.transaction(async (transaction) => {
+      await transaction.run("UPDATE retry_probe SET revision = revision + 1 WHERE id = ?", ["one"]);
+    }, { mode: "immediate" })).rejects.toMatchObject({ code: "40001" });
+
+    expect(pool.releaseCount).toBe(1);
+    expect(pool.releaseWithErrorCount).toBe(1);
   });
 
   it("rejects transaction handles retained after the callback completes", async () => {
