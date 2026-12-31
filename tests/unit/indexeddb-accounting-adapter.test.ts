@@ -1,0 +1,220 @@
+import "fake-indexeddb/auto";
+import { MajikMoney } from "@thezelijah/majik-money";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  AccountingPersistenceConflictError,
+  AccountingPersistenceCursorError,
+  AccountingPeriodPostingError,
+  createAccountingIdentifier,
+  createAccountingPeriodControl,
+  createAccountingStore,
+  parseAccountingInstant,
+  prepareJournalPostingBatch,
+  softCloseAccountingPeriod,
+} from "../../src/index.js";
+import {
+  IndexedDBAdapter,
+  IndexedDBPersistenceSnapshotStorageDriver,
+  openIndexedDBDatabase,
+  runIndexedDBTransaction,
+} from "../../src/core/persistence/providers/indexeddb/index.js";
+import { phase3Audit, phase3CreateApproved, phase3Fixture, phase3PostJournal } from "./phase3-fixtures.js";
+
+let databaseSequence = 0;
+const openDatabases: IDBDatabase[] = [];
+
+function nextDatabaseName(): string {
+  databaseSequence += 1;
+  return "accounting-engine-indexeddb-test-" + databaseSequence;
+}
+
+async function openTestDatabase(name: string): Promise<IDBDatabase> {
+  const database = await openIndexedDBDatabase(name);
+  openDatabases.push(database);
+  return database;
+}
+
+afterEach(() => {
+  for (const database of openDatabases.splice(0)) database.close();
+});
+
+describe("IndexedDB AccountingPersistenceAdapter", () => {
+  it("opens the versioned schema and validates the migration ledger", async () => {
+    const name = nextDatabaseName();
+    const database = await openTestDatabase(name);
+    expect(database.objectStoreNames.contains("domainSnapshots")).toBe(true);
+    expect(database.objectStoreNames.contains("generalLedgerPostings")).toBe(true);
+
+    await runIndexedDBTransaction(database, ["migrations"], "readwrite", async (transaction) => {
+      const row = await transaction.get<{
+        readonly version: number;
+        readonly migrationId: string;
+        readonly checksum: string;
+      }>("migrations", 1);
+      if (row === undefined) throw new Error("Expected the first migration row.");
+      await transaction.put("migrations", { ...row, checksum: "tampered" });
+    });
+
+    database.close();
+    openDatabases.splice(openDatabases.indexOf(database), 1);
+    await expect(openIndexedDBDatabase(name)).rejects.toThrow("checksum mismatch");
+  });
+
+  it("preserves exact MajikMoney values in the shared Wave E/F snapshot driver", async () => {
+    const database = await openTestDatabase(nextDatabaseName());
+    const driver = new IndexedDBPersistenceSnapshotStorageDriver(database, { namespace: "tenant-snapshots" });
+    const amount = MajikMoney.fromMinor("900719925474099312345678901234567890", "PHP");
+
+    await driver.transaction(async (transaction) => {
+      await transaction.insert("report-artifacts", "artifact:exact-money", 1, {
+        id: "artifact:exact-money",
+        version: 1,
+        amount,
+      });
+    });
+    const latest = await driver.transaction((transaction) =>
+      transaction.readLatest("report-artifacts", "artifact:exact-money"));
+    expect(latest).toMatchObject({ id: "artifact:exact-money", version: 1 });
+    const stored = latest as { readonly amount: MajikMoney };
+    expect(stored.amount).toBeInstanceOf(MajikMoney);
+    expect(stored.amount.toMinorString()).toBe("900719925474099312345678901234567890");
+    expect(stored.amount.currency.code).toBe("PHP");
+  });
+
+  it("commits journal posting and reversal-safe ledger projection atomically across adapter instances", async () => {
+    const name = nextDatabaseName();
+    const firstDatabase = await openTestDatabase(name);
+    const secondDatabase = await openTestDatabase(name);
+    const firstAdapter = new IndexedDBAdapter(firstDatabase, {
+      namespace: "tenant-indexeddb",
+      closeDatabaseOnClose: true,
+    });
+    const secondAdapter = new IndexedDBAdapter(secondDatabase, {
+      namespace: "tenant-indexeddb",
+      closeDatabaseOnClose: true,
+    });
+    const store = createAccountingStore({ adapter: firstAdapter });
+    const secondStore = createAccountingStore({ adapter: secondAdapter });
+
+    try {
+      const { context, chart } = phase3Fixture();
+      const approved = await phase3CreateApproved(store, {
+        id: "journal:indexeddb-concurrent",
+        context,
+        chart,
+        debitMinor: "900719925474099312345678901234567890",
+        creditMinor: "900719925474099312345678901234567890",
+      });
+      const batch = prepareJournalPostingBatch({
+        id: createAccountingIdentifier("posting-batch", "batch:indexeddb-concurrent"),
+        idempotencyKey: "key:indexeddb-concurrent",
+        occurredAt: parseAccountingInstant("2026-12-30T13:00:00+08:00"),
+        actor: { id: "posting-service", kind: "service" },
+        source: { system: "indexeddb-tests", type: "journal", identifier: "indexeddb-concurrent" },
+        items: [{ journal: approved, context, chart }],
+      });
+
+      const [first, replay] = await Promise.all([
+        store.journals.commitBatch(batch),
+        secondStore.journals.commitBatch(batch),
+      ]);
+      expect([first.outcome, replay.outcome].sort()).toEqual(["committed", "replayed"]);
+      await store.projectJournalBatch(first.outcome === "committed" ? first : replay);
+
+      const persisted = await secondStore.journals.getJournal(context.ledgerBook.id, approved.id);
+      expect(persisted?.status).toBe("posted");
+      expect(persisted?.lines[0]?.amount.toMinorString()).toBe("900719925474099312345678901234567890");
+
+      const page = await secondStore.generalLedger.queryPostings({
+        bookId: context.ledgerBook.id,
+        accountingPeriodId: context.accountingPeriod.id,
+        limit: 1,
+      });
+      expect(page.items).toHaveLength(1);
+      expect(page.items[0]?.amount).toBeInstanceOf(MajikMoney);
+      expect(page.items[0]?.amount.toMinorString()).toBe("900719925474099312345678901234567890");
+      expect(page.nextCursor).toBeDefined();
+
+      const staleCursor = page.nextCursor;
+      await phase3PostJournal(store, {
+        id: "journal:indexeddb-second",
+        context,
+        chart,
+      });
+      await expect(secondStore.generalLedger.queryPostings({
+        bookId: context.ledgerBook.id,
+        limit: 1,
+        cursor: staleCursor,
+      })).rejects.toBeInstanceOf(AccountingPersistenceCursorError);
+
+      expect((await secondStore.generalLedger.queryPostings({ bookId: context.ledgerBook.id })).items).toHaveLength(4);
+      expect(await secondStore.generalLedger.getProjectionRevision(context.ledgerBook.id)).toBe(2);
+      expect(firstAdapter.capabilities.crossProcessConcurrency).toBe(false);
+      expect(firstAdapter.capabilities.backupRestore).toBe(false);
+    } finally {
+      await firstAdapter.close();
+      await secondAdapter.close();
+    }
+  });
+
+  it("enforces period close policy inside the journal posting transaction", async () => {
+    const database = await openTestDatabase(nextDatabaseName());
+    const adapter = new IndexedDBAdapter(database, { namespace: "tenant-period-close" });
+    const store = createAccountingStore({ adapter });
+
+    try {
+      const { context, chart } = phase3Fixture();
+      const control = createAccountingPeriodControl({
+        id: createAccountingIdentifier("period-control", "period-control:indexeddb"),
+        period: context.accountingPeriod,
+        audit: phase3Audit("indexeddb-period-control"),
+      });
+      await store.periods.createControl(control);
+      const softClosed = softCloseAccountingPeriod(control, {
+        actor: { id: "controller", kind: "user" },
+        occurredAt: parseAccountingInstant("2026-12-30T12:00:00+08:00"),
+        reason: "The normal posting window has ended.",
+      });
+      await store.periods.appendControl(softClosed, control.version);
+      await expect(store.periods.appendControl(softClosed, control.version)).rejects.toBeInstanceOf(AccountingPersistenceConflictError);
+
+      const approved = await phase3CreateApproved(store, {
+        id: "journal:indexeddb-soft-close",
+        context,
+        chart,
+      });
+      const batch = prepareJournalPostingBatch({
+        id: createAccountingIdentifier("posting-batch", "batch:indexeddb-soft-close"),
+        idempotencyKey: "key:indexeddb-soft-close",
+        occurredAt: parseAccountingInstant("2026-12-30T12:05:00+08:00"),
+        actor: { id: "posting-service", kind: "service" },
+        source: { system: "indexeddb-tests", type: "journal", identifier: "indexeddb-soft-close" },
+        items: [{ journal: approved, context, chart }],
+      });
+
+      await expect(store.journals.commitBatch(batch)).rejects.toBeInstanceOf(AccountingPeriodPostingError);
+      expect((await store.journals.getJournal(context.ledgerBook.id, approved.id))?.status).toBe("approved");
+      expect(await store.journals.getRevision(context.ledgerBook.id)).toBe(3);
+    } finally {
+      await adapter.close();
+    }
+  });
+
+  it("aborts all writes when a native transaction callback fails", async () => {
+    const database = await openTestDatabase(nextDatabaseName());
+    const error = new Error("injected transaction failure");
+    await expect(runIndexedDBTransaction(database, ["revisions"], "readwrite", async (transaction) => {
+      await transaction.put("revisions", {
+        namespace: "tenant-rollback",
+        collection: "journals",
+        scopeId: "book:rollback",
+        revision: 1,
+      });
+      throw error;
+    })).rejects.toBe(error);
+
+    const row = await runIndexedDBTransaction(database, ["revisions"], "readonly", (transaction) =>
+      transaction.get("revisions", ["tenant-rollback", "journals", "book:rollback"]));
+    expect(row).toBeUndefined();
+  });
+});
