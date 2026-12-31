@@ -139,6 +139,9 @@ export class NodeSQLiteDatabase implements SQLiteDatabase {
   ): Promise<T> {
     return this.enqueue(async () => {
       this.assertOpen();
+      if (options === null || !["deferred", "immediate", "exclusive"].includes(options.mode)) {
+        throw new TypeError("SQLite transaction mode must be deferred, immediate, or exclusive.");
+      }
       this.database.exec("BEGIN " + options.mode.toUpperCase());
       let transactionActive = true;
       const assertTransactionActive = (): void => {
