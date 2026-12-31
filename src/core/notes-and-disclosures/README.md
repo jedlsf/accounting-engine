@@ -1,6 +1,6 @@
 # Notes and Disclosures
 
-> **Status:** Initial structured assembly capability implemented. Framework-pack applicability, statutory disclosure catalogues, complete disclosure generation and professional-review evidence remain separate work.
+> **Status:** Structured assembly and a separate caller-maintained disclosure coverage assessment are implemented. Official authority catalogues, framework applicability, complete statutory disclosure generation and professional-review evidence remain separate work.
 
 ## Ownership
 
@@ -29,7 +29,13 @@ Import from the package root or @thezelijah/accounting-engine/notes-and-disclosu
 - **Professional judgment:** stores preparer identity/time, narrative and evidence. Reviewer identity/time are an optional pair; an unreviewed judgment places the assembly in requires-review.
 - **Unsupported:** stores a reason and the caller's required/optional flag. A required unsupported section places the assembly in incomplete.
 
-An assembly without required unsupported sections or pending judgment reviews has status assembled. This status describes assembly workflow only. Every result has coverageAssessment: not-assessed; it never means that all framework or regulator disclosures have been identified or met.
+An assembly without required unsupported sections or pending judgment reviews has status assembled. This status describes assembly workflow only. Every assembly retains `coverageAssessment: not-assessed`; the separate `assessDisclosureCoverage` function evaluates an exact caller-maintained requirement set. Its `complete` result means all required entries in that supplied set passed, not that all legal/framework disclosures have been identified or met.
+
+## Disclosure coverage assessment
+
+Provide a versioned requirement set with the exact selected framework profile and accounting-basis versions, jurisdiction, entity class, effective window, authority source/version, catalogue revision, reviewer identity/time, and exact note number/required section kinds. The assessor validates those fields against one disclosure assembly and report as-of date, then reports missing notes/sections, unsupported sections, optional omissions, and unreviewed professional judgments.
+
+The SDK does not retrieve or authenticate the authority, determine legal applicability, decide that the catalogue is complete, or certify PFRS/IFRS/regulatory compliance. The owner of the requirement set remains responsible for source research, amendments, applicability, maintenance and qualified review.
 
 ## Source and snapshot rules
 
@@ -45,16 +51,17 @@ This module does not:
 - Invent missing facts or professional judgments.
 - Generate complete statutory note prose, certify disclosure completeness, render PDF/XBRL/spreadsheets, or submit filings.
 - Create audit requests, issue an auditor opinion, or represent a report as independently audited.
-- Persist assemblies; storage remains the consuming application's responsibility.
+- Authenticate authority, source data, reviewer credentials, or legal completeness.
+- Persist assemblies; storage is exposed through `store.reporting.disclosureAssemblies` and `store.reporting.disclosureAssessments`, but the default repositories are process-local in-memory and non-durable.
 
-Framework profiles in the current Framework Support catalogue are metadata-only. Framework-specific applicability and reviewed disclosure catalogues must be implemented and tested before any standards-specific coverage claim.
+Framework profiles in the current Framework Support catalogue remain metadata-only. The coverage assessor can evaluate a separately curated caller-owned requirement set; source-backed applicability rules and authoritative catalogues must still be implemented and reviewed before standards-specific coverage claims.
 
 ## Related domains
 
 - Financial Reporting provides the complete statement projection, selected comparative column, source metadata, note links and policy snapshots.
 - Financial Accounting provides approved policy-reference snapshots; this module does not interpret their requirements.
 - Framework Support provides the selected framework/basis metadata snapshot; it does not determine disclosure applicability.
-- Future Audit Support may consume immutable disclosure assemblies as evidence, but this module does not implement an audit workflow.
+- Audit Support can retain references to immutable disclosure assemblies as evidence, but it does not implement an audit workflow.
 
 ## Agent routing
 
