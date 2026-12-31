@@ -124,6 +124,14 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
     if (!isNonEmptyString(history.sourceHistoryFingerprint, 256)) {
       add(issues, "required", "ledgerHistory.sourceHistoryFingerprint", "Accounting Actuals source-history fingerprint is required.");
     }
+    if (!["unadjusted", "adjusted", "post-closing"].includes(history.stage)) {
+      add(issues, "unsupported-value", "ledgerHistory.stage", "Accounting Actuals Trial Balance stage is unsupported.");
+    }
+    if (history.chartOfAccounts === undefined || history.chartOfAccounts === null ||
+        !isAccountingIdentifier(history.chartOfAccounts.id) ||
+        !Number.isSafeInteger(history.chartOfAccounts.version) || history.chartOfAccounts.version < 1) {
+      add(issues, "invalid-value", "ledgerHistory.chartOfAccounts", "Exact chart-of-accounts identifier and version are required.");
+    }
     if (history.complete !== true || history.reconciliationStatus !== "reconciled") {
       add(issues, "inconsistent", "ledgerHistory", "Reconciliation requires a complete Accounting Actuals snapshot whose journal history and General Ledger projection were verified as reconciled.");
     }
@@ -144,16 +152,26 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
         typeof history.trialBalance !== "object") {
       add(issues, "required", "ledgerHistory.trialBalance", "Accounting Actuals must contain its Trial Balance snapshot.");
     } else {
-      if (!Array.isArray(history.trialBalance.rows)) {
+      const balance = history.trialBalance;
+      if (balance.bookId !== history.bookId ||
+          balance.accountingPeriodId !== history.accountingPeriodId ||
+          balance.periodStartDateInclusive !== history.periodStartDateInclusive ||
+          balance.periodEndDateExclusive !== history.periodEndDateExclusive ||
+          balance.asOfDate !== history.asOfDate ||
+          balance.stage !== history.stage) {
+        add(issues, "inconsistent", "ledgerHistory.trialBalance", "Trial Balance scope and stage must match the Accounting Actuals snapshot.");
+      }
+      if (!Array.isArray(balance.rows)) {
         add(issues, "required", "ledgerHistory.trialBalance.rows", "Trial Balance account rows must be an array.");
-      } else if (history.trialBalance.rows.length > RECONCILIATION_LIMITS.maxSourceItems) {
+      } else if (balance.rows.length > RECONCILIATION_LIMITS.maxSourceItems) {
         add(issues, "resource-limit", "ledgerHistory.trialBalance.rows", "Trial Balance row count exceeds the configured maximum.");
       }
-      const queryScope = history.trialBalance.queryScope;
+      const queryScope = balance.queryScope;
       if (queryScope === undefined || queryScope === null || typeof queryScope !== "object") {
         add(issues, "required", "ledgerHistory.trialBalance.queryScope", "Trial Balance query scope is required.");
       } else if (queryScope.accountFilterApplied ||
           queryScope.dimensionFilterCount > 0 ||
+          !Array.isArray(queryScope.groupByDimensionIds) ||
           queryScope.groupByDimensionIds.length > 0 ||
           queryScope.includeZeroBalances !== true) {
         add(issues, "inconsistent", "ledgerHistory.trialBalance.queryScope", "Accounting Actuals must contain a complete, unfiltered, ungrouped Trial Balance including zero-balance accounts.");
