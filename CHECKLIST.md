@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes Wave G PR #20 at `958afc1ad08de8484e25f705125fe2ddbd30168a16a5fb71a8b5f4b957eb5033` (31 December 2026). Wave G establishes the extensible adapter framework and production-verification foundation; durable provider implementations remain outstanding.
+> **Baseline:** `main` includes Wave H PR #23 at `821033cd05c656822100221e7bd7734b860801515ed996b7a3aecd45d3633205` (31 December 2026). PR #23 adds the first-party SQLite AccountingPersistenceAdapter. This branch adds namespace-scoped logical backup and restore; full durable-provider conformance, IndexedDB, and PostgreSQL remain outstanding.
 
 ## 1. Current progress snapshot
 
@@ -180,7 +180,7 @@
 
 Wave G is complete as an adapter-framework milestone. It does not establish durable storage, cross-process guarantees, or production readiness for any database provider.
 
-### Wave H implementation progress — SQLite adapter PR
+### Wave H implementation progress — SQLite adapter and recovery hardening
 
 - [x] Add an opt-in SQLite connection/transaction contract with an explicit provider-native IMMEDIATE transaction requirement.
 - [x] Add namespace-scoped Wave E/F snapshot storage and checksummed v1/v2 migrations.
@@ -190,20 +190,25 @@ Wave G is complete as an adapter-framework milestone. It does not establish dura
 - [x] Compose the repositories and Wave E/F snapshot driver in `SQLiteAdapter extends BaseAdapter`.
 - [x] Add an optional Node.js built-in `node:sqlite` runtime binding without a third-party native dependency.
 - [x] Author real-database integration tests for connection reopen/persistence, namespace isolation, period-close enforcement, and native transaction rollback.
-- [ ] Run the full manual check and real SQLite test suite on Node 22.12 (with `--experimental-sqlite`), Node 24, and Node 26.
-- [ ] Add consistent backup/restore, backup checksums, and recovery operations.
+- [x] Add namespace-scoped logical backup using one consistent SQLite read transaction.
+- [x] Include every SQLite-owned namespace table, deterministic ordering, exact migration identifiers/checksums, and a canonical SHA-256 payload digest.
+- [x] Validate backup envelope, exact namespace, strict row shapes, embedded snapshot JSON, schema version, row/byte ceilings, and migration checksums before restore.
+- [x] Restore by replacing only the selected namespace inside one native `IMMEDIATE` transaction; preserve unrelated namespaces and the database-wide migration ledger.
+- [x] Wire backup/restore through `BaseAdapter.createBackup()` and `restoreBackup()` and advertise the capability only when both lifecycle methods exist.
+- [x] User confirmed `npm run check` and the test suite passed after merging SQLite adapter PR #23.
+- [ ] Run the new backup/restore integration tests and full `npm run check` on the final PR head.
 - [ ] Complete independent-connection, multi-process, contention, and full adapter conformance testing before claiming provider production readiness.
-- [ ] Implement PostgreSQL and IndexedDB providers.
-- [ ] Manually run typecheck, full tests, build, packed-consumer checks, and real-provider integration tests on the final PR head. New CI workflows are intentionally out of scope.
+- [ ] Implement full IndexedDB and PostgreSQL AccountingPersistenceAdapters.
 
-The SQLite repository implementation and real-database tests are authored, but they have not been executed in this environment. The provider is not yet certified by the full durable-provider conformance suite and does not implement backup/restore.
+SQLite backup/restore is a logical namespace export, not a raw database/WAL snapshot. Restore requires the exact installed schema version and does not encrypt, store, or schedule backup files. Full independent-connection and durable-provider conformance evidence remains outstanding.
 
 
 ## 10. Current verification record
 
 - [x] GitHub Actions `npm ci` and `npm run check` passed on Node 22.12.0, 24.x, and 26.x for PR #20 head `c4f27a7` ([CI run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608753)).
 - [x] GitHub Actions CodeQL analysis passed for PR #20 head `c4f27a7` ([CodeQL run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608770)).
-- [ ] Re-run verification after any subsequent implementation changes; local Windows checkout verification remains outstanding.
+- [x] User confirmed all tests and `npm run check` passed on merged PR #23 (SQLite adapter).
+- [ ] Re-run verification after the subsequent backup/restore implementation changes; those changes still require manual verification.
 - [x] Current main checklist marks `npm run check` and packed-tarball consumer verification complete.
 - [x] Latest main commit has a successful Socket Security project report.
 - [x] Add GitHub Actions so checks are repeatable; workflow presence does not itself configure repository branch protection or required checks.
@@ -212,15 +217,15 @@ The SQLite repository implementation and real-database tests are authored, but t
 
 ## 11. Recommended next implementation PR
 
-**Wave H — durable IndexedDB, SQLite, and PostgreSQL providers with provider-specific conformance.**
+**Wave H — first-party IndexedDB AccountingPersistenceAdapter.**
 
-Wave G provides the common `BaseAdapter` extension surface and a transactional snapshot driver. Wave H must implement first-party durable adapters under opt-in persistence subpaths, backed by provider-native transactions and migrations. Each provider must implement the Journal, General Ledger, Period, Wave E reporting-snapshot, and Wave F jurisdiction/pack persistence contracts (or explicitly document any supported subset without claiming complete Accounting Store support).
+Wave G provides the common `BaseAdapter` extension surface and a transactional snapshot driver. Wave H now has a first-party SQLite adapter with logical namespace backup and atomic restore in this branch. The next provider slice is IndexedDB under an opt-in persistence subpath, backed by native object-store transactions and cross-tab transaction semantics. It must implement the Journal, General Ledger, Period, Wave E reporting-snapshot, and Wave F jurisdiction/pack contracts (or explicitly document a narrower surface without claiming complete Accounting Store support). PostgreSQL follows as a separate provider slice.
 
 The conformance suite must verify the actual provider boundary, including concurrent independent adapter instances, atomic posting and reversal, book-scoped idempotency, optimistic snapshots, period-close enforcement, stable cursors, projection replacement/rebuild, snapshot replay/conflict behavior, ordered checksummed migrations, consistent backup, checksum validation, restore, and recovery. A mock, in-memory test double, or capability declaration is not provider conformance evidence.
 
 Provider dependencies must remain optional and isolated behind provider-specific subpaths. The package root and `/persistence` entrypoint must not eagerly load browser or database SDKs. Supabase may use the PostgreSQL adapter only where the selected Supabase connection interface demonstrably satisfies its contract; AWS, GCP, Firebase, MongoDB, and other services remain consumer-owned `BaseAdapter` implementations unless a separate first-party adapter is later justified.
 
-The current `main` branch has CodeQL analysis but no conventional `.github/workflows/ci.yml`; Wave H restores Node-matrix CI and records successful checks on the final head. No durable provider may be advertised as supported or production-ready until its conformance run and operational guidance are complete.
+Automated CI expansion remains outside this implementation scope; the required checks are run manually on each final PR head. No durable provider may be advertised as production-ready until its actual transaction, concurrency, migration, backup/restore, recovery, and operational conformance evidence is complete.
 
 **Why this is next:** the current SDK can be extended safely but still defaults to process-local memory. Durable storage is the next blocking infrastructure capability for reliable persistence across process restarts, concurrent workers, and real deployments.
 
