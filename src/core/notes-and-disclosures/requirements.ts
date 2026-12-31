@@ -170,14 +170,18 @@ export function validateDisclosureCoverageAssessmentInput(
   }
   if (!isAccountingIdentifier(set.id)) add(issues, "invalid-format", "requirementSet.id", "Requirement-set identifier is malformed.");
   if (!Number.isSafeInteger(set.version) || set.version < 1) add(issues, "out-of-range", "requirementSet.version", "Requirement-set version must be positive.");
-  if (set.frameworkProfile === undefined || set.frameworkProfile === null ||
-      !isNonEmptyString(set.frameworkProfile.id, 128) ||
-      !Number.isSafeInteger(set.frameworkProfile.version) || set.frameworkProfile.version < 1) {
+  const frameworkProfile = set.frameworkProfile;
+  const frameworkProfileValid = frameworkProfile !== undefined && frameworkProfile !== null &&
+    isNonEmptyString(frameworkProfile.id, 128) &&
+    Number.isSafeInteger(frameworkProfile.version) && frameworkProfile.version > 0;
+  if (!frameworkProfileValid) {
     add(issues, "invalid-value", "requirementSet.frameworkProfile", "Exact framework profile identifier and version are required.");
   }
-  if (set.accountingBasis === undefined || set.accountingBasis === null ||
-      !isNonEmptyString(set.accountingBasis.id, 128) ||
-      !Number.isSafeInteger(set.accountingBasis.version) || set.accountingBasis.version < 1) {
+  const accountingBasis = set.accountingBasis;
+  const accountingBasisValid = accountingBasis !== undefined && accountingBasis !== null &&
+    isNonEmptyString(accountingBasis.id, 128) &&
+    Number.isSafeInteger(accountingBasis.version) && accountingBasis.version > 0;
+  if (!accountingBasisValid) {
     add(issues, "invalid-value", "requirementSet.accountingBasis", "Exact accounting-basis identifier and version are required.");
   }
   if (!isNonEmptyString(set.jurisdictionCode, 32)) add(issues, "required", "requirementSet.jurisdictionCode", "Jurisdiction code is required.");
@@ -186,13 +190,16 @@ export function validateDisclosureCoverageAssessmentInput(
   if (set.effectiveToExclusive !== undefined && !isValidAccountingDate(set.effectiveToExclusive)) {
     add(issues, "invalid-format", "requirementSet.effectiveToExclusive", "Requirement-set exclusive end date is invalid.");
   }
-  if (set.effectiveToExclusive !== undefined && set.effectiveToExclusive <= set.effectiveFrom) {
+  const effectiveFromValid = isValidAccountingDate(set.effectiveFrom);
+  if (set.effectiveToExclusive !== undefined && effectiveFromValid &&
+      isValidAccountingDate(set.effectiveToExclusive) && set.effectiveToExclusive <= set.effectiveFrom) {
     add(issues, "inconsistent", "requirementSet.effectiveToExclusive", "Requirement-set end date must be after its effective-from date.");
   }
   validateSource(set.authoritySource, "requirementSet.authoritySource", issues, true);
   if (!isNonEmptyString(set.sourceRevision, 128)) add(issues, "required", "requirementSet.sourceRevision", "Requirement source revision is required.");
   validateActor(set.reviewedBy, "requirementSet.reviewedBy", issues);
   if (!isValidAccountingInstant(set.reviewedAt)) add(issues, "invalid-format", "requirementSet.reviewedAt", "Requirement-set review timestamp is invalid.");
+  validateAudit(set.audit, "requirementSet.audit", issues);
 
   if (!Array.isArray(set.requirements) || set.requirements.length === 0) {
     add(issues, "required", "requirementSet.requirements", "At least one disclosure requirement is required.");
@@ -201,8 +208,12 @@ export function validateDisclosureCoverageAssessmentInput(
   }
   const ids = new Set<string>();
   const codes = new Set<string>();
-  for (const [index, requirement] of (set.requirements ?? []).slice(0, 500).entries()) {
+  for (const [index, requirement] of (Array.isArray(set.requirements) ? set.requirements : []).slice(0, 500).entries()) {
     const path = `requirementSet.requirements[${index}]`;
+    if (requirement === undefined || requirement === null || typeof requirement !== "object") {
+      add(issues, "required", path, "Disclosure requirement must be an object.");
+      continue;
+    }
     if (!isAccountingIdentifier(requirement.id)) add(issues, "invalid-format", path + ".id", "Requirement identifier is malformed.");
     if (ids.has(requirement.id)) add(issues, "duplicate", path + ".id", "Requirement identifiers must be unique.");
     ids.add(requirement.id);
@@ -232,15 +243,27 @@ export function validateDisclosureCoverageAssessmentInput(
     add(issues, "required", "assembly", "A disclosure assembly is required.");
     return freezeIssues(issues);
   }
+  if (assembly.report === undefined || assembly.report === null || typeof assembly.report !== "object") {
+    add(issues, "required", "assembly.report", "Disclosure report snapshot is required.");
+    return freezeIssues(issues);
+  }
   const selected = assembly.report.frameworkSelection;
-  if (selected === undefined || selected === null) {
+  if (selected === undefined || selected === null || typeof selected !== "object") {
     add(issues, "required", "assembly.report.frameworkSelection", "The selected report framework snapshot is required.");
     return freezeIssues(issues);
   }
-  if (set.frameworkProfile.id !== selected.profile.id || set.frameworkProfile.version !== selected.profile.version) {
+  const selectedProfile = selected.profile;
+  const selectedBasis = selected.accountingBasis;
+  if (selectedProfile === undefined || selectedProfile === null || selectedBasis === undefined || selectedBasis === null) {
+    add(issues, "required", "assembly.report.frameworkSelection", "Exact selected profile and basis versions are required.");
+    return freezeIssues(issues);
+  }
+  if (frameworkProfileValid &&
+      (set.frameworkProfile.id !== selectedProfile.id || set.frameworkProfile.version !== selectedProfile.version)) {
     add(issues, "inconsistent", "requirementSet.frameworkProfile", "Requirement set must match the exact framework profile selected for the report.");
   }
-  if (set.accountingBasis.id !== selected.accountingBasis.id || set.accountingBasis.version !== selected.accountingBasis.version) {
+  if (accountingBasisValid &&
+      (set.accountingBasis.id !== selectedBasis.id || set.accountingBasis.version !== selectedBasis.version)) {
     add(issues, "inconsistent", "requirementSet.accountingBasis", "Requirement set must match the exact accounting-basis version selected for the report.");
   }
   if (set.jurisdictionCode !== selected.entityJurisdictionCode) {
@@ -248,18 +271,22 @@ export function validateDisclosureCoverageAssessmentInput(
   }
   if (set.entityClassCode !== input.entityClassCode) add(issues, "inconsistent", "entityClassCode", "Caller entity class must match the reviewed requirement set.");
   if (!isNonEmptyString(input.entityClassCode, 64)) add(issues, "required", "entityClassCode", "Entity class code is required.");
-  if (!isValidAccountingDate(input.asOfDate) || input.asOfDate !== assembly.report.trialBalanceSource.asOfDate) {
+  const trialBalanceSource = assembly.report.trialBalanceSource;
+  if (trialBalanceSource === undefined || trialBalanceSource === null ||
+      !isValidAccountingDate(input.asOfDate) || input.asOfDate !== trialBalanceSource.asOfDate) {
     add(issues, "inconsistent", "asOfDate", "Assessment as-of date must match the selected report column.");
   }
-  if (isValidAccountingDate(input.asOfDate) &&
-      (input.asOfDate < set.effectiveFrom || (set.effectiveToExclusive !== undefined && input.asOfDate >= set.effectiveToExclusive))) {
+  if (isValidAccountingDate(input.asOfDate) && effectiveFromValid &&
+      (input.asOfDate < set.effectiveFrom ||
+       (set.effectiveToExclusive !== undefined && isValidAccountingDate(set.effectiveToExclusive) && input.asOfDate >= set.effectiveToExclusive))) {
     add(issues, "out-of-range", "requirementSet", "Requirement set is not effective on the selected report as-of date.");
   }
-  if (isValidAccountingInstant(set.reviewedAt) && isValidAccountingInstant(input.audit.createdAt) &&
-      set.reviewedAt > input.audit.createdAt) {
+  if (isValidAccountingInstant(set.reviewedAt) && input.audit !== undefined && input.audit !== null &&
+      isValidAccountingInstant(input.audit.createdAt) && set.reviewedAt > input.audit.createdAt) {
     add(issues, "inconsistent", "requirementSet.reviewedAt", "Requirement set review cannot occur after the assessment creation time.");
   }
   validateAudit(input.audit, "audit", issues);
+  if (!Array.isArray(assembly.notes)) add(issues, "required", "assembly.notes", "Disclosure assembly notes must be an array.");
   return freezeIssues(issues);
 }
 
@@ -291,7 +318,7 @@ export function assessDisclosureCoverage(input: DisclosureCoverageAssessmentInpu
     const missingSectionKinds = requirement.requiredSectionKinds.filter((kind) =>
       !sections.some((section) => section.kind === kind));
     const pendingJudgmentReview = requirement.requiresReviewedJudgment &&
-      sections.some((section) => section.kind === "professional-judgment" && section.review === undefined);
+      !sections.some((section) => section.kind === "professional-judgment" && section.review !== undefined);
     const outcome = unsupportedSectionCount > 0
       ? "unsupported"
       : missingSectionKinds.length > 0 || pendingJudgmentReview
@@ -357,7 +384,7 @@ function validateSource(
   issues: AccountingValidationIssue[],
   requireVersion: boolean,
 ): void {
-  if (value === undefined || value === null) {
+  if (value === undefined || value === null || typeof value !== "object") {
     add(issues, "required", path, "Source reference is required.");
     return;
   }
@@ -367,7 +394,7 @@ function validateSource(
   if (requireVersion && !isNonEmptyString(value.version, 128)) add(issues, "required", path + ".version", "Exact source version is required.");
 }
 function validateActor(value: AccountingActorReference, path: string, issues: AccountingValidationIssue[]): void {
-  if (value === undefined || value === null) {
+  if (value === undefined || value === null || typeof value !== "object") {
     add(issues, "required", path, "Actor reference is required.");
     return;
   }
@@ -375,6 +402,10 @@ function validateActor(value: AccountingActorReference, path: string, issues: Ac
   if (!["user", "system", "service", "integration"].includes(value.kind)) add(issues, "unsupported-value", path + ".kind", "Actor kind is unsupported.");
 }
 function validateAudit(value: AccountingAuditMetadata, path: string, issues: AccountingValidationIssue[]): void {
+  if (value === undefined || value === null || typeof value !== "object") {
+    add(issues, "required", path, "Audit provenance is required.");
+    return;
+  }
   if (!isValidAccountingInstant(value.createdAt)) add(issues, "invalid-format", path + ".createdAt", "Audit creation timestamp is invalid.");
   validateActor(value.createdBy, path + ".createdBy", issues);
   validateSource(value.source, path + ".source", issues, false);
