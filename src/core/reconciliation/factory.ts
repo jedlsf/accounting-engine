@@ -36,6 +36,7 @@ export function createReconciliationRun(input: ReconciliationRunInput): Reconcil
   );
   const ledgerPostings = input.ledgerHistory.postings.filter((posting) =>
     posting.accountingDate <= scope.asOfDate &&
+    isIncludedInStage(posting.effectiveJournalType, input.ledgerHistory.stage) &&
     (mode === "ending-balance" ||
       (posting.accountingDate >= scope.periodStartDateInclusive &&
        posting.accountingDate < scope.periodEndDateExclusive)));
@@ -56,7 +57,7 @@ export function createReconciliationRun(input: ReconciliationRunInput): Reconcil
     });
   });
 
-  const accounts = aggregateAccounts(sourceItems, ledgerLines);
+  const accounts = aggregateAccounts(sourceItems, input.ledgerHistory.trialBalance, ledgerLines, mode);
   const { matches, exceptions, matchingAssessment } = matchByExplicitReference(sourceItems, ledgerLines);
   const inputComplete = input.sourceSnapshot.complete &&
     input.ledgerHistory.complete === true &&
@@ -114,7 +115,9 @@ function isIncluded(
 
 function aggregateAccounts(
   sourceItems: readonly ReconciliationSourceItem[],
+  trialBalance: ReconciliationRunInput["ledgerHistory"]["trialBalance"],
   ledgerLines: readonly ReconciliationLedgerLine[],
+  mode: ReconciliationRunInput["mode"],
 ): ReconciliationAccountResult[] {
   const groups = new Map<string, {
     readonly accountId: ReconciliationSourceItem["accountId"];
@@ -138,20 +141,30 @@ function aggregateAccounts(
     group.sourceCount += 1;
     groups.set(key, group);
   }
+
+  const ledgerLineCounts = new Map<string, number>();
   for (const line of ledgerLines) {
     const key = `${line.accountId}\u0000${line.currencyCode}`;
+    ledgerLineCounts.set(key, (ledgerLineCounts.get(key) ?? 0) + 1);
+  }
+  for (const row of trialBalance.rows) {
+    const key = `${row.accountId}\u0000${trialBalance.currencyCode}`;
     const group = groups.get(key) ?? {
-      accountId: line.accountId as ReconciliationSourceItem["accountId"],
-      currencyCode: line.currencyCode,
+      accountId: row.accountId,
+      currencyCode: trialBalance.currencyCode,
       source: 0n,
       ledger: 0n,
       sourceCount: 0,
       ledgerCount: 0,
     };
-    group.ledger += BigInt(line.signedMinorUnits);
-    group.ledgerCount += 1;
+    const ledgerAmount = mode === "ending-balance"
+      ? BigInt(row.netBalanceMinorUnits)
+      : row.periodDebitMovements.toMinorBigInt() - row.periodCreditMovements.toMinorBigInt();
+    group.ledger += ledgerAmount;
+    group.ledgerCount += ledgerLineCounts.get(key) ?? 0;
     groups.set(key, group);
   }
+
   return [...groups.values()]
     .sort((left, right) =>
       left.accountId.localeCompare(right.accountId) ||
@@ -170,6 +183,15 @@ function aggregateAccounts(
         ledgerLineCount: group.ledgerCount,
       });
     });
+}
+
+function isIncludedInStage(
+  effectiveJournalType: string,
+  stage: ReconciliationRunInput["ledgerHistory"]["stage"],
+): boolean {
+  if (stage === "unadjusted") return effectiveJournalType !== "adjusting" && effectiveJournalType !== "closing";
+  if (stage === "adjusted") return effectiveJournalType !== "closing";
+  return true;
 }
 
 function matchByExplicitReference(
