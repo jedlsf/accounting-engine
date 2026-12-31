@@ -137,7 +137,9 @@ function validateAuthoritySourceRecordInner(
     add(issues, "resource-limit", path + ".keyDates", "Key dates must be an array of at most 100 entries.");
   } else {
     record.keyDates.forEach((item, index) => {
-      if (!isRecord(item) || !isNonEmptyString(item.label, 128) || !isValidAccountingDate(item.date) ||
+      if (!isRecord(item) || typeof item.label !== "string" || !isNonEmptyString(item.label, 128) ||
+          typeof item.date !== "string" || !isValidAccountingDate(item.date) ||
+          typeof item.meaning !== "string" ||
           !["issued", "published", "adopted", "effective-from", "effective-to-exclusive", "early-application-from", "transition-deadline", "issuance-start", "source-as-of", "other"].includes(item.meaning)) {
         add(issues, "invalid-value", `${path}.keyDates[${index}]`, "Key-date entry must have a label, valid date, and supported meaning.");
       }
@@ -150,11 +152,11 @@ function validateAuthoritySourceRecordInner(
     add(issues, "resource-limit", path + ".relationships", "Source relationships must be an array of at most 100 entries.");
   } else {
     record.relationships.forEach((relationship, index) => {
-      if (!isRecord(relationship) || !["amends", "supersedes", "implements", "clarifies", "extends"].includes(relationship.kind)) {
+      if (!isRecord(relationship) || typeof relationship.kind !== "string" || !["amends", "supersedes", "implements", "clarifies", "extends"].includes(relationship.kind)) {
         add(issues, "unsupported-value", `${path}.relationships[${index}]`, "Source relationship kind is unsupported.");
       } else if (!isRecord(relationship.target) ||
-          !isAccountingIdentifier(relationship.target.id) ||
-          !isPositiveSafeInteger(relationship.target.version)) {
+          typeof relationship.target.id !== "string" || !isAccountingIdentifier(relationship.target.id) ||
+          typeof relationship.target.version !== "number" || !isPositiveSafeInteger(relationship.target.version)) {
         add(issues, "invalid-value", `${path}.relationships[${index}].target`, "Source relationship must reference an exact source ID/version.");
       } else if (relationship.target.id === record.id && relationship.target.version === record.version) {
         add(issues, "circular-reference", `${path}.relationships[${index}].target`, "A source record cannot relate to itself.");
@@ -197,8 +199,10 @@ function validateOfficialUrl(urlValue: string, authorityHost: string, path: stri
   }
 }
 
-function validateOptionalDate(value: string | undefined, path: string, issues: AccountingValidationIssue[]): void {
-  if (value !== undefined && !isValidAccountingDate(value)) add(issues, "invalid-format", path, "Optional source date is invalid.");
+function validateOptionalDate(value: unknown, path: string, issues: AccountingValidationIssue[]): void {
+  if (value !== undefined && (typeof value !== "string" || !isValidAccountingDate(value))) {
+    add(issues, "invalid-format", path, "Optional source date is invalid.");
+  }
 }
 
 function validateActor(value: AccountingActorReference, path: string, issues: AccountingValidationIssue[]): void {
