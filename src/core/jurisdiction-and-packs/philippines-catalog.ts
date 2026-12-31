@@ -132,12 +132,11 @@ const sourceSeeds: readonly SourceSeed[] = [
     title: "Amendments to the application and definition of terms under Revised SRC Rule 68",
     authorityHost: "sec.gov.ph",
     officialUrl: "https://www.sec.gov.ph/wp-content/uploads/2026/01/2026MC_SEC-MC-No.-4-S-of-2026-Amendments-to-the-Application-and-Definition-of-Terms-under-the-Revised-SRC-Rule-68.pdf",
-    datePosture: "explicit-effective-window",
+    datePosture: "standard-or-instrument-specific",
     issueDate: "2026-01-20",
-    effectiveFrom: "2025-12-31",
     keyDates: [
       { label: "Circular dated", date: "2026-01-20", meaning: "issued" },
-      { label: "Specified fiscal-year applicability begins", date: "2025-12-31", meaning: "effective-from", note: "The circular's audit-threshold change is stated for fiscal years ending on or after this date." },
+      { label: "Specified fiscal-year applicability threshold", date: "2025-12-31", meaning: "other", note: "The circular's audit-threshold change is stated for fiscal years ending on or after this date; this is not a continuous pack effective-from date." },
     ],
     limitations: [
       "The ₱3 million threshold is not a universal audit exemption for all corporations; specified groups and exclusions must be checked against the circular.",
@@ -579,7 +578,7 @@ export const PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS: readonly PhilippineAccounti
     name: "SEC Revised SRC Rule 68 audit scope",
     kind: "reporting-export",
     sourceRecords: [sourceRef("SEC-MC-04-2026")],
-    effectiveDatePosture: "explicit-window",
+    effectiveDatePosture: "standard-or-instrument-specific",
     applicabilityPosture: "requires-regulator-scope-review",
     conformanceScenarios: ["fiscal-year-effective-date", "group-exclusion-handling", "threshold-input-provenance"],
     limitations: ["The ₱3 million adjustment has exclusions and is not a universal corporate audit exemption.", "The SDK does not determine SEC group classification or issue an audit exemption opinion."],
