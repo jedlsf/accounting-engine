@@ -300,7 +300,8 @@ export function validatePackApplicabilityAssessmentInput(
     add(issues, "required", "jurisdiction", "Exact jurisdiction definition is required.");
   } else {
     if (typeof input.jurisdiction.id !== "string" || !isAccountingIdentifier(input.jurisdiction.id) ||
-        typeof input.jurisdiction.version !== "number" || !isPositiveSafeInteger(input.jurisdiction.version)) {
+        typeof input.jurisdiction.version !== "number" || !isPositiveSafeInteger(input.jurisdiction.version) ||
+        typeof input.jurisdiction.code !== "string" || !isNonEmptyString(input.jurisdiction.code, 128)) {
       add(issues, "invalid-value", "jurisdiction", "Exact jurisdiction ID/version is malformed.");
     }
   }
@@ -334,19 +335,27 @@ export function validatePackApplicabilityAssessmentInput(
         ruleSet.packCode !== manifest.code) {
       add(issues, "inconsistent", "ruleSet.pack", "Rule set must target the exact selected pack ID, version, and code.");
     }
-    if (ruleSet.jurisdiction.jurisdictionId !== jurisdiction.id ||
+    if (!isRecord(ruleSet.jurisdiction) || !Array.isArray(ruleSet.entityClasses) ||
+        ruleSet.jurisdiction.jurisdictionId !== jurisdiction.id ||
         ruleSet.jurisdiction.jurisdictionVersion !== jurisdiction.version ||
         ruleSet.jurisdictionCode !== jurisdiction.code ||
-        !selectedJurisdictions.some((item) =>
+        !selectedJurisdictions.some((item) => isRecord(item) &&
           item.jurisdictionId === jurisdiction.id && item.jurisdictionVersion === jurisdiction.version)) {
       add(issues, "inconsistent", "jurisdiction", "Assessed jurisdiction must be one of the exact caller-selected jurisdiction versions and match the rule set.");
     }
-    if (!ruleSet.entityClasses.includes(input.selection.entityClass)) {
+    if (!Array.isArray(ruleSet.entityClasses) || !ruleSet.entityClasses.includes(input.selection.entityClass)) {
       add(issues, "unsupported-value", "selection.entityClass", "Selected entity class is outside the exact rule-set scope.");
     }
-    if (input.selection.reportingPeriodStartDate < ruleSet.effectiveFrom ||
+    if (typeof input.selection.reportingPeriodStartDate !== "string" ||
+        typeof input.selection.reportingPeriodEndDateExclusive !== "string" ||
+        !isValidAccountingDate(input.selection.reportingPeriodStartDate) ||
+        !isValidAccountingDate(input.selection.reportingPeriodEndDateExclusive) ||
+        typeof ruleSet.effectiveFrom !== "string" || !isValidAccountingDate(ruleSet.effectiveFrom) ||
+        input.selection.reportingPeriodStartDate >= input.selection.reportingPeriodEndDateExclusive ||
+        input.selection.reportingPeriodStartDate < ruleSet.effectiveFrom ||
         (ruleSet.effectiveToExclusive !== undefined &&
-         input.selection.reportingPeriodEndDateExclusive > ruleSet.effectiveToExclusive)) {
+         (typeof ruleSet.effectiveToExclusive !== "string" || !isValidAccountingDate(ruleSet.effectiveToExclusive) ||
+          input.selection.reportingPeriodEndDateExclusive > ruleSet.effectiveToExclusive))) {
       add(issues, "out-of-range", "selection.reportingPeriodStartDate", "The full reporting period must fit inside the rule-set effective window.");
     }
   }
