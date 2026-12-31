@@ -24,7 +24,10 @@ import {
   openNodeSQLiteDatabase,
   SQLiteAdapter,
 } from "../../src/core/persistence/providers/sqlite/index.js";
-import type { NodeSQLiteDatabase } from "../../src/core/persistence/providers/sqlite/index.js";
+import type {
+  NodeSQLiteDatabase,
+  SQLiteTransaction,
+} from "../../src/core/persistence/providers/sqlite/index.js";
 import { phase3Audit, phase3CreateApproved, phase3Fixture, phase3PostJournal } from "./phase3-fixtures.js";
 
 let nodeSQLiteAvailable = false;
@@ -99,6 +102,26 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
       if (adapter !== undefined) await adapter.close();
       else if (database !== undefined) await database.close();
       await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects transaction handles retained after their callback completes", async () => {
+    const database = await openNodeSQLiteDatabase(":memory:", { journalMode: "MEMORY" });
+    const escaped: { value?: SQLiteTransaction } = {};
+    try {
+      await database.transaction(async (transaction) => {
+        escaped.value = transaction;
+        await transaction.exec("CREATE TABLE transaction_scope_probe (id TEXT PRIMARY KEY)");
+      }, { mode: "immediate" });
+
+      const transaction = escaped.value;
+      if (transaction === undefined) throw new Error("Expected to retain the callback transaction handle.");
+      await expect(transaction.run(
+        "INSERT INTO transaction_scope_probe (id) VALUES (?)",
+        ["outside-transaction"],
+      )).rejects.toThrow("transaction callback has already completed");
+    } finally {
+      await database.close();
     }
   });
 
