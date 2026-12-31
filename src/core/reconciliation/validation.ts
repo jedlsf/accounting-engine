@@ -91,9 +91,6 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
         add(issues, "invalid-format", path + ".accountingDate", "Source accounting date is invalid.");
       } else if (scope !== undefined && scope !== null && scope !== null && item.accountingDate > scope.asOfDate) {
         add(issues, "out-of-range", path + ".accountingDate", "Source item accounting date is after the selected as-of date.");
-      } else if (scope !== undefined && scope !== null && input.mode === "period-movement" &&
-          (item.accountingDate < scope.periodStartDateInclusive || item.accountingDate >= scope.periodEndDateExclusive)) {
-        add(issues, "out-of-range", path + ".accountingDate", "Period-movement source items must fall inside the selected period.");
       }
       if (!isNonEmptyString(item.currencyCode, 3) || item.currencyCode.length !== 3) {
         add(issues, "invalid-format", path + ".currencyCode", "Source currency must be a three-character code.");
@@ -257,10 +254,10 @@ function validateSourceReference(value: unknown, path: string, issues: Accountin
     return;
   }
   const source = value as { system?: unknown; type?: unknown; identifier?: unknown; version?: unknown };
-  if (!isNonEmptyString(source.system, 128)) add(issues, "required", path + ".system", "Source system is required and bounded.");
-  if (!isNonEmptyString(source.type, 128)) add(issues, "required", path + ".type", "Source type is required and bounded.");
-  if (!isNonEmptyString(source.identifier, 256)) add(issues, "required", path + ".identifier", "Source identifier is required and bounded.");
-  if (source.version !== undefined && !isNonEmptyString(source.version, 128)) add(issues, "invalid-value", path + ".version", "Source version must be non-empty and bounded.");
+  if (typeof source.system !== "string" || !isNonEmptyString(source.system, 128)) add(issues, "required", path + ".system", "Source system is required and bounded.");
+  if (typeof source.type !== "string" || !isNonEmptyString(source.type, 128)) add(issues, "required", path + ".type", "Source type is required and bounded.");
+  if (typeof source.identifier !== "string" || !isNonEmptyString(source.identifier, 256)) add(issues, "required", path + ".identifier", "Source identifier is required and bounded.");
+  if (source.version !== undefined && (typeof source.version !== "string" || !isNonEmptyString(source.version, 128))) add(issues, "invalid-value", path + ".version", "Source version must be non-empty and bounded.");
 }
 function validateActor(value: unknown, path: string, issues: AccountingValidationIssue[]): void {
   if (value === undefined || value === null || typeof value !== "object") {
@@ -268,11 +265,14 @@ function validateActor(value: unknown, path: string, issues: AccountingValidatio
     return;
   }
   const actor = value as { id?: unknown; kind?: unknown };
-  if (!isNonEmptyString(actor.id, 128)) add(issues, "required", path + ".id", "Actor ID is required and bounded.");
+  if (typeof actor.id !== "string" || !isNonEmptyString(actor.id, 128)) add(issues, "required", path + ".id", "Actor ID is required and bounded.");
   if (!["user", "system", "service", "integration"].includes(String(actor.kind))) add(issues, "unsupported-value", path + ".kind", "Actor kind is unsupported.");
 }
 function isCanonicalSignedInteger(value: string): boolean {
   return /^(?:0|-?[1-9]\d*)$/.test(value);
+}
+function issue(code: AccountingValidationIssue["code"], path: string, message: string): AccountingValidationIssue {
+  return { code, path, message };
 }
 function add(issues: AccountingValidationIssue[], code: AccountingValidationIssue["code"], path: string, message: string): void {
   issues.push({ code, path, message });
