@@ -275,11 +275,11 @@ function validateBalanceInputInternal(input: IntercompanyBalanceInput): readonly
     input.accountingPeriod.startDateInclusive < input.accountingPeriod.endDateExclusive
   ) {
     if (input.accountingDate > input.asOfDate) issue(issues, "inconsistent", "asOfDate", "Balance as-of date cannot precede the original accounting date.");
-    if (input.accountingDate < input.accountingPeriod.startDateInclusive ||
-        input.accountingDate >= input.accountingPeriod.endDateExclusive ||
-        input.asOfDate < input.accountingPeriod.startDateInclusive ||
-        input.asOfDate >= input.accountingPeriod.endDateExclusive) {
-      issue(issues, "out-of-range", "accountingPeriod", "Original accounting and as-of dates must both fall inside the selected period.");
+    if (
+      input.asOfDate < input.accountingPeriod.startDateInclusive ||
+      input.asOfDate >= input.accountingPeriod.endDateExclusive
+    ) {
+      issue(issues, "out-of-range", "accountingPeriod", "Balance as-of date must fall inside the selected accounting period.");
     }
   }
   if (!(input.originalAmount instanceof MajikMoney) || input.originalAmount.toMinorBigInt() <= 0n) {
@@ -355,10 +355,8 @@ function validateSettlementAgainstBalance(
   if (!isNonEmptyString(input.settlementReference, 512)) issue(issues, "required", path + ".settlementReference", "External settlement reference is required and bounded.");
   if (!isValidAccountingDate(input.settlementDate) ||
       input.settlementDate < balance.accountingDate ||
-      input.settlementDate > balance.asOfDate ||
-      input.settlementDate < balance.accountingPeriod.startDateInclusive ||
-      input.settlementDate >= balance.accountingPeriod.endDateExclusive) {
-    issue(issues, "out-of-range", path + ".settlementDate", "Settlement date must be within the selected period and between the original transaction date and balance as-of date.");
+      input.settlementDate > balance.asOfDate) {
+    issue(issues, "out-of-range", path + ".settlementDate", "Settlement date must be on or after the original transaction date and on or before the balance as-of date.");
   }
   if (!(input.amount instanceof MajikMoney) || input.amount.toMinorBigInt() <= 0n) {
     issue(issues, "out-of-range", path + ".amount", "Settlement amount must be a positive MajikMoney value.");
