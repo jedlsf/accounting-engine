@@ -176,7 +176,7 @@ describe("IndexedDB AccountingPersistenceAdapter", () => {
       expect((await secondStore.generalLedger.queryPostings({ bookId: context.ledgerBook.id })).items).toHaveLength(4);
       expect(await secondStore.generalLedger.getProjectionRevision(context.ledgerBook.id)).toBe(2);
       expect(firstAdapter.capabilities.crossProcessConcurrency).toBe(false);
-      expect(firstAdapter.capabilities.backupRestore).toBe(false);
+      expect(firstAdapter.capabilities.backupRestore).toBe(true);
     } finally {
       await firstAdapter.close();
       await secondAdapter.close();
