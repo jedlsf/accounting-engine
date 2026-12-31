@@ -13,6 +13,7 @@ import {
   recordIntercompanyBalance,
   recordIntercompanyConfirmation,
   recordIntercompanySettlement,
+  validateIntercompanyBalanceSnapshot,
 } from "../../src/index.js";
 import type {
   AccountingBasisId,
@@ -383,6 +384,15 @@ describe("intercompany accounting", () => {
     expect(replay.outcome).toBe("replayed");
     expect(replay.balance.version).toBe(2);
 
+    const alteredJournalActor: IntercompanySettlementInput = {
+      ...event,
+      journalLink: {
+        ...event.journalLink,
+        postedBy: { id: "different-posting-actor", kind: "system" },
+      },
+    };
+    expect(() => recordIntercompanySettlement(result.balance, alteredJournalActor)).toThrow();
+
     const reusedKey = {
       ...settlement(result.balance, "ic:settlement:2", "1000"),
       idempotencyKey: event.idempotencyKey,
@@ -402,6 +412,23 @@ describe("intercompany accounting", () => {
       journalLink: { ...invalidSide.journalLink, side: "debit" },
     };
     expect(() => recordIntercompanySettlement(balance, invalidEvent)).toThrow();
+
+    const settlementEvent = settlement(balance, "ic:settlement:duplicate-source");
+    const duplicatedSourceEvent = {
+      ...balance,
+      settlements: [{
+        ...settlementEvent,
+        provenance: balance.sourceReference,
+        journalLink: {
+          ...settlementEvent.journalLink,
+          provenance: balance.sourceReference,
+        },
+      }],
+      outstandingAmount: MajikMoney.fromMinor("8000", "PHP"),
+    };
+    expect(validateIntercompanyBalanceSnapshot(duplicatedSourceEvent).some((item) =>
+      item.path.endsWith(".provenance.eventId") && item.code === "duplicate"
+    )).toBe(true);
   });
 
   it("rejects confirmations from the wrong entity and makes conflicting event reuse fail", () => {
