@@ -21,11 +21,13 @@ import {
   submitPeriodCloseChecklist,
 } from "../../src/index.js";
 import {
+  applySQLiteMigrations,
   openNodeSQLiteDatabase,
   SQLiteAdapter,
 } from "../../src/core/persistence/providers/sqlite/index.js";
 import type {
   NodeSQLiteDatabase,
+  SQLiteMigration,
   SQLiteTransaction,
 } from "../../src/core/persistence/providers/sqlite/index.js";
 import { phase3Audit, phase3CreateApproved, phase3Fixture, phase3PostJournal } from "./phase3-fixtures.js";
@@ -40,6 +42,71 @@ try {
 }
 
 describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real SQLite)", () => {
+  it("rolls back an interrupted migration version and resumes safely after reopening the database", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "accounting-engine-sqlite-migration-recovery-"));
+    const filename = join(directory, "recovery.sqlite");
+    let database: NodeSQLiteDatabase | undefined;
+    const baseMigration: SQLiteMigration = {
+      version: 1,
+      id: "recovery-base",
+      statements: ["CREATE TABLE ae_recovery_base (id TEXT PRIMARY KEY)"],
+    };
+    const interruptedMigration: SQLiteMigration = {
+      version: 2,
+      id: "recovery-v2",
+      statements: [
+        "CREATE TABLE ae_interrupted_recovery (id TEXT PRIMARY KEY)",
+        "CREATE TABL ae_invalid_recovery (id TEXT PRIMARY KEY)",
+      ],
+    };
+    const interruptedPlan = [baseMigration, interruptedMigration];
+
+    try {
+      database = await openNodeSQLiteDatabase(filename);
+      await expect(applySQLiteMigrations(database, interruptedPlan)).rejects.toThrow();
+
+      const appliedAfterFailure = await database.all<{
+        readonly version: number;
+        readonly migration_id: string;
+      }>(
+        "SELECT version, migration_id FROM accounting_engine_schema_migrations ORDER BY version ASC",
+      );
+      expect(appliedAfterFailure).toEqual([{ version: 1, migration_id: "recovery-base" }]);
+      const partialTable = await database.get<{ readonly name: string }>(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        ["ae_interrupted_recovery"],
+      );
+      expect(partialTable).toBeUndefined();
+
+      await database.close();
+      database = undefined;
+      database = await openNodeSQLiteDatabase(filename);
+
+      const recoveredPlan: readonly SQLiteMigration[] = [
+        baseMigration,
+        {
+          version: 2,
+          id: "recovery-v2",
+          statements: ["CREATE TABLE ae_interrupted_recovery (id TEXT PRIMARY KEY)"],
+        },
+      ];
+      const recovered = await applySQLiteMigrations(database, recoveredPlan);
+      expect(recovered.currentVersion).toBe(2);
+      expect(recovered.appliedMigrations).toEqual(["recovery-v2"]);
+      expect(await database.get<{ readonly name: string }>(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        ["ae_interrupted_recovery"],
+      )).toEqual({ name: "ae_interrupted_recovery" });
+
+      const repeated = await applySQLiteMigrations(database, recoveredPlan);
+      expect(repeated.currentVersion).toBe(2);
+      expect(repeated.appliedMigrations).toEqual([]);
+    } finally {
+      await database?.close();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("persists journal and ledger history across connection close and reopen", async () => {
     const directory = await mkdtemp(join(tmpdir(), "accounting-engine-sqlite-"));
     const filename = join(directory, "accounting.sqlite");
