@@ -89,7 +89,7 @@ Wave G introduces an extensible, configurable persistence adapter framework and 
 
 Wave E `reporting` and Wave F `jurisdictionPacks` snapshot repositories default to isolated process-local in-memory adapters. A custom provider omitting either optional property receives a store-local fallback; those records are not durable unless the provider implements the corresponding repository contract.
 
-Wave G PR #20 adds the extensible adapter framework, CodeQL analysis, and packed-consumer export verification. Wave H PR #22/#23 adds the first-party SQLite persistence provider and Node.js binding. The current SQLite hardening slice adds namespace-scoped checksummed logical backup and atomic restore. IndexedDB and PostgreSQL remain to be implemented; full cross-instance, multi-process, contention, backup/recovery and provider-conformance evidence remains required.
+Wave G PR #20 adds the extensible adapter framework, CodeQL analysis, and packed-consumer export verification. Wave H PR #22/#23 adds the first-party SQLite persistence provider and Node.js binding. SQLite includes namespace-scoped checksummed logical backup and atomic restore. IndexedDB and PostgreSQL remain to be implemented; full cross-instance, multi-process, contention, backup/recovery and provider-conformance evidence remains required.
 
 ## Recommended next implementation PR
 
