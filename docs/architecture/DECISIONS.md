@@ -342,3 +342,27 @@ This file records the decisions that govern the Accounting Engine architecture. 
 - The requirement-set owner remains responsible for source research, currentness, applicability, completeness, amendments, and qualified review.
 - The SDK does not authenticate authority, infer entity eligibility, interpret accounting standards, or certify legal/regulatory compliance.
 - An assessment marked complete means only that all mandatory requirements in the exact supplied set passed.
+
+
+## ADR-053 — Pack applicability requires exact authority evidence and separately reviewed decisions
+
+**Decision:** Wave F stores authority/instrument records as exact ID/version snapshots with official-host URL constraints, explicit source date posture, instrument-specific key dates, amendment/supersession relationships, currentness assertions, reviewer evidence, and limitations. Applicability rule sets bind one exact pack ID/version, jurisdiction ID/version, entity class and effective window to declared typed facts and bounded predicates. A definitive `applicable` or `not-applicable` result requires a professionally-reviewed rule-set record, exact cited authority versions marked `reviewed-current` and in scope, verified facts covering the reporting period, non-conflicting matching rules, and an approved case-specific decision review.
+
+**Reason:** A jurisdiction or pack manifest is selection metadata, not proof that an instrument applies to an entity or period. Authority publication dates, effective dates, source-as-of dates and transition dates have different meanings; collapsing them or inferring eligibility from address, currency, locale or legal-form labels would create unsupported compliance conclusions.
+
+**Constraints:**
+- The SDK does not fetch or authenticate official URLs, determine legal applicability, curate an exhaustive legal catalogue, interpret standards, or confer professional qualifications.
+- Bundled Philippine source records remain `revalidation-required`, and the 17 bundled pack blueprints remain `metadata-only`. No Philippine executable rule set is claimed as professionally approved.
+- Missing, unverified, undeclared, out-of-window or mismatched facts; stale or out-of-scope sources; conflicting rules; and missing/rejected case review fail closed.
+- Conformance assessments compare observations supplied by an external runner. Passing is limited to the exact declared fixture set and is not regulator accreditation or proof of complete standards coverage.
+
+## ADR-054 — Wave F evidence snapshots extend the optional persistence boundary
+
+**Decision:** `AccountingPersistenceAdapter.jurisdictionPacks` is optional and `AccountingStore.jurisdictionPacks` is always exposed. The default is an isolated process-local in-memory repository set for jurisdiction registry snapshots, pack manifests, authority-source registries, applicability rule sets/assessments, and conformance suites/assessments. The repositories reuse Wave E immutable versioned-snapshot semantics.
+
+**Reason:** Source registries, rule sets, assessments and fixture observations are versioned evidence aggregates, but they have distinct lifecycle ownership from journal posting and the General Ledger. They must remain available through a provider-neutral boundary without pretending that an in-memory fallback is durable.
+
+**Constraints:**
+- Custom providers may implement `jurisdictionPacks`; omitting it creates an in-memory fallback that is not persisted in the custom database.
+- Durable transactionality, concurrent append/replay, uniqueness, tenant isolation, migration, backup and recovery must be demonstrated against the actual provider in Wave G.
+- The Accounting Actuals consumer contract documents the downstream mapping and acceptance boundary. Any Budget Engine bridge is implemented in Budget Engine or consuming-application composition, never inside Accounting Engine.
