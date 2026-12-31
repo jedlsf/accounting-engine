@@ -19,6 +19,7 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral journal, ledger, period, reporting, and jurisdiction/pack evidence repositories |
 | `@thezelijah/accounting-engine/persistence/indexeddb` | Opt-in browser/worker IndexedDB adapter, transactional repositories, and namespace backup/restore |
 | `@thezelijah/accounting-engine/persistence/sqlite` | Opt-in Node SQLite adapter, transactional repositories, and namespace backup/restore |
+| `@thezelijah/accounting-engine/persistence/postgresql` | Opt-in pool-injected PostgreSQL adapter, serializable repositories, advisory-locked migrations, and namespace backup/restore |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
@@ -640,7 +641,7 @@ const balance = await store.getAccountBalance({
 
 This reads every matching posting page and returns MajikMoney debit/credit totals, ending balance, and signed minor-unit position. The context supplies the ledger book and functional currency.
 
-The provider-neutral framework layer does not eagerly load database runtimes. First-party SQLite and IndexedDB implementations ship separately behind opt-in package subpaths in this same repository/package; PostgreSQL and hosted-provider adapters remain future or consumer-owned work. Consumer-owned custom providers remain supported. Interface compatibility alone does not prove durability or transaction guarantees; one store uses one composite adapter.
+The provider-neutral framework layer does not eagerly load database runtimes. First-party SQLite, IndexedDB, and PostgreSQL implementations ship behind opt-in package subpaths in this same repository/package. Hosted-provider adapters remain consumer-owned unless separately implemented and conformance-tested. Consumer-owned custom providers remain supported. Interface compatibility alone does not prove durability or transaction guarantees; one store uses one composite adapter.
 
 ### Repository semantics
 
@@ -719,12 +720,12 @@ The `persistence` entrypoint exposes the reusable provider extension framework:
 - `InMemoryPersistenceSnapshotStorageDriver` and `InMemoryAdapter` are isolated in-process reference implementations. `createAccountingStore()` now uses `InMemoryAdapter` by default.
 - `AbstractAccountingPersistenceAdapter` remains available for existing custom adapters but is deprecated for new implementations.
 
-The Wave G framework entrypoint does not load any concrete provider implementation. The package currently ships first-party IndexedDB and SQLite adapters through separate opt-in subpaths; their provider-specific guides document implemented behavior and remaining conformance gaps. PostgreSQL and hosted-provider implementations remain outstanding or consumer-owned. No provider should be described as production-ready until its actual integration and conformance tests pass.
+The Wave G framework entrypoint does not load any concrete provider implementation. The package currently ships first-party SQLite, IndexedDB, and PostgreSQL adapters through separate opt-in subpaths; their provider-specific guides document implemented behavior and remaining conformance gaps. Hosted-provider implementations remain consumer-owned unless separately implemented and verified. No provider should be described as production-ready until its actual integration and conformance tests pass.
 
 
 ## Wave H — first-party persistence providers
 
-IndexedDB is available through the opt-in `@thezelijah/accounting-engine/persistence/indexeddb` subpath for browser and worker runtimes. The IndexedDB guide documents its native transaction boundaries, checksummed namespace backup/restore, and current browser-conformance limitations. SQLite is available through the opt-in `@thezelijah/accounting-engine/persistence/sqlite` subpath for Node deployments. Both implementations are isolated from the package root and generic `/persistence` entrypoint; neither is certified production-ready until provider-specific conformance and recovery tests pass.
+SQLite, IndexedDB, and PostgreSQL are available through separate opt-in subpaths: `/persistence/sqlite` for Node deployments, `/persistence/indexeddb` for browser/worker deployments, and `/persistence/postgresql` for server and managed relational deployments. All three implementations are isolated from the package root and generic `/persistence` entrypoint. Each has provider-specific migration, transaction, repository, and namespace backup/restore behavior documented below and in its provider guide. Full provider conformance and deployment-specific recovery evidence remain outstanding; none is certified production-ready.
 
 ### SQLite AccountingPersistenceAdapter
 
@@ -767,3 +768,49 @@ const backup = await adapter.createBackup();
 Declare `durable` and `crossProcessConcurrency` only when they accurately describe the configured database and transaction implementation. The first-party Node wrapper uses native SQLite transaction locks; its default journal mode is WAL. In Node 22.5–22.12, the runtime requires `--experimental-sqlite`; Node 22.13 and later supported releases do not require that flag.
 
 Journal history and its General Ledger projection intentionally commit separately; the projection is retryable and rebuildable from committed journal history. Backup/restore is a checksummed logical namespace export, not a raw database-file/WAL copy; restore requires the exact installed schema version, verifies the payload and migration checksums, and atomically replaces only the target namespace. The SHA-256 digest is an integrity check, not a backup signature or authenticity guarantee. Full independent-connection, multi-process, contention, and provider-conformance evidence remain outstanding, so this is not a production-readiness certification.
+
+
+### PostgreSQL AccountingPersistenceAdapter
+
+Import the PostgreSQL provider explicitly from `@thezelijah/accounting-engine/persistence/postgresql`. It accepts a structural connection-pool contract; the package does not import or bundle a PostgreSQL client. The `pg` package is an optional peer dependency for applications using node-postgres.
+
+- `PostgreSQLAdapter extends BaseAdapter` composes the Journal, General Ledger, and Period repositories with the shared Wave E/F snapshot repositories.
+- `PostgreSQLDatabase`, `PostgreSQLPool`, `PostgreSQLClient`, and `PostgreSQLTransaction` define the connection-scoped asynchronous database contract.
+- `PostgreSQLDatabase.transaction()` pins each callback to one checked-out client. Accounting writes use `SERIALIZABLE`; deferred reads use a repeatable-read, read-only snapshot.
+- Serialization failures (`40001`), deadlocks (`40P01`), and unique-key races (`23505`) receive bounded retries. Transaction callbacks may be replayed and must not perform external side effects.
+- `compilePostgreSQLParameters` converts repository positional placeholders to PostgreSQL `$1`-style parameters while preserving quoted strings, identifiers, comments, and dollar-quoted bodies.
+- `applyPostgreSQLMigrations`, `PostgreSQLMigration`, and `calculatePostgreSQLMigrationChecksum` provide checksummed v1/v2 migrations under a PostgreSQL transaction-scoped advisory lock.
+- `encodePostgreSQLSnapshot` and `decodePostgreSQLSnapshot` preserve MajikMoney currency codes and exact minor-unit strings.
+- `createPostgreSQLNamespaceBackup` and `restorePostgreSQLNamespaceBackup` provide a checksummed logical namespace export and atomic restore through the standard adapter lifecycle.
+
+Example:
+
+~~~ts
+import { Pool } from "pg";
+import { createAccountingStore } from "@thezelijah/accounting-engine";
+import {
+  PostgreSQLAdapter,
+  PostgreSQLDatabase,
+} from "@thezelijah/accounting-engine/persistence/postgresql";
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 10,
+});
+const database = new PostgreSQLDatabase(pool, {
+  maxTransactionRetries: 3,
+  retryDelayMs: 10,
+});
+const adapter = new PostgreSQLAdapter(database, {
+  namespace: "tenant-a",
+  durable: false,
+  crossProcessConcurrency: false,
+  closeDatabaseOnClose: true,
+});
+const store = createAccountingStore({ adapter });
+await adapter.initialize();
+~~~
+
+The `pg` client must be installed by the application; it is not loaded by the package root or generic persistence entrypoint. Set `durable` and `crossProcessConcurrency` to true only when the actual database deployment, pool behavior, recovery policy, and independent-pool conformance support those declarations. This provider is not certified production-ready by the presence of the adapter or its capability flags.
+
+PostgreSQL backup/restore is a logical namespace export, not a physical base backup, WAL archive, or point-in-time recovery substitute. Restore requires an exact schema version, validates the payload and migration checksums, and atomically replaces only the target namespace. The SHA-256 digest is an integrity check, not a signature or authenticity guarantee. Deployment-specific backup retention, encryption, failover, and recovery remain operational responsibilities. See the [PostgreSQL provider guide](src/core/persistence/providers/postgresql/README.md).
