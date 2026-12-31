@@ -175,18 +175,29 @@ export async function restoreIndexedDBNamespaceBackup(
       !hasExactKeys(backup as unknown as Record<string, unknown>, [
         "format", "formatVersion", "sourceProvider", "sourceAdapterId",
         "namespace", "schemaVersion", "createdAt", "sha256", "payload",
-      ]) ||
-      backup.format !== "majikah-accounting-backup" ||
-      backup.formatVersion !== 1 ||
-      backup.sourceProvider !== "indexeddb" ||
-      !isText(backup.sourceAdapterId, 128) ||
-      backup.namespace !== namespace ||
-      backup.schemaVersion !== INDEXEDDB_SCHEMA_VERSION ||
-      typeof backup.createdAt !== "string" ||
-      Number.isNaN(Date.parse(backup.createdAt)) ||
-      typeof backup.sha256 !== "string" ||
-      !/^[a-f0-9]{64}$/i.test(backup.sha256)) {
-    throw validation("backup", "Backup provider, namespace, or schema version does not match this IndexedDB adapter.");
+      ])) {
+    throw validation("backup", "Backup envelope is malformed or contains unsupported fields.");
+  }
+  if (backup.format !== "majikah-accounting-backup" || backup.formatVersion !== 1) {
+    throw validation("backup.format", "Backup format or envelope version is unsupported.");
+  }
+  if (backup.sourceProvider !== "indexeddb") {
+    throw validation("backup.sourceProvider", "Backup source provider is not IndexedDB.");
+  }
+  if (!isText(backup.sourceAdapterId, 128)) {
+    throw validation("backup.sourceAdapterId", "Backup source adapter identifier is invalid.");
+  }
+  if (backup.namespace !== namespace) {
+    throw validation("backup.namespace", "Backup namespace does not match this IndexedDB adapter.");
+  }
+  if (backup.schemaVersion !== INDEXEDDB_SCHEMA_VERSION) {
+    throw validation("backup.schemaVersion", "Backup schema version is incompatible with this IndexedDB adapter.");
+  }
+  if (typeof backup.createdAt !== "string" || Number.isNaN(Date.parse(backup.createdAt))) {
+    throw validation("backup.createdAt", "Backup creation timestamp is invalid.");
+  }
+  if (typeof backup.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(backup.sha256)) {
+    throw validation("backup.sha256", "Backup checksum must be a 64-character hexadecimal SHA-256 digest.");
   }
 
   const payload = assertBackupPayload(backup.payload, namespace);
