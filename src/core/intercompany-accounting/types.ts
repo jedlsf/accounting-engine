@@ -73,8 +73,10 @@ export interface IntercompanyBalanceSnapshot {
   readonly balanceSide: IntercompanyBalanceSide;
   /** Functional currency of this balance's book. */
   readonly currencyCode: string;
-  /** As-of accounting date for the captured outstanding balance. */
+  /** Original transaction accounting date represented by the opening journal link. */
   readonly accountingDate: AccountingDate;
+  /** Period-end or reconciliation date through which retained settlements are included. */
+  readonly asOfDate: AccountingDate;
   /** Original positive posted amount before subsequent settlements. */
   readonly originalAmount: MajikMoney;
   /** Recomputed original amount less the retained settlement events. */
