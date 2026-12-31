@@ -172,6 +172,10 @@ export async function restoreIndexedDBNamespaceBackup(
 ): Promise<void> {
   validateText(namespace, "namespace", 128);
   if (backup === null || typeof backup !== "object" ||
+      !hasExactKeys(backup as unknown as Record<string, unknown>, [
+        "format", "formatVersion", "sourceProvider", "sourceAdapterId",
+        "namespace", "schemaVersion", "createdAt", "sha256", "payload",
+      ]) ||
       backup.format !== "majikah-accounting-backup" ||
       backup.formatVersion !== 1 ||
       backup.sourceProvider !== "indexeddb" ||
@@ -351,16 +355,26 @@ function validateIndexedDBBackupPayload(payload: IndexedDBNamespaceBackupPayload
     }
   }
 
-  const snapshotHeads = new Map<string, number>();
+  const snapshotHeads = new Map<string, IndexedDBDomainSnapshotRow>();
   for (const row of stores.domainSnapshots) {
     const key = JSON.stringify([row.collection, row.scopeId, row.recordId]);
-    snapshotHeads.set(key, Math.max(snapshotHeads.get(key) ?? 0, row.version));
+    const previous = snapshotHeads.get(key);
+    if (previous === undefined || row.version > previous.version) snapshotHeads.set(key, row);
   }
   const seenHeads = new Set<string>();
   for (const [index, row] of stores.domainHeads.entries()) {
     const key = JSON.stringify([row.collection, row.scopeId, row.recordId]);
-    if (seenHeads.has(key) || snapshotHeads.get(key) !== row.version) {
-      throw validation("stores.domainHeads[" + index + "]", "Domain head must identify the latest matching immutable snapshot.");
+    const latest = snapshotHeads.get(key);
+    if (seenHeads.has(key) ||
+        latest === undefined ||
+        latest.version !== row.version ||
+        latest.payloadJson !== row.payloadJson ||
+        latest.status !== row.status ||
+        latest.accountingPeriodId !== row.accountingPeriodId ||
+        latest.accountingDate !== row.accountingDate ||
+        latest.accountId !== row.accountId ||
+        latest.lineNumber !== row.lineNumber) {
+      throw validation("stores.domainHeads[" + index + "]", "Domain head must exactly match the latest immutable snapshot row.");
     }
     seenHeads.add(key);
   }
