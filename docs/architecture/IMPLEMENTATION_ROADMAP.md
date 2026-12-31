@@ -388,7 +388,7 @@ Exit criteria: exact selections and source/rule versions are reproducible; appro
 
 ## Phase 16 — Production hardening and ecosystem integration
 
-> **Status:** Wave G PR #20 is merged. Wave H PRs #22–#24 add the SQLite snapshot foundation, `SQLiteAdapter`, and checksummed namespace backup/atomic restore; PR #25 adds `IndexedDBAdapter`; PR #26 adds `PostgreSQLAdapter` and its checksummed namespace backup/restore. This branch adds the reusable cross-provider conformance suite, independent-connection tests, and IndexedDB/PostgreSQL restore-failure injection. Final local execution, real-browser/PostgreSQL integration, and full cross-provider recovery conformance remain pending; no provider is production-readiness certified.
+> **Status:** Wave G PR #20 is merged. Wave H PRs #22–#24 add the SQLite snapshot foundation, `SQLiteAdapter`, and checksummed namespace backup/atomic restore; PR #25 adds `IndexedDBAdapter`; PR #26 adds `PostgreSQLAdapter` and its checksummed namespace backup/restore; PR #27 merges reusable cross-provider conformance and restore-failure tests. This branch adds atomic reversal, stale source-history rebuild rejection, and SQLite/PostgreSQL interrupted-migration rollback/retry coverage. Final local execution, real-browser/PostgreSQL integration, and full cross-provider recovery conformance remain pending; no provider is production-readiness certified.
 
 ### Wave H — durable provider implementations and conformance
 
@@ -421,11 +421,11 @@ Provider requirements:
 
 ### Provider conformance
 
-This branch adds `tests/conformance/persistence-provider-conformance.ts`, registered in `tests/unit/persistence-provider-conformance.test.ts` against two independent adapter instances sharing one namespace and backing store. The suite covers initialization/migration and health lifecycle, declared capability defaults, cross-connection idempotent journal posting, exact MajikMoney minor units, changed-request conflict, stale revision-bound cursors, General Ledger rebuild, immutable Wave E report-artifact replay/conflict/sequential versions, and soft-close policy enforcement with no partial journal commit.
+PR #27 added `tests/conformance/persistence-provider-conformance.ts`, registered in `tests/unit/persistence-provider-conformance.test.ts` against two independent adapter instances sharing one namespace and backing store. The current branch extends the suite with cross-connection atomic reversal posting (including the original journal's reversed status), exact reversal ledger rows, and a stale source-history rebuild rejection. The existing contract also covers initialization/migration and health lifecycle, declared capability defaults, cross-connection idempotent journal posting, exact MajikMoney minor units, changed-request conflict, stale revision-bound cursors, General Ledger rebuild, immutable Wave E report-artifact replay/conflict/sequential versions, and soft-close policy enforcement with no partial journal commit.
 
 Provider execution boundaries are explicit: IndexedDB currently runs through `fake-indexeddb` and is not evidence of real browser/worker behavior; SQLite uses separate connections to a temporary file when `node:sqlite` is available; PostgreSQL tests are opt-in through `ACCOUNTING_ENGINE_POSTGRES_URL` and require a real test server. The PostgreSQL cross-database backup/restore test additionally requires `ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL`. A skipped environment-gated suite is not passing evidence.
 
-The provider-specific recovery tests also inject a mid-restore write failure for IndexedDB and PostgreSQL; SQLite already has an injected trigger failure test. All assert that a failed restore leaves pre-existing namespace data intact.
+The provider-specific recovery tests inject a mid-restore write failure for IndexedDB and PostgreSQL; SQLite already has an injected trigger failure test. All assert that a failed restore leaves pre-existing namespace data intact. The current branch also adds SQLite migration failure/retry coverage using a file-backed database and PostgreSQL migration failure/retry coverage using a temporary schema. Both fail after a migration has begun, verify provider-native transaction rollback, reopen the connection/pool, and retry the corrected versioned plan. The PostgreSQL test requires schema creation/drop privileges. These are controlled migration-error recovery tests, not proof of recovery from unexpected process or machine crashes.
 
 Run the shared suite as part of `npm test`; opt-in PostgreSQL conformance requires the PostgreSQL environment variables and installed application-side `pg` client. The following are still required before provider certification:
 
@@ -434,7 +434,8 @@ Run the shared suite as part of `npm test`; opt-in PostgreSQL conformance requir
 - Identical replay versus changed-payload conflict; optimistic version rejection; cross-instance isolation; deterministic query ordering; bounded pages and stale-cursor rejection.
 - Source-history and projection revision protection, complete projection rebuilds, and rejection of missing, duplicate, orphaned, stale, or mismatched ledger rows.
 - Snapshot sequential append, replay, conflict, detached immutable read, and transaction rollback.
-- Migration ordering, checksums, concurrent migration attempts, migration interruption/retry, consistent backup, corrupted-checksum rejection, restore verification, and restart recovery.
+- Migration ordering, checksums, concurrent migration attempts, and controlled migration interruption/retry. This branch adds rollback/retry tests for SQLite and PostgreSQL; real deployment runs remain pending.
+- Consistent backup, corrupted-checksum rejection, restore verification, and recovery after actual process/runtime restart.
 - Failure injection at transaction boundaries and process/runtime restart after committed and uncommitted work.
 
 In-memory tests remain useful fast tests, but they do not satisfy provider conformance. Provider capability flags must match the behavior that has actually passed the relevant suite.
