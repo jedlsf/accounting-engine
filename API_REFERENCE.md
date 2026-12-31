@@ -25,6 +25,8 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/accounting-actuals` | Revision-pinned complete posted actuals snapshots reconciled against authoritative journal history |
 | `@thezelijah/accounting-engine/audit-support` | Immutable audit-evidence registers, external working-paper/schedule references, findings, responses, proposed adjustments and auditor-opinion references |
 | `@thezelijah/accounting-engine/mis-reporting` | Immutable composition of revision-pinned Accounting Actuals with explicitly sourced operational KPI, budget, commitment, forecast and scenario series |
+| `@thezelijah/accounting-engine/reconciliation` | Verified-actuals-to-source reconciliation, exact account variances, explicit match references, first-party normalizers, and statement-column comparison |
+| `@thezelijah/accounting-engine/report-artifacts` | Immutable manifests for externally rendered reports, exact source versions, digests, renderer versions, and storage references |
 | `@thezelijah/accounting-engine/subledger-accounting` | Source provenance, open-item primitives, journal links, and subledger-to-GL reconciliation |
 | `@thezelijah/accounting-engine/accounts-receivable` | Receivable records, receipt allocations, aging, and control balances |
 | `@thezelijah/accounting-engine/accounts-payable` | Payable records, payment allocations, aging, and control balances |
@@ -82,6 +84,54 @@ Import from the package root or `@thezelijah/accounting-engine/mis-reporting`.
 - `MIS_REPORTING_LIMITS` and `MISReportingValidationError`
 
 MIS Reporting composes one complete, reconciled, unfiltered Accounting Actuals snapshot with caller-supplied external series. Each series and metric retains ownership, source revision, source references, and classification. Money values use MajikMoney in the actuals functional currency; quantity values use bounded decimal strings and explicit units. Dates must fall within the actuals period. Snapshot metadata and Trial Balance consistency are validated, but source authenticity is not authenticated. The module does not calculate financial actuals, operational metrics, budgets, commitments, forecasts, or scenarios, and it does not convert currency or make assurance claims.
+
+## Reconciliation
+
+Import from the package root or `@thezelijah/accounting-engine/reconciliation`.
+
+- `ReconciliationScope`, `ReconciliationSourceSnapshot`, `ReconciliationSourceItem`, and `ReconciliationRunInput`
+- `ReconciliationRun`, `ReconciliationAccountResult`, `ReconciliationMatch`, and `ReconciliationException`
+- `createReconciliationRun(input)` and `validateReconciliationRunInput(input)`
+- `toReconciliationItemsFromBankStatementImport`
+- `toReconciliationItemsFromOpenItems`
+- `toReconciliationItemsFromSubledgerControlBalance`
+- `toReconciliationItemsFromInventorySnapshots`
+- `toReconciliationItemsFromFixedAsset`
+- `toReconciliationItemsFromTrialBalance`
+- `createLedgerMatchingReference` and `reconcileFinancialStatementColumn`
+- `RECONCILIATION_LIMITS` and `ReconciliationValidationError`
+
+A reconciliation run requires an `AccountingActualsSnapshot` produced by `readAccountingActuals`. The actuals snapshot must be complete and reconciled, and its entity, book, accounting basis, period, as-of date, and functional currency must exactly match the run scope. This preserves both the journal-history and General Ledger projection revisions/fingerprint.
+
+Source normalizers preserve explicit source snapshots and source fingerprints. Signed minor units are debit-positive and credit-negative. Bank inflows are positive and outflows negative; callers select transaction date or value date. AR/AP open items, subledger control balances, inventory values, fixed assets, and Trial Balance rows are converted to their associated control accounts. The financial-statement column comparer recomputes lines with explicit account mappings from the exact Trial Balance and mapping-set version; externally supplied lines remain unassessed.
+
+Line-level matching is attempted only when the caller supplies an identical matching reference on both sides. A match also requires exact account, currency, signed amount, and accounting date equality. Duplicate, missing, ambiguous, and value-mismatch references remain exceptions. No fuzzy matching, automatic tolerance, conversion, forced balancing, source mutation, or journal posting is performed. Account/currency totals remain visible even when item matching was not requested.
+
+The run is a deterministic comparison snapshot, not evidence that external source records are authentic or complete. Source completeness and fingerprints are caller-supplied declarations.
+
+## Disclosure coverage assessment
+
+The Notes and Disclosures module exposes `DisclosureRequirementSet`, `DisclosureRequirement`, `DisclosureCoverageAssessmentInput`, and `DisclosureCoverageAssessment`, plus `validateDisclosureCoverageAssessmentInput(input)` and `assessDisclosureCoverage(input)`.
+
+A requirement set records an exact framework profile version, accounting-basis version, jurisdiction, entity class, effective dates, authority/source record version, source-catalogue revision, reviewer, and explicit note/section requirements. The assessment rejects mismatched report/profile/basis/jurisdiction/entity-class/date scope and reports missing notes, missing section kinds, unsupported items, and pending professional-judgment review.
+
+This assesses only a caller-maintained requirement set. The SDK does not fetch/authenticate authority, research or select applicable standards, decide that a requirement set is legally exhaustive, interpret PFRS/IFRS, or certify compliance. The existing Note Assembly `coverageAssessment` remains `not-assessed`; an explicit assessment is a separate immutable record.
+
+## Report Artifacts
+
+Import from the package root or `@thezelijah/accounting-engine/report-artifacts`.
+
+- `ReportArtifactInput`, `ReportArtifact`, `ReportArtifactSourceSnapshot`, and `ReportArtifactContent`
+- `createReportArtifact(input)` and `validateReportArtifactInput(input)`
+- `ReportArtifactValidationError`
+
+A manifest binds an external artifact to its accounting period/scope, exact source snapshot identifiers/versions/fingerprints, renderer/version, file format, MIME type, byte length, SHA-256 digest, external storage reference, generator and audit metadata. The caller must render and store the bytes; the caller-supplied digest is shape-validated, not computed or verified by the SDK. No file renderer, upload, credentials, network access, retention scheduler, or regulator filing is included.
+
+## Wave E reporting persistence
+
+Every `AccountingStore` exposes `store.reporting` with versioned repositories for reconciliation runs, disclosure assemblies, disclosure coverage assessments, audit evidence registers, MIS reports, and report-artifact manifests. The default implementation is process-local and isolated per store. Identical replay at the same ID/version returns the stored snapshot; conflicting content is rejected; new versions append sequentially.
+
+A custom `AccountingPersistenceAdapter` may implement its optional `reporting` property to persist Wave E snapshots in its own provider. When omitted, `createAccountingStore` supplies an in-memory fallback; those reporting records do not become durable merely because the other repositories use a custom provider. Durable transaction, concurrency, access-control, migration, backup and recovery behavior must be tested against the actual provider.
 
 ## Package facade
 
