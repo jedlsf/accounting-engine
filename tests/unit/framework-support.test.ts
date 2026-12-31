@@ -210,7 +210,6 @@ describe("Framework Support", () => {
       adoptionStatus: "domestic-standard",
       effectiveDateModel: "profile-window",
       effectiveFrom: parseAccountingDate("2025-01-01"),
-      effectiveToExclusive: undefined,
       earlyApplicationPermitted: false,
       requiresEligibilityAttestation: false,
     });

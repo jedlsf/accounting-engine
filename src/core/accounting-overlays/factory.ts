@@ -29,7 +29,7 @@ export function validateAccountingOverlayDefinition(input: AccountingOverlayDefi
   else {
     const seen = new Set<string>();
     input.extends.forEach((parent,index) => {
-      validateReference(parent,"extends["+index+"]",issues);
+      if (!validateReference(parent,"extends["+index+"]",issues)) return;
       const key = parent.id+"@"+parent.version;
       if (seen.has(key)) add(issues,"duplicate","extends["+index+"]","Parent reference is duplicated.");
       seen.add(key);
@@ -61,13 +61,18 @@ export function validateAccountingOverlayDefinition(input: AccountingOverlayDefi
     validateAccountingFrameworkProfile(profile).forEach(issue => add(issues,issue.code,"contribution.frameworkProfiles["+index+"]."+issue.path,issue.message));
     if (input.countryCode && input.countryCode !== "GLOBAL" && profile.jurisdictionCode !== "GLOBAL" && profile.jurisdictionCode !== input.countryCode && !profile.jurisdictionCode.startsWith(input.countryCode+"-")) add(issues,"inconsistent","contribution.frameworkProfiles["+index+"].jurisdictionCode","Profile jurisdiction differs from overlay country scope.");
   });
-  c.authoritySourceReferences?.forEach((ref,index) => validateReference(ref,"contribution.authoritySourceReferences["+index+"]",issues));
+  c.authoritySourceReferences?.forEach((ref,index) => { validateReference(ref,"contribution.authoritySourceReferences["+index+"]",issues); });
   c.packBlueprints?.forEach((pack,index) => {
     const path="contribution.packBlueprints["+index+"]";
+    if (pack === null || typeof pack !== "object") {
+      add(issues,"invalid-value",path,"Pack blueprint must be an object.");
+      return;
+    }
     if (!isNonEmptyString(pack.code,128)) add(issues,"required",path+".code","Pack code is required.");
     if (!isPositiveSafeInteger(pack.packVersion)) add(issues,"out-of-range",path+".packVersion","Pack version must be positive.");
     if (input.countryCode && input.countryCode !== "GLOBAL" && pack.jurisdictionCode !== input.countryCode) add(issues,"inconsistent",path+".jurisdictionCode","Pack blueprint differs from overlay country scope.");
-    pack.sourceRecords.forEach((ref,refIndex) => validateReference(ref,path+".sourceRecords["+refIndex+"]",issues));
+    if (!Array.isArray(pack.sourceRecords)) add(issues,"required",path+".sourceRecords","Pack source references must be an array.");
+    else pack.sourceRecords.forEach((ref,refIndex) => validateReference(ref,path+".sourceRecords["+refIndex+"]",issues));
   });
   return Object.freeze(issues);
 }
@@ -78,9 +83,16 @@ export function createAccountingOverlayDefinition(input: AccountingOverlayDefini
   if (issues.length) throw new AccountingOverlayValidationError(issues);
   return cloneAndFreeze(input);
 }
-function validateReference(ref: {readonly id:string;readonly version:number},path:string,issues:AccountingValidationIssue[]):void {
-  if (!isAccountingIdentifier(ref.id)) add(issues,"invalid-format",path+".id","Reference ID is malformed.");
-  if (!isPositiveSafeInteger(ref.version)) add(issues,"out-of-range",path+".version","Reference version must be positive.");
+function validateReference(ref: unknown,path:string,issues:AccountingValidationIssue[]):ref is {readonly id:string;readonly version:number} {
+  if (ref === null || typeof ref !== "object") {
+    add(issues,"invalid-value",path,"Reference must be an object.");
+    return false;
+  }
+  const candidate = ref as {readonly id?:unknown;readonly version?:unknown};
+  if (typeof candidate.id !== "string" || !isAccountingIdentifier(candidate.id)) add(issues,"invalid-format",path+".id","Reference ID is malformed.");
+  if (typeof candidate.version !== "number" || !isPositiveSafeInteger(candidate.version)) add(issues,"out-of-range",path+".version","Reference version must be positive.");
+  return typeof candidate.id === "string" && isAccountingIdentifier(candidate.id) &&
+    typeof candidate.version === "number" && isPositiveSafeInteger(candidate.version);
 }
 function checkLimit(value: readonly unknown[] | undefined,max:number,path:string,issues:AccountingValidationIssue[]):void {
   if (value !== undefined && (!Array.isArray(value) || value.length > max)) add(issues,"resource-limit",path,"Contribution exceeds its configured resource limit.");
