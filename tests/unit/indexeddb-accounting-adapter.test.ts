@@ -81,7 +81,7 @@ describe("IndexedDB AccountingPersistenceAdapter", () => {
     expect(stored.amount.currency.code).toBe("PHP");
   });
 
-  it("commits journal posting and reversal-safe ledger projection atomically across adapter instances", async () => {
+  it("commits journal posting and projects the ledger atomically across adapter instances", async () => {
     const name = nextDatabaseName();
     const firstDatabase = await openTestDatabase(name);
     const secondDatabase = await openTestDatabase(name);
@@ -217,4 +217,77 @@ describe("IndexedDB AccountingPersistenceAdapter", () => {
       transaction.get("revisions", ["tenant-rollback", "journals", "book:rollback"]));
     expect(row).toBeUndefined();
   });
+
+  it("backs up and restores one namespace atomically while preserving other tenants", async () => {
+    const sourceDatabase = await openTestDatabase(nextDatabaseName());
+    const targetDatabase = await openTestDatabase(nextDatabaseName());
+    const sourceAdapter = new IndexedDBAdapter(sourceDatabase, {
+      namespace: "tenant-backup",
+      closeDatabaseOnClose: true,
+    });
+    const targetAdapter = new IndexedDBAdapter(targetDatabase, {
+      namespace: "tenant-backup",
+      closeDatabaseOnClose: true,
+    });
+    const preservedAdapter = new IndexedDBAdapter(targetDatabase, {
+      namespace: "tenant-preserved",
+    });
+
+    try {
+      const sourceStore = createAccountingStore({ adapter: sourceAdapter });
+      const targetStore = createAccountingStore({ adapter: targetAdapter });
+      const preservedStore = createAccountingStore({ adapter: preservedAdapter });
+      const fixture = phase3Fixture();
+      await phase3PostJournal(sourceStore, {
+        id: "journal:indexeddb-backup",
+        context: fixture.context,
+        chart: fixture.chart,
+      });
+      await phase3CreateApproved(preservedStore, {
+        id: "journal:indexeddb-preserved",
+        context: fixture.context,
+        chart: fixture.chart,
+      });
+
+      const sourceSnapshotDriver = new IndexedDBPersistenceSnapshotStorageDriver(sourceDatabase, {
+        namespace: "tenant-backup",
+      });
+      await sourceSnapshotDriver.transaction((transaction) =>
+        transaction.insert("report-artifacts", "artifact:indexeddb-backup", 1, {
+          id: "artifact:indexeddb-backup",
+          version: 1,
+          createdAt: "2026-12-31T10:00:00.000Z",
+        }));
+
+      const backup = await sourceAdapter.createBackup();
+      expect(backup.sourceProvider).toBe("indexeddb");
+      expect(backup.namespace).toBe("tenant-backup");
+      expect(backup.sha256).toMatch(/^[a-f0-9]{64}$/);
+
+      await targetAdapter.restoreBackup(backup);
+      expect((await targetStore.journals.queryJournals({
+        bookId: fixture.context.ledgerBook.id,
+      })).items).toHaveLength(1);
+      const restoredLedger = await targetStore.generalLedger.queryPostings({
+        bookId: fixture.context.ledgerBook.id,
+      });
+      expect(restoredLedger.items).toHaveLength(2);
+      expect(restoredLedger.items[0]?.amount.toMinorString()).toBe("10000");
+      expect((await preservedStore.journals.queryJournals({
+        bookId: fixture.context.ledgerBook.id,
+      })).items).toHaveLength(1);
+
+      const tampered = { ...backup, sha256: "0".repeat(64) };
+      await expect(targetAdapter.restoreBackup(tampered)).rejects.toThrow("checksum");
+      expect((await targetStore.generalLedger.queryPostings({
+        bookId: fixture.context.ledgerBook.id,
+      })).items).toHaveLength(2);
+      await expect(preservedAdapter.restoreBackup(backup)).rejects.toThrow("namespace");
+    } finally {
+      await sourceAdapter.close();
+      await targetAdapter.close();
+      await preservedAdapter.close();
+    }
+  });
+
 });
