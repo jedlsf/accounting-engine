@@ -24,7 +24,8 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
 | `@thezelijah/accounting-engine/foreign-currency-accounting` | Source-backed exchange-rate quotes, exact minor-unit conversion, foreign-currency positions, and caller-classified remeasurement (merged PR #31) |
 | `@thezelijah/accounting-engine/lease-accounting` | Source-backed lease payment/rate evidence, QuantiFi XNPV commencement measurement, ROU cost composition, subsequent schedule snapshots, and posted journal-link recognition (merged PR #32) |
-| `@thezelijah/accounting-engine/intercompany-accounting` | Scoped reciprocal balances, posted journal evidence, counterparty confirmations, partial settlements, replay-safe source ingestion, and exception-preserving matching (proposed PR #33) |
+| `@thezelijah/accounting-engine/intercompany-accounting` | Scoped reciprocal balances, posted journal evidence, counterparty confirmations, partial settlements, replay-safe source ingestion, and exception-preserving matching (merged PR #33) |
+| `@thezelijah/accounting-engine/consolidation-accounting` | Effective-dated group scope, complete date-pinned entity snapshots, caller-applied method evidence, recomputed FX translation, posted elimination evidence, and immutable balance projection (proposed PR #34) |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
 | `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
 | `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdictions, exact-version pack manifests, authority source registries, applicability rules/assessments, conformance suites, and Philippine metadata catalogue |
@@ -888,7 +889,7 @@ The bounded module does not decide whether a contract contains a lease, whether 
 
 ## Intercompany Accounting
 
-Import from `@thezelijah/accounting-engine/intercompany-accounting` or the curated package root after proposed PR #33 is merged and verified.
+Import from `@thezelijah/accounting-engine/intercompany-accounting` or the curated package root. The domain is merged in PR #33; a fresh final-head verification result was not reported, so merge status is not a substitute for software or professional review.
 
 ### Public contracts
 
@@ -917,4 +918,39 @@ Partial settlements are append-only source events. Each settlement must be on or
 
 Matching requires reciprocal entities, the same transaction reference, opposite receivable/payable perspectives, compatible accounting-period windows, the same as-of date, and the same currency. The result retains exact right-minus-left minor-unit variance plus pending, disputed or mismatched confirmation exceptions. No implicit FX conversion, netting, forced balancing or journal posting occurs.
 
-The module returns immutable snapshots for caller-owned persistence. It does not authenticate source records or confirmation authority, resolve legal group/control relationships, determine consolidation method or ownership/NCI, generate eliminations, translate foreign operations, or prepare consolidated financial statements. Consolidation remains a separate domain. PR #33 is proposed; its verification and merge are pending.
+The module returns immutable snapshots for caller-owned persistence. It does not authenticate source records or confirmation authority, resolve legal group/control relationships, determine consolidation method or ownership/NCI, generate eliminations, translate foreign operations, or prepare consolidated financial statements. Consolidation is implemented as a separate bounded domain in proposed PR #34.
+
+
+## Consolidation Accounting
+
+Import from `@thezelijah/accounting-engine/consolidation-accounting` or the curated package root after PR #34 is merged.
+
+### Public contracts
+
+- `ConsolidationScopeSnapshot`, `ConsolidationScopeInput`, and `ConsolidationEntityScope`
+- `ConsolidationBalanceComponent` and `ConsolidationTranslationEvidence`
+- `ConsolidationBalanceComponentSet` and `ConsolidationBalanceComponentSetInput`
+- `ConsolidationEliminationEvidence`
+- `ConsolidatedBalanceProjection`
+- `ConsolidationAccountingValidationError` and `CONSOLIDATION_ACCOUNTING_LIMITS`
+
+### Public functions
+
+- `validateConsolidationScopeInput(input)`
+- `validateConsolidationScopeSnapshot(scope)`
+- `createConsolidationScopeSnapshot(input)`
+- `validateConsolidationBalanceComponent(scope, component)`
+- `createConsolidationBalanceComponent(scope, component)`
+- `validateConsolidationBalanceComponentSet(scope, sourceSet)`
+- `createConsolidationBalanceComponentSet(scope, sourceSet)`
+- `validateConsolidationEliminationEvidence(scope, elimination)`
+- `createConsolidationEliminationEvidence(scope, elimination)`
+- `projectConsolidatedBalances(scope, completeEntitySnapshots, postedEliminations)`
+
+A scope snapshot captures the parent consolidation book/basis, reporting currency, half-open reporting period, exact cut-off date, effective-dated entity/book/basis membership, an approved `consolidation-accounting` policy and source provenance. The parent appears exactly once and uses the group book/basis. Every source entity must supply exactly one caller-attested complete snapshot at that same cut-off; every component is bound to the exact member book and the group accounting basis. Basis conversion is not implemented, so all members must use that common basis. Completeness is a caller assertion, not an independently proven source extraction.
+
+The caller supplies the resolved full, proportionate or equity method and attests that it has already been applied. This domain records the method and application evidence; it does not select or compute the treatment. Same-currency amounts must remain identical. Cross-currency amounts require a source-book-scoped `closing` FX quote dated at the group cut-off and a conversion date equal to that cut-off; the translated amount is recomputed through the existing Foreign Currency Accounting API using the explicit rounding mode. Negative balances retain their sign. Aggregation uses exact BigInt minor-unit arithmetic and returns MajikMoney totals with immutable component lineage.
+
+Elimination evidence represents an already-posted account-side journal effect in the parent consolidation book. Its account, amount, currency, debit/credit side, date, journal identifiers and source event must match, and every source entity must be inside the effective group perimeter on the elimination date. Duplicate elimination IDs, reused journal lines, duplicate components, missing entity snapshots and out-of-scope evidence are rejected. Source entity books are never mutated.
+
+This first slice is a point-in-time balance-sheet projection, not period activity or consolidated income/cash-flow statements. It does not resolve legal control/group membership, choose accounting methods, calculate ownership or NCI, retrieve/select FX rates, generate translation or CTA schedules, create/post/reverse eliminations, perform nested-group or acquisition accounting, produce consolidated statements/disclosures, implement complete IFRS 10 / IAS 28 / PFRS consolidation treatment, or provide professional assurance. PR #34 is proposed; typecheck, full tests, build, packed-consumer verification and qualified review remain pending.

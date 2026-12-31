@@ -188,6 +188,11 @@
       "types": "./dist/core/intercompany-accounting/index.d.ts",
       "import": "./dist/core/intercompany-accounting/index.js",
       "default": "./dist/core/intercompany-accounting/index.js"
+    },
+    "./consolidation-accounting": {
+      "types": "./dist/core/consolidation-accounting/index.d.ts",
+      "import": "./dist/core/consolidation-accounting/index.js",
+      "default": "./dist/core/consolidation-accounting/index.js"
     }
   },
   "files": [
