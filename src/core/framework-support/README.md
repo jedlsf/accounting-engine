@@ -4,7 +4,7 @@
 
 ## Ownership
 
-Framework Support owns immutable, versioned framework-profile metadata and explicit period selection. It keeps locally adopted Philippine profiles separate from the global IFRS reference and preserves the exact selected profile and accounting-basis version in each financial-reporting comparative column.
+Framework Support owns immutable, versioned framework-profile metadata and explicit period selection. It preserves exact profile and Accounting Basis versions in each financial-reporting comparative column. Framework-family identifiers are extensible; new families declare their required Accounting Basis family explicitly. Country catalogues can contribute profiles through [Accounting Overlays](../accounting-overlays/README.md).
 
 ## Initial profile catalogue
 
@@ -50,7 +50,7 @@ Financial Reporting requires this selection for every comparative period and val
 
 This milestone is a metadata and selection foundation only. It does not interpret standards, decide entity eligibility, calculate transition adjustments, convert between frameworks, create dual-book journals, determine statement mappings, generate disclosures, publish statutory reports, or implement SEC/BSP/Insurance Commission/COA/CDA/BIR overlays.
 
-Cooperative financial reporting, IPSAS with Philippine Application Guidance, US GAAP, and regulator/industry overlays remain separate future profiles or adapters. Official source metadata is linked rather than copied; copyrighted standards text is not bundled. Any accounting or compliance claim requires current source validation and qualified professional review.
+Cooperative reporting, IPSAS with Philippine Application Guidance, US GAAP, and regulator/industry requirements remain separate profiles or overlays. The shared overlay layer does not implement underlying accounting treatments. Official source metadata is linked rather than copied; copyrighted standards text is not bundled. Any accounting or compliance claim requires current source validation and qualified professional review.
 
 ## Source references
 

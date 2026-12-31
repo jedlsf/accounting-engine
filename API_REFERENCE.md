@@ -814,3 +814,12 @@ await adapter.initialize();
 The `pg` client must be installed by the application; it is not loaded by the package root or generic persistence entrypoint. Set `durable` and `crossProcessConcurrency` to true only when the actual database deployment, pool behavior, recovery policy, and independent-pool conformance support those declarations. This provider is not certified production-ready by the presence of the adapter or its capability flags.
 
 PostgreSQL backup/restore is a logical namespace export, not a physical base backup, WAL archive, or point-in-time recovery substitute. Restore requires an exact schema version, validates the payload and migration checksums, and atomically replaces only the target namespace. The SHA-256 digest is an integrity check, not a signature or authenticity guarantee. Deployment-specific backup retention, encryption, failover, and recovery remain operational responsibilities. See the [PostgreSQL provider guide](src/core/persistence/providers/postgresql/README.md).
+
+
+## Accounting Overlays
+
+Import from `@thezelijah/accounting-engine/accounting-overlays`. The API provides `BaseAccountingOverlay`, country/jurisdiction, subnational/territory, framework, authority, regulatory, recordkeeping, industry and reporting/export base classes, `createAccountingOverlayDefinition`, and `composeAccountingOverlays`.
+
+Composition resolves exact overlay ID/version parents for an explicit reporting period, validates country/effective-date scope and typed contributions, and fails closed on missing parent versions, cycles, conflicting component versions or unresolved exact authority-source references. It does not choose a framework or decide legal applicability.
+
+The catalogue exports the shared root and separate Philippines country, PFRS, SEC, BSP, Insurance Commission, CDA, COA and BIR overlays. Philippine sources remain revalidation-required and pack blueprints metadata-only.

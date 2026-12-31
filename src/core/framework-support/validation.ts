@@ -6,19 +6,29 @@ import {
 } from "../common/validation.js";
 import type { AccountingSourceReference } from "../common/audit.js";
 import type { AccountingValidationIssue } from "../common/types.js";
+import type { AccountingBasisFamily } from "../accounting-foundations/types.js";
 import type {
   AccountingFrameworkBasisSnapshot,
-  AccountingFrameworkFamily,
   AccountingFrameworkProfile,
   AccountingFrameworkSelection,
 } from "./types.js";
 
-const FRAMEWORK_FAMILIES: readonly AccountingFrameworkFamily[] = [
-  "pfrs-accounting-standards",
-  "pfrs-for-smes",
-  "pfrs-for-small-entities",
-  "ifrs-accounting-standards",
+const ACCOUNTING_BASIS_FAMILIES: readonly AccountingBasisFamily[] = [
+  "IFRS", "PFRS", "US_GAAP", "IPSAS", "LOCAL_GAAP", "MANAGEMENT", "OTHER",
 ];
+const LEGACY_FRAMEWORK_BASIS_FAMILIES: Readonly<Record<string, AccountingBasisFamily>> = Object.freeze({
+  "pfrs-accounting-standards": "PFRS",
+  "pfrs-for-smes": "PFRS",
+  "pfrs-for-small-entities": "PFRS",
+  "ifrs-accounting-standards": "IFRS",
+});
+
+/** Resolves the declared basis family, retaining compatibility only for the original profile codes. */
+export function resolveAccountingFrameworkBasisFamily(
+  profile: AccountingFrameworkProfile,
+): AccountingBasisFamily | undefined {
+  return profile.requiredAccountingBasisFamily ?? LEGACY_FRAMEWORK_BASIS_FAMILIES[profile.family];
+}
 
 /** Resource bounds for framework profiles and source-backed selection metadata. */
 export const ACCOUNTING_FRAMEWORK_LIMITS = Object.freeze({
@@ -36,15 +46,23 @@ export function validateAccountingFrameworkProfile(
   if (!isAccountingIdentifier(profile.id)) add(issues, "invalid-format", "id", "Framework profile identifier is malformed.");
   if (!isNonEmptyString(profile.code, 128)) add(issues, "required", "code", "Framework code is required and bounded.");
   if (!isNonEmptyString(profile.name, 256)) add(issues, "required", "name", "Framework name is required and bounded.");
-  if (!FRAMEWORK_FAMILIES.includes(profile.family)) add(issues, "unsupported-value", "family", "Framework family is not supported by the initial registry.");
-  if (!isNonEmptyString(profile.jurisdictionCode, 8)) add(issues, "required", "jurisdictionCode", "Jurisdiction code is required and bounded.");
-  if (profile.jurisdictionCode !== "GLOBAL" && !/^[A-Z]{2}$/.test(profile.jurisdictionCode)) {
-    add(issues, "invalid-format", "jurisdictionCode", "Jurisdiction must be GLOBAL or an uppercase ISO alpha-2 code.");
+  if (!isNonEmptyString(profile.family, 128) || !/^[a-z0-9][a-z0-9-]{1,127}$/.test(profile.family)) {
+    add(issues, "invalid-format", "family", "Framework family must be a bounded lowercase stable code.");
+  }
+  if (profile.requiredAccountingBasisFamily !== undefined &&
+      !ACCOUNTING_BASIS_FAMILIES.includes(profile.requiredAccountingBasisFamily)) {
+    add(issues, "unsupported-value", "requiredAccountingBasisFamily", "Required Accounting Basis family is unsupported.");
+  } else if (resolveAccountingFrameworkBasisFamily(profile) === undefined) {
+    add(issues, "required", "requiredAccountingBasisFamily", "New framework families must explicitly declare the required Accounting Basis family.");
+  }
+  if (!isNonEmptyString(profile.jurisdictionCode, 32)) add(issues, "required", "jurisdictionCode", "Jurisdiction code is required and bounded.");
+  if (profile.jurisdictionCode !== "GLOBAL" && !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(profile.jurisdictionCode)) {
+    add(issues, "invalid-format", "jurisdictionCode", "Jurisdiction must be GLOBAL, ISO alpha-2, or a bounded subdivision code.");
   }
   if (!isNonEmptyString(profile.authority, 256)) add(issues, "required", "authority", "Framework authority is required and bounded.");
   if (!isNonEmptyString(profile.edition, 256)) add(issues, "required", "edition", "Framework edition is required and bounded.");
   if (!isPositiveSafeInteger(profile.version)) add(issues, "out-of-range", "version", "Framework profile version must be a positive safe integer.");
-  if (!["locally-adopted", "international-reference"].includes(profile.adoptionStatus)) {
+  if (!["locally-adopted", "international-reference", "domestic-standard", "regional-adoption", "directly-issued", "other"].includes(profile.adoptionStatus)) {
     add(issues, "unsupported-value", "adoptionStatus", "Framework adoption status is unsupported.");
   }
   if (profile.implementationStatus !== "metadata-only") {
@@ -107,10 +125,12 @@ export function validateAccountingFrameworkSelection(
       selection.reportingPeriodEndDateExclusive <= selection.reportingPeriodStartDate) {
     add(issues, "inconsistent", "reportingPeriodEndDateExclusive", "Reporting-period end must be valid and later than its start.");
   }
-  const familyMatches = selection.profile.family.startsWith("pfrs-")
-    ? selection.accountingBasis.family === "PFRS"
-    : selection.accountingBasis.family === "IFRS";
-  if (!familyMatches) add(issues, "inconsistent", "accountingBasis.family", "Accounting-basis family does not match the selected framework profile.");
+  const requiredBasisFamily = resolveAccountingFrameworkBasisFamily(selection.profile);
+  if (requiredBasisFamily === undefined) {
+    add(issues, "required", "profile.requiredAccountingBasisFamily", "The selected framework must declare its required Accounting Basis family.");
+  } else if (selection.accountingBasis.family !== requiredBasisFamily) {
+    add(issues, "inconsistent", "accountingBasis.family", "Accounting-basis family does not match the selected framework profile.");
+  }
   if (selection.profile.jurisdictionCode !== "GLOBAL" &&
       selection.entityJurisdictionCode !== selection.profile.jurisdictionCode) {
     add(issues, "inconsistent", "entityJurisdictionCode", "The selected local framework profile does not match the entity jurisdiction.");
