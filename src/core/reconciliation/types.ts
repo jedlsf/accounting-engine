@@ -171,9 +171,13 @@ export interface FinancialStatementLineVariance {
   readonly statementType: FinancialStatementType;
   readonly lineId: string;
   readonly lineCode: string;
-  readonly expectedMinorUnits: string;
+  /** Null when one or more mapped source accounts are absent from the full Trial Balance. */
+  readonly expectedMinorUnits: string | null;
   readonly actualMinorUnits: string;
-  readonly varianceMinorUnits: string;
+  /** Null when the expected value cannot be fully recomputed. */
+  readonly varianceMinorUnits: string | null;
+  /** Missing chart accounts that prevented a complete recomputation. */
+  readonly missingAccountIds?: readonly AccountingIdentifier<"account">[];
 }
 
 /** Statement-level reconciliation status; externally sourced detail stays unassessed. */
