@@ -16,7 +16,6 @@ interface SQLiteMigrationBackupRow {
   readonly version: number;
   readonly migration_id: string;
   readonly checksum: string;
-  readonly applied_at: string;
 }
 
 interface SQLiteSnapshotBackupRow {
@@ -182,7 +181,7 @@ async function readNamespacePayload(
   namespace: string,
 ): Promise<SQLiteNamespaceBackupPayload> {
   const migrations = await transaction.all<SQLiteMigrationBackupRow>(
-    "SELECT version, migration_id, checksum, applied_at FROM accounting_engine_schema_migrations ORDER BY version ASC",
+    "SELECT version, migration_id, checksum FROM accounting_engine_schema_migrations ORDER BY version ASC",
   );
   const snapshots = await transaction.all<SQLiteSnapshotBackupRow>(
     "SELECT namespace, collection, snapshot_id, version, payload_json, created_at FROM accounting_engine_snapshots WHERE namespace = ? ORDER BY collection, snapshot_id, version LIMIT " + QUERY_ROW_LIMIT,
@@ -338,11 +337,10 @@ function validateMigrationRows(rows: readonly SQLiteMigrationBackupRow[]): void 
     if (row === undefined || migration === undefined) {
       throw persistenceValidation("backup.payload.migrations", "The SQLite backup migration ledger is incomplete.");
     }
-    assertExactKeys(row, ["version", "migration_id", "checksum", "applied_at"], "backup.payload.migrations[" + index + "]");
+    assertExactKeys(row, ["version", "migration_id", "checksum"], "backup.payload.migrations[" + index + "]");
     validateInteger(row.version, "backup.payload.migrations[" + index + "].version", 1);
     validateText(row.migration_id, "backup.payload.migrations[" + index + "].migration_id", 128);
     validateHex(row.checksum, "backup.payload.migrations[" + index + "].checksum");
-    validateTimestamp(row.applied_at, "backup.payload.migrations[" + index + "].applied_at");
     const expectedChecksum = calculateSQLiteMigrationChecksum(migration);
     if (row.version !== migration.version || row.migration_id !== migration.id || row.checksum !== expectedChecksum) {
       throw new AccountingPersistenceConflictError(
