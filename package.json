@@ -198,6 +198,11 @@
       "types": "./dist/core/fund-accounting/index.d.ts",
       "import": "./dist/core/fund-accounting/index.js",
       "default": "./dist/core/fund-accounting/index.js"
+    },
+    "./government-accounting": {
+      "types": "./dist/core/government-accounting/index.d.ts",
+      "import": "./dist/core/government-accounting/index.js",
+      "default": "./dist/core/government-accounting/index.js"
     }
   },
   "files": [
