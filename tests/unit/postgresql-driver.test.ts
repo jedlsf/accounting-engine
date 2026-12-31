@@ -64,7 +64,7 @@ describe("PostgreSQL persistence driver", () => {
   it("converts positional parameters without modifying quoted strings or comments", () => {
     const sql = "SELECT '?' AS literal, ? AS first, $$?$$ AS body, ? AS second -- ?\n/* ? */";
     expect(compilePostgreSQLParameters(sql))
-      .toBe("SELECT '?' AS literal, $1 AS first, $?$ AS body, $2 AS second -- ?\n/* ? */");
+      .toBe("SELECT '?' AS literal, $1 AS first, $$?$$ AS body, $2 AS second -- ?\n/* ? */");
     const escapedString = "SELECT E'it\\'s ?' AS literal, ? AS value";
     expect(compilePostgreSQLParameters(escapedString))
       .toBe("SELECT E'it\\'s ?' AS literal, $1 AS value");
