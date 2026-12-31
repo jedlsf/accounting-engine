@@ -10,6 +10,8 @@ import {
   createPackConformanceSuite,
   createAccountingStore,
   createInMemoryJurisdictionPackPersistenceAdapter,
+  createJurisdictionRegistry,
+  createJurisdictionRegistrySnapshot,
   selectAccountingPack,
   assessPackConformance,
   PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS,
@@ -78,6 +80,28 @@ function manifest(): AccountingPackManifest {
     evidence: [{ kind: "automated-test", source: source("pack-test") }],
     sourceReferences: [source("pack-source")],
     sourceReviewedAt: date("2026-12-31"),
+  });
+}
+
+function jurisdictionRegistrySnapshot() {
+  const globalId = createAccountingIdentifier("jurisdiction", "jur:wave-f:global");
+  const global = {
+    id: globalId,
+    code: "GLOBAL",
+    name: "Global",
+    kind: "global" as const,
+    version: 1,
+    effectiveFrom: date("2000-01-01"),
+    authority: "Global source registry",
+    sourceReferences: [source("global-jurisdiction-source")],
+    sourceReviewedAt: date("2026-12-31"),
+  };
+  const philippines = { ...jurisdiction(), parent: { id: globalId, version: 1 } };
+  return createJurisdictionRegistrySnapshot({
+    id: createAccountingIdentifier("jurisdiction-registry-snapshot", "jurisdiction-registry:wave-f:test"),
+    version: 1,
+    registry: createJurisdictionRegistry({ jurisdictions: [global, philippines], relationships: [] }),
+    audit: audit("jurisdiction-registry-snapshot"),
   });
 }
 
@@ -366,6 +390,27 @@ describe("Wave F source-backed applicability", () => {
     expect(conflict.reasons).toContain("conflicting-rules");
   });
 
+  it("rejects malformed authority hosts and unconditional applicability rules", () => {
+    const invalidSource = {
+      ...authorityRecord(),
+      authorityHost: "example.gov.ph",
+      officialUrl: "https://attacker.invalid/source",
+    };
+    expect(() => createAuthoritySourceRegistry({
+      id: createAccountingIdentifier("authority-source-registry", "authority-registry:invalid-host"),
+      version: 1,
+      reviewedAt: date("2026-12-31"),
+      records: [invalidSource],
+      audit: audit("authority-registry-invalid-host"),
+    })).toThrow();
+
+    const base = assessmentInput();
+    expect(() => createPackApplicabilityRuleSet({
+      ...base.ruleSet,
+      rules: [{ id: "unconditional", outcome: "applicable", allOf: [], explanation: "No evidence required." }],
+    })).toThrow();
+  });
+
   it("rejects wrong pack versions, unsupported entity classes, and out-of-window facts", () => {
     const base = assessmentInput();
     const wrongVersion = {
@@ -385,6 +430,9 @@ describe("Wave F source-backed applicability", () => {
 
   it("persists source registers and assessments with exact immutable versions", async () => {
     const adapter = createInMemoryJurisdictionPackPersistenceAdapter();
+    const jurisdictionSnapshot = jurisdictionRegistrySnapshot();
+    await adapter.jurisdictionRegistries.create(jurisdictionSnapshot);
+    expect(await adapter.jurisdictionRegistries.getLatest(jurisdictionSnapshot.id)).toEqual(jurisdictionSnapshot);
     const registry = authorityRegistry();
     await adapter.authoritySourceRegistries.create(registry);
     expect(await adapter.authoritySourceRegistries.getLatest(registry.id)).toEqual(registry);
