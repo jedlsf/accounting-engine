@@ -111,11 +111,34 @@ A pack must fail closed where authority, applicable edition, entity scope, effec
 
 Professional review is scoped to the claim: metadata-catalogue review is not equivalent to review of an accounting recognition/measurement treatment, statutory statement, prudential schedule or regulator submission.
 
-## 11. Copyright and provenance
+## 11. Wave F source-backed applicability and conformance
+
+Wave F adds reusable contracts around the existing jurisdiction registry and exact-version pack manifests:
+
+- The authority-source registry stores exact source record IDs/versions, authority/instrument identity, official HTTPS URL and expected host, issue/publication/effective/source-as-of date posture, instrument-specific key dates, amendments/supersession/clarification relationships, currentness assertions, review level, reviewer evidence, and explicit limitations.
+- The applicability rule-set binds one exact pack ID/version, jurisdiction ID/version, entity class and effective window to a declarative set of typed fact requirements and predicates. It does not rely on legal form, locale, address, currency, or entity labels as inferred facts.
+- Case facts retain source reference, effective window, observed timestamp, verification status, verifying actor/time and verification evidence. Decimal comparisons use canonical decimal-string values and exact integer arithmetic, not binary floating point.
+- A definitive applicability outcome requires a professionally-reviewed rule-set, exact authority source versions explicitly marked reviewed-current, verified required facts covering the full reporting period, no contradictory rule matches, and an approved case-specific review. Missing, unverified, stale, conflicting, or out-of-scope evidence fails closed.
+- A conformance suite retains exact expected input/result fingerprints and source versions. The assessment compares observations produced by an external test runner; it does not execute test code. Passing applies only to that declared fixture set and is not regulator accreditation or proof of complete standards coverage.
+
+### Philippine discovery catalogue
+
+The bundled Philippine source registry and pack blueprints are a research/discovery starting point reviewed on 31 December 2026. The records intentionally remain `revalidation-required`; the associated pack blueprints are `metadata-only` and are not selectable accounting-pack manifests. No bundled rule set claims qualified legal/accounting approval.
+
+Keep the categories separate: SEC reporting/audit and adoption; BSP bank prudential FRP/MoA; Insurance Commission insurer/reinsurer PFRS 17 and HMO PFRS 17; CDA cooperative framework and chart; COA IPSAS/PAG, national-government and LGU manuals; and BIR books/CAS/CBA/e-invoice/PTI recordkeeping. BIR tax computations/returns remain outside this accounting framework resolver.
+
+Date semantics are retained rather than normalized into a false universal window. BSP CL-2026-002 references an FRP/MoA as of 31 December 2025; that is a source-as-of date. SEC MC 04-2026 states a fiscal-year-ending threshold, not a continuous effective-from date. IC CL 2025-04 and RMO 34-2026 preserve source publication/document-date discrepancies. CDA MC 2023-13 is retained as a clarification to MC 2022-25, so the original cooperative circular must not be interpreted in isolation.
+
+Before an application activates a pack, the source owner must revalidate the signed instrument and all amendments, source currentness, effective/transition dates, entity class and explicit exclusions. A qualified reviewer must approve the actual executable rule set and its version. A URL, registry record, successful unit test, or metadata-only blueprint is not legal evidence by itself.
+
+Wave F persistence adds process-local repositories for jurisdiction snapshots, pack manifests, authority registries, applicability rule sets/assessments, and conformance suites/assessments. Durable provider transactionality, isolation, replay, migrations, backup and recovery remain separate Wave G acceptance work.
+
+## 12. Copyright and provenance
+
 
 Do not bundle full copyrighted accounting standards text. Store minimal metadata, original implementation logic, concise implementation notes, and authorized source links. Record the profile version and sources used for each result.
 
-## 12. Acceptance criteria
+## 13. Acceptance criteria
 
 The metadata-selection foundation is accepted only when:
 
