@@ -1,4 +1,5 @@
 import { FinancialStatementValidationError } from "../financial-reporting/errors.js";
+import { ReconciliationValidationError } from "./errors.js";
 import type { AccountingSourceReference } from "../common/audit.js";
 import type { AccountingDate, AccountingValidationIssue } from "../common/types.js";
 import type { GeneralLedgerPosting } from "../general-ledger/types.js";
@@ -154,7 +155,7 @@ export function toReconciliationItemsFromFixedAsset(
       recognized += line.recognizedAmount.toMinorBigInt();
     }
   }
-  if (issues.length > 0) throw new FinancialStatementValidationError(issues);
+  if (issues.length > 0) throw new ReconciliationValidationError(issues);
   const accumulated = asset.openingAccumulatedDepreciation.toMinorBigInt() + recognized;
   const scheduleFingerprint = schedule?.provenance.sourceFingerprint ?? asset.provenance.sourceFingerprint;
   return Object.freeze([
@@ -197,6 +198,15 @@ export function toReconciliationItemsFromTrialBalance(
   source: AccountingSourceReference,
   sourceFingerprint: string,
 ): readonly ReconciliationSourceItem[] {
+  if (trialBalance.queryScope.accountFilterApplied ||
+      trialBalance.queryScope.dimensionFilterCount > 0 ||
+      trialBalance.queryScope.groupByDimensionIds.length > 0) {
+    throw new ReconciliationValidationError([{
+      code: "inconsistent",
+      path: "trialBalance.queryScope",
+      message: "Trial Balance normalization requires an unfiltered, ungrouped book-level snapshot.",
+    }]);
+  }
   return Object.freeze(trialBalance.rows.map((row) => Object.freeze({
     id: `${trialBalance.accountingPeriodId}:${row.accountId}`,
     accountId: row.accountId,
