@@ -162,7 +162,7 @@ export interface ReconciliationRun {
   readonly status: ReconciliationRunStatus;
   readonly inputComplete: boolean;
   readonly summary: ReconciliationRunSummary;
-  readonly ledgerHistory: Pick<AccountingActualsSnapshot, "sourceHistoryRevision" | "projectionRevision" | "sourceHistoryFingerprint" | "complete" | "reconciliationStatus">;
+  readonly ledgerHistory: Pick<AccountingActualsSnapshot, "sourceHistoryRevision" | "projectionRevision" | "sourceHistoryFingerprint" | "complete" | "reconciliationStatus" | "stage" | "chartOfAccounts">;
   readonly audit: AccountingAuditMetadata;
 }
 
