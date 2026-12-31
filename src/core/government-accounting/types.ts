@@ -87,7 +87,10 @@ export interface GovernmentBudgetAvailability {
 
 /** Resource and length limits for government accounting evidence records. */
 export const GOVERNMENT_ACCOUNTING_LIMITS = Object.freeze({
+  /** Maximum length for domain record identifiers. */
   maxIdentifierLength: 256,
+  /** Maximum length for an authority or budget instrument reference. */
   maxAuthorityReferenceLength: 512,
+  /** Maximum length for a caller-supplied agency/public-body reference. */
   maxAgencyReferenceLength: 256,
 });
