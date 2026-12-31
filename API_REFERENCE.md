@@ -893,7 +893,7 @@ Import from `@thezelijah/accounting-engine/intercompany-accounting` or the curat
 ### Public contracts
 
 - `IntercompanyBalanceInput` and `IntercompanyBalanceSnapshot`
-- `IntercompanyLedgerSnapshot` and `IntercompanyBalanceIngestionResult`
+- `IntercompanyLedgerSnapshot` and `IntercompanyBalanceIngestionResult` (`imported`, `updated`, or `replayed`)
 - `IntercompanySettlementInput`, `IntercompanySettlementResult`
 - `IntercompanyConfirmationInput`, `IntercompanyConfirmationResult`
 - `IntercompanyBalanceMatch`, `IntercompanyReconciliationException`
@@ -911,7 +911,7 @@ Import from `@thezelijah/accounting-engine/intercompany-accounting` or the curat
 - `validateIntercompanyLedgerSnapshot(ledger)`
 - `matchIntercompanyBalances(left, right)`
 
-Each source-side balance is bound to an exact entity, counterparty, ledger book, accounting basis, period snapshot, account, functional currency, original accounting date and as-of date. The selected period contains the as-of date; an original posting or historical settlement may predate that period, but cannot follow the as-of date. It requires an approved effective-dated `intercompany-accounting` policy and source provenance plus a posted journal link that matches the exact account, side, amount, entity/book/basis, accounting date and source event. A ledger ingestion snapshot binds one entity/book/basis/functional-currency/period/as-of date, verifies the exact period version, and rejects balances stated at a different date.
+Each source-side balance is bound to an exact entity, counterparty, ledger book, accounting basis, period snapshot, account, functional currency, original accounting date and as-of date. The selected period contains the as-of date; an original posting or historical settlement may predate that period, but cannot follow the as-of date. It requires an approved effective-dated `intercompany-accounting` policy and source provenance plus a posted journal link that matches the exact account, side, amount, entity/book/basis, accounting date and source event. A ledger ingestion snapshot binds one entity/book/basis/functional-currency/period/as-of date, verifies the exact period version, and rejects balances stated at a different date. `recordIntercompanyBalance` returns `imported` for a new balance, `updated` for an append-only successor containing new settlements/confirmations, and `replayed` for an identical full snapshot; changing the original posted balance or rewriting existing history is rejected.
 
 Partial settlements are append-only source events. Each settlement must be on or after the original accounting date and on or before the balance as-of date, use the same currency, reduce the original control-account side, match a posted journal link, and not exceed the remaining amount. The outstanding balance is recomputed from the original amount and the full retained settlement history. Identical idempotency-key/source-event replays return the existing snapshot; conflicting reuse is rejected. Counterparty confirmations are also append-only, must come from the identified counterparty and refer to the same as-of date, and do not overwrite the entity's own balance.
 
