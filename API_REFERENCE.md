@@ -22,6 +22,7 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/persistence/postgresql` | Opt-in pool-injected PostgreSQL adapter, serializable repositories, advisory-locked migrations, and namespace backup/restore |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
+| `@thezelijah/accounting-engine/foreign-currency-accounting` | Source-backed exchange-rate quotes, exact minor-unit conversion, foreign-currency positions, and caller-classified remeasurement (proposed PR #31) |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
 | `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
 | `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdictions, exact-version pack manifests, authority source registries, applicability rules/assessments, conformance suites, and Philippine metadata catalogue |
@@ -531,11 +532,11 @@ All initial catalogue entries are metadata-only. They do not establish entity el
 
 ## Failure handling
 
-Validation issues expose a stable code, property path, and safe message. Common error codes include `INVALID_ARGUMENT`, `INVALID_IDENTIFIER`, `VALIDATION_FAILED`, `FOUNDATIONS_VALIDATION_FAILED`, `CHART_OF_ACCOUNTS_VALIDATION_FAILED`, `JOURNAL_VALIDATION_FAILED`, `INVALID_JOURNAL_TRANSITION`, `POSTING_IDEMPOTENCY_CONFLICT`, `POSTING_PORT_CONTRACT_VIOLATION`, `INVARIANT_VIOLATION`, `CONFLICT`, `NOT_FOUND`, and `RESOURCE_LIMIT_EXCEEDED`.
+Validation issues expose a stable code, property path, and safe message. Common error codes include `INVALID_ARGUMENT`, `INVALID_IDENTIFIER`, `VALIDATION_FAILED`, `FOUNDATIONS_VALIDATION_FAILED`, `CHART_OF_ACCOUNTS_VALIDATION_FAILED`, `JOURNAL_VALIDATION_FAILED`, `INVALID_JOURNAL_TRANSITION`, `POSTING_IDEMPOTENCY_CONFLICT`, `POSTING_PORT_CONTRACT_VIOLATION`, `INVARIANT_VIOLATION`, `CONFLICT`, `NOT_FOUND`, `RESOURCE_LIMIT_EXCEEDED`, and `FOREIGN_CURRENCY_VALIDATION_FAILED`.
 
 ## Scope exclusions
 
-Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D prototype source, an internal barrel, and focused tests are present but deliberately are not exposed through the root or package subpaths. Do not import or rely on these internal helpers as supported public APIs until the roadmap/checklist gates are satisfied. Framework interpretation, tax computation, full consolidation, regulator filing and unreviewed sector treatment remain outside the verified API.
+Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. The current PR #31 branch proposes the first public Wave D specialist module (`foreign-currency-accounting`); the remaining internal prototypes still are not supported public APIs. PR #31 must pass final typecheck/test/build/packed-consumer verification and merge before the FX subpath is part of `main`. Framework interpretation, tax computation, full consolidation, regulator filing and unreviewed sector treatment remain outside the verified API.
 
 
 ## General Ledger
@@ -823,3 +824,31 @@ Import from `@thezelijah/accounting-engine/accounting-overlays`. The API provide
 Composition resolves exact overlay ID/version parents for an explicit reporting period, validates country/effective-date scope and typed contributions, and fails closed on missing parent versions, cycles, conflicting component versions or unresolved exact authority-source references. It does not choose a framework or decide legal applicability.
 
 The catalogue exports the shared root and separate Philippines country, PFRS, SEC, BSP, Insurance Commission, CDA, COA and BIR overlays. Philippine sources remain revalidation-required and pack blueprints metadata-only.
+
+
+## Foreign Currency Accounting
+
+Import from `@thezelijah/accounting-engine/foreign-currency-accounting` or the curated package root (proposed PR #31).
+
+### Public contracts
+
+- `ForeignCurrencyExchangeRateQuote` and `ForeignCurrencyExchangeRateKind`
+- `ForeignCurrencyPosition`
+- `ForeignCurrencyConversion` and `ForeignCurrencyRoundingMode`
+- `ForeignCurrencyRemeasurement`
+- `ForeignCurrencyAccountingValidationError`
+
+### Public functions
+
+- `validateForeignCurrencyExchangeRateQuote(input)`
+- `createForeignCurrencyExchangeRateQuote(input)`
+- `validateForeignCurrencyPosition(input)`
+- `createForeignCurrencyPosition(input)`
+- `convertForeignCurrencyAmount(amount, quote, roundingMode, conversionDate?)`
+- `calculateForeignCurrencyRemeasurement(position, conversion, classification, asOfDate, provenance)`
+
+A quote retains its source/target currencies, rate date, observed timestamp, half-open effective window, rate kind, fixed `target-minor-units-per-source-minor-unit` convention, positive rational numerator/denominator, approved measurement policy, and source provenance. The resolver requires the policy to match the exact entity/book/accounting basis and `foreign-currency-accounting` subject and to be approved/effective on the rate and conversion dates.
+
+Conversion uses `BigInt` minor units and never floating-point arithmetic. The result retains exact source/target `MajikMoney` amounts, the quote, conversion date, rounding mode, and signed remainder numerator. Remeasurement validates the position context and quote direction, recomputes the conversion, rejects altered result amounts/remainder, and returns a gain/loss difference whose asset/liability sign is deterministic. The caller supplies P&L/OCI classification; no journal is generated or posted.
+
+The module does not fetch or select rates, determine functional currency, perform initial recognition/settlement/foreign-operation translation, or claim complete PAS 21/IAS 21 compliance. The proposed public module is a bounded accounting evidence/calculation foundation only; final checks and merge of PR #31 remain pending.

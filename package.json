@@ -173,6 +173,11 @@
       "types": "./dist/core/accounting-overlays/index.d.ts",
       "import": "./dist/core/accounting-overlays/index.js",
       "default": "./dist/core/accounting-overlays/index.js"
+    },
+    "./foreign-currency-accounting": {
+      "types": "./dist/core/foreign-currency-accounting/index.d.ts",
+      "import": "./dist/core/foreign-currency-accounting/index.js",
+      "default": "./dist/core/foreign-currency-accounting/index.js"
     }
   },
   "files": [

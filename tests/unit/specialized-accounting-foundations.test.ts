@@ -15,13 +15,10 @@ import type {
   SubledgerJournalLink,
 } from "../../src/index.js";
 import {
-  calculateForeignCurrencyRemeasurement,
   calculateFundBalance,
   calculateGovernmentBudgetAvailability,
-  convertForeignCurrencyAmount,
   createConsolidationScope,
   createGovernmentBudgetControlSnapshot,
-  createForeignCurrencyExchangeRateQuote,
   createGovernmentAccountingEffect,
   createFundDefinition,
   createIntercompanyBalanceSnapshot,
@@ -134,53 +131,6 @@ describe("Specialized accounting foundations", () => {
       ...query,
       asOfDate: parseAccountingDate("2030-01-01"),
     })).toThrow();
-  });
-
-  it("converts FX amounts using rational minor units and explicit rounding", () => {
-    const { context } = phase3Fixture();
-    const quote = createForeignCurrencyExchangeRateQuote({
-      id: "fx:1",
-      sourceCurrencyCode: "PHP",
-      targetCurrencyCode: "USD",
-      rateDate: parseAccountingDate("2026-12-30"),
-      kind: "spot",
-      targetMinorNumerator: "1",
-      sourceMinorDenominator: "2",
-      policy: policy(context, "fx", "foreign-currency-accounting"),
-      provenance: source("fx:1"),
-    });
-    const amount = MajikMoney.fromMinor("10001", "PHP");
-    const converted = convertForeignCurrencyAmount(amount, quote, "half-up");
-
-    expect(converted.targetAmount.toMinorBigInt()).toBe(5001n);
-    const invalidSource = { ...source("invalid-fx-source"), sourceFingerprint: "" };
-    expect(() => createForeignCurrencyExchangeRateQuote({
-      id: "fx:invalid-source",
-      sourceCurrencyCode: "PHP",
-      targetCurrencyCode: "USD",
-      rateDate: parseAccountingDate("2026-12-30"),
-      kind: "spot",
-      targetMinorNumerator: "1",
-      sourceMinorDenominator: "2",
-      policy: policy(context, "fx-invalid-source", "foreign-currency-accounting"),
-      provenance: invalidSource,
-    })).toThrow();
-    const result = calculateForeignCurrencyRemeasurement(
-      {
-        id: "position:1",
-        foreignAmount: amount,
-        functionalCarryingAmount: MajikMoney.fromMinor("4900", "USD"),
-        measurementDate: parseAccountingDate("2026-01-01"),
-        itemSide: "asset",
-        sourceReference: source("position:1"),
-      },
-      converted,
-      "profit-or-loss",
-      parseAccountingDate("2026-12-30"),
-      source("remeasurement:1"),
-    );
-    expect(result.outcome).toBe("gain");
-    expect(result.differenceAmount.toMinorBigInt()).toBe(101n);
   });
 
   it("matches reciprocal intercompany balances without auto-netting differences", () => {

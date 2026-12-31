@@ -16,6 +16,7 @@ export * from "./accounting-periods-and-close/index.js";
 export * from "./persistence/index.js";
 
 export * from "./framework-support/index.js";
+export * from "./foreign-currency-accounting/index.js";
 export * from "./accounting-overlays/index.js";
 export * from "./jurisdiction-and-packs/index.js";
 export * from "./accounting-actuals/index.js";

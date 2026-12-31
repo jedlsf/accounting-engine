@@ -1,6 +1,6 @@
 # Accounting Engine Architecture
 
-> Status: Waves A–C are merged. Wave D has internal, non-public prototypes. Wave E SDK foundations now include Notes and Disclosures/caller-set coverage assessment, Audit Support, Accounting Actuals, MIS, unified Reconciliation, first-party normalizers, report-artifact manifests, and versioned reporting-snapshot repositories. Authority catalogues, non-built-in integrations, durable-provider proof, file rendering/storage and independent assurance remain open. Wave F has jurisdiction/pack metadata and actuals-reader foundations; Wave G production/release gates remain open.
+> Status: Waves A–C and the PR #30 Wave B/F framework-jurisdiction overlay extension are merged. Wave D remains partial; PR #31 proposes the first public specialist domain (Foreign Currency Accounting), with verification/merge pending. Wave E SDK foundations now include Notes and Disclosures/caller-set coverage assessment, Audit Support, Accounting Actuals, MIS, unified Reconciliation, first-party normalizers, report-artifact manifests, and versioned reporting-snapshot repositories. Authority catalogues, non-built-in integrations, durable-provider proof, file rendering/storage and independent assurance remain open. Wave F has jurisdiction/pack metadata and actuals-reader foundations; Wave G production/release gates remain open.
 > Package: @thezelijah/accounting-engine
 > Upstream calculation foundation: @thezelijah/quanti-fi
 > Money foundation: @thezelijah/majik-money
@@ -242,7 +242,7 @@ All Wave C domain modules depend on Accounting Engine core contracts and MajikMo
 
 ## 18. Wave D — specialized accounting and group reporting
 
-Wave D extends the accounting core with bounded policy-driven records, not automatic standards interpretation. Milestone 10 provides exact effective-dated policy selection, rational FX conversion/remeasurement, caller-valued lease schedules, financial-instrument measurement/ECL inputs and external tax assessment capture. Milestone 11 provides reciprocal intercompany balance comparison and group consolidation projections that require upstream component mapping, translation and ownership/method application plus posted elimination journals. Milestones 12–13 provide metadata-only specialized-framework and regulator-overlay catalogues, fund/nonprofit/cooperative/government and sector measurement records, and output artifact manifests.
+Wave D extends the accounting core with bounded policy-driven records, not automatic standards interpretation. Milestone 10 includes a proposed PR #31 public Foreign Currency Accounting module for exact rational conversion, source/policy evidence, and caller-classified remeasurement; caller-valued lease schedules and external tax assessment capture remain internal prototypes, and financial-instrument measurement/ECL is not implemented. Milestone 11 provides reciprocal intercompany balance comparison and group consolidation projections that require upstream component mapping, translation and ownership/method application plus posted elimination journals. Milestones 12–13 provide metadata-only specialized-framework and regulator-overlay catalogues, fund/nonprofit/cooperative/government and sector measurement records, and output artifact manifests.
 
 ### Authority, source and date semantics
 

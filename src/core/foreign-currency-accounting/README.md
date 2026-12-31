@@ -1,28 +1,65 @@
 # Foreign Currency Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 10.
+> **Status:** First bounded Wave D specialist domain implemented on the PR branch. The module is proposed as a supported public SDK domain; typecheck, tests, build, packed-consumer verification, and professional review must still pass their separate gates.
 
-## Purpose and ownership
+## Purpose and public entrypoints
 
-Foreign-currency transaction references, remeasurement/translation records, exchange-difference workflows, and reporting-currency projections.
+Foreign Currency Accounting owns accounting-side representations of explicit exchange-rate evidence, foreign-currency monetary positions, exact conversion outcomes, and caller-classified remeasurement differences.
 
-## Intended workflows
+- Package subpath: `@thezelijah/accounting-engine/foreign-currency-accounting`
+- Root facade: curated exports from `@thezelijah/accounting-engine`
 
-Import/export businesses, multinational groups, foreign operations, and non-functional-currency transactions.
+## Rate quote contract
 
-## Explicit non-goals
+A `ForeignCurrencyExchangeRateQuote` requires:
+- A stable quote identifier, distinct supported source and target currencies, and a rate date.
+- An observation timestamp and half-open effective-date window.
+- A declared quote kind: `spot`, `closing`, `average`, `historical`, or `contractual`.
+- An explicit `target-minor-units-per-source-minor-unit` convention and positive exact rational numerator/denominator, each bounded to 80 digits.
+- An approved measurement `AccountingPolicyReference` for `foreign-currency-accounting`, effective on both the rate date and conversion date.
+- Source provenance: source identity/version, record and event identity, fingerprint, capture timestamp and actor.
 
-Exchange-rate selection, market data retrieval, or implicit conversion.
+The module does not fetch, select, invert, interpolate, average, or silently substitute quotes. Applications resolve and supply the exact quote appropriate to the accounting event. Rate-source authenticity and source-owner review remain external.
 
-## Related modules and integrations
+## Exact conversion and rounding
 
-MajikMoney, QuantiFi, Accounting Foundations, General Ledger, Framework Support.
+`convertForeignCurrencyAmount` uses integer minor units and `BigInt` throughout; it does not use floating-point arithmetic.
 
-## Agent routing guidance
+- `down`: truncates the fractional target minor unit toward zero.
+- `up`: rounds away from zero when a fractional target minor unit exists. Amounts are non-negative magnitudes in this module.
+- `half-up`: rounds a tie upward for a non-negative magnitude.
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
+The immutable result retains source/target `MajikMoney`, exact quote, conversion date, rounding mode, and signed remainder numerator after rounding. The quote convention is deliberately expressed in minor units so currency precision is explicit; callers must normalize the source rate to this convention before constructing a quote.
 
-## Implementation gate
+## Position and remeasurement
 
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+A `ForeignCurrencyPosition` binds positive foreign and functional currency amounts to an entity, book, accounting basis, measurement date, asset/liability side, and source provenance. The two currencies must differ.
+
+`calculateForeignCurrencyRemeasurement`:
+- Confirms quote direction and policy entity/book/basis match the position.
+- Re-computes the conversion for the requested as-of date rather than trusting a caller-supplied result.
+- Rejects an altered target amount, source amount, conversion date, or rounding remainder.
+- Determines the gain/loss direction from asset versus liability position semantics.
+- Requires the caller to state `profit-or-loss` or `other-comprehensive-income` recognition classification.
+
+The result is a detached immutable difference. It does not generate or post journals.
+
+## Ownership and non-goals
+
+QuantiFi remains the shared mathematical layer and MajikMoney the monetary representation layer. Accounting Engine owns the accounting context, policy references, provenance, position, and remeasurement contracts.
+
+This module is not a complete implementation of Philippine Accounting Standard 21 (PAS 21, the Philippine adoption of IAS 21) or International Accounting Standard 21 (IAS 21). It does not implement:
+- Functional-currency determination or initial recognition workflows.
+- Market-data providers, rate-source authentication, quote-selection policy, or automatic currency conversion.
+- Settlement accounting, foreign-operation translation, or translation reserve workflows.
+- Journal generation/posting, full exchange-difference policy, or framework-specific disclosures.
+- Professional assurance or a claim of standards compliance.
+
+A consuming application still needs qualified accounting policy review and separate workflows/tests for initial recognition, settlement, closing-rate selection, foreign-operation translation, journal lineage, and disclosure requirements before claiming a supported accounting treatment.
+
+## Related architecture
+
+- [Implementation roadmap](../../../docs/architecture/IMPLEMENTATION_ROADMAP.md)
+- [Accounting domain map](../../../docs/architecture/ACCOUNTING_DOMAIN_MAP.md)
+- [Framework support](../../../docs/architecture/FRAMEWORK_SUPPORT.md)
+- [Progress checklist](../../../CHECKLIST.md)

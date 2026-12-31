@@ -8,7 +8,7 @@ This directory is the shared experimental foundation for Wave D specialized acco
 
 ## Prototype capabilities in the current branch
 
-- Rational foreign-currency quote representation, exact BigInt minor-unit conversion with explicit rounding, and remeasurement difference output.
+- Public FX contracts have moved to `../foreign-currency-accounting`; this internal prototype file no longer owns foreign-currency accounting APIs.
 - Caller-valued lease initial balances and ordered schedule lines, plus recognition validation against supplied journal links.
 - Reciprocal intercompany receivable/payable balance snapshots and matching outcomes.
 - Caller-supplied effective-dated consolidation membership, pretranslated/scope-method-applied balance projection, and posted elimination-link evidence; no legal-control decisions, translation or elimination-journal generation.
@@ -28,7 +28,7 @@ These are prototypes and validation helpers only. The tax recorder accepts an ex
 - Complete consolidation legal-control determinations, ownership/NCI, foreign-operation translation and approval/reversal workflows; current projection accepts only pretranslated and scope-method-applied balances plus posted elimination evidence.
 - Integrate authoritative government budget-source versions, adjustments/reversions, agency/account mappings and COA/PAG reporting; current budget calculations only use caller-supplied snapshots.
 - Add curated root/package exports only after each domain contract is stable, tested and verified through a packed consumer.
-- Wave D domain paths are intentionally omitted from `src/core/index.ts` and `package.json` until their module barrels, implementation, tests, and packed-consumer verification exist.
+- Remaining Wave D domain paths are intentionally omitted from `src/core/index.ts` and `package.json` until their module barrels, implementation, tests, and packed-consumer verification exist. Foreign Currency Accounting is the first bounded public domain proposed in PR #31.
 - Add API Reference entries and public examples only after a packed-consumer import passes.
 
 ## Ownership and non-goals
