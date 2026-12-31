@@ -1,40 +1,42 @@
 # Specialized Accounting Foundations
 
-> **Status:** PR #11 merged bounded prototype foundations. This remains in progress and is not a supported public API. The directory has an internal `index.ts` barrel, specialized validation error and integration with the existing approved/effective-dated Financial Accounting policy-reference resolver. The barrel is intentionally not re-exported from the root or package export map. PR #11 did not record final typecheck, tests, build or packed-consumer checks on its final head.
+> **Status:** Internal experimental prototypes. This directory and its barrel are not a supported public API and are not exported from the package root or export map.
 
 ## Purpose
 
-This directory is the shared experimental foundation for Wave D specialized accounting. It currently groups a small number of source-backed accounting primitives while full domain boundaries are developed separately. It must not become a catch-all home for every sector-specific rule.
+This directory retains small shared foundations for specialist accounting domains that have not yet earned their own public module. It must not become a catch-all home for sector-specific accounting rules.
 
-## Prototype capabilities in the current branch
+## Prototype capabilities still owned here
 
-- Public FX contracts have moved to `../foreign-currency-accounting`; this internal prototype file no longer owns foreign-currency accounting APIs.
-- Lease accounting has moved to `../lease-accounting`; the remaining shared prototype file no longer owns lease measurement or recognition APIs.
-- Intercompany balance contracts have moved to `../intercompany-accounting`; the shared prototype no longer owns intercompany balance, confirmation, settlement, or matching APIs (merged PR #33).
-- Consolidation Accounting moved to `../consolidation-accounting` as a merged public module in PR #34; this shared prototype no longer owns consolidation-scope or balance-projection APIs.
-- Fund Accounting is being extracted to `../fund-accounting` as a proposed public module in PR #35; this shared prototype no longer owns fund definitions or fund-balance aggregation.
-- Fund definition and movement balance aggregation have moved to `../fund-accounting` in proposed PR #35.
-- Government Accounting budget-control snapshots and posted-effect validation have moved to `../government-accounting` in proposed PR #36.
-- Metadata-only specialized framework and regulatory-overlay catalogues with exact-ID lookups.
-- Report-artifact evidence manifest creation; `submitted-by-consumer` is consumer-provided evidence, not regulator acceptance.
-- Monetary snapshots explicitly clone/freeze MajikMoney instances without passing them through the plain-record `cloneAndFreeze` utility; nested journal-link amounts retain their class behavior.
-- Tax-assessment journal recorder for an externally determined assessment and caller-valued sector measurement aggregation.
+- Metadata-only specialized framework and regulatory-overlay catalogues with exact-ID lookup.
+- Report-artifact evidence manifest creation; consumer-submitted status is not regulator acceptance.
+- Tax-assessment journal recorder for an externally determined tax result with balanced posted-journal evidence.
+- Caller-valued sector measurement aggregation by entity, sector, fact category and currency.
 
-These are prototypes and validation helpers only. The tax recorder accepts an externally determined assessment and checks balanced journal evidence; the industry helper only aggregates caller-valued monetary measurements. They do not implement complete accounting treatments, framework packs, regulator schedules, legal consolidation decisions, ownership/NCI calculations, translation, budget execution workflows or public-sector statement/reporting packs.
+These are metadata and evidence helpers only. The tax recorder does not calculate tax, and the sector helper does not implement any sector accounting treatment.
+
+## Extracted public domains
+
+- Foreign Currency Accounting moved to ../foreign-currency-accounting in PR #31.
+- Lease Accounting moved to ../lease-accounting in PR #32.
+- Intercompany Accounting moved to ../intercompany-accounting in PR #33.
+- Consolidation Accounting moved to ../consolidation-accounting in PR #34.
+- Fund Accounting moved to ../fund-accounting in PR #35.
+- Government Accounting is being extracted to ../government-accounting in proposed PR #36.
+
+The shared specialized file no longer owns the contracts or factories for those domains.
 
 ## Outstanding integration work
 
-- Split the shared prototype into domain-owned modules with narrowly scoped types, validation, factories, tests and READMEs.
-- Expand adversarial tests for policy scope/date boundaries, FX quote evidence and rounding, journal-link mismatches, duplicate/replayed source facts and immutable snapshots.
-- Consolidation ownership is now in `../consolidation-accounting`; nested groups, legal-control determinations, ownership/NCI, generated translation/elimination workflows and consolidated statements remain separate future work.
-- Government budget-control snapshots and posted-effect contracts have moved to `../government-accounting`; authoritative government budget-source versions, adjustments/reversions, agency/account mappings and COA/PAG reporting remain follow-on work.
-- Add curated root/package exports only after each domain contract is stable, tested and verified through a packed consumer.
-- Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33), Consolidation Accounting (PR #34), and Fund Accounting (PR #35) are merged public Wave D domains. Government Accounting is extracted into `../government-accounting` and added to the curated root/package export map in proposed PR #36. Typecheck, tests, build and packed-consumer verification remain pending. Tax and industry prototypes remain internal until their complete implementation and verification gates are satisfied.
-- Add API Reference entries and public examples only after a packed-consumer import passes.
+- Keep the tax recorder separate from Tax Engine: it consumes an externally determined assessment and validates accounting journal evidence only.
+- Extract the remaining tax recorder into a domain-owned accounting-side contract only after its authority, effective-date, policy, source and journal boundaries are explicitly scoped.
+- Replace caller-valued sector measurements only when a specific industry treatment has authoritative sources, exact-version policy inputs, representative adversarial fixtures and qualified review.
+- Revalidate framework and regulatory metadata against current primary sources; metadata does not imply implementation or compliance.
+- Keep root/package exports limited to implemented, documented and verified domain modules.
 
 ## Ownership and non-goals
 
-QuantiFi owns matching mathematical/financial formulas; MajikMoney owns monetary representation. Accounting Engine stores accounting context, approved policy references, source provenance, and posted journal evidence. Tax calculation, bank/market rates, legal contract interpretation, group/legal-entity master data, valuation/risk models, regulator portal submission, and operational source systems remain external.
+QuantiFi owns matching mathematical and financial calculations; MajikMoney owns monetary representation. Accounting Engine owns accounting records, policy references, provenance and posted-journal evidence. Tax calculation, legal interpretation, government budget authority, regulator portal submission, market/rate sources, valuation/risk models and operational source systems remain external.
 
 Framework and overlay metadata must retain exact authority, edition, publication/issue date, effective date, jurisdiction/entity scope, supersession, source URL, source-review date and limitations. A metadata record does not imply implementation or compliance.
 
