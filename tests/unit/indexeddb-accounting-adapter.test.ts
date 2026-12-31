@@ -171,6 +171,9 @@ describe("IndexedDB AccountingPersistenceAdapter", () => {
       expect(page.nextCursor).toBeDefined();
 
       const staleCursor = page.nextCursor;
+      if (staleCursor === undefined) {
+        throw new Error("Expected the first ledger page to include a continuation cursor.");
+      }
       await phase3PostJournal(store, {
         id: "journal:indexeddb-second",
         context,
