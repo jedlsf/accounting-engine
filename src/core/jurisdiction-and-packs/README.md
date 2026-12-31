@@ -10,16 +10,17 @@ Import from the package root or `@thezelijah/accounting-engine/jurisdiction-and-
 
 - `JurisdictionDefinition`, `JurisdictionRelationship`, and `JurisdictionRegistry`
 - `AccountingPackManifest`, `AccountingPackKind`, and `AccountingPackSelection`
-- `createJurisdictionRegistry(input)`
+- `createJurisdictionRegistry(input)` and `createJurisdictionRegistrySnapshot(input)`
 - `resolveJurisdictionPath(registry, query)`
 - `resolveJurisdictionRelationships(registry, query)`
 - `createAccountingPackManifest(input)`
 - `selectAccountingPack(manifests, query)`
 - `JURISDICTION_AND_PACK_LIMITS` and `JurisdictionPackValidationError`
-- `AuthoritySourceRecord`, `AuthoritySourceRegistry`, `AuthoritySourceVersionReference`, and `createAuthoritySourceRegistry`
+- `JurisdictionRegistrySnapshot`, `createJurisdictionRegistrySnapshot`, and `validateJurisdictionRegistrySnapshotInput`
+- `AuthoritySourceRecord`, `AuthoritySourceRegistry`, `AuthoritySourceVersionReference`, `createAuthoritySourceRegistry`, `findAuthoritySource`, and `validateAuthoritySourceRecord`
 - `PackApplicabilityRuleSet`, `createPackApplicabilityRuleSet`, `validatePackApplicabilityRuleSet`, `assessPackApplicability`, and `validatePackApplicabilityAssessmentInput`
 - `PackConformanceSuite`, `createPackConformanceSuite`, `assessPackConformance`, and `validatePackConformanceAssessmentInput`
-- `PHILIPPINES_AUTHORITY_SOURCE_REGISTRY`, `PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS`, and `getPhilippineAuthoritySourceReference`
+- `PHILIPPINES_AUTHORITY_SOURCE_REGISTRY`, `PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS`, `PHILIPPINES_ACCOUNTING_PACK_CATALOGUE`, and `getPhilippineAuthoritySourceReference`
 - `createInMemoryJurisdictionPackPersistenceAdapter` from the `persistence` subpath
 
 ## Behavior and boundaries
