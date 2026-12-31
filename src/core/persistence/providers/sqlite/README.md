@@ -41,7 +41,7 @@ openNodeSQLiteDatabase(location, options?) dynamically imports Node's built-in n
 - busyTimeoutMs defaults to 5,000 ms and is bounded to 0–120,000 ms.
 - journalMode can be configured with a supported SQLite journal mode.
 
-The wrapper serializes access to one DatabaseSync connection so asynchronous transaction callbacks cannot interleave operations on that connection. Cross-connection and cross-process safety comes from SQLite's native locking, not from that in-process queue. No busy/locked retry or automatic retry policy is implemented.
+The wrapper serializes access to one DatabaseSync connection so asynchronous transaction callbacks cannot interleave operations on that connection. Connections opened through the helper for the same resolved file path also share an in-process queue to avoid synchronous busy waits blocking another callback on the event loop. SQLite's native locking remains the cross-process authority. No busy/locked retry or automatic retry policy is implemented.
 
 ## Database and transaction contract
 
