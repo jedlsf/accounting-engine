@@ -233,6 +233,8 @@ export type PackApplicabilityReasonCode =
   | "rule-set-retired"
   | "source-not-current"
   | "source-review-insufficient"
+  | "source-scope-mismatch"
+  | "source-outside-effective-window"
   | "required-fact-missing"
   | "fact-unverified"
   | "fact-outside-effective-window"
