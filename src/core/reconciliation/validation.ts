@@ -73,7 +73,6 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
   if (!Array.isArray(input.sourceItems)) {
     add(issues, "required", "sourceItems", "Source items must be an array.");
   } else {
-    if (input.sourceItems.length === 0) add(issues, "required", "sourceItems", "At least one source item is required.");
     if (input.sourceItems.length > RECONCILIATION_LIMITS.maxSourceItems) {
       add(issues, "resource-limit", "sourceItems", "Source item count exceeds the configured maximum.");
     }
