@@ -29,6 +29,7 @@ import type {
   SQLiteTransaction,
 } from "../../src/core/persistence/providers/sqlite/index.js";
 import { phase3Audit, phase3CreateApproved, phase3Fixture, phase3PostJournal } from "./phase3-fixtures.js";
+import { reportArtifactInput } from "./report-artifact-fixtures.js";
 
 let nodeSQLiteAvailable = false;
 try {
@@ -381,4 +382,126 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
       await database.close();
     }
   });
+
+  it("creates a checksummed namespace backup and restores it atomically without touching other namespaces", async () => {
+    const sourceDatabase = await openNodeSQLiteDatabase(":memory:", { journalMode: "MEMORY" });
+    const targetDatabase = await openNodeSQLiteDatabase(":memory:", { journalMode: "MEMORY" });
+    const sourceAdapter = new SQLiteAdapter(sourceDatabase, { namespace: "tenant-backup" });
+    const targetAdapter = new SQLiteAdapter(targetDatabase, { namespace: "tenant-backup" });
+    const otherTenantAdapter = new SQLiteAdapter(targetDatabase, { namespace: "tenant-preserved" });
+
+    try {
+      const sourceStore = createAccountingStore({ adapter: sourceAdapter });
+      const sourceFixture = phase3Fixture();
+      const approvedSource = await phase3CreateApproved(sourceStore, {
+        id: "journal:backup-source",
+        context: sourceFixture.context,
+        chart: sourceFixture.chart,
+        debitMinor: "123456789012345678901234567890",
+        creditMinor: "123456789012345678901234567890",
+      });
+      const sourceBatch = prepareJournalPostingBatch({
+        id: createAccountingIdentifier("posting-batch", "batch:journal:backup-source"),
+        idempotencyKey: "key:journal:backup-source",
+        occurredAt: parseAccountingInstant("2026-12-30T13:00:00+08:00"),
+        actor: { id: "posting-service", kind: "service" },
+        source: { system: "phase3-tests", type: "journal", identifier: "journal:backup-source" },
+        items: [{ journal: approvedSource, context: sourceFixture.context, chart: sourceFixture.chart }],
+      });
+      const sourceCommit = await sourceStore.journals.commitBatch(sourceBatch);
+      await sourceStore.projectJournalBatch(sourceCommit);
+      const fingerprintRow = await sourceDatabase.get<{ readonly fingerprint_length: number }>(
+        "SELECT length(request_fingerprint) AS fingerprint_length FROM accounting_engine_batch_records WHERE namespace = ? AND collection = ? AND scope_id = ? AND idempotency_key = ?",
+        ["tenant-backup", "journal-posting-batches", sourceBatch.bookId, sourceBatch.idempotencyKey],
+      );
+      expect(fingerprintRow?.fingerprint_length).toBeGreaterThan(256);
+      const posted = sourceCommit.journals[0];
+      if (posted === undefined) throw new Error("Expected the source journal to be posted.");
+      const control = createAccountingPeriodControl({
+        id: createAccountingIdentifier("period-control", "period-control:backup-source"),
+        period: sourceFixture.context.accountingPeriod,
+        audit: phase3Audit("sqlite-backup-control"),
+      });
+      await sourceStore.periods.createControl(control);
+
+      const sourceArtifact = reportArtifactInput();
+      const sourceReporting = sourceAdapter.reporting;
+      if (sourceReporting === undefined) throw new Error("Expected SQLite reporting snapshot repositories.");
+      await sourceReporting.reportArtifacts.create(sourceArtifact);
+
+      const backup = await sourceAdapter.createBackup();
+      expect(sourceAdapter.capabilities.backupRestore).toBe(true);
+      expect(backup.sourceProvider).toBe("sqlite");
+      expect(backup.namespace).toBe("tenant-backup");
+      expect(backup.schemaVersion).toBe(2);
+      expect(backup.sha256).toMatch(/^[a-f0-9]{64}$/);
+
+      const targetStore = createAccountingStore({ adapter: targetAdapter });
+      const targetFixture = phase3Fixture();
+      const targetOnly = await phase3CreateApproved(targetStore, {
+        id: "journal:backup-target-only",
+        context: targetFixture.context,
+        chart: targetFixture.chart,
+      });
+
+      const otherStore = createAccountingStore({ adapter: otherTenantAdapter });
+      const otherFixture = phase3Fixture();
+      const otherJournal = await phase3CreateApproved(otherStore, {
+        id: "journal:backup-other-tenant",
+        context: otherFixture.context,
+        chart: otherFixture.chart,
+      });
+
+      await expect(otherTenantAdapter.restoreBackup(backup)).rejects.toThrow();
+      await expect(targetAdapter.restoreBackup({
+        ...backup,
+        sha256: "0".repeat(64),
+      })).rejects.toThrow();
+      expect(await targetStore.journals.getJournal(targetFixture.context.ledgerBook.id, targetOnly.id)).toBeDefined();
+
+      // Force a write failure after the restore has begun deleting/replacing namespace rows.
+      await targetDatabase.exec(
+        "CREATE TRIGGER reject_backup_restore BEFORE INSERT ON accounting_engine_domain_snapshots BEGIN SELECT RAISE(ABORT, 'injected restore failure'); END",
+      );
+      await expect(targetAdapter.restoreBackup(backup)).rejects.toThrow("injected restore failure");
+      await targetDatabase.exec("DROP TRIGGER reject_backup_restore");
+      expect(await targetStore.journals.getJournal(targetFixture.context.ledgerBook.id, targetOnly.id)).toBeDefined();
+      expect(await targetStore.journals.getJournal(sourceFixture.context.ledgerBook.id, posted.id)).toBeUndefined();
+
+      await targetAdapter.restoreBackup(backup);
+
+      const restoredReplay = await targetStore.journals.commitBatch(sourceBatch);
+      expect(restoredReplay.outcome).toBe("replayed");
+
+      const restoredJournal = await targetStore.journals.getJournal(
+        sourceFixture.context.ledgerBook.id,
+        posted.id,
+      );
+      const restoredLedger = await targetStore.generalLedger.queryPostings({
+        bookId: sourceFixture.context.ledgerBook.id,
+      });
+      expect(restoredJournal?.status).toBe("posted");
+      expect(restoredJournal?.lines[0]?.amount.toMinorString()).toBe("123456789012345678901234567890");
+      expect(restoredLedger.items).toHaveLength(2);
+      expect(restoredLedger.items[0]?.amount.toMinorString()).toBe("123456789012345678901234567890");
+      expect((await targetStore.periods.getControl(
+        sourceFixture.context.ledgerBook.id,
+        sourceFixture.context.accountingPeriod.id,
+      ))?.id).toBe(control.id);
+      expect(await targetStore.journals.getJournal(targetFixture.context.ledgerBook.id, targetOnly.id)).toBeUndefined();
+      expect((await targetStore.reporting.reportArtifacts.getLatest(sourceArtifact.id))?.content.sha256)
+        .toBe(sourceArtifact.content.sha256);
+      expect(await otherStore.journals.getJournal(otherFixture.context.ledgerBook.id, otherJournal.id)).toBeDefined();
+
+      const restoredBackup = await targetAdapter.createBackup();
+      expect(restoredBackup.sha256).toBe(backup.sha256);
+    } finally {
+      await sourceAdapter.close();
+      await targetAdapter.close();
+      await otherTenantAdapter.close();
+      await sourceDatabase.close();
+      await targetDatabase.close();
+    }
+  });
+
 });

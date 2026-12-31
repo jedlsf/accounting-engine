@@ -388,7 +388,7 @@ Exit criteria: exact selections and source/rule versions are reproducible; appro
 
 ## Phase 16 — Production hardening and ecosystem integration
 
-> **Status:** Wave G PR #20 is merged. It adds `BaseAdapter`, provider lifecycle/capability contracts, a transactional snapshot storage driver, reusable Wave E/F snapshot repositories, the BaseAdapter-derived in-memory reference provider, package verification, and CodeQL. The main branch currently has no conventional Node-matrix CI workflow. No durable database provider is shipped.
+> **Status:** Wave G PR #20 is merged. Wave H PRs #22 and #23 add the SQLite snapshot foundation and first-party `SQLiteAdapter`, including Journal, General Ledger, Period, and Wave E/F snapshot repositories. The SQLite recovery increment adds checksummed logical namespace backup and atomic restore. Full provider conformance, IndexedDB, and PostgreSQL remain outstanding; SQLite is not yet production-readiness certified.
 
 ### Wave H — durable provider implementations and conformance
 
@@ -399,6 +399,9 @@ Implement the first-party durable adapters in this repository and npm package, u
 - `PostgreSQLAdapter` for server and managed relational deployments.
 
 All providers extend `BaseAdapter` and implement the complete Journal, General Ledger, Period, Wave E reporting-snapshot, and Wave F jurisdiction/pack contracts. A provider may explicitly declare a narrower supported surface only when its public type and documentation make that limitation unambiguous; it must not silently fall back to memory for unsupported repositories.
+
+**Current SQLite delivery:** the opt-in `/persistence/sqlite` subpath includes the native Node `node:sqlite` wrapper, checksummed v1/v2 migrations, exact MajikMoney serialization, accounting-specific repositories, and namespace-scoped backup/restore. Backup is a logical export rather than a raw SQLite/WAL image; restore requires an exact schema match and atomically replaces only one namespace. Independent-connection, multi-process, contention, and full provider-conformance evidence remain open.
+
 
 Provider requirements:
 
@@ -428,6 +431,6 @@ In-memory tests remain useful fast tests, but they do not satisfy provider confo
 
 ### CI and release evidence
 
-Restore a conventional `.github/workflows/ci.yml` for pull requests and pushes to `main`. Run clean install, `npm run check`, and the provider conformance jobs across the supported Node matrix; use a browser-capable runner for IndexedDB and provider-specific services/containers for SQLite and PostgreSQL. Keep CodeQL separate. Record the exact provider versions, runtime versions, test commands, and CI run URLs in `CHECKLIST.md`.
+Automated CI workflow expansion is currently deferred as a separate scope decision. Do not add or modify workflow files as part of the ongoing provider implementation PRs unless explicitly requested. Continue running `npm ci` and `npm run check` manually on each final PR head, and record the actual provider/runtime versions and test commands in `CHECKLIST.md`.
 
 Exit criteria: all advertised provider subpaths build and import from a packed consumer without eagerly loading unrelated SDKs; each provider's actual transaction/concurrency/migration/backup/restore suite passes; operations and recovery guidance is published; no capability is marked complete based only on declarations, mocks, or in-memory behavior.

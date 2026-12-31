@@ -1,4 +1,5 @@
 import { applySQLiteMigrations } from "./migrations.js";
+import { createSQLiteNamespaceBackup, restoreSQLiteNamespaceBackup } from "./backup.js";
 import { SQLitePersistenceSnapshotStorageDriver } from "./snapshot-driver.js";
 import { BaseAdapter } from "../../base-adapter.js";
 import { SQLiteAccountingPeriodRepository } from "./period-repository.js";
@@ -68,11 +69,20 @@ export class SQLiteAdapter extends BaseAdapter<Pick<SQLiteAdapterOptions, "names
         atomicTransactions: true,
         crossProcessConcurrency: options.crossProcessConcurrency ?? false,
         schemaMigrations: true,
-        backupRestore: false,
+        backupRestore: true,
       },
       lifecycle: {
         initialize: ensureSchema,
         migrate: () => applySQLiteMigrations(database),
+        createBackup: async () => {
+          return createSQLiteNamespaceBackup(database, {
+            namespace,
+            adapterId: options.id ?? "sqlite:" + namespace,
+          });
+        },
+        restoreBackup: async (backup) => {
+          await restoreSQLiteNamespaceBackup(database, backup, namespace);
+        },
         healthCheck: async () => {
           try {
             await database.transaction(async (transaction) => {

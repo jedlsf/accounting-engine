@@ -1,6 +1,6 @@
 # SQLite persistence provider
 
-> Status: SQLite now has a first-party SQLiteAdapter for Journal, General Ledger, and Accounting Period repositories, plus Wave E/F snapshot repositories. A built-in Node.js node:sqlite connection wrapper is provided. Backup/restore and full provider-conformance evidence remain outstanding; this is not a production-readiness certification.
+> Status: SQLite now has a first-party SQLiteAdapter for Journal, General Ledger, and Accounting Period repositories, plus Wave E/F snapshot repositories. It includes namespace-scoped logical backup and checksum-verified atomic restore. Full independent-connection and provider-conformance evidence remains outstanding; this is not a production-readiness certification.
 
 ## Design and import boundary
 
@@ -79,11 +79,29 @@ An existing version with a different migration ID or checksum fails closed. Each
 
 MajikMoney is encoded explicitly using canonical integer minor-unit strings and its currency code, then rehydrated through MajikMoney.parseFromJSON(). No amount is converted to a floating-point number. Malformed currency data, malformed JSON, excessive nesting, unsupported values, and payloads over 2 MiB are rejected.
 
+## Backup and restore
+
+The adapter exposes the BaseAdapter lifecycle methods:
+
+~~~ts
+const backup = await adapter.createBackup();
+
+// Persist the backup object in an operator-controlled secure location.
+// Restore it into another SQLite database configured for the same namespace.
+await recoveryAdapter.restoreBackup(backup);
+~~~
+
+The backup is a **logical, namespace-scoped export**, not a byte-for-byte database-file copy. It captures the namespace's immutable snapshots, journal/period domain snapshots, revisions, idempotency records, General Ledger postings and dimensions, together with the installed migration identifiers and checksums. All rows are read inside one SQLite read transaction.
+
+The portable PersistenceBackup envelope carries a canonical-payload SHA-256 digest. The digest detects payload corruption or modification but is not a digital signature or proof of who created the backup; authenticity and access control remain operational responsibilities. Restore validates the envelope, exact namespace, payload structure, embedded snapshot JSON, installed migration checksums, schema version, 64 MiB payload ceiling and 250,000-row ceiling before opening a write transaction. It then replaces only the target namespace in one native IMMEDIATE transaction. Other namespaces and the database-wide migration ledger are preserved; a failed restore rolls back the namespace replacement.
+
+Restore currently requires the backup schema version to exactly match the installed SQLite provider schema. No cross-version schema conversion is implied. The logical backup does not include raw database-file settings, WAL files, credentials, external report files, or application configuration. Keep backups in access-controlled storage and encrypt them at rest/in transit according to the deployment's data classification. The library does not upload or retain backup files.
+
 ## Explicit limitations
 
 This provider does not currently implement:
 
-- consistent backup/restore, backup checksums, or recovery workflows;
+- raw database-file backup, WAL-file copying, automatic scheduling, remote storage, or backup encryption;
 - busy/locked retry, automatic retry, or connection-pool management;
 - a browser IndexedDB or PostgreSQL provider;
 - full independent-connection / multi-process conformance evidence for all repository operations.
@@ -92,4 +110,4 @@ Real-database integration tests are included for Node runtimes where node:sqlite
 
 ## Public exports
 
-The opt-in /persistence/sqlite entrypoint exports SQLiteAdapter, repository classes, SQLiteDatabase / SQLiteTransaction, NodeSQLiteDatabase, openNodeSQLiteDatabase, migration utilities, schema constants, snapshot serialization, and SQLitePersistenceSnapshotStorageDriver.
+The opt-in /persistence/sqlite entrypoint exports SQLiteAdapter, repository classes, SQLiteDatabase / SQLiteTransaction, NodeSQLiteDatabase, openNodeSQLiteDatabase, migration and backup utilities, schema constants, snapshot serialization, and SQLitePersistenceSnapshotStorageDriver.

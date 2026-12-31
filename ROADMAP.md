@@ -1,7 +1,7 @@
 # Accounting Engine Roadmap
 
-> **Current baseline:** `main` includes Wave G PR #20 at `958afc1ad08de8484e25f705125fe2ddbd30168a16a5fb71a8b5f4b957eb5033` (31 December 2026).
-> **Status:** Waves A–G are merged as scoped. Wave G provides the extensible `BaseAdapter` framework, transactional snapshot driver, in-memory reference adapter, packed-consumer verification, and CodeQL. Durable IndexedDB, SQLite, and PostgreSQL implementations and provider-specific conformance remain open as Wave H.
+> **Current baseline:** `main` includes Wave H PR #23 at `821033cd05c656822100221e7bd7734b860801515ed996b7a3aecd45d3633205` (31 December 2026).
+> **Status:** Waves A–G are merged as scoped. Wave H now includes a first-party SQLite AccountingPersistenceAdapter. SQLite now includes checksummed logical namespace backup and atomic restore; IndexedDB, PostgreSQL, and full durable-provider conformance remain open.
 > **Detailed source of truth:** [CHECKLIST.md](CHECKLIST.md) and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 This is a milestone roadmap, not a dated delivery commitment. Merge status, software verification, durable-provider conformance, and qualified professional review are separate states.
@@ -26,7 +26,7 @@ This is a milestone roadmap, not a dated delivery commitment. Merge status, soft
 | 13. Specialist and global packs | Fund, nonprofit, cooperative, public sector, sector-specific and other local frameworks | Versioned specialist coverage | Partial fund/sector prototypes; specialist treatments remain open |
 | 14. Reporting, audit and reconciliation | Notes/coverage assessment, audit evidence, unified reconciliation, MIS and artifact manifests | Reproducible reporting/control snapshots with explicit evidence and assurance boundaries | Wave E SDK foundation implemented: source-versioned reconciliation, caller-set disclosure assessment, Audit Support, MIS, and report-artifact manifests; external integration, authority catalogues, rendering, durable providers and professional assurance remain open |
 | 15. Jurisdiction, packs and accounting actuals | Hierarchical jurisdiction registry, exact-version pack selection, source-backed applicability, conformance evidence, actuals consumer contract | Reproducible exact-version source and rule lineage, fail-closed decisions, fixture assessment and downstream actuals scope contract | SDK foundations added in Wave F PR: source registry, applicability evaluator, fixture conformance, PH metadata-only catalogue and in-memory persistence; qualified source activation, durable providers, and downstream bridge implementation remain open |
-| 16. Production and ecosystem readiness | Extensible BaseAdapter, provider implementations, security, CI, migrations, observability, package verification | Verified durable persistence and supported integration surface | Wave G framework merged; Wave H durable providers and conformance planned |
+| 16. Production and ecosystem readiness | Extensible BaseAdapter, provider implementations, security, migrations, observability, package verification | Verified durable persistence and supported integration surface | Wave G framework merged; Wave H SQLite adapter merged, SQLite recovery in progress, IndexedDB/PostgreSQL and conformance remain open |
 
 ## Delivery waves
 
@@ -89,13 +89,15 @@ Wave G introduces an extensible, configurable persistence adapter framework and 
 
 Wave E `reporting` and Wave F `jurisdictionPacks` snapshot repositories default to isolated process-local in-memory adapters. A custom provider omitting either optional property receives a store-local fallback; those records are not durable unless the provider implements the corresponding repository contract.
 
-Wave G PR #20 adds GitHub Actions CI across supported Node versions, CodeQL analysis, and packed-consumer export verification. The package currently ships the in-memory reference adapter only; IndexedDB, SQLite, PostgreSQL and cloud/vendor adapters remain to be implemented and independently verified.
+Wave G PR #20 adds the extensible adapter framework, CodeQL analysis, and packed-consumer export verification. Wave H PR #22/#23 adds the first-party SQLite persistence provider and Node.js binding. SQLite includes namespace-scoped checksummed logical backup and atomic restore. IndexedDB and PostgreSQL remain to be implemented; full cross-instance, multi-process, contention, backup/recovery and provider-conformance evidence remains required.
 
 ## Recommended next implementation PR
 
-**Wave G — production hardening and ecosystem integration.**
+**Wave H — first-party IndexedDB AccountingPersistenceAdapter.**
 
-Wave F establishes the contracts for source-backed applicability, exact-version authority records, fixture conformance, Philippine overlay discovery, Wave F snapshot persistence, and downstream actuals consumption. Wave G should first restore repeatable CI and run `npm ci`, typecheck, tests, build, package/tarball validation, and public-subpath import tests against the final merged Wave F state. It should then establish durable provider conformance for Wave E/F snapshot repositories, including transactional create/append, sequential versions, idempotent replay, conflict handling, concurrency, isolation, backup/recovery and migration. Add security/dependency automation and observability/release evidence. Any actual Budget Engine bridge remains owned by Budget Engine or consuming-application composition.
+SQLite's first-party AccountingPersistenceAdapter is merged. The current hardening slice adds namespace-scoped logical backup, migration-history validation, SHA-256 payload verification, and atomic namespace replacement on restore. Once that passes manual verification, the next provider should be IndexedDB for browser and worker runtimes, with native object-store transactions, cross-tab concurrency, the complete Journal/General Ledger/Period/Wave E/Wave F repository surface, and provider-specific recovery/conformance tests. PostgreSQL follows as a separate implementation.
+
+No adapter should be represented as production-ready based on interface compatibility or capability flags alone. Tests must run against the actual provider implementation. Automated CI expansion remains subject to the separately agreed delivery scope; this roadmap does not authorize adding workflow files to an implementation PR.
 
 ## Framework priorities
 
@@ -114,12 +116,12 @@ Use this document for milestone sequencing. Use [CHECKLIST.md](CHECKLIST.md) for
 
 ### Wave H — durable persistence providers and conformance
 
-**Status:** Planned from the merged Wave G framework. No first-party durable provider is currently shipped.
+**Status:** Wave H SQLite snapshot storage and the SQLite AccountingPersistenceAdapter are merged in PRs #22/#23. The SQLite recovery increment adds checksummed logical namespace backup and atomic restore. IndexedDB and PostgreSQL are still planned; the SQLite provider is not yet certified by the full durable-provider conformance suite.
 
 Deliver three opt-in provider implementations within this repository/package:
 
 - **IndexedDB** for browser and worker runtimes, using native object-store transactions and cross-tab concurrency semantics.
-- **SQLite** for embedded and local deployments, using a supported SQLite driver with transactional writes, uniqueness constraints, migrations, and backup/restore.
+- **SQLite** for embedded and local deployments, using the native async transaction contract, checksummed migrations, accounting repositories, exact MajikMoney serialization, and namespace-scoped logical backup/restore.
 - **PostgreSQL** for server and managed relational deployments, using connection-scoped transactions, database-enforced uniqueness, safe retry behavior, and migration locking.
 
 Each adapter extends `BaseAdapter`, implements the accounting-aware Journal, General Ledger, and Period repositories, and reuses the shared Wave E/F snapshot repositories where the provider transaction driver can meet their atomicity contract. Each adapter is exported only through an explicit opt-in subpath; provider clients are optional and must never load from the package root.
