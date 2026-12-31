@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes Wave H PR #25 at `66c30c460e0b96829f70bd6b8c4b623bd97c2fcc7369c32fd3a1b3099bb524e0` (31 December 2026). PRs #22–#24 add SQLite persistence and namespace backup/restore; PR #25 adds the first-party IndexedDB provider. This branch adds the first-party PostgreSQL provider. Final local verification and full real-provider conformance remain outstanding.
+> **Baseline:** `main` includes Wave H PR #26 at `75921974468a49a33a2c430e663b9822bd94c5a8e94beac5eecdf17e3b9f0339` (31 December 2026). PRs #22–#24 add SQLite persistence and namespace backup/restore; PR #25 adds IndexedDB; PR #26 adds PostgreSQL. This branch adds reusable cross-provider conformance tests and restore-failure coverage. Final local execution and full deployment conformance remain outstanding.
 
 ## 1. Current progress snapshot
 
@@ -217,9 +217,15 @@ Wave G is complete as an adapter-framework milestone. It does not establish dura
 - [x] Add checksummed namespace-scoped logical backup and serializable atomic namespace restore with payload/schema/migration validation.
 - [x] Expose `/persistence/postgresql` as an opt-in subpath and keep the `pg` peer dependency optional.
 - [x] Add always-on driver tests and opt-in real-PostgreSQL integration tests for migrations, exact-money persistence, independent-pool posting, period close, and namespace backup/restore.
-- [ ] Run `npm ci` and `npm run check` on the final PostgreSQL PR head and resolve all failures.
+- [x] Add a reusable provider conformance suite and register it against IndexedDB, SQLite (when `node:sqlite` is available), and PostgreSQL (when an explicit test connection is configured).
+- [x] Verify independent-instance idempotency races, exact MajikMoney values, changed-request conflicts, stale cursors, ledger rebuild, immutable Wave E snapshot replay/conflict/versioning, period-close enforcement, and lifecycle/capability declarations.
+- [x] Add an IndexedDB mid-restore write-failure injection test and a PostgreSQL trigger-based mid-restore failure test; SQLite retains its existing trigger-based restore rollback test.
+- [ ] Run `npm ci` and `npm run check` on the final conformance PR head and resolve all failures.
 - [ ] Run the real PostgreSQL integration suite against each supported PostgreSQL server/pool configuration.
-- [ ] Complete independent-pool race, retry/rollback, crash/restart, migration interruption, and backup/restore conformance before declaring production readiness.
+- [ ] Run the new shared conformance suite locally against all available providers and run the PostgreSQL suite against a real PostgreSQL server.
+- [ ] Complete independent-process/tab contention, retry/rollback, crash/restart, migration interruption, failover, and deployment backup/restore conformance before declaring production readiness.
+
+The shared IndexedDB suite currently uses `fake-indexeddb`; it is deterministic provider integration coverage, not real-browser or real-worker evidence. The SQLite suite uses separate connections to a file-backed database. The PostgreSQL suite is opt-in and requires `ACCOUNTING_ENGINE_POSTGRES_URL`; its restore-failure test additionally uses the configured restore database. Test authoring is not test execution.
 
 SQLite, IndexedDB, and PostgreSQL backup/restore are logical namespace exports, not raw database-file, browser-profile, or physical PostgreSQL/WAL backups. They require a compatible installed schema and provide SHA-256 integrity checks, not encryption or source authentication. Operators remain responsible for secure storage, access control, encryption, remote retention, WAL/PITR strategy, and recovery drills. IndexedDB data can be evicted or cleared; all three providers still require further independent-connection/tab or pool contention, crash/recovery, and complete durable-provider conformance evidence.
 
@@ -238,9 +244,9 @@ SQLite, IndexedDB, and PostgreSQL backup/restore are logical namespace exports, 
 
 ## 11. Recommended next implementation PR
 
-**Wave H — complete provider conformance and recovery hardening.**
+**Wave H — run and complete cross-provider conformance and recovery hardening.**
 
-Wave H now has first-party SQLite, IndexedDB, and PostgreSQL adapters under opt-in package subpaths. This branch adds the PostgreSQL pool-injected provider with SERIALIZABLE write transactions, retryable concurrency conflicts, advisory-locked migrations, the full Journal/General Ledger/Period/Wave E/F repository surface, and checksummed namespace backup/atomic restore. The remaining work is to run the final local package checks, exercise the PostgreSQL integration suite against real server versions and pool settings, and complete independent-connection/tab, crash/restart, and backup/recovery conformance across all providers.
+Wave H now has first-party SQLite, IndexedDB, and PostgreSQL adapters under opt-in package subpaths. This branch adds a reusable test contract and registers it against independent provider instances for each backend. It also adds deterministic restore-failure injection to IndexedDB and PostgreSQL, complementing SQLite's existing atomic-restore failure test. The remaining work is to run `npm ci` and `npm run check` on the final branch, execute the PostgreSQL suite against the configured real server, add independent-process/tab and crash/restart coverage, and complete deployment-specific recovery verification.
 
 The conformance suite must verify the actual provider boundary, including concurrent independent adapter instances, atomic posting and reversal, book-scoped idempotency, optimistic snapshots, period-close enforcement, stable cursors, projection replacement/rebuild, snapshot replay/conflict behavior, ordered checksummed migrations, consistent backup, checksum validation, restore, and recovery. A mock, in-memory test double, or capability declaration is not provider conformance evidence.
 
