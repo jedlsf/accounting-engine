@@ -237,6 +237,8 @@ export type PackApplicabilityReasonCode =
   | "source-outside-effective-window"
   | "required-fact-missing"
   | "fact-unverified"
+  | "fact-undeclared"
+  | "fact-type-mismatch"
   | "fact-outside-effective-window"
   | "fact-source-missing"
   | "no-rule-matched"
