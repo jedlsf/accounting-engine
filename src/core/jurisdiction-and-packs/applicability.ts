@@ -191,8 +191,22 @@ export function assessPackApplicability(input: PackApplicabilityAssessmentInput)
         record.reviewLevel === "source-located")) {
       reasons.push("source-review-insufficient");
     }
+    for (const record of sourceRecords) {
+      if (record === undefined) continue;
+      if (record.jurisdictionCode !== ruleSet.jurisdictionCode) reasons.push("source-scope-mismatch");
+      if ((record.effectiveFrom !== undefined && record.effectiveFrom > selection.reportingPeriodStartDate) ||
+          (record.effectiveToExclusive !== undefined && record.effectiveToExclusive < selection.reportingPeriodEndDateExclusive)) {
+        reasons.push("source-outside-effective-window");
+      }
+    }
 
+    const declaredRequirements = new Map(ruleSet.requiredFacts.map((requirement) => [requirement.code, requirement] as const));
     const factsByCode = new Map(input.facts.map((fact) => [fact.code, fact] as const));
+    for (const fact of input.facts) {
+      const declared = declaredRequirements.get(fact.code);
+      if (declared === undefined) reasons.push("fact-source-missing");
+      else if (declared.valueType !== fact.valueType) reasons.push("required-fact-missing");
+    }
     for (const requirement of ruleSet.requiredFacts) {
       const fact = factsByCode.get(requirement.code);
       if (fact === undefined) {
@@ -205,6 +219,9 @@ export function assessPackApplicability(input: PackApplicabilityAssessmentInput)
       }
       if (fact.verificationStatus !== "verified" || fact.verifiedAt === undefined ||
           fact.verifiedBy === undefined || fact.verificationEvidence === undefined) {
+        reasons.push("fact-unverified");
+      }
+      if (fact.verifiedAt !== undefined && fact.verifiedAt > input.audit.createdAt) {
         reasons.push("fact-unverified");
       }
       if (fact.effectiveFrom > selection.reportingPeriodStartDate ||
