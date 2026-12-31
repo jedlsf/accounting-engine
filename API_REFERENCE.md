@@ -981,3 +981,30 @@ Each fund definition is bound to one entity, ledger book, accounting basis and c
 Each movement has an explicit increase or decrease direction. The direction is supplied by the caller; it is not inferred from the linked journal debit/credit side. Its journal link must match the exact entity, book, basis, control account, currency, accounting date, source event, amount and posted journal identity. Movement IDs and journal-line reuse are rejected within a projection. The projection includes only movements dated on or before its cut-off and uses exact BigInt minor-unit arithmetic.
 
 This bounded module does not interpret grant/donor/statutory terms, decide when restrictions are satisfied, approve releases, pair or balance inter-fund transfers, allocate shared costs, generate/post journals, reconcile a fund aggregate against a complete General Ledger history, prepare nonprofit statements, or implement jurisdiction-specific fund accounting standards. Source truth, restriction decisions and accounting judgments remain caller-owned and require appropriate professional review. PR #35 is proposed; typecheck, full tests, build, packed-consumer verification and qualified review remain pending.
+
+
+## Government Accounting
+
+Import from the government-accounting subpath or the curated package root after proposed PR #36 is merged and verified.
+
+### Public contracts
+
+- GovernmentAccountingEffect and GovernmentAccountingEffectKind
+- GovernmentBudgetControlSnapshot and GovernmentBudgetAvailability
+- GovernmentAccountingValidationError and GOVERNMENT_ACCOUNTING_LIMITS
+
+### Public functions
+
+- validateGovernmentAccountingEffect(input)
+- createGovernmentAccountingEffect(input)
+- validateGovernmentBudgetControlSnapshot(input)
+- createGovernmentBudgetControlSnapshot(input)
+- calculateGovernmentBudgetAvailability(snapshot)
+
+Government accounting effects record a caller-supplied event category, transaction reference, authority reference, exact entity/book/basis/account scope, positive MajikMoney amount, accounting date, approved government-accounting policy, source provenance and posted journal-line evidence. The posted line must match the exact context, currency, amount, date and source event; the factory returns detached immutable monetary and journal snapshots.
+
+Budget-control snapshots record caller-supplied appropriation, allotment, obligation and disbursement balances at an explicit as-of date. The validator requires a common currency and the stated monotonic relationship appropriation >= allotment >= obligation >= disbursement, plus exact entity/book/basis scope, an approved effective-dated policy and source provenance. Availability calculations use BigInt minor-unit arithmetic and return MajikMoney values for unobligated appropriation, unobligated allotment, unpaid obligations and disbursement.
+
+The source snapshot is not authenticated or independently reconciled by the SDK; callers remain responsible for source completeness and authority. The effect category and amount/direction are caller-supplied, and are not inferred from debit/credit side. The module does not generate or post journals.
+
+This bounded module does not implement budget authority/planning/execution, authoritative government budget-source integrations, agency/account-code mappings, budget adjustments/reversions workflows, procurement, allotment control, obligation tracking, disbursement management, COA Chart of Accounts, IPSAS/PAG accounting treatments, government statements or regulator schedules/filing. PR #36 is proposed; typecheck, full tests, build, packed-consumer verification and qualified government-accounting review remain pending.
