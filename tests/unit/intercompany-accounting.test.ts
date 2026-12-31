@@ -265,6 +265,25 @@ describe("intercompany accounting", () => {
     expect(() => recordIntercompanyBalance(ledger, makeBalance("ic:balance:3", scope, { amountMinor: "9000" }))).toThrow();
   });
 
+  it("supports prior-period balances and settlements in a current-period as-of snapshot", () => {
+    const fixture = phase3Fixture();
+    const balance = makeBalance("ic:balance:prior-period", baseScope(fixture), {
+      accountingDate: "2026-11-20",
+      asOfDate: "2026-12-30",
+    });
+    expect(balance.accountingDate).toBe("2026-11-20");
+    expect(balance.asOfDate).toBe("2026-12-30");
+
+    const priorSettlement = settlement(balance, "ic:settlement:prior-period", "1500");
+    const updated = recordIntercompanySettlement(balance, priorSettlement).balance;
+    expect(updated.outstandingAmount.toMinorBigInt()).toBe(8500n);
+
+    expect(() => makeBalance("ic:balance:outside-period", baseScope(fixture), {
+      accountingDate: "2026-11-20",
+      asOfDate: "2027-01-01",
+    })).toThrow();
+  });
+
   it("matches reciprocal entities and preserves the exact right-minus-left variance", () => {
     const fixture = phase3Fixture();
     const leftScope = baseScope(fixture);
