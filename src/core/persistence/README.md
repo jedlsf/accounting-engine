@@ -205,7 +205,7 @@ The package root and generic `/persistence` entrypoint do not import PostgreSQL 
 ## Explicit non-goals
 
 - A third-party native SQLite dependency or first-party PostgreSQL client dependency. PostgreSQL is provided through the opt-in adapter subpath with an application-injected pool; hosted Supabase, MongoDB, AWS, GCP, and Firebase Accounting Store adapters remain consumer-owned.
-- Database schema migrations, connection pools, credentials, network requests, authentication, or authorization.
+- Provider-neutral Persistence does not own database-specific migration execution, connection-pool lifecycle, credentials, networking, authentication, or authorization. First-party adapters expose provider lifecycle hooks; applications own credentials, network access, grants, and deployment security.
 - Multi-provider distributed transactions. Journal posting and ledger projection are intentionally separate commits; projection can be retried or rebuilt from committed journal history.
 - Generic update/delete for posted accounting facts.
 - Durable storage in the default in-memory adapter.
