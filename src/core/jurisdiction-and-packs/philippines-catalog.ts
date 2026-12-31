@@ -181,7 +181,7 @@ const sourceSeeds: readonly SourceSeed[] = [
     authorityHost: "cda.gov.ph",
     officialUrl: "https://cda.gov.ph/wp-content/uploads/2022/09/MC-2022-25-NPO..pdf",
     datePosture: "standard-or-instrument-specific",
-    relationships: [{ kind: "amends", targetCode: "CDA-MC-2023-13" }],
+    relationships: [],
     limitations: [
       "The original circular's stated exclusions were supplemented by CDA MC 2023-13; the original text must not be applied in isolation.",
       "The framework is not treated as a generic PFRS replacement for every cooperative.",
@@ -197,6 +197,7 @@ const sourceSeeds: readonly SourceSeed[] = [
     authorityHost: "cda.gov.ph",
     officialUrl: "https://cda.gov.ph/wp-content/uploads/2023/06/MC-2023-13-NPO.pdf",
     datePosture: "standard-or-instrument-specific",
+    relationships: [{ kind: "clarifies", targetCode: "CDA-MC-2022-25" }],
     limitations: [
       "This supplement addresses electric and insurance cooperative application for financial statements beginning with the stated 2022 year-end and succeeding years.",
       "CDA source register and subsequent amendments must be revalidated before determining current cooperative scope.",
@@ -712,8 +713,7 @@ export const PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS: readonly PhilippineAccounti
 
 /** Returns the exact source-record ID for a published catalogue code. */
 export function getPhilippineAuthoritySourceReference(code: string): AuthoritySourceVersionReference | undefined {
-  const record = PHILIPPINES_AUTHORITY_SOURCE_REGISTRY.records.find((item) =>
-    item.instrumentReference.toUpperCase().replace(/[^A-Z0-9]+/g, "-").includes(code.toUpperCase()));
+  const record = PHILIPPINES_AUTHORITY_SOURCE_REGISTRY.records.find((item) => item.id === sourceId(code));
   return record === undefined ? undefined : Object.freeze({ id: record.id, version: record.version });
 }
 
