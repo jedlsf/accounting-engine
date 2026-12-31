@@ -11,8 +11,6 @@ import type {
   AuthoritySourceVersionReference,
   PackConformanceAssessment,
   PackConformanceAssessmentInput,
-  PackConformanceFixture,
-  PackConformanceObservation,
   PackConformanceSuite,
 } from "./wave-f-types.js";
 
