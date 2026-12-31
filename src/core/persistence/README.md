@@ -1,6 +1,6 @@
 # Persistence Adapter
 
-> Status: Provider-neutral journal, General Ledger, and period repositories plus Wave E reporting-snapshot repositories are implemented. The default reporting-snapshot adapter is process-local and in-memory. Durable-provider conformance remains open.
+> Status: Provider-neutral journal, General Ledger, period, Wave E reporting-snapshot, and Wave F jurisdiction/pack evidence repositories are implemented. Default snapshot repositories are process-local and in-memory. Durable-provider conformance remains open.
 > Package subpath: `@thezelijah/accounting-engine/persistence`
 
 ## Purpose and ownership
@@ -11,9 +11,9 @@ The package includes a default in-memory adapter. It is intentionally process-lo
 
 ## Current coverage and expansion target
 
-The public `AccountingPersistenceAdapter` requires `journals`, `generalLedger`, and `periods`, and may optionally provide a `reporting` adapter. `createAccountingStore` always exposes `store.reporting`; when a custom composite adapter omits `reporting`, the store creates an isolated process-local in-memory fallback. That fallback is not backed by the custom provider and is not durable. Custom providers that need durable Wave E retention must implement the optional `reporting` property.
+The public `AccountingPersistenceAdapter` requires `journals`, `generalLedger`, and `periods`, and may optionally provide `reporting` and `jurisdictionPacks` adapters. `createAccountingStore` always exposes `store.reporting` and `store.jurisdictionPacks`; when a custom composite adapter omits either optional property, the store creates an isolated process-local in-memory fallback. Those fallbacks are not backed by the custom provider and are not durable. Custom providers that need durable Wave E/Wave F retention must implement the relevant optional repositories.
 
-The Wave E reporting repositories now cover immutable versions of reconciliation runs, disclosure assemblies, disclosure coverage assessments, audit evidence registers, MIS reports, and report-artifact manifests. They use exact IDs/versions and create-only semantics; identical replays return the stored snapshot, conflicting content at an existing version is rejected, and subsequent versions must be appended sequentially. The default implementation is an isolated in-memory fallback. It is not a durable database implementation.
+The Wave E reporting repositories cover immutable versions of reconciliation runs, disclosure assemblies, disclosure coverage assessments, audit evidence registers, MIS reports, and report-artifact manifests. The Wave F `jurisdictionPacks` adapter adds separate repositories for jurisdiction-registry snapshots, pack manifests, authority-source registries, applicability rule sets/assessments, and conformance suites/assessments. The default repositories use the same exact ID/version, immutable create-only, sequential append, identical replay and conflict-rejection semantics. Both adapters are isolated in-memory fallbacks, not durable database implementations.
 
 ## Public surface
 
@@ -22,6 +22,8 @@ The Wave E reporting repositories now cover immutable versions of reconciliation
 - `AccountingStoreOptions` and `createAccountingStore(options?)`
 - `createInMemoryAccountingPersistenceAdapter()`
 - `createInMemoryReportingPersistenceAdapter()`
+- `createInMemoryJurisdictionPackPersistenceAdapter()`
+- `store.jurisdictionPacks.jurisdictionRegistries`, `accountingPackManifests`, `authoritySourceRegistries`, `applicabilityRuleSets`, `applicabilityAssessments`, `conformanceSuites`, and `conformanceAssessments`
 - `store.reporting.reconciliationRuns`, `disclosureAssemblies`, `disclosureAssessments`, `auditEvidenceRegisters`, `misReports`, and `reportArtifacts`
 - `JournalRepository`
 - `GeneralLedgerRepository`
@@ -46,9 +48,9 @@ const store = createAccountingStore({
 });
 ```
 
-The custom object implements `AccountingPersistenceAdapter`, which requires `journals`, `generalLedger`, and `periods`. It may also implement `reporting` to persist Wave E snapshots. If omitted, `createAccountingStore` creates a process-local in-memory reporting adapter for that store. The public interfaces return Promises.
+The custom object implements `AccountingPersistenceAdapter`, which requires `journals`, `generalLedger`, and `periods`. It may implement `reporting` for Wave E and `jurisdictionPacks` for Wave F. If either is omitted, `createAccountingStore` creates a process-local in-memory fallback for that store; those records are not durable in the custom database. The public interfaces return Promises.
 
-Class-based providers may extend `AbstractAccountingPersistenceAdapter` and provide the required repositories plus an optional `reporting` implementation. The base class adds no persistence behavior or transaction guarantees.
+Class-based providers may extend `AbstractAccountingPersistenceAdapter` and provide the required repositories plus optional `reporting` and `jurisdictionPacks` implementations. The base class adds no persistence behavior or transaction guarantees.
 
 First-party provider adapters belong in this repository/package and should be exposed through opt-in subpaths with optional SDK dependencies. Consumer-owned providers may live outside it. Each `AccountingStore` receives one composite adapter; splitting repositories across databases does not create cross-provider transaction guarantees.
 
@@ -128,7 +130,7 @@ A user-facing `set`, generic `put`, or `delete` method would imply that a posted
 - Ledger projection append is unique by ledger book + source journal posting batch.
 - Whole-book rebuild uses journal-history and General Ledger revisions to reject stale work.
 
-The in-memory adapter checks period state and referenced authorizations/checklists before its first journal/reversal map mutation; no await occurs inside that mutation boundary. The Wave E in-memory reporting repositories enforce sequential versions, immutable detached snapshots, identical replay, and conflicting-version rejection within one process. They lose all data when the process/store is discarded. Custom durable adapters must provide equivalent transactionality, uniqueness, concurrency protection, replay/conflict handling, isolation, migration, backup, and recovery. Merely implementing the TypeScript interface does not demonstrate those database-level guarantees.
+The in-memory adapter checks period state and referenced authorizations/checklists before its first journal/reversal map mutation; no await occurs inside that mutation boundary. The Wave E and Wave F in-memory snapshot repositories enforce sequential versions, immutable detached snapshots, identical replay, and conflicting-version rejection within one process. They lose all data when the process/store is discarded. Custom durable adapters must provide equivalent transactionality, uniqueness, concurrency protection, replay/conflict handling, isolation, migration, backup, and recovery. Merely implementing the TypeScript interface does not demonstrate those database-level guarantees.
 
 ## In-memory lifecycle
 
