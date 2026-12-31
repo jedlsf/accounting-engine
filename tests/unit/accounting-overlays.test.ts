@@ -32,10 +32,10 @@ describe("accounting overlays",()=>{
     expect(()=>composeAccountingOverlays([v2,child],{...period,overlayReferences:[ref(child)]})).toThrow(AccountingOverlayValidationError);
   });
   it("rejects circular dependencies",()=>{
-    const aId=createAccountingIdentifier("accounting-overlay","accounting-overlay:A");
-    const bId=createAccountingIdentifier("accounting-overlay","accounting-overlay:B");
-    const a=createAccountingOverlayDefinition({id:aId,code:"A",name:"A",kind:"jurisdiction",countryCode:"US",version:1,extends:[{id:bId,version:1}],sourceReferences:[],limitations:[],contribution:{}});
-    const b=createAccountingOverlayDefinition({id:bId,code:"B",name:"B",kind:"jurisdiction",countryCode:"US",version:1,extends:[{id:aId,version:1}],sourceReferences:[],limitations:[],contribution:{}});
+    const aId=createAccountingIdentifier("accounting-overlay","accounting-overlay:OVERLAY-A");
+    const bId=createAccountingIdentifier("accounting-overlay","accounting-overlay:OVERLAY-B");
+    const a=createAccountingOverlayDefinition({id:aId,code:"OVERLAY-A",name:"A",kind:"jurisdiction",countryCode:"US",version:1,extends:[{id:bId,version:1}],sourceReferences:[],limitations:[],contribution:{}});
+    const b=createAccountingOverlayDefinition({id:bId,code:"OVERLAY-B",name:"B",kind:"jurisdiction",countryCode:"US",version:1,extends:[{id:aId,version:1}],sourceReferences:[],limitations:[],contribution:{}});
     expect(()=>composeAccountingOverlays([a,b],{...period,overlayReferences:[ref(a)]})).toThrow(AccountingOverlayValidationError);
   });
   it("requires the reporting period to fit the overlay window",()=>{
