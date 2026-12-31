@@ -208,6 +208,10 @@ describe("Government Accounting", () => {
     })).toThrow();
     expect(() => createGovernmentAccountingEffect({
       ...input,
+      amount: MajikMoney.fromMinor("3000", "USD"),
+    })).toThrow();
+    expect(() => createGovernmentAccountingEffect({
+      ...input,
       journalLink: { ...input.journalLink, domain: "fund-accounting" },
     })).toThrow();
     expect(() => createGovernmentAccountingEffect({
