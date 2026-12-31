@@ -14,6 +14,7 @@ import type {
   SQLiteTransactionOptions,
 } from "../../src/core/persistence/providers/sqlite/database.js";
 import { SQLitePersistenceSnapshotStorageDriver } from "../../src/core/persistence/providers/sqlite/snapshot-driver.js";
+import { decodeSQLiteSnapshot, encodeSQLiteSnapshot } from "../../src/core/persistence/providers/sqlite/serialization.js";
 import type { ImmutableReportingSnapshot } from "../../src/core/persistence/types.js";
 import { AccountingPersistenceConflictError } from "../../src/core/persistence/errors.js";
 
@@ -120,6 +121,20 @@ describe("SQLite snapshot persistence foundation", () => {
     })).rejects.toThrow("injected failure");
     const repository = new BaseSnapshotRepository<ImmutableReportingSnapshot>(driver, "test.rollback");
     await expect(repository.get("snapshot:one", 1)).resolves.toBeUndefined();
+  });
+
+  it("rejects malformed and non-integer serialized monetary values", () => {
+    expect(() => decodeSQLiteSnapshot(JSON.stringify({
+      id: "bad-money",
+      version: 1,
+      amount: { __type: "MajikMoney", amount: "12.5", currency: "PHP" },
+    }))).toThrow();
+
+    expect(() => encodeSQLiteSnapshot({
+      id: "non-finite",
+      version: 1,
+      amount: Number.POSITIVE_INFINITY,
+    })).toThrow();
   });
 
   it("rejects migration checksum drift", async () => {

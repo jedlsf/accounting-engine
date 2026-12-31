@@ -92,7 +92,7 @@ function reviveSnapshotValue(value: unknown, depth: number): unknown {
   if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
     if (record.__type === "MajikMoney") {
-      if (typeof record.amount !== "string" || typeof record.currency !== "string") {
+      if (typeof record.amount !== "string" || !/^-?(?:0|[1-9][0-9]*)$/.test(record.amount) || typeof record.currency !== "string") {
         throw persistenceValidation("snapshot", "Stored MajikMoney values must contain an exact minor-unit string and currency code.");
       }
       try {
