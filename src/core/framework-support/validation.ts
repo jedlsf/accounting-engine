@@ -27,7 +27,10 @@ const LEGACY_FRAMEWORK_BASIS_FAMILIES: Readonly<Record<string, AccountingBasisFa
 export function resolveAccountingFrameworkBasisFamily(
   profile: AccountingFrameworkProfile,
 ): AccountingBasisFamily | undefined {
-  return profile.requiredAccountingBasisFamily ?? LEGACY_FRAMEWORK_BASIS_FAMILIES[profile.family];
+  if (profile.requiredAccountingBasisFamily !== undefined) return profile.requiredAccountingBasisFamily;
+  return Object.prototype.hasOwnProperty.call(LEGACY_FRAMEWORK_BASIS_FAMILIES, profile.family)
+    ? LEGACY_FRAMEWORK_BASIS_FAMILIES[profile.family]
+    : undefined;
 }
 
 /** Resource bounds for framework profiles and source-backed selection metadata. */
@@ -119,7 +122,7 @@ export function validateAccountingFrameworkSelection(
     path: "profile." + issue.path,
   })));
   validateBasisSnapshot(selection.accountingBasis, "accountingBasis", issues);
-  if (!isNonEmptyString(selection.entityJurisdictionCode, 8)) add(issues, "required", "entityJurisdictionCode", "Entity jurisdiction is required.");
+  if (!isNonEmptyString(selection.entityJurisdictionCode, 32) || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(selection.entityJurisdictionCode)) add(issues, "required", "entityJurisdictionCode", "Entity jurisdiction is required.");
   if (!isValidAccountingDate(selection.reportingPeriodStartDate)) add(issues, "invalid-format", "reportingPeriodStartDate", "Reporting-period start must be a valid accounting date.");
   if (!isValidAccountingDate(selection.reportingPeriodEndDateExclusive) ||
       selection.reportingPeriodEndDateExclusive <= selection.reportingPeriodStartDate) {

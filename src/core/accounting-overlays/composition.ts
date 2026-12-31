@@ -13,6 +13,7 @@ import { AccountingOverlayValidationError } from "./errors.js";
 import { createAccountingOverlayDefinition } from "./factory.js";
 import type { AccountingOverlayCompositionQuery, AccountingOverlayCompositionSnapshot, AccountingOverlayContribution, AccountingOverlayDefinition, AccountingOverlayPackBlueprint, AccountingOverlayReference } from "./types.js";
 
+/** Resolves exact parent versions and returns a validated, immutable overlay composition. */
 export function composeAccountingOverlays(available:readonly AccountingOverlayDefinition[],query:AccountingOverlayCompositionQuery):AccountingOverlayCompositionSnapshot {
   const issues:AccountingValidationIssue[]=[];
   if (!Array.isArray(query.overlayReferences) || query.overlayReferences.length===0) issues.push({code:"required",path:"overlayReferences",message:"Select at least one exact overlay version."});

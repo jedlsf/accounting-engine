@@ -1,4 +1,4 @@
-# Changelog
+## [Unreleased]\n\n### Added\n- Shared Accounting Overlay architecture with exact-version dependency composition and independent Philippines framework/regulator/recordkeeping layers.\n- Extensible framework-family metadata with explicit Accounting Basis family declarations for new profiles.\n\n# Changelog
 
 All notable package changes are documented here. Unreleased entries describe the current development state and are not release or compliance claims.
 

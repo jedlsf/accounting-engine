@@ -7,6 +7,7 @@ import { AccountingOverlayValidationError } from "./errors.js";
 import type { AccountingOverlayDefinition, AccountingOverlayDefinitionInput, AccountingOverlayReference } from "./types.js";
 import { ACCOUNTING_OVERLAY_LIMITS } from "./types.js";
 
+/** Validates overlay metadata and contribution shape without mutating the input. */
 export function validateAccountingOverlayDefinition(input: AccountingOverlayDefinitionInput): readonly AccountingValidationIssue[] {
   const issues: AccountingValidationIssue[] = [];
   if (input === null || typeof input !== "object") return Object.freeze([{ code: "required", path: "input", message: "Overlay definition must be an object." }]);
@@ -60,6 +61,7 @@ export function validateAccountingOverlayDefinition(input: AccountingOverlayDefi
     validateAccountingFrameworkProfile(profile).forEach(issue => add(issues,issue.code,"contribution.frameworkProfiles["+index+"]."+issue.path,issue.message));
     if (input.countryCode && input.countryCode !== "GLOBAL" && profile.jurisdictionCode !== "GLOBAL" && profile.jurisdictionCode !== input.countryCode && !profile.jurisdictionCode.startsWith(input.countryCode+"-")) add(issues,"inconsistent","contribution.frameworkProfiles["+index+"].jurisdictionCode","Profile jurisdiction differs from overlay country scope.");
   });
+  c.authoritySourceReferences?.forEach((ref,index) => validateReference(ref,"contribution.authoritySourceReferences["+index+"]",issues));
   c.packBlueprints?.forEach((pack,index) => {
     const path="contribution.packBlueprints["+index+"]";
     if (!isNonEmptyString(pack.code,128)) add(issues,"required",path+".code","Pack code is required.");
@@ -70,6 +72,7 @@ export function validateAccountingOverlayDefinition(input: AccountingOverlayDefi
   return Object.freeze(issues);
 }
 
+/** Validates, detaches and recursively freezes one overlay definition. */
 export function createAccountingOverlayDefinition(input: AccountingOverlayDefinitionInput): AccountingOverlayDefinition {
   const issues=validateAccountingOverlayDefinition(input);
   if (issues.length) throw new AccountingOverlayValidationError(issues);

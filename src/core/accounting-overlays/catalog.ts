@@ -46,15 +46,27 @@ class PhilippinesCOA extends BaseAuthorityOverlay {
 class PhilippinesBIR extends BaseRecordkeepingOverlay {
   public constructor(){super({id:id("PH-BIR"),code:"PH-BIR",name:"Philippines Bureau of Internal Revenue Recordkeeping Overlay",countryCode:"PH",version:1,extends:[ref(PHILIPPINES_COUNTRY_OVERLAY)],sourceReferences:sources(["BIR"]),limitations:["Recordkeeping is separate from framework selection; tax computation, invoice issuance, returns and filing remain outside this module."],contribution:{authoritySourceReferences:sourceVersions(["BIR"]),packBlueprints:blueprints("PH-BIR")}},"BIR");}
 }
+/** Shared root overlay; it contributes no country-specific legal requirements. */
 export const GLOBAL_ACCOUNTING_OVERLAY=new SharedRoot().build();
+/** International IFRS reference overlay, not a local adoption decision. */
 export const GLOBAL_IFRS_FRAMEWORK_OVERLAY=new GlobalIFRS().build();
+/** Philippines country base and bundled authority-source registry. */
 export const PHILIPPINES_COUNTRY_OVERLAY=new PhilippinesCountry().build();
+/** Philippine PFRS framework-profile contribution. */
 export const PHILIPPINES_PFRS_OVERLAY=new PhilippinesPFRS().build();
+/** SEC-specific Philippine reporting and filing metadata. */
 export const PHILIPPINES_SEC_OVERLAY=new PhilippinesSEC().build();
+/** BSP-specific Philippine prudential reporting metadata. */
 export const PHILIPPINES_BSP_OVERLAY=new PhilippinesBSP().build();
+/** Insurance Commission-specific insurer and HMO metadata. */
 export const PHILIPPINES_INSURANCE_COMMISSION_OVERLAY=new PhilippinesIC().build();
+/** CDA-specific cooperative accounting and reporting metadata. */
 export const PHILIPPINES_CDA_OVERLAY=new PhilippinesCDA().build();
+/** COA and Philippine public-sector accounting/reporting metadata. */
 export const PHILIPPINES_COA_OVERLAY=new PhilippinesCOA().build();
+/** BIR statutory and tax recordkeeping metadata. */
 export const PHILIPPINES_BIR_OVERLAY=new PhilippinesBIR().build();
+/** Independently selectable country and authority overlays for the Philippines. */
 export const PHILIPPINES_OVERLAY_CATALOG:readonly AccountingOverlayDefinition[]=Object.freeze([PHILIPPINES_COUNTRY_OVERLAY,PHILIPPINES_PFRS_OVERLAY,PHILIPPINES_SEC_OVERLAY,PHILIPPINES_BSP_OVERLAY,PHILIPPINES_INSURANCE_COMMISSION_OVERLAY,PHILIPPINES_CDA_OVERLAY,PHILIPPINES_COA_OVERLAY,PHILIPPINES_BIR_OVERLAY]);
+/** Bundled global root, international reference and Philippines overlay graph. */
 export const ACCOUNTING_OVERLAY_CATALOG:readonly AccountingOverlayDefinition[]=Object.freeze([GLOBAL_ACCOUNTING_OVERLAY,GLOBAL_IFRS_FRAMEWORK_OVERLAY,...PHILIPPINES_OVERLAY_CATALOG]);

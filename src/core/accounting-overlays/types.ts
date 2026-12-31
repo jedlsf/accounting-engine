@@ -4,10 +4,14 @@ import type { AccountingFrameworkProfile } from "../framework-support/types.js";
 import type { AccountingPackKind, AccountingPackManifest, JurisdictionDefinition, JurisdictionParentReference, JurisdictionRelationship } from "../jurisdiction-and-packs/types.js";
 import type { AuthoritySourceRegistry, AuthoritySourceVersionReference, PackApplicabilityRuleSet, PackConformanceSuite } from "../jurisdiction-and-packs/wave-f-types.js";
 
+/** Stable, branded identity for one accounting-overlay family. */
 export type AccountingOverlayId = AccountingIdentifier<"accounting-overlay">;
+/** Exact immutable overlay reference; composition never resolves a different version. */
 export interface AccountingOverlayReference { readonly id: AccountingOverlayId; readonly version: number; }
+/** Responsibility category for a country, framework, authority or reporting extension. */
 export type AccountingOverlayKind = "base" | "jurisdiction" | "framework" | "authority" | "regulatory" | "recordkeeping" | "industry" | "reporting-export";
 
+/** Data-only pack metadata contributed by a country or authority overlay. */
 export interface AccountingOverlayPackBlueprint {
   readonly code: string;
   readonly name: string;
@@ -22,6 +26,7 @@ export interface AccountingOverlayPackBlueprint {
   readonly limitations: readonly string[];
 }
 
+/** Typed, additive capabilities contributed by an overlay. */
 export interface AccountingOverlayContribution {
   readonly jurisdictionDefinitions?: readonly JurisdictionDefinition[];
   readonly jurisdictionRelationships?: readonly JurisdictionRelationship[];
@@ -34,6 +39,7 @@ export interface AccountingOverlayContribution {
   readonly conformanceSuites?: readonly PackConformanceSuite[];
 }
 
+/** Immutable overlay definition with exact parent dependencies and source limitations. */
 export interface AccountingOverlayDefinition {
   readonly id: AccountingOverlayId;
   readonly code: string;
@@ -50,14 +56,17 @@ export interface AccountingOverlayDefinition {
   readonly limitations: readonly string[];
   readonly contribution: AccountingOverlayContribution;
 }
+/** Input contract accepted by the overlay factory. */
 export type AccountingOverlayDefinitionInput = AccountingOverlayDefinition;
 
+/** Exact overlay combination and reporting period requested by a consumer. */
 export interface AccountingOverlayCompositionQuery {
   readonly overlayReferences: readonly AccountingOverlayReference[];
   readonly reportingPeriodStartDate: AccountingDate;
   readonly reportingPeriodEndDateExclusive: AccountingDate;
   readonly countryCode?: string;
 }
+/** Frozen, reproducible result of exact overlay composition. */
 export interface AccountingOverlayCompositionSnapshot {
   readonly selectedOverlayReferences: readonly AccountingOverlayReference[];
   readonly resolvedOverlayReferences: readonly AccountingOverlayReference[];
@@ -78,6 +87,7 @@ export interface AccountingOverlayCompositionSnapshot {
   readonly limitations: readonly string[];
 }
 
+/** Resource bounds applied when validating overlay contributions. */
 export const ACCOUNTING_OVERLAY_LIMITS = Object.freeze({
   maxExtends: 32, maxSourceReferences: 200, maxLimitations: 200,
   maxJurisdictions: 5_000, maxRelationships: 20_000, maxFrameworkProfiles: 1_000,

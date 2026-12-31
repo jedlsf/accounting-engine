@@ -39,7 +39,7 @@ export function resolveAccountingFrameworkProfile(
       query.reportingPeriodEndDateExclusive <= query.reportingPeriodStartDate) {
     queryIssues.push({ code: "inconsistent" as const, path: "reportingPeriodEndDateExclusive", message: "Reporting-period end must be valid and later than its start." });
   }
-  if (!isNonEmptyString(query.entityJurisdictionCode, 8)) {
+  if (!isNonEmptyString(query.entityJurisdictionCode, 32) || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(query.entityJurisdictionCode)) {
     queryIssues.push({ code: "required" as const, path: "entityJurisdictionCode", message: "Entity jurisdiction code is required." });
   }
   if (queryIssues.length > 0) throw new AccountingFrameworkValidationError(queryIssues);
