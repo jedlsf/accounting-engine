@@ -144,6 +144,12 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
         typeof history.trialBalance !== "object") {
       add(issues, "required", "ledgerHistory.trialBalance", "Accounting Actuals must contain its Trial Balance snapshot.");
     }
+    else if (history.trialBalance.queryScope.accountFilterApplied ||
+        history.trialBalance.queryScope.dimensionFilterCount > 0 ||
+        history.trialBalance.queryScope.groupByDimensionIds.length > 0 ||
+        history.trialBalance.queryScope.includeZeroBalances !== true) {
+      add(issues, "inconsistent", "ledgerHistory.trialBalance.queryScope", "Accounting Actuals must contain a complete, unfiltered, ungrouped Trial Balance including zero-balance accounts.");
+    }
     if (!Array.isArray(history.postings)) {
       add(issues, "required", "ledgerHistory.postings", "Accounting Actuals ledger postings must be an array.");
     } else {
