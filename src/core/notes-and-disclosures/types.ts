@@ -256,7 +256,7 @@ export interface DisclosureReportSnapshot {
 export type DisclosureAssemblyStatus = "assembled" | "requires-review" | "incomplete";
 
 /** Explicit disclaimer that framework/industry disclosure coverage has not been assessed. */
-export type DisclosureCoverageAssessment = "not-assessed";
+export type DisclosureCoverageAssessmentStatus = "not-assessed";
 
 /** Deterministic counts of the sections and workflow items in an assembly. */
 export interface DisclosureAssemblySummary {
@@ -301,7 +301,7 @@ export interface DisclosureAssembly {
   /** Workflow state derived only from unsupported and review items. */
   readonly status: DisclosureAssemblyStatus;
   /** Framework/industry disclosure coverage is deliberately not assessed. */
-  readonly coverageAssessment: DisclosureCoverageAssessment;
+  readonly coverageAssessment: DisclosureCoverageAssessmentStatus;
   /** Exact reporting context and source snapshots used by the assembly. */
   readonly report: DisclosureReportSnapshot;
   /** Notes ordered as the source Financial Reporting column. */
