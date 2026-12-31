@@ -127,12 +127,16 @@ export class PostgreSQLDatabase implements PostgreSQLTransaction {
         transaction.finish();
         return result;
       } catch (error) {
+        let releaseError: Error | boolean | undefined;
         if (began) {
           try {
             await client.query("ROLLBACK");
-          } catch {
-            // The original operation/commit failure remains the primary diagnostic.
+          } catch (rollbackError) {
+            // Discard a connection whose transaction state could not be recovered.
+            releaseError = rollbackError instanceof Error ? rollbackError : true;
           }
+        } else if (isBrokenPostgreSQLConnectionError(error)) {
+          releaseError = error instanceof Error ? error : true;
         }
         transaction.finish();
         if (attempt < this.maxTransactionRetries && isRetryablePostgreSQLError(error)) {
@@ -141,7 +145,7 @@ export class PostgreSQLDatabase implements PostgreSQLTransaction {
           throw error;
         }
       } finally {
-        client.release();
+        client.release(releaseError);
       }
 
       if (retry) await delay(this.retryDelayMs * (attempt + 1));
@@ -312,6 +316,13 @@ function isRetryablePostgreSQLError(error: unknown): boolean {
   if (error === null || typeof error !== "object" || !("code" in error)) return false;
   const code = (error as { readonly code?: unknown }).code;
   return code === "40001" || code === "40P01" || code === "23505";
+}
+
+function isBrokenPostgreSQLConnectionError(error: unknown): boolean {
+  if (error === null || typeof error !== "object" || !("code" in error)) return false;
+  const code = (error as { readonly code?: unknown }).code;
+  return typeof code === "string" &&
+    (code.startsWith("08") || code === "57P01" || code === "57P02" || code === "57P03");
 }
 
 function delay(milliseconds: number): Promise<void> {
