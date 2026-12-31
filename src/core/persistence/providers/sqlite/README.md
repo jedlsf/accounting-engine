@@ -99,9 +99,9 @@ Restore currently requires the backup schema version to exactly match the instal
 
 ## Shared provider conformance tests
 
-The shared contract in `tests/conformance/persistence-provider-conformance.ts` is registered against two independent SQLite connections to the same temporary file-backed database. It checks cross-connection idempotent posting, exact MajikMoney values, changed-request conflicts, stale ledger cursors, ledger rebuild, immutable Wave E snapshot replay/conflicts, and period-close policy enforcement.
+The shared contract in `tests/conformance/persistence-provider-conformance.ts` is registered against two independent SQLite connections to the same temporary file-backed database. It checks cross-connection idempotent posting, exact MajikMoney values, changed-request conflicts, stale ledger cursors, source-history-guarded rebuilds, atomic reversal commits (including the original journal's reversed state), reversal ledger rows, immutable Wave E snapshot replay/conflicts, and period-close policy enforcement.
 
-The SQLite backup/restore test already injects a database trigger failure after namespace replacement begins and verifies rollback. The shared suite supplements that provider-specific recovery test; it does not yet prove multi-process contention, crash/restart recovery, or deployment-specific durability.
+The SQLite backup/restore test already injects a database trigger failure after namespace replacement begins and verifies rollback. The integration suite also injects a failure after the first statement of a later migration, verifies that migration version rolls back, closes and reopens the file-backed database, and applies the corrected same-version migration idempotently. This verifies controlled migration-error recovery, not recovery from an unexpected process or machine crash. Multi-process contention and deployment-specific durability remain unproven.
 
 ## Explicit limitations
 
@@ -112,7 +112,7 @@ This provider does not currently implement:
 - a shared distributed transaction across SQLite, IndexedDB, PostgreSQL, or consumer-owned providers;
 - full independent-connection / multi-process conformance evidence for all repository operations.
 
-Real-database integration tests are included for Node runtimes where node:sqlite is available. They must still be run on the supported Node matrix and supplemented by the full adapter conformance suite before the provider is described as production-ready. The repository's standard checks remain manually run; this change does not add CI workflows.
+Real-database integration tests are included for Node runtimes where `node:sqlite` is available. The migration-recovery test requires no external service but does require that runtime binding. These tests must still be run on the supported Node matrix and supplemented by the full adapter conformance suite before the provider is described as production-ready. The repository's standard checks remain manually run; this change does not add CI workflows.
 
 ## Public exports
 

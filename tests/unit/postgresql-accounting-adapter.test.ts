@@ -11,11 +11,15 @@ import {
   softCloseAccountingPeriod,
 } from "../../src/index.js";
 import {
+  applyPostgreSQLMigrations,
   PostgreSQLAdapter,
   PostgreSQLDatabase,
   PostgreSQLPersistenceSnapshotStorageDriver,
 } from "../../src/core/persistence/providers/postgresql/index.js";
-import type { PostgreSQLPool } from "../../src/core/persistence/providers/postgresql/index.js";
+import type {
+  PostgreSQLMigration,
+  PostgreSQLPool,
+} from "../../src/core/persistence/providers/postgresql/index.js";
 import {
   phase3Audit,
   phase3CreateApproved,
@@ -26,6 +30,7 @@ import {
 type PostgreSQLPoolConstructor = new (options: {
   readonly connectionString: string;
   readonly max: number;
+  readonly options?: string;
 }) => PostgreSQLPool;
 
 const requireFromTest = createRequire(import.meta.url);
@@ -74,6 +79,92 @@ afterEach(async () => {
 });
 
 describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter (real PostgreSQL)", () => {
+  it("rolls back an interrupted migration plan and retries cleanly after reconnecting", async () => {
+    if (Pool === undefined || connectionString === undefined) {
+      throw new Error("PostgreSQL migration recovery requires the configured integration database.");
+    }
+
+    const schemaName = "ae_migration_recovery_" + randomUUID().replaceAll("-", "");
+    const quotedSchema = '"' + schemaName + '"';
+    const adminPool = new Pool({ connectionString, max: 1 });
+    let migrationDatabase: PostgreSQLDatabase | undefined;
+    try {
+      await adminPool.query("CREATE SCHEMA " + quotedSchema);
+      const migrationPool = new Pool({
+        connectionString,
+        max: 2,
+        options: "-c search_path=" + schemaName,
+      });
+      migrationDatabase = new PostgreSQLDatabase(migrationPool);
+
+      const baseMigration: PostgreSQLMigration = {
+        version: 1,
+        id: "recovery-base",
+        statements: ["CREATE TABLE ae_recovery_base (id TEXT PRIMARY KEY)"],
+      };
+      const interruptedMigration: PostgreSQLMigration = {
+        version: 2,
+        id: "recovery-v2",
+        statements: [
+          "CREATE TABLE ae_interrupted_recovery (id TEXT PRIMARY KEY)",
+          "CREATE TABL ae_invalid_recovery (id TEXT PRIMARY KEY)",
+        ],
+      };
+      await expect(applyPostgreSQLMigrations(
+        migrationDatabase,
+        [baseMigration, interruptedMigration],
+      )).rejects.toThrow();
+
+      const migrationLedger = await adminPool.query(
+        "SELECT to_regclass($1) AS relation",
+        [schemaName + ".accounting_engine_schema_migrations"],
+      );
+      const partialTable = await adminPool.query(
+        "SELECT to_regclass($1) AS relation",
+        [schemaName + ".ae_interrupted_recovery"],
+      );
+      expect(migrationLedger.rows[0]?.relation).toBeNull();
+      expect(partialTable.rows[0]?.relation).toBeNull();
+
+      await migrationDatabase.close();
+      migrationDatabase = undefined;
+
+      const retryPool = new Pool({
+        connectionString,
+        max: 2,
+        options: "-c search_path=" + schemaName,
+      });
+      migrationDatabase = new PostgreSQLDatabase(retryPool);
+      const recoveredPlan: readonly PostgreSQLMigration[] = [
+        baseMigration,
+        {
+          version: 2,
+          id: "recovery-v2",
+          statements: ["CREATE TABLE ae_interrupted_recovery (id TEXT PRIMARY KEY)"],
+        },
+      ];
+      const recovered = await applyPostgreSQLMigrations(migrationDatabase, recoveredPlan);
+      expect(recovered.currentVersion).toBe(2);
+      expect(recovered.appliedMigrations).toEqual(["recovery-base", "recovery-v2"]);
+
+      const appliedRows = await adminPool.query(
+        "SELECT version, migration_id FROM " + quotedSchema +
+        ".accounting_engine_schema_migrations ORDER BY version ASC",
+      );
+      expect(appliedRows.rows).toEqual([
+        { version: 1, migration_id: "recovery-base" },
+        { version: 2, migration_id: "recovery-v2" },
+      ]);
+      const repeated = await applyPostgreSQLMigrations(migrationDatabase, recoveredPlan);
+      expect(repeated.currentVersion).toBe(2);
+      expect(repeated.appliedMigrations).toEqual([]);
+    } finally {
+      await migrationDatabase?.close();
+      await adminPool.query("DROP SCHEMA IF EXISTS " + quotedSchema + " CASCADE");
+      await adminPool.end?.();
+    }
+  });
+
   it("applies checksummed migrations and persists exact MajikMoney journal and ledger values", async () => {
     const adapter = createAdapter("tenant-postgresql-" + randomUUID());
     const store = createAccountingStore({ adapter });

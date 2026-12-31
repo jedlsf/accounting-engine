@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes Wave H PR #26 at `75921974468a49a33a2c430e663b9822bd94c5a8e94beac5eecdf17e3b9f0339` (31 December 2026). PRs #22–#24 add SQLite persistence and namespace backup/restore; PR #25 adds IndexedDB; PR #26 adds PostgreSQL. This branch adds reusable cross-provider conformance tests and restore-failure coverage. Final local execution and full deployment conformance remain outstanding.
+> **Baseline:** `main` includes Wave H PR #27 at `f060ccfb7a700a48b7c4b6333bc88c61e73c80573bf45b9ecc0bbc226eb5e95b` (1 January 2027). PRs #22–#24 add SQLite persistence and namespace backup/restore; PR #25 adds IndexedDB; PR #26 adds PostgreSQL; PR #27 adds shared conformance and restore-failure coverage. This branch adds atomic reversal, stale-projection, and SQL migration interruption/retry tests. Final local execution and full deployment conformance remain outstanding.
 
 ## 1. Current progress snapshot
 
@@ -220,12 +220,15 @@ Wave G is complete as an adapter-framework milestone. It does not establish dura
 - [x] Add a reusable provider conformance suite and register it against IndexedDB, SQLite (when `node:sqlite` is available), and PostgreSQL (when an explicit test connection is configured).
 - [x] Verify independent-instance idempotency races, exact MajikMoney values, changed-request conflicts, stale cursors, ledger rebuild, immutable Wave E snapshot replay/conflict/versioning, period-close enforcement, and lifecycle/capability declarations.
 - [x] Add an IndexedDB mid-restore write-failure injection test and a PostgreSQL trigger-based mid-restore failure test; SQLite retains its existing trigger-based restore rollback test.
-- [ ] Run `npm ci` and `npm run check` on the final conformance PR head and resolve all failures.
+- [x] Extend the shared provider contract with independent-connection atomic reversal/replay assertions, original-journal reversed-state verification, reversal ledger-row checks, and stale source-history rebuild rejection.
+- [x] Add file-backed SQLite migration interruption coverage: a failing v2 DDL statement rolls back, the database is reopened, and the corrected same-version migration applies idempotently.
+- [x] Add opt-in PostgreSQL migration interruption coverage: an invalid later DDL statement rolls back the migration transaction, then the corrected plan applies using a fresh pool against an isolated schema.
+- [ ] Run `npm ci` and `npm run check` on the final branch head and resolve all failures.
 - [ ] Run the real PostgreSQL integration suite against each supported PostgreSQL server/pool configuration.
-- [ ] Run the new shared conformance suite locally against all available providers and run the PostgreSQL suite against a real PostgreSQL server.
-- [ ] Complete independent-process/tab contention, retry/rollback, crash/restart, migration interruption, failover, and deployment backup/restore conformance before declaring production readiness.
+- [ ] Run the expanded shared conformance suite locally against all available providers and run the PostgreSQL suite against a real PostgreSQL server.
+- [ ] Complete independent-process/tab contention, unexpected crash/restart, failover, and deployment backup/restore conformance before declaring production readiness.
 
-The shared IndexedDB suite currently uses `fake-indexeddb`; it is deterministic provider integration coverage, not real-browser or real-worker evidence. The SQLite suite uses separate connections to a file-backed database. The PostgreSQL suite is opt-in and requires `ACCOUNTING_ENGINE_POSTGRES_URL`; its restore-failure test additionally uses the configured restore database. Test authoring is not test execution.
+The shared IndexedDB suite currently uses `fake-indexeddb`; it is deterministic provider integration coverage, not real-browser or real-worker evidence. The SQLite suite uses separate connections to a file-backed database. The PostgreSQL suite is opt-in and requires `ACCOUNTING_ENGINE_POSTGRES_URL`; its restore-failure and new migration-recovery tests need their respective configured database and schema DDL privileges. Test authoring is not test execution.
 
 SQLite, IndexedDB, and PostgreSQL backup/restore are logical namespace exports, not raw database-file, browser-profile, or physical PostgreSQL/WAL backups. They require a compatible installed schema and provide SHA-256 integrity checks, not encryption or source authentication. Operators remain responsible for secure storage, access control, encryption, remote retention, WAL/PITR strategy, and recovery drills. IndexedDB data can be evicted or cleared; all three providers still require further independent-connection/tab or pool contention, crash/recovery, and complete durable-provider conformance evidence.
 
@@ -244,11 +247,13 @@ SQLite, IndexedDB, and PostgreSQL backup/restore are logical namespace exports, 
 
 ## 11. Recommended next implementation PR
 
-**Wave H — run and complete cross-provider conformance and recovery hardening.**
+**Wave H — strengthen atomic accounting transactions and migration recovery.**
 
-Wave H now has first-party SQLite, IndexedDB, and PostgreSQL adapters under opt-in package subpaths. This branch adds a reusable test contract and registers it against independent provider instances for each backend. It also adds deterministic restore-failure injection to IndexedDB and PostgreSQL, complementing SQLite's existing atomic-restore failure test. The remaining work is to run `npm ci` and `npm run check` on the final branch, execute the PostgreSQL suite against the configured real server, add independent-process/tab and crash/restart coverage, and complete deployment-specific recovery verification.
+PR #27 merged the reusable cross-provider test contract and provider-specific restore-failure tests. This branch extends the shared IndexedDB/SQLite/PostgreSQL contract with atomic reversal posting and original-journal status changes, reversal-aware General Ledger projection checks, and rejection of a rebuild prepared against journal history that changed before replacement. It also adds real file-backed SQLite and opt-in PostgreSQL tests for failed migration rollback, closing/reopening the database or pool, retrying the corrected migration, and confirming idempotent re-application.
 
-The conformance suite must verify the actual provider boundary, including concurrent independent adapter instances, atomic posting and reversal, book-scoped idempotency, optimistic snapshots, period-close enforcement, stable cursors, projection replacement/rebuild, snapshot replay/conflict behavior, ordered checksummed migrations, consistent backup, checksum validation, restore, and recovery. A mock, in-memory test double, or capability declaration is not provider conformance evidence.
+These tests are authored, not executed on the final branch head. Run `npm ci` and `npm run check`, run SQLite tests on a Node version with `node:sqlite`, and configure PostgreSQL integration before treating those cases as executed. The PostgreSQL migration-recovery test creates and drops an isolated schema, so the test role must have schema DDL privileges. The remaining provider gates include real browser/worker IndexedDB behavior, independent-process/tab contention, unexpected crash/restart, failover, and deployment-specific recovery.
+
+The provider suite must verify actual transaction behavior, not only interface compatibility or declared capability flags. A mock, in-memory test double, or skipped environment-gated group is not passing provider conformance evidence.
 
 Provider dependencies must remain optional and isolated behind provider-specific subpaths. The package root and `/persistence` entrypoint must not eagerly load browser or database SDKs. Supabase may use the PostgreSQL adapter only where the selected Supabase connection interface demonstrably satisfies its contract; AWS, GCP, Firebase, MongoDB, and other services remain consumer-owned `BaseAdapter` implementations unless a separate first-party adapter is later justified.
 
