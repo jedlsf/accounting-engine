@@ -200,7 +200,8 @@ export function toReconciliationItemsFromTrialBalance(
 ): readonly ReconciliationSourceItem[] {
   if (trialBalance.queryScope.accountFilterApplied ||
       trialBalance.queryScope.dimensionFilterCount > 0 ||
-      trialBalance.queryScope.groupByDimensionIds.length > 0) {
+      trialBalance.queryScope.groupByDimensionIds.length > 0 ||
+      trialBalance.queryScope.includeZeroBalances !== true) {
     throw new ReconciliationValidationError([{
       code: "inconsistent",
       path: "trialBalance.queryScope",
