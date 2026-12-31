@@ -13,6 +13,7 @@ import {
 import type { NodeSQLiteDatabase } from "../../src/core/persistence/providers/sqlite/index.js";
 import {
   IndexedDBAdapter,
+  IndexedDBPersistenceSnapshotStorageDriver,
   openIndexedDBDatabase,
 } from "../../src/core/persistence/providers/indexeddb/index.js";
 import {
@@ -216,6 +217,15 @@ describe("IndexedDB namespace restore failure conformance", () => {
         context: fixture.context,
         chart: fixture.chart,
       });
+      const sourceSnapshotDriver = new IndexedDBPersistenceSnapshotStorageDriver(sourceDatabase, {
+        namespace: "tenant-restore-failure",
+      });
+      await sourceSnapshotDriver.transaction((transaction) =>
+        transaction.insert("report-artifacts", "artifact:indexeddb-restore-failure", 1, {
+          id: "artifact:indexeddb-restore-failure",
+          version: 1,
+          createdAt: "2026-12-31T10:00:00.000Z",
+        }));
       const backup = await sourceAdapter.createBackup();
 
       const nativeTransaction = targetDatabase.transaction.bind(targetDatabase);
@@ -276,6 +286,8 @@ describe("IndexedDB namespace restore failure conformance", () => {
         fixture.context.ledgerBook.id,
         sourcePosted.id,
       )).toBeUndefined();
+      expect(await targetStore.reporting.reportArtifacts.getLatest("artifact:indexeddb-restore-failure"))
+        .toBeUndefined();
       expect((await targetStore.generalLedger.queryPostings({
         bookId: fixture.context.ledgerBook.id,
       })).items).toHaveLength(0);
