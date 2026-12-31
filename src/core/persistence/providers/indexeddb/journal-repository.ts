@@ -17,7 +17,6 @@ import type {
 import type { AccountingPage, JournalQueryFilter, JournalRepository } from "../../types.js";
 import {
   AccountingPersistenceConflictError,
-  AccountingPersistenceCursorError,
   AccountingPersistenceValidationError,
 } from "../../errors.js";
 import { indexedDBPrefixRange, runIndexedDBTransaction } from "./database.js";
