@@ -220,8 +220,11 @@ function assertBackupPayload(value: unknown, namespace: string): IndexedDBNamesp
       value.payloadVersion !== 1 ||
       value.namespace !== namespace ||
       value.schemaVersion !== INDEXEDDB_SCHEMA_VERSION ||
+      !hasExactKeys(value, ["format", "payloadVersion", "namespace", "schemaVersion", "migration", "stores"]) ||
       !isPlainRecord(value.migration) ||
-      !isPlainRecord(value.stores)) {
+      !hasExactKeys(value.migration, ["version", "migrationId", "checksum"]) ||
+      !isPlainRecord(value.stores) ||
+      !hasExactKeys(value.stores, ["snapshots", "domainSnapshots", "domainHeads", "revisions", "batchRecords", "generalLedgerPostings"])) {
     throw validation("backup.payload", "IndexedDB backup payload has an unsupported format, namespace, or schema.");
   }
 
@@ -283,6 +286,7 @@ function validateIndexedDBBackupPayload(payload: IndexedDBNamespaceBackupPayload
   }
   for (const [index, row] of stores.revisions.entries()) {
     if (!isPlainRecord(row) ||
+        !hasExactKeys(row, ["namespace", "collection", "scopeId", "revision"]) ||
         row.namespace !== namespace ||
         !isText(row.collection, 256) ||
         !isText(row.scopeId, 512) ||
@@ -295,6 +299,7 @@ function validateIndexedDBBackupPayload(payload: IndexedDBNamespaceBackupPayload
   const batchIds = new Set<string>();
   for (const [index, row] of stores.batchRecords.entries()) {
     if (!isPlainRecord(row) ||
+        !hasExactKeys(row, ["namespace", "collection", "scopeId", "idempotencyKey", "batchId", "requestFingerprint", "payloadJson"]) ||
         row.namespace !== namespace ||
         !isText(row.collection, 256) ||
         !isText(row.scopeId, 512) ||
@@ -316,6 +321,7 @@ function validateIndexedDBBackupPayload(payload: IndexedDBNamespaceBackupPayload
   const postingKeys = new Set<string>();
   for (const [index, row] of stores.generalLedgerPostings.entries()) {
     if (!isPlainRecord(row) ||
+        !hasExactKeys(row, ["namespace", "bookId", "journalId", "journalLineId", "accountingPeriodId", "accountId", "accountingDate", "lineNumber", "payloadJson"]) ||
         row.namespace !== namespace ||
         !isText(row.bookId, 512) ||
         !isText(row.journalId, 512) ||
@@ -386,6 +392,7 @@ function validateIndexedDBBackupPayload(payload: IndexedDBNamespaceBackupPayload
 
 function validateSnapshotRow(row: unknown, namespace: string, path: string): asserts row is IndexedDBSnapshotRow {
   if (!isPlainRecord(row) ||
+      !hasExactKeys(row, ["namespace", "collection", "snapshotId", "version", "payloadJson", "createdAt"]) ||
       row.namespace !== namespace ||
       !isText(row.collection, 256) ||
       !isText(row.snapshotId, 512) ||
@@ -405,6 +412,11 @@ function validateDomainSnapshotRow(
   path: string,
 ): asserts row is IndexedDBDomainSnapshotRow {
   if (!isPlainRecord(row) ||
+      !hasAllowedKeys(
+        row,
+        ["namespace", "collection", "scopeId", "recordId", "version", "payloadJson"],
+        ["status", "accountingPeriodId", "accountingDate", "accountId", "lineNumber"],
+      ) ||
       row.namespace !== namespace ||
       !isText(row.collection, 256) ||
       !isText(row.scopeId, 512) ||
@@ -459,6 +471,24 @@ function sortJsonValue(value: unknown, depth: number, seen: WeakSet<object>): un
   }
   seen.delete(value);
   return result;
+}
+
+function hasExactKeys(
+  value: Record<string, unknown>,
+  required: readonly string[],
+): boolean {
+  return Object.keys(value).length === required.length &&
+    required.every((key) => Object.prototype.hasOwnProperty.call(value, key));
+}
+
+function hasAllowedKeys(
+  value: Record<string, unknown>,
+  required: readonly string[],
+  optional: readonly string[],
+): boolean {
+  const allowed = new Set([...required, ...optional]);
+  return required.every((key) => Object.prototype.hasOwnProperty.call(value, key)) &&
+    Object.keys(value).every((key) => allowed.has(key));
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
