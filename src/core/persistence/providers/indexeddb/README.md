@@ -1,6 +1,6 @@
 # IndexedDB persistence provider
 
-> Status: First-party IndexedDB repositories are implemented for Journal, General Ledger, Accounting Period, and Wave E/F snapshots. The provider uses native IndexedDB transactions and an ordered schema version. Independent-tab conformance, quota/eviction recovery, and backup/restore are not yet certified; the provider is not production-readiness certified.
+> Status: First-party IndexedDB repositories are implemented for Journal, General Ledger, Accounting Period, and Wave E/F snapshots. The provider includes checksummed namespace backup and atomic restore using native IndexedDB transactions. Independent-tab conformance and quota/eviction recovery are not yet certified; the provider is not production-readiness certified.
 
 ## Import boundary
 
@@ -62,7 +62,7 @@ This provider does not currently guarantee:
 - durable browser storage against quota exhaustion, site-data clearing, or browser eviction;
 - successful upgrade when another tab keeps an older connection open (the blocked callback surfaces this condition);
 - multi-tab race/recovery conformance across supported browsers;
-- backup, restore, encryption, or remote backup retention;
+- backup encryption, remote backup retention, or protection against site-data clearing/browser eviction;
 - PostgreSQL or hosted-provider integration.
 
 Do not infer Supabase, Firebase, AWS, GCP, or MongoDB support from the provider-neutral adapter contracts. Those integrations remain consumer-owned \`BaseAdapter\` implementations unless separately implemented and conformance-tested.
