@@ -10,7 +10,6 @@ const BACKUP_FORMAT = "majikah-sqlite-namespace-backup";
 const BACKUP_FORMAT_VERSION = 1;
 const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
 const MAX_BACKUP_ROWS = 250_000;
-const QUERY_ROW_LIMIT = MAX_BACKUP_ROWS + 1;
 
 interface SQLiteMigrationBackupRow {
   readonly version: number;
@@ -183,29 +182,32 @@ async function readNamespacePayload(
   const migrations = await transaction.all<SQLiteMigrationBackupRow>(
     "SELECT version, migration_id, checksum FROM accounting_engine_schema_migrations ORDER BY version ASC",
   );
-  const snapshots = await transaction.all<SQLiteSnapshotBackupRow>(
-    "SELECT namespace, collection, snapshot_id, version, payload_json, created_at FROM accounting_engine_snapshots WHERE namespace = ? ORDER BY collection, snapshot_id, version LIMIT " + QUERY_ROW_LIMIT,
-    [namespace],
+  let remainingRows = MAX_BACKUP_ROWS;
+  const readBoundedRows = async <T>(query: string): Promise<readonly T[]> => {
+    const rows = await transaction.all<T>(query + " LIMIT " + String(remainingRows + 1), [namespace]);
+    if (rows.length > remainingRows) {
+      throw persistenceValidation("backup", "The namespace backup exceeds the " + MAX_BACKUP_ROWS + "-row limit.");
+    }
+    remainingRows -= rows.length;
+    return rows;
+  };
+  const snapshots = await readBoundedRows<SQLiteSnapshotBackupRow>(
+    "SELECT namespace, collection, snapshot_id, version, payload_json, created_at FROM accounting_engine_snapshots WHERE namespace = ? ORDER BY collection, snapshot_id, version",
   );
-  const domainSnapshots = await transaction.all<SQLiteDomainSnapshotBackupRow>(
-    "SELECT namespace, collection, scope_id, record_id, version, status, accounting_period_id, accounting_date, account_id, line_number, payload_json, created_at FROM accounting_engine_domain_snapshots WHERE namespace = ? ORDER BY collection, scope_id, record_id, version LIMIT " + QUERY_ROW_LIMIT,
-    [namespace],
+  const domainSnapshots = await readBoundedRows<SQLiteDomainSnapshotBackupRow>(
+    "SELECT namespace, collection, scope_id, record_id, version, status, accounting_period_id, accounting_date, account_id, line_number, payload_json, created_at FROM accounting_engine_domain_snapshots WHERE namespace = ? ORDER BY collection, scope_id, record_id, version",
   );
-  const revisions = await transaction.all<SQLiteRevisionBackupRow>(
-    "SELECT namespace, collection, scope_id, revision FROM accounting_engine_revisions WHERE namespace = ? ORDER BY collection, scope_id LIMIT " + QUERY_ROW_LIMIT,
-    [namespace],
+  const revisions = await readBoundedRows<SQLiteRevisionBackupRow>(
+    "SELECT namespace, collection, scope_id, revision FROM accounting_engine_revisions WHERE namespace = ? ORDER BY collection, scope_id",
   );
-  const batchRecords = await transaction.all<SQLiteBatchBackupRow>(
-    "SELECT namespace, collection, scope_id, idempotency_key, batch_id, request_fingerprint, payload_json, created_at FROM accounting_engine_batch_records WHERE namespace = ? ORDER BY collection, scope_id, idempotency_key LIMIT " + QUERY_ROW_LIMIT,
-    [namespace],
+  const batchRecords = await readBoundedRows<SQLiteBatchBackupRow>(
+    "SELECT namespace, collection, scope_id, idempotency_key, batch_id, request_fingerprint, payload_json, created_at FROM accounting_engine_batch_records WHERE namespace = ? ORDER BY collection, scope_id, idempotency_key",
   );
-  const generalLedgerPostings = await transaction.all<SQLiteLedgerPostingBackupRow>(
-    "SELECT namespace, book_id, journal_id, journal_line_id, accounting_period_id, account_id, accounting_date, line_number, payload_json FROM accounting_engine_general_ledger_postings WHERE namespace = ? ORDER BY book_id, accounting_date, journal_id, line_number, journal_line_id LIMIT " + QUERY_ROW_LIMIT,
-    [namespace],
+  const generalLedgerPostings = await readBoundedRows<SQLiteLedgerPostingBackupRow>(
+    "SELECT namespace, book_id, journal_id, journal_line_id, accounting_period_id, account_id, accounting_date, line_number, payload_json FROM accounting_engine_general_ledger_postings WHERE namespace = ? ORDER BY book_id, accounting_date, journal_id, line_number, journal_line_id",
   );
-  const generalLedgerDimensions = await transaction.all<SQLiteLedgerDimensionBackupRow>(
-    "SELECT namespace, book_id, journal_id, journal_line_id, dimension_id, value_code FROM accounting_engine_general_ledger_dimensions WHERE namespace = ? ORDER BY book_id, journal_id, journal_line_id, dimension_id, value_code LIMIT " + QUERY_ROW_LIMIT,
-    [namespace],
+  const generalLedgerDimensions = await readBoundedRows<SQLiteLedgerDimensionBackupRow>(
+    "SELECT namespace, book_id, journal_id, journal_line_id, dimension_id, value_code FROM accounting_engine_general_ledger_dimensions WHERE namespace = ? ORDER BY book_id, journal_id, journal_line_id, dimension_id, value_code",
   );
 
   const payload: SQLiteNamespaceBackupPayload = {
@@ -519,7 +521,7 @@ function assertExactKeys(value: unknown, keys: readonly string[], path: string):
 }
 
 function readArray<T>(value: unknown, path: string): readonly T[] {
-  if (!Array.isArray(value) || value.length > QUERY_ROW_LIMIT) {
+  if (!Array.isArray(value) || value.length > MAX_BACKUP_ROWS) {
     throw persistenceValidation(path, "The SQLite backup field must be an array within the supported row limit.");
   }
   return value as readonly T[];
