@@ -6,7 +6,8 @@ All notable package changes are documented here. Unreleased entries describe the
 
 ### Added
 
-- Proposed public Foreign Currency Accounting domain with source-backed rate quotes, explicit quote convention/effective dates, approved measurement-policy scope, exact BigInt minor-unit conversion, rounding-remainder evidence, immutable positions, and caller-classified remeasurement (PR #31; verification pending).
+- Proposed public Lease Accounting domain (PR #32; verification pending): QuantiFi XNPV-based commencement measurement, explicit selected payment and discount-rate evidence, ROU cost adjustments, caller-valued subsequent schedule validation, and exact posted journal-link recognition.
+- Public Foreign Currency Accounting domain (merged PR #31): source-backed rate quotes, explicit quote convention/effective dates, approved measurement-policy scope, exact BigInt minor-unit conversion, rounding-remainder evidence, immutable positions, and caller-classified remeasurement.
 - Shared Accounting Overlay architecture with exact-version dependency composition and independent Philippines framework/regulator/recordkeeping layers.
 - Extensible framework-family metadata with explicit Accounting Basis family declarations for new profiles.
 - Effective-dated jurisdiction and version-pinned accounting-pack metadata APIs.
