@@ -29,10 +29,10 @@ Import from the package root or `@thezelijah/accounting-engine/audit-support`.
 
 ## Non-goals
 
-This module does not perform audit procedures, calculate materiality, assess control effectiveness, determine accounting treatment, approve or post proposed adjustments, authenticate evidence, verify auditor credentials, generate working papers, or state that financial statements are audited. Professional review and any independent auditor opinion remain external evidence. Persistence and access control belong to the consuming application/provider.
+This module does not perform audit procedures, calculate materiality, assess control effectiveness, determine accounting treatment, approve or post proposed adjustments, authenticate evidence, verify auditor credentials, generate working papers, or state that financial statements are audited. Professional review and any independent auditor opinion remain external evidence. Evidence registers can be persisted through `store.reporting.auditEvidenceRegisters`. The default snapshot repository is isolated, process-local in-memory; durable storage, authorization/access controls, retention and audit-log guarantees require an implemented and tested provider integration.
 
 ## Related domains
 
 - Financial Reporting supplies statement projections and report references.
 - Notes and Disclosures supplies structured disclosure assemblies.
-- Persistence currently stores journals, ledger projections, and accounting-period workflows only; audit-register persistence remains a future provider contract.
+- The Wave E reporting repository stores immutable audit-register versions in memory by default. Durable provider persistence remains open.
