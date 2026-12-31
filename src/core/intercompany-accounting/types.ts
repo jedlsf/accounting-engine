@@ -149,6 +149,8 @@ export interface IntercompanyLedgerSnapshot {
   readonly entityId: AccountingEntityId;
   readonly bookId: LedgerBookId;
   readonly accountingBasisId: AccountingBasisId;
+  /** Functional currency configured for the ledger book. */
+  readonly functionalCurrencyCode: string;
   readonly accountingPeriod: AccountingPeriodReference;
   readonly balances: readonly IntercompanyBalanceSnapshot[];
   readonly version: number;
