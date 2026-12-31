@@ -1,7 +1,7 @@
 # Accounting Engine Roadmap
 
 > **Current baseline:** `main` includes Wave H PR #23 at `821033cd05c656822100221e7bd7734b860801515ed996b7a3aecd45d3633205` (31 December 2026).
-> **Status:** Waves A–G are merged as scoped. Wave H now includes a first-party SQLite AccountingPersistenceAdapter. This branch adds checksummed logical namespace backup and atomic restore; IndexedDB, PostgreSQL, and full durable-provider conformance remain open.
+> **Status:** Waves A–G are merged as scoped. Wave H now includes a first-party SQLite AccountingPersistenceAdapter. SQLite now includes checksummed logical namespace backup and atomic restore; IndexedDB, PostgreSQL, and full durable-provider conformance remain open.
 > **Detailed source of truth:** [CHECKLIST.md](CHECKLIST.md) and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 This is a milestone roadmap, not a dated delivery commitment. Merge status, software verification, durable-provider conformance, and qualified professional review are separate states.
