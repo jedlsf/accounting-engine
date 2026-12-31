@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import {
   mkdtempSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -35,14 +36,37 @@ try {
   if (typeof npmCli !== "string" || npmCli.length === 0) {
     throw new Error("Run this script through npm so npm_execpath is available.");
   }
-  const packedOutput = run(process.execPath, [
-    npmCli, "pack", "--ignore-scripts", "--json", "--pack-destination", temporaryRoot,
+  // npm's --json result shape differs between CLI versions. Discover the
+  // artifact from the destination directory instead of relying on that shape.
+  run(process.execPath, [
+    npmCli, "pack", "--ignore-scripts", "--pack-destination", temporaryRoot,
   ]);
-  const packed = JSON.parse(packedOutput);
-  const tarballName = packed[0]?.filename;
-  if (typeof tarballName !== "string") throw new Error("npm pack did not return a tarball filename.");
 
-  run("tar", ["-xzf", join(temporaryRoot, tarballName), "-C", temporaryRoot]);
+  const tarballNames = readdirSync(temporaryRoot, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".tgz"))
+    .map((entry) => entry.name);
+  if (tarballNames.length !== 1) {
+    throw new Error(
+      `npm pack must create exactly one .tgz archive; found ${tarballNames.length}.`,
+    );
+  }
+  const tarballPath = join(temporaryRoot, tarballNames[0]);
+  const archiveEntries = run("tar", ["-tzf", tarballPath])
+    .split(/\\r?\\n/)
+    .map((entry) => entry.replace(/\\\\/g, "/"))
+    .filter((entry) => entry.startsWith("package/"))
+    .map((entry) => entry.slice("package/".length).replace(/\\/$/, ""))
+    .filter((entry) => entry.length > 0);
+
+  const unsafeArchiveEntries = archiveEntries.filter((path) =>
+    path.split("/").some((segment) => segment === "..") || path.startsWith("/"));
+  if (unsafeArchiveEntries.length > 0) {
+    throw new Error(
+      `npm pack produced unsafe archive paths: ${unsafeArchiveEntries.join(", ")}`,
+    );
+  }
+
+  run("tar", ["-xzf", tarballPath, "-C", temporaryRoot]);
   const extractedPackage = join(temporaryRoot, "package");
   const temporaryNodeModules = join(temporaryRoot, "node_modules");
   const consumerRoot = join(temporaryRoot, "consumer");
@@ -67,8 +91,7 @@ try {
   writeFileSync(join(consumerRoot, "verify.mjs"), probe, "utf8");
   run(process.execPath, [join(consumerRoot, "verify.mjs")], { cwd: consumerRoot });
 
-  const packedFiles = Array.isArray(packed[0]?.files) ? packed[0].files.map((file) => file.path) : [];
-  const forbidden = packedFiles.filter((path) =>
+  const forbidden = archiveEntries.filter((path) =>
     path.startsWith("tests/") || path.startsWith(".github/") ||
     path.startsWith("scripts/") || path.startsWith("node_modules/"));
   if (forbidden.length > 0) {
