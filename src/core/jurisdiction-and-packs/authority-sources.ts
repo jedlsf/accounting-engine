@@ -92,14 +92,14 @@ function validateAuthoritySourceRecordInner(
   }
   const record = value;
   if (typeof record.id !== "string" || !isAccountingIdentifier(record.id)) add(issues, "invalid-format", path + ".id", "Authority source identifier is malformed.");
-  if (!isPositiveSafeInteger(record.version)) add(issues, "out-of-range", path + ".version", "Authority source version must be positive.");
-  if (!isNonEmptyString(record.authorityCode, 64)) add(issues, "required", path + ".authorityCode", "Authority code is required.");
-  if (!isNonEmptyString(record.authorityName, 256)) add(issues, "required", path + ".authorityName", "Authority name is required.");
-  if (!isNonEmptyString(record.instrumentKind, 128)) add(issues, "required", path + ".instrumentKind", "Instrument kind is required.");
-  if (!isNonEmptyString(record.instrumentReference, 256)) add(issues, "required", path + ".instrumentReference", "Instrument reference is required.");
-  if (!isNonEmptyString(record.title, AUTHORITY_SOURCE_LIMITS.maxTitleLength)) add(issues, "required", path + ".title", "Instrument title is required and bounded.");
-  if (!isNonEmptyString(record.jurisdictionCode, 32)) add(issues, "required", path + ".jurisdictionCode", "Jurisdiction code is required.");
-  if (!isNonEmptyString(record.authorityHost, 253) || !/^[a-z0-9.-]+$/.test(record.authorityHost)) {
+  if (typeof record.version !== "number" || !isPositiveSafeInteger(record.version)) add(issues, "out-of-range", path + ".version", "Authority source version must be positive.");
+  if (typeof record.authorityCode !== "string" || !isNonEmptyString(record.authorityCode, 64)) add(issues, "required", path + ".authorityCode", "Authority code is required.");
+  if (typeof record.authorityName !== "string" || !isNonEmptyString(record.authorityName, 256)) add(issues, "required", path + ".authorityName", "Authority name is required.");
+  if (typeof record.instrumentKind !== "string" || !isNonEmptyString(record.instrumentKind, 128)) add(issues, "required", path + ".instrumentKind", "Instrument kind is required.");
+  if (typeof record.instrumentReference !== "string" || !isNonEmptyString(record.instrumentReference, 256)) add(issues, "required", path + ".instrumentReference", "Instrument reference is required.");
+  if (typeof record.title !== "string" || !isNonEmptyString(record.title, AUTHORITY_SOURCE_LIMITS.maxTitleLength)) add(issues, "required", path + ".title", "Instrument title is required and bounded.");
+  if (typeof record.jurisdictionCode !== "string" || !isNonEmptyString(record.jurisdictionCode, 32)) add(issues, "required", path + ".jurisdictionCode", "Jurisdiction code is required.");
+  if (typeof record.authorityHost !== "string" || !isNonEmptyString(record.authorityHost, 253) || !/^[a-z0-9.-]+$/.test(record.authorityHost)) {
     add(issues, "invalid-format", path + ".authorityHost", "Authority host must be a lowercase DNS hostname.");
   }
   validateOfficialUrl(record.officialUrl, record.authorityHost, path + ".officialUrl", issues);
@@ -110,13 +110,13 @@ function validateAuthoritySourceRecordInner(
     "issue-date-only",
     "conflicting-publication-metadata",
     "not-stated",
-  ].includes(record.datePosture)) add(issues, "unsupported-value", path + ".datePosture", "Authority-source date posture is unsupported.");
+  ].includes(String(record.datePosture))) add(issues, "unsupported-value", path + ".datePosture", "Authority-source date posture is unsupported.");
   validateOptionalDate(record.issueDate, path + ".issueDate", issues);
   validateOptionalDate(record.publicationDate, path + ".publicationDate", issues);
   validateOptionalDate(record.effectiveFrom, path + ".effectiveFrom", issues);
   validateOptionalDate(record.effectiveToExclusive, path + ".effectiveToExclusive", issues);
   validateOptionalDate(record.sourceAsOfDate, path + ".sourceAsOfDate", issues);
-  if (record.effectiveFrom !== undefined && record.effectiveToExclusive !== undefined &&
+  if (typeof record.effectiveFrom === "string" && typeof record.effectiveToExclusive === "string" &&
       record.effectiveToExclusive <= record.effectiveFrom) {
     add(issues, "inconsistent", path + ".effectiveToExclusive", "Effective end must be later than effective start.");
   }
@@ -126,13 +126,13 @@ function validateAuthoritySourceRecordInner(
   if (record.datePosture === "source-as-of" && record.sourceAsOfDate === undefined) {
     add(issues, "required", path + ".sourceAsOfDate", "Source-as-of posture requires an explicit as-of date.");
   }
-  if (![
+  if (typeof record.currentness !== "string" || ![
     "not-asserted", "revalidation-required", "reviewed-current", "amended", "superseded", "historical",
   ].includes(record.currentness)) add(issues, "unsupported-value", path + ".currentness", "Source currentness status is unsupported.");
-  if (!["source-located", "source-reviewed", "professional-review-recorded"].includes(record.reviewLevel)) {
+  if (typeof record.reviewLevel !== "string" || !["source-located", "source-reviewed", "professional-review-recorded"].includes(record.reviewLevel)) {
     add(issues, "unsupported-value", path + ".reviewLevel", "Source review level is unsupported.");
   }
-  if (!isValidAccountingDate(record.sourceReviewedAt)) add(issues, "invalid-format", path + ".sourceReviewedAt", "Source review date is invalid.");
+  if (typeof record.sourceReviewedAt !== "string" || !isValidAccountingDate(record.sourceReviewedAt)) add(issues, "invalid-format", path + ".sourceReviewedAt", "Source review date is invalid.");
   validateActor(record.reviewedBy, path + ".reviewedBy", issues);
   if (record.reviewLevel === "professional-review-recorded" &&
       (record.professionalReviewEvidence === undefined || !isValidSourceReference(record.professionalReviewEvidence))) {
