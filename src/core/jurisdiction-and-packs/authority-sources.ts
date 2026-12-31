@@ -177,7 +177,7 @@ function validateAuthoritySourceRecordInner(
     add(issues, "resource-limit", path + ".limitations", "Source limitations must be an array of at most 100 entries.");
   } else {
     record.limitations.forEach((item, index) => {
-      if (!isNonEmptyString(item, 2_000)) add(issues, "invalid-value", `${path}.limitations[${index}]`, "Source limitation must be non-empty and bounded.");
+      if (typeof item !== "string" || !isNonEmptyString(item, 2_000)) add(issues, "invalid-value", `${path}.limitations[${index}]`, "Source limitation must be non-empty and bounded.");
     });
   }
   validateAudit(record.audit, path + ".audit", issues);
