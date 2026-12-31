@@ -352,24 +352,25 @@ export function validatePackApplicabilityAssessmentInput(
         add(issues, "required", path, "Applicability fact must be an object.");
         return;
       }
-      if (!isNonEmptyString(fact.code, 128)) add(issues, "required", path + ".code", "Fact code is required.");
+      if (typeof fact.code !== "string" || !isNonEmptyString(fact.code, 128)) add(issues, "required", path + ".code", "Fact code is required.");
       if (typeof fact.code === "string") {
         if (seen.has(fact.code)) add(issues, "duplicate", path + ".code", "Only one value per fact code may be supplied to an assessment.");
         seen.add(fact.code);
       }
       if (!isSupportedFactType(fact.valueType)) add(issues, "unsupported-value", path + ".valueType", "Fact value type is unsupported.");
       if (!isValidFactValue(fact.valueType, fact.value)) add(issues, "invalid-value", path + ".value", "Fact value does not match its declared type.");
-      if (!isValidAccountingDate(fact.effectiveFrom)) add(issues, "invalid-format", path + ".effectiveFrom", "Fact effective-from date is invalid.");
+      if (typeof fact.effectiveFrom !== "string" || !isValidAccountingDate(fact.effectiveFrom)) add(issues, "invalid-format", path + ".effectiveFrom", "Fact effective-from date is invalid.");
       if (fact.effectiveToExclusive !== undefined &&
-          (!isValidAccountingDate(fact.effectiveToExclusive) || fact.effectiveToExclusive <= fact.effectiveFrom)) {
+          (typeof fact.effectiveToExclusive !== "string" || !isValidAccountingDate(fact.effectiveToExclusive) ||
+           typeof fact.effectiveFrom !== "string" || fact.effectiveToExclusive <= fact.effectiveFrom)) {
         add(issues, "inconsistent", path + ".effectiveToExclusive", "Fact exclusive end must be later than effective-from.");
       }
-      if (!isValidAccountingInstant(fact.observedAt)) add(issues, "invalid-format", path + ".observedAt", "Fact observation timestamp is invalid.");
+      if (typeof fact.observedAt !== "string" || !isValidAccountingInstant(fact.observedAt)) add(issues, "invalid-format", path + ".observedAt", "Fact observation timestamp is invalid.");
       if (!isValidSource(fact.source)) add(issues, "invalid-value", path + ".source", "Fact source reference is invalid.");
       if (fact.verificationStatus !== "verified" && fact.verificationStatus !== "unverified") {
         add(issues, "unsupported-value", path + ".verificationStatus", "Fact verification state is unsupported.");
       }
-      if (fact.verifiedAt !== undefined && !isValidAccountingInstant(fact.verifiedAt)) {
+      if (fact.verifiedAt !== undefined && (typeof fact.verifiedAt !== "string" || !isValidAccountingInstant(fact.verifiedAt))) {
         add(issues, "invalid-format", path + ".verifiedAt", "Fact verification timestamp is invalid.");
       }
       if (fact.verifiedBy !== undefined) validateActor(fact.verifiedBy, path + ".verifiedBy", issues);
@@ -490,23 +491,23 @@ function validateAudit(value: AccountingAuditMetadata, path: string, issues: Acc
   validateSource(value.source, path + ".source", issues);
 }
 
-function validateActor(value: AccountingActorReference, path: string, issues: AccountingValidationIssue[]): void {
-  if (value === undefined || value === null || typeof value !== "object" ||
-      !isNonEmptyString(value.id, 128) ||
-      !["user", "system", "service", "integration"].includes(value.kind)) {
+function validateActor(value: unknown, path: string, issues: AccountingValidationIssue[]): void {
+  if (!isRecord(value) || typeof value.id !== "string" || !isNonEmptyString(value.id, 128) ||
+      typeof value.kind !== "string" || !["user", "system", "service", "integration"].includes(value.kind)) {
     add(issues, "invalid-value", path, "Actor reference is invalid.");
   }
 }
 
-function validateSource(value: AccountingSourceReference, path: string, issues: AccountingValidationIssue[]): void {
+function validateSource(value: unknown, path: string, issues: AccountingValidationIssue[]): void {
   if (!isValidSource(value)) add(issues, "invalid-value", path, "Source reference is invalid.");
 }
 
-function isValidSource(value: AccountingSourceReference | undefined): boolean {
-  return value !== undefined && value !== null && typeof value === "object" &&
-    isNonEmptyString(value.system, 128) && isNonEmptyString(value.type, 128) &&
-    isNonEmptyString(value.identifier, 256) &&
-    (value.version === undefined || isNonEmptyString(value.version, 128));
+function isValidSource(value: unknown): value is AccountingSourceReference {
+  if (!isRecord(value)) return false;
+  return typeof value.system === "string" && isNonEmptyString(value.system, 128) &&
+    typeof value.type === "string" && isNonEmptyString(value.type, 128) &&
+    typeof value.identifier === "string" && isNonEmptyString(value.identifier, 256) &&
+    (value.version === undefined || (typeof value.version === "string" && isNonEmptyString(value.version, 128)));
 }
 
 function isSupportedFactType(value: unknown): value is ApplicabilityFactValueType {
