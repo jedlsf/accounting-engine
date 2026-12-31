@@ -183,13 +183,13 @@ async function readNamespacePayload(
     "SELECT version, migration_id, checksum FROM accounting_engine_schema_migrations ORDER BY version ASC",
   );
   const payloadSize = await transaction.get<{ readonly total_bytes: number }>(
-    "SELECT " +
-      "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_snapshots WHERE namespace = ?) + " +
-      "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_domain_snapshots WHERE namespace = ?) + " +
-      "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_batch_records WHERE namespace = ?) + " +
-      "(SELECT COALESCE(SUM(LENGTH(CAST(request_fingerprint AS BLOB))), 0) FROM accounting_engine_batch_records WHERE namespace = ?) + " +
-      "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_general_ledger_postings WHERE namespace = ?) " +
-      "AS total_bytes",
+    "SELECT CAST((" +
+      "(SELECT COALESCE(SUM(OCTET_LENGTH(convert_to(payload_json, 'UTF8'))), 0) FROM accounting_engine_snapshots WHERE namespace = ?) + " +
+      "(SELECT COALESCE(SUM(OCTET_LENGTH(convert_to(payload_json, 'UTF8'))), 0) FROM accounting_engine_domain_snapshots WHERE namespace = ?) + " +
+      "(SELECT COALESCE(SUM(OCTET_LENGTH(convert_to(payload_json, 'UTF8'))), 0) FROM accounting_engine_batch_records WHERE namespace = ?) + " +
+      "(SELECT COALESCE(SUM(OCTET_LENGTH(convert_to(request_fingerprint, 'UTF8'))), 0) FROM accounting_engine_batch_records WHERE namespace = ?) + " +
+      "(SELECT COALESCE(SUM(OCTET_LENGTH(convert_to(payload_json, 'UTF8'))), 0) FROM accounting_engine_general_ledger_postings WHERE namespace = ?) " +
+      ") AS INTEGER) AS total_bytes",
     [namespace, namespace, namespace, namespace, namespace],
   );
   if (payloadSize === undefined || !Number.isSafeInteger(payloadSize.total_bytes) ||
@@ -253,18 +253,29 @@ function validateBackupEnvelope(
   backup: PersistenceBackup,
   targetNamespace: string,
 ): PostgreSQLNamespaceBackupPayload {
-  if (backup === null || typeof backup !== "object" || Array.isArray(backup) ||
-      backup.format !== "majikah-accounting-backup" || backup.formatVersion !== 1 ||
-      backup.sourceProvider !== "postgresql" ||
-      typeof backup.sourceAdapterId !== "string" || backup.sourceAdapterId.length === 0 || backup.sourceAdapterId.length > 128 ||
-      backup.namespace !== targetNamespace ||
-      !Number.isSafeInteger(backup.schemaVersion) || backup.schemaVersion < 1 ||
-      typeof backup.createdAt !== "string" || Number.isNaN(Date.parse(backup.createdAt)) ||
-      typeof backup.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(backup.sha256)) {
-    throw persistenceValidation(
-      "backup",
-      "The backup must be a valid PostgreSQL envelope for the exact target namespace.",
-    );
+  if (backup === null || typeof backup !== "object" || Array.isArray(backup)) {
+    throw persistenceValidation("backup", "The PostgreSQL backup envelope must be an object.");
+  }
+  if (backup.format !== "majikah-accounting-backup" || backup.formatVersion !== 1) {
+    throw persistenceValidation("backup.format", "The PostgreSQL backup format or envelope version is unsupported.");
+  }
+  if (backup.sourceProvider !== "postgresql") {
+    throw persistenceValidation("backup.sourceProvider", "The backup was not created by the PostgreSQL provider.");
+  }
+  if (typeof backup.sourceAdapterId !== "string" || backup.sourceAdapterId.length === 0 || backup.sourceAdapterId.length > 128) {
+    throw persistenceValidation("backup.sourceAdapterId", "The PostgreSQL backup adapter identifier is invalid.");
+  }
+  if (backup.namespace !== targetNamespace) {
+    throw persistenceValidation("backup.namespace", "The PostgreSQL backup namespace does not match the exact target namespace.");
+  }
+  if (!Number.isSafeInteger(backup.schemaVersion) || backup.schemaVersion < 1) {
+    throw persistenceValidation("backup.schemaVersion", "The PostgreSQL backup schema version is invalid.");
+  }
+  if (typeof backup.createdAt !== "string" || Number.isNaN(Date.parse(backup.createdAt))) {
+    throw persistenceValidation("backup.createdAt", "The PostgreSQL backup creation timestamp is invalid.");
+  }
+  if (typeof backup.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(backup.sha256)) {
+    throw persistenceValidation("backup.sha256", "The PostgreSQL backup checksum is not a 64-character lowercase hexadecimal digest.");
   }
   const payload = validatePayload(backup.payload, targetNamespace);
   const canonical = canonicalJson(payload);
@@ -276,10 +287,7 @@ function validateBackupEnvelope(
   }
   const actualChecksum = createHash("sha256").update(canonical, "utf8").digest("hex");
   if (actualChecksum !== backup.sha256) {
-    throw new AccountingPersistenceConflictError(
-      "The PostgreSQL backup payload checksum does not match its envelope.",
-      { expectedChecksum: backup.sha256, actualChecksum },
-    );
+    throw persistenceValidation("backup.sha256", "The PostgreSQL backup payload checksum does not match its envelope.");
   }
   const expectedSchemaVersion = POSTGRESQL_PERSISTENCE_MIGRATIONS[POSTGRESQL_PERSISTENCE_MIGRATIONS.length - 1]?.version ?? 0;
   if (backup.schemaVersion !== expectedSchemaVersion) {
