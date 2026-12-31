@@ -342,21 +342,27 @@ The shared `src/core/specialized-accounting/foundations.ts`, internal barrel, an
 
 ## Phase 14 — Reporting, audit and reconciliation completeness
 
-> **Status:** In progress. Notes and Disclosures assembly was merged in PR #13. Audit Support, Accounting Actuals, and MIS Reporting foundations are present in the current main tree. Unified Reconciliation and framework-aware disclosure completeness remain open.
+> **Status:** Wave E SDK foundation implemented by this consolidated PR. Notes and Disclosures assembly was merged in PR #13. This phase now includes explicit caller-maintained disclosure coverage assessment, Audit Support evidence registers, Accounting Actuals-backed MIS composition, unified Reconciliation, first-party source normalizers, immutable report-artifact manifests, and versioned reporting-snapshot repositories.
 
 Delivered:
-- Structured Notes and Disclosures assembly for caller-calculated schedules, external facts, professional judgments, and unsupported items, with report/line/policy/source links.
-- Immutable Audit Support evidence registers for requests, schedules, working papers, findings, proposed adjustment references, responses, and external opinion references. Assurance remains `not-assessed`.
-- Accounting Actuals read model with journal-history/General Ledger consistency checks under stable revisions.
+- Structured Notes and Disclosures assembly for caller-calculated schedules, external facts, professional judgments, and unsupported items, with exact report/line/policy/source links.
+- Separate disclosure coverage assessment against a caller-maintained, exact-version requirement set recording authority source/version, catalogue revision, jurisdiction, entity class, effective dates and reviewer evidence. The result assesses the supplied set only; it does not authenticate the authority or certify legal/framework completeness.
+- Immutable Audit Support evidence registers for requests, schedules, working papers, findings, proposed adjustment references, responses, and externally attributed opinion references. Assurance remains `not-assessed`.
+- Accounting Actuals read model with complete journal-history/General Ledger consistency checks under stable revisions.
 - MIS composition of complete actuals with explicitly sourced external KPI/planning/budget/commitment/forecast/scenario series. These series are not calculated by this package.
+- Unified Reconciliation consuming a complete, reconciled Accounting Actuals snapshot from `readAccountingActuals`, with exact scope, revisions, account/currency variance calculations, explicit one-to-one references, and immutable unmatched/ambiguous/value-mismatch exceptions.
+- First-party normalizers for Bank/Cash, AR/AP open items, Subledger control balances, Inventory, Fixed Assets, and Trial Balance. Financial-statement column reconciliation recomputes account-backed line values from the exact mapping-set and Trial Balance snapshots; external lines remain unassessed.
+- Report-artifact manifests retaining scope, exact source snapshots, renderer/version, format, MIME type, byte size, SHA-256 digest and external storage reference. Rendering, upload and digest verification against bytes remain caller responsibilities.
+- In-memory reporting snapshot repositories for reconciliation runs, disclosure assemblies/assessments, audit registers, MIS reports, and artifact manifests. Identical replay and conflicting-version behavior are enforced in-process.
 
 Remaining:
-- Framework/industry disclosure applicability, required-note catalogues, and completeness evaluation.
-- Unified Reconciliation for bank, AR/AP, inventory, fixed assets, payroll/tax integrations, intercompany, suspense/clearing, opening balances, and statements.
-- Persistence for disclosure assemblies, audit registers, reconciliation runs/exceptions, and report artifacts when lifecycle/version semantics are stable.
-- First-party adapters for supported domains, shipped inside this repository/package as opt-in modules rather than separate official adapter packages.
+- Official, source-backed framework/industry requirement catalogues, applicability rules, required-note mapping and qualified disclosure review. The coverage assessor does not curate or certify the caller's set.
+- External integrations for Payroll, Tax Engine, intercompany, suspense/clearing, opening-balance migration, bank APIs, and regulator platforms.
+- Durable persistence implementations for the reporting repositories with actual database transaction, concurrency, replay, isolation, migration, backup and recovery evidence. Default/fallback reporting snapshots are process-local and non-durable.
+- Renderer/file-store integrations, digest verification against actual bytes, retention/access controls, and regulator export/submission workflows outside the accounting core.
+- Independent professional review for standards-specific reporting and any external audit/assurance evidence.
 
-Exit criteria: reports and reconciliations are reproducible from complete facts and exact policy/framework versions; unsupported scope is explicit; assurance is never self-certified; tests and professional review exist for each supported output.
+Exit criteria: all implemented report/reconciliation snapshots preserve exact scope and source revisions; unsupported or incomplete inputs remain visible; no balancing journal or automatic tolerance is introduced; disclosure completeness is limited to a source-versioned caller-maintained set; assurance is never self-certified; durable-provider and professional-review claims are evidenced independently.
 
 ## Phase 15 — Jurisdiction, framework packs and Accounting Actuals contracts
 
