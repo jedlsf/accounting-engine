@@ -6,7 +6,8 @@ All notable package changes are documented here. Unreleased entries describe the
 
 ### Added
 
-- Proposed public Lease Accounting domain (PR #32; verification pending): QuantiFi XNPV-based commencement measurement, explicit selected payment and discount-rate evidence, ROU cost adjustments, caller-valued subsequent schedule validation, and exact posted journal-link recognition.
+- Public Lease Accounting domain (merged PR #32): QuantiFi XNPV-based commencement measurement, explicit selected payment and discount-rate evidence, ROU cost adjustments, caller-valued subsequent schedule validation, and exact posted journal-link recognition (no fresh verification or qualified review inferred from merge).
+- Proposed public Intercompany Accounting domain (PR #33; verification pending): entity/book/basis/account/period-scoped reciprocal balance records, exact posted journal evidence, append-only confirmations, partial settlements, idempotent source ingestion, and exception-preserving matching.
 - Public Foreign Currency Accounting domain (merged PR #31): source-backed rate quotes, explicit quote convention/effective dates, approved measurement-policy scope, exact BigInt minor-unit conversion, rounding-remainder evidence, immutable positions, and caller-classified remeasurement.
 - Shared Accounting Overlay architecture with exact-version dependency composition and independent Philippines framework/regulator/recordkeeping layers.
 - Extensible framework-family metadata with explicit Accounting Basis family declarations for new profiles.
