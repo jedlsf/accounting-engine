@@ -19,7 +19,7 @@ All notable package changes are documented here. Unreleased entries describe the
 - Checksummed PostgreSQL namespace backup and validated atomic restore through the standard adapter lifecycle.
 - Reusable cross-provider conformance coverage for independent adapter instances, journal idempotency, exact MajikMoney persistence, revision-bound cursors, snapshot replay/conflicts, period-close policy, and restore-failure rollback.
 - Expanded provider conformance for atomic journal reversals and source-history-guarded General Ledger rebuilds, plus SQLite/PostgreSQL interrupted-migration rollback and retry tests.
-- Repository-controlled Node-version CI, CodeQL, dependency-audit, and Dependabot workflow definitions.
+- CodeQL analysis workflow and Dependabot configuration. A general Node-version typecheck/test/build workflow and automated dependency-audit workflow are not currently present.
 
 ### Changed
 

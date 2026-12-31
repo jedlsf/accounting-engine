@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes Wave H PR #27 at `f060ccfb7a700a48b7c4b6333bc88c61e73c80573bf45b9ecc0bbc226eb5e95b` (1 January 2027). PRs #22–#24 add SQLite persistence and namespace backup/restore; PR #25 adds IndexedDB; PR #26 adds PostgreSQL; PR #27 adds shared conformance and restore-failure coverage. This branch adds atomic reversal, stale-projection, and SQL migration interruption/retry tests. Final local execution and full deployment conformance remain outstanding.
+> **Baseline:** `main` includes merged Wave H PR #28 at `30ce8f45a1fcca036e2cd95a2238be7c4a3ffd9a72f0a3ea7df55ee24899bd86` (1 January 2027). PRs #22–#26 deliver the first-party SQLite, IndexedDB, and PostgreSQL providers; PR #27 adds reusable cross-provider conformance and restore-failure tests; PR #28 adds atomic reversal, stale-projection rejection, and SQLite/PostgreSQL migration interruption/retry coverage. Maintainer-confirmed: the full test suite and `npm run check` passed after PR #28 was merged. Real-browser, opt-in PostgreSQL, deployment recovery, and professional-review gates remain separate.
 
 ## 1. Current progress snapshot
 
@@ -16,8 +16,8 @@
 ### Remaining delivery
 
 - [ ] Complete and split Wave D prototypes into bounded domain modules with full contracts, tests, source/effective-date evidence, and qualified review.
-- [x] Deliver Wave E SDK foundations: unified source-versioned Reconciliation; built-in normalizers for existing accounting domains; a caller-maintained disclosure coverage assessment; persisted-in-memory reporting snapshots; and immutable report-artifact manifests.
-- [ ] Complete Wave E external integrations, authoritative requirement catalogues, durable-provider persistence, file rendering/storage, and professional review before making framework/assurance claims.
+- [x] Deliver Wave E SDK foundations: unified source-versioned Reconciliation; built-in normalizers for existing accounting domains; a caller-maintained disclosure coverage assessment; versioned reporting snapshots with an in-memory default and first-party provider storage; and immutable report-artifact manifests.
+- [ ] Complete Wave E external integrations, authoritative requirement catalogues, full reporting-snapshot provider conformance, file rendering/storage, and professional review before making framework/assurance claims.
 - [x] Add source registry, exact source versions, official-host validation, explicit date posture, amendment/supersession links, currentness assertions, reviewer evidence, and limitations.
 - [x] Add exact pack/version and jurisdiction/version applicability rule-set contracts with declared facts, bounded predicates, explicit effective windows, and case-specific review.
 - [x] Fail closed for stale or out-of-scope authority sources, missing/unverified/undeclared facts, contradictory rule matches, and absent/rejected decision review.
@@ -27,7 +27,8 @@
 - [x] Document Accounting Actuals consumer acceptance and one-way Budget Engine dependency; actual bridge implementation remains downstream-owned.
 - [ ] Revalidate sources and obtain qualified source-owner/professional approval for any rule set before making a definitive legal/accounting applicability claim.
 - [ ] Implement and test any actual Accounting Actuals bridge in Budget Engine or consuming-application composition; do not add it to this repository.
-- [ ] Complete Wave G durable persistence for Wave E and Wave F repositories, in-package first-party adapters, automated CI/security, migrations, recovery, and release evidence.
+- [x] Deliver first-party SQLite, IndexedDB, and PostgreSQL providers for Journal, General Ledger, Period, and Wave E/F immutable snapshots, with opt-in package subpaths, checksummed migrations, and logical namespace backup/restore (Wave H PRs #22–#28).
+- [ ] Complete real-runtime provider conformance and deployment recovery evidence; add a conventional build/test CI workflow if repeatable hosted checks are required (the repository currently has CodeQL analysis, but no general test/build workflow).
 
 ## 2. Cross-cutting invariants
 
@@ -50,8 +51,8 @@
 - [x] Append-only General Ledger projection, idempotent projection/rebuild, account activity, and stage-aware Trial Balance.
 - [x] Period controls/cutoffs, adjustment authorization, close checklist/evidence/approvals, recurring occurrence descriptors, and reasoned reopen.
 - [x] Isolated per-store in-memory adapter and provider-neutral journal/ledger/period repository contracts.
-- [ ] Demonstrate durable-provider atomic posting/reversal, concurrent idempotency, transaction isolation, recovery, and migrations against an actual database adapter.
-- [ ] Demonstrate closed-period/future-period posting policy against every supported durable provider. In-memory behavior alone is not durable-provider proof.
+- [x] Implement provider-specific atomic posting/reversal, concurrent idempotent replay, transaction-bound period policy, migration, backup/restore, and stale-projection checks; shared conformance coverage is registered for each first-party provider.
+- [ ] Complete real-browser/worker IndexedDB and opt-in PostgreSQL execution, independent-process/pool contention, unexpected crash/restart, failover, and deployment-specific recovery evidence before provider certification.
 
 ## 4. Wave B — financial reporting foundation
 
@@ -150,7 +151,8 @@
 - [x] Add in-memory versioned repositories on `AccountingStore.reporting` for reconciliation, disclosure, audit evidence, MIS and report-artifact snapshots. Identical replay is idempotent; conflicting replay is rejected.
 - [ ] Build authoritative framework/industry disclosure requirement catalogues, applicability rules, and reviewed mappings. The SDK's coverage result only assesses the exact caller-supplied set; it does not authenticate authority or certify legal completeness.
 - [ ] Add source-specific integrations for Payroll, Tax Engine, intercompany, suspense/clearing, opening-balance migration, external bank systems and regulator platforms.
-- [ ] Implement durable providers for all Wave E reporting repositories and prove transactions, concurrency, replay, isolation, migration, backup and recovery against a real database. A custom provider omitting `reporting` receives an in-memory fallback.
+- [x] Implement Wave E reporting-snapshot persistence through the first-party SQLite, IndexedDB, and PostgreSQL snapshot drivers. A custom provider omitting `reporting` still receives an in-memory fallback.
+- [ ] Complete full reporting-snapshot provider conformance, including every Wave E repository, concurrent create/replay/conflict, rollback, and restart behavior against the target databases.
 - [ ] Add renderer/file-store integrations, digest verification against actual bytes, access/retention controls, and export workflow. The current artifact module stores a manifest only; it does not render or upload files.
 - [ ] Add sample outputs, adversarial lineage/mapping tests, and qualified professional review for each supported reporting scope.
 
@@ -166,7 +168,8 @@
 - [ ] Add qualified source-owner review and executable professionally-approved rule sets for each pack that claims applicability or accounting behavior.
 - [ ] Demonstrate Accounting Actuals through a downstream Budget Engine adapter or consuming-application composition. Do not add Budget dependencies/callbacks here.
 - [x] Add in-memory persistence repositories for jurisdiction registry snapshots, pack manifests, authority-source registries, applicability rules/assessments, and conformance suites/assessments.
-- [ ] Implement durable provider persistence for Wave F with real database transaction, concurrency, replay, isolation, migration, backup, and recovery evidence.
+- [x] Implement Wave F snapshot persistence through the first-party SQLite, IndexedDB, and PostgreSQL snapshot drivers; generic/custom adapters may still use the process-local fallback.
+- [ ] Complete provider-specific Wave F repository conformance and real-runtime recovery verification before making durability claims.
 
 ## 9. Wave G — extensible persistence adapter framework
 
@@ -176,7 +179,7 @@
 - [x] Add `InMemoryAdapter` as the isolated reference implementation and default store adapter.
 - [x] Keep provider-neutral accounting repository interfaces and consumer-owned custom adapter support.
 - [x] Add the packed-package consumer verification script and CodeQL analysis.
-- [ ] Durable IndexedDB, SQLite, and PostgreSQL implementations and provider-specific conformance are carried into Wave H; they are not delivered by Wave G.
+- Durable first-party SQLite, IndexedDB, and PostgreSQL providers are delivered in Wave H. Their remaining operational conformance and production-readiness evidence is tracked below.
 
 Wave G is complete as an adapter-framework milestone. It does not establish durable storage, cross-process guarantees, or production readiness for any database provider.
 
@@ -195,9 +198,10 @@ Wave G is complete as an adapter-framework milestone. It does not establish dura
 - [x] Validate backup envelope, exact namespace, strict row shapes, embedded snapshot JSON, schema version, row/byte ceilings, and migration checksums before restore.
 - [x] Restore by replacing only the selected namespace inside one native `IMMEDIATE` transaction; preserve unrelated namespaces and the database-wide migration ledger.
 - [x] Wire backup/restore through `BaseAdapter.createBackup()` and `restoreBackup()` and advertise the capability only when both lifecycle methods exist.
-- [x] User confirmed `npm run check` and the test suite passed after merging SQLite adapter PR #23.
-- [ ] Run the new backup/restore integration tests and full `npm run check` on the final PR head.
-- [ ] Complete independent-connection, multi-process, contention, and full adapter conformance testing before claiming provider production readiness.
+- [x] Maintainer confirmed `npm run check` and the test suite passed after merging SQLite adapter PR #23.
+- [x] Add SQLite, IndexedDB, and PostgreSQL namespace backup/restore implementations and provider-specific rollback tests.
+- [x] Merge the Wave H shared conformance work in PRs #27–#28, covering independent-connection posting/idempotency, reversal, stale projection rejection, snapshot replay/conflict/versioning, period policy, restore failure, and SQL migration rollback/retry.
+- [ ] Complete independent-process/tab/pool contention, real-browser IndexedDB, unexpected crash/restart, failover, and deployment-specific recovery testing before claiming provider production readiness.
 - [x] Add the opt-in IndexedDB schema, checksummed v1 migration record, namespace indexes, open/upgrade lifecycle, and version-change handling.
 - [x] Implement the IndexedDB Journal, General Ledger, and Accounting Period repositories using native multi-store transactions and optimistic-version semantics.
 - [x] Compose the shared Wave E/F snapshot driver and accounting repositories in `IndexedDBAdapter extends BaseAdapter`.
@@ -205,7 +209,7 @@ Wave G is complete as an adapter-framework milestone. It does not establish dura
 - [x] Implement bounded deterministic Journal/General Ledger queries and revision/filter-bound cursors.
 - [x] Add checksummed IndexedDB namespace backup and validated atomic restore through the standard adapter lifecycle.
 - [x] Author fake-indexeddb integration tests for schema validation, separate adapter instances, exact money, period-close enforcement, stale cursors, transaction abort, and namespace backup/restore.
-- [x] User merged IndexedDB PR #25 after resolving the local typecheck, dependency-install, backup-checksum, and namespace-validation test failures.
+- [x] Maintainer merged IndexedDB PR #25 after resolving the local typecheck, dependency-install, backup-checksum, and namespace-validation test failures.
 - [ ] Verify blocked upgrades, version-change handling, quota errors, restart behavior, and concurrent tabs on supported real browser/worker engines.
 - [ ] Complete independent-tab provider conformance before advertising cross-process concurrency or production readiness.
 - [x] Add the opt-in PostgreSQL pool/client/transaction contract; pin each transaction callback to one checked-out connection.
@@ -223,12 +227,12 @@ Wave G is complete as an adapter-framework milestone. It does not establish dura
 - [x] Extend the shared provider contract with independent-connection atomic reversal/replay assertions, original-journal reversed-state verification, reversal ledger-row checks, and stale source-history rebuild rejection.
 - [x] Add file-backed SQLite migration interruption coverage: a failing v2 DDL statement rolls back, the database is reopened, and the corrected same-version migration applies idempotently.
 - [x] Add opt-in PostgreSQL migration interruption coverage: an invalid later DDL statement rolls back the migration transaction, then the corrected plan applies using a fresh pool against an isolated schema.
-- [ ] Run `npm ci` and `npm run check` on the final branch head and resolve all failures.
-- [ ] Run the real PostgreSQL integration suite against each supported PostgreSQL server/pool configuration.
-- [ ] Run the expanded shared conformance suite locally against all available providers and run the PostgreSQL suite against a real PostgreSQL server.
+- [x] Maintainer-confirmed: the full Vitest suite and `npm run check` passed after PR #28 merged; `npm run check` includes typecheck, tests, build, and packed-package verification.
+- [ ] Run `npm ci` plus the real PostgreSQL integration group against each supported PostgreSQL server/pool configuration; opt-in tests are not counted as executed when their environment is absent.
+- [ ] Run real-browser/worker IndexedDB conformance and multi-tab contention tests on the supported browser matrix.
 - [ ] Complete independent-process/tab contention, unexpected crash/restart, failover, and deployment backup/restore conformance before declaring production readiness.
 
-The shared IndexedDB suite currently uses `fake-indexeddb`; it is deterministic provider integration coverage, not real-browser or real-worker evidence. The SQLite suite uses separate connections to a file-backed database. The PostgreSQL suite is opt-in and requires `ACCOUNTING_ENGINE_POSTGRES_URL`; its restore-failure and new migration-recovery tests need their respective configured database and schema DDL privileges. Test authoring is not test execution.
+The merged package test suite passed in the maintainer's environment after PR #28. The shared IndexedDB tests use `fake-indexeddb`, not real-browser/worker evidence. SQLite's real-database tests run only on a Node runtime with `node:sqlite`. PostgreSQL tests are opt-in and require the `pg` client plus `ACCOUNTING_ENGINE_POSTGRES_URL`; restore-failure tests may require a separate restore database and the migration-recovery test requires schema DDL privileges. A skipped optional test group is not passing evidence.
 
 SQLite, IndexedDB, and PostgreSQL backup/restore are logical namespace exports, not raw database-file, browser-profile, or physical PostgreSQL/WAL backups. They require a compatible installed schema and provide SHA-256 integrity checks, not encryption or source authentication. Operators remain responsible for secure storage, access control, encryption, remote retention, WAL/PITR strategy, and recovery drills. IndexedDB data can be evicted or cleared; all three providers still require further independent-connection/tab or pool contention, crash/recovery, and complete durable-provider conformance evidence.
 
@@ -237,29 +241,71 @@ SQLite, IndexedDB, and PostgreSQL backup/restore are logical namespace exports, 
 
 - [x] GitHub Actions `npm ci` and `npm run check` passed on Node 22.12.0, 24.x, and 26.x for PR #20 head `c4f27a7` ([CI run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608753)).
 - [x] GitHub Actions CodeQL analysis passed for PR #20 head `c4f27a7` ([CodeQL run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608770)).
-- [x] User confirmed all tests and `npm run check` passed on merged PR #23 (SQLite adapter).
-- [x] User merged IndexedDB PR #25 after final local verification.
-- [x] Current main checklist marks `npm run check` and packed-tarball consumer verification complete.
-- [x] Latest main commit has a successful Socket Security project report.
-- [x] Add GitHub Actions so checks are repeatable; workflow presence does not itself configure repository branch protection or required checks.
-- [ ] Retain durable-provider/concurrency evidence separately from in-memory tests.
-- [ ] Retain source/professional-review evidence separately from software test results.
+- [x] Maintainer confirmed all tests and `npm run check` passed on merged PR #23 (SQLite adapter).
+- [x] Maintainer merged IndexedDB PR #25 after final local verification.
+- [x] Packed-tarball consumer verification is part of `npm run check`; the maintainer confirmed that check passed after PR #28.
+- [x] A Socket Security project report was recorded for an earlier repository revision; re-run/record current dependency findings as part of release verification.
+- [x] Keep CodeQL analysis workflow and Dependabot configuration in the repository.
+- [ ] Add a conventional CI workflow for `npm ci` and `npm run check` on the supported Node.js matrix, if hosted typecheck/test/build/package checks are part of the release policy.
+- [ ] Retain real provider/runtime, concurrency, recovery, and deployment evidence separately from unit tests and fake-indexeddb tests.
+- [ ] Retain source-owner/accounting-professional review records separately from software verification.
 
-## 11. Recommended next implementation PR
+## 11. Remaining work before a production-ready, professionally supported release
 
-**Wave H — strengthen atomic accounting transactions and migration recovery.**
+The SDK foundation and first-party persistence implementations are delivered. The remaining work is not one missing core feature; it is a set of domain-completion, independent runtime-verification, source-review, integration, and operational gates.
 
-PR #27 merged the reusable cross-provider test contract and provider-specific restore-failure tests. This branch extends the shared IndexedDB/SQLite/PostgreSQL contract with atomic reversal posting and original-journal status changes, reversal-aware General Ledger projection checks, and rejection of a rebuild prepared against journal history that changed before replacement. It also adds real file-backed SQLite and opt-in PostgreSQL tests for failed migration rollback, closing/reopening the database or pool, retrying the corrected migration, and confirming idempotent re-application.
+### Priority 1 — finish and deliberately expose specialist accounting domains (Wave D)
 
-These tests are authored, not executed on the final branch head. Run `npm ci` and `npm run check`, run SQLite tests on a Node version with `node:sqlite`, and configure PostgreSQL integration before treating those cases as executed. The PostgreSQL migration-recovery test creates and drops an isolated schema, so the test role must have schema DDL privileges. The remaining provider gates include real browser/worker IndexedDB behavior, independent-process/tab contention, unexpected crash/restart, failover, and deployment-specific recovery.
+- [ ] Split the internal specialist prototypes into domain-owned modules with factories, validators, errors, JSDoc, READMEs, focused/adversarial tests, and curated exports only when each scope is complete.
+- [ ] Complete FX quote/source/convention/effective-date policy, foreign-currency settlement and translation, stale/inverse/conflicting quote tests, rounding extremes, and qualified PAS 21/PFRS review.
+- [ ] Complete lease inputs and lifecycle: discount-rate evidence, payment timing, options/incentives, direct costs, residual/guarantee assumptions, amortization, remeasurement, modification, and termination, with qualified PFRS 16/IFRS 16 review.
+- [ ] Define and implement the chosen financial-instrument scope (classification/measurement, fair value, ECL, derecognition, hedge accounting) or explicitly defer it from the supported package scope.
+- [ ] Complete intercompany source imports, confirmations, partial settlements, exceptions, idempotent replay, group scope, translation, eliminations/reversals, ownership/NCI treatment, nested groups, and deterministic consolidated statements.
+- [ ] Complete fund restrictions and releases, nonprofit grant/donation accounting, cooperative member capital/surplus workflows, government/IPSAS-PAG/COA behavior, and separately scoped industry treatments only where authoritative sources and reviewers are available.
 
-The provider suite must verify actual transaction behavior, not only interface compatibility or declared capability flags. A mock, in-memory test double, or skipped environment-gated group is not passing provider conformance evidence.
+### Priority 2 — activate framework, disclosure, and jurisdiction packs (Waves B, E, F)
 
-Provider dependencies must remain optional and isolated behind provider-specific subpaths. The package root and `/persistence` entrypoint must not eagerly load browser or database SDKs. Supabase may use the PostgreSQL adapter only where the selected Supabase connection interface demonstrably satisfies its contract; AWS, GCP, Firebase, MongoDB, and other services remain consumer-owned `BaseAdapter` implementations unless a separate first-party adapter is later justified.
+- [ ] Revalidate bundled authority-source records against current primary instruments, amendments, effective dates, issuer, jurisdiction, entity class, and reporting scope; replace `revalidation-required` with reviewed evidence only after source-owner approval.
+- [ ] Produce pack-specific executable applicability rules, mandatory disclosure catalogues, regulator schedules/mappings, transition provisions, and adversarial fixtures, each bound to exact source/profile versions and approved by a qualified reviewer.
+- [ ] Keep Full PFRS, PFRS for SMEs, PFRS for SEs, IPSAS with Philippine Application Guidance/COA, SEC, BSP, Insurance Commission, CDA, and BIR overlays distinct; do not imply compliance from metadata or generic fixture evaluation.
+- [ ] Obtain qualified review of financial-statement presentation, cash-flow classifications, notes, sample reports, AR/AP aging, depreciation, inventory valuation, revenue/expense recognition boundaries, cost/project semantics, and supported source applicability.
 
-Automated CI expansion remains outside this implementation scope; the required checks are run manually on each final PR head. No durable provider may be advertised as production-ready until its actual transaction, concurrency, migration, backup/restore, recovery, and operational conformance evidence is complete.
+### Priority 3 — complete reporting integrations and artifact delivery (Wave E)
 
-**Why this is next:** the current SDK can be extended safely but still defaults to process-local memory. Durable storage is the next blocking infrastructure capability for reliable persistence across process restarts, concurrent workers, and real deployments.
+- [ ] Add source-specific adapters/integration contracts for Payroll, Tax Engine, intercompany, suspense/clearing, opening-balance migration, bank APIs, and regulator platforms where required.
+- [ ] Implement renderer/file-store workflows for PDF/XLSX/CSV or selected regulatory formats, compute/verify digests against actual bytes, and add access control, retention, export, and audit-log integration.
+- [ ] Complete provider conformance for every Wave E/F snapshot repository, including concurrent writes, exact replay/conflict, transaction rollback, restart retention, namespace isolation, and restoration.
+- [ ] Add provider-backed bank/GL and subledger control-balance fixtures, opening-balance/exception cases, and adversarial duplicate/missing/mismatch/partial-history tests.
+
+### Priority 4 — certify persistence for the intended deployment (Wave H)
+
+- [ ] Run real PostgreSQL integration and pool-contention tests on the supported server versions and intended managed deployment; record exactly which opt-in groups ran.
+- [ ] Run IndexedDB tests in supported real browsers/workers, including multi-tab races, blocked upgrades, quota/eviction, and persistence/restart behavior.
+- [ ] Test cross-process SQLite contention, multi-process/pool journal and projection races, snapshot transactions, and isolation on each intended provider configuration.
+- [ ] Exercise unexpected process termination, recovery of committed/uncommitted work, backup/restore drills, PostgreSQL failover/PITR strategy, retention, encryption, and operator runbooks.
+- [ ] Keep `durable` and `crossProcessConcurrency` false until each provider's claimed behavior is demonstrated for the actual deployment. Do not describe a provider as production-ready solely because `npm run check` passes.
+
+### Priority 5 — integrations, security, CI, and release
+
+- [ ] Implement the Accounting Actuals consumer bridge in Budget Engine or consuming-application composition if required; keep the dependency one-way and do not add Budget Engine to this repository.
+- [ ] Implement authentication/authorization, tenant isolation, segregation-of-duties enforcement, security access logs, secrets management, encryption, and retention in the consuming application/provider; the SDK's actor/audit metadata is not an identity or authorization boundary.
+- [ ] Add a conventional hosted CI workflow for `npm ci` and `npm run check` across supported Node versions if required by release policy; CodeQL is present but is not a substitute for build/test CI.
+- [ ] Complete package release tasks: final API/export review, semver/version decision, npm publication, install-from-registry test, release notes, and published consumer smoke tests.
+- [ ] Record a scoped support matrix (Node versions, browser engines, PostgreSQL versions/pools, backup compatibility) and supported/unsupported feature declarations.
+
+The items above are intentionally not all blockers for publishing a narrowly scoped SDK. Before any release, choose and document the product promise: a reusable SDK foundation, a limited set of professionally reviewed accounting domains, or a production-certified provider/deployment. The required evidence differs substantially.
+
+## 12. Per-PR completion checklist template
+
+Use these items for each future implementation PR; they are not a claim that every domain must be implemented before the current SDK can be published.
+
+- [ ] Scope is a coherent, independently testable vertical slice.
+- [ ] Tests cover normal, boundary, invalid, adversarial, replay, and incomplete-history cases.
+- [ ] Source register contents, currentness assertions, effective-date semantics, entity eligibility, and legal applicability have qualified source-owner/professional review before any pack is advertised as authoritative.
+- [ ] Typecheck, full tests, build, architecture checks, and packed-consumer checks pass on the final PR head.
+- [ ] Public API, exports, README, API Reference, domain map, roadmap, checklist, and architecture decisions agree.
+- [ ] No unsupported framework, regulatory, audit, or production-readiness claim is introduced.
+- [ ] Required professional review is recorded for standards-specific or regulator-specific treatment.
 
 ## 12. Pull request completion gate
 

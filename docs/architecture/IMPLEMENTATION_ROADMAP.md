@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Waves A–C and Wave D Milestones 10–13 were merged through PRs #9–#11. Wave D prototypes remain internal/unexported and incomplete; PR #11 did not record final full typecheck/test/build or packed-consumer verification. Waves E–G add reporting/assurance, jurisdiction/framework-pack and one-way accounting-actuals integration, and production/ecosystem finalization.
+> Status: Waves A–C are implemented; Wave D remains a set of internal/unexported specialist prototypes. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. Real-runtime provider certification, qualified source review and release/operational gates remain open.
 
 ## Delivery principles
 
@@ -353,12 +353,12 @@ Delivered:
 - Unified Reconciliation consuming a complete, reconciled Accounting Actuals snapshot from `readAccountingActuals`, with exact scope, revisions, account/currency variance calculations, explicit one-to-one references, and immutable unmatched/ambiguous/value-mismatch exceptions.
 - First-party normalizers for Bank/Cash, AR/AP open items, Subledger control balances, Inventory, Fixed Assets, and Trial Balance. Financial-statement column reconciliation recomputes account-backed line values from the exact mapping-set and Trial Balance snapshots; external lines remain unassessed.
 - Report-artifact manifests retaining scope, exact source snapshots, renderer/version, format, MIME type, byte size, SHA-256 digest and external storage reference. Rendering, upload and digest verification against bytes remain caller responsibilities.
-- In-memory reporting snapshot repositories for reconciliation runs, disclosure assemblies/assessments, audit registers, MIS reports, and artifact manifests. Identical replay and conflicting-version behavior are enforced in-process.
+- Versioned reporting snapshot repositories for reconciliation runs, disclosure assemblies/assessments, audit registers, MIS reports, and artifact manifests. The default/fallback repositories are process-local; first-party SQLite, IndexedDB, and PostgreSQL adapters provide provider-backed Wave E/F snapshot storage through the shared transactional snapshot driver.
 
 Remaining:
 - Official, source-backed framework/industry requirement catalogues, applicability rules, required-note mapping and qualified disclosure review. The coverage assessor does not curate or certify the caller's set.
 - External integrations for Payroll, Tax Engine, intercompany, suspense/clearing, opening-balance migration, bank APIs, and regulator platforms.
-- Durable persistence implementations for the reporting repositories with actual database transaction, concurrency, replay, isolation, migration, backup and recovery evidence. Default/fallback reporting snapshots are process-local and non-durable.
+- Full provider conformance for every Wave E repository, including concurrent create/replay/conflict, rollback, namespace isolation, backup/restore and restart retention across the target database/runtime. The first-party providers implement snapshot storage, but complete deployment certification is not established by the package test suite alone.
 - Renderer/file-store integrations, digest verification against actual bytes, retention/access controls, and regulator export/submission workflows outside the accounting core.
 - Independent professional review for standards-specific reporting and any external audit/assurance evidence.
 
@@ -366,7 +366,7 @@ Exit criteria: all implemented report/reconciliation snapshots preserve exact sc
 
 ## Phase 15 — Jurisdiction, framework packs and Accounting Actuals contracts
 
-> **Status:** Wave F SDK foundations are implemented in this consolidated branch. The existing jurisdiction registry and exact-version pack selection remain intact. New Wave F contracts add the exact-version authority-source registry, source date/currentness/review posture, declarative applicability evaluator over verified effective-dated facts, separate case-specific decision review, conformance fixture/observation comparison, 17 Philippine metadata-only pack blueprints across distinct overlays, process-local Wave F snapshot repositories, and the downstream Accounting Actuals consumer contract. All bundled Philippine source records remain `revalidation-required`; no executable Philippine applicability rules or qualified compliance claims are shipped.
+> **Status:** Wave F SDK foundations are implemented. The contracts include an exact-version authority-source registry, source date/currentness/review posture, declarative applicability evaluator over verified effective-dated facts, separate case-specific decision review, conformance fixture/observation comparison, 17 Philippine metadata-only pack blueprints across distinct overlays, Wave F snapshot repositories, and the downstream Accounting Actuals consumer contract. The default/custom-adapter fallback is process-local; first-party SQLite, IndexedDB, and PostgreSQL adapters persist these snapshots. All bundled Philippine source records remain `revalidation-required`; no executable Philippine applicability rules or qualified compliance claims are shipped.
 
 Delivered in this phase:
 - Keep framework/local adoption, regulatory/prudential, recordkeeping, specialist industry, and reporting/export packs distinct.
@@ -375,20 +375,20 @@ Delivered in this phase:
 - Fail closed unless the rule set is professionally reviewed, exact source versions are marked reviewed-current and in scope, required facts are verified and cover the reporting period, matching rule outcomes agree, and an approved case-specific review is recorded.
 - Compare conformance observations supplied by an external test runner against the exact suite fingerprints. The engine does not execute fixtures; a pass means only that the declared fixture set passed.
 - Keep the Philippine source register and 17 pack blueprints metadata-only and separate SEC, BSP, Insurance Commission insurer/HMO, CDA, COA NGA/LGU/IPSAS-PAG, and BIR books/CAS/e-invoice overlays.
-- Add store-local in-memory repositories for jurisdiction snapshots, pack manifests, authority-source registries, applicability rule sets/assessments, and conformance suites/assessments.
+- Add versioned repositories for jurisdiction snapshots, pack manifests, authority-source registries, applicability rule sets/assessments, and conformance suites/assessments. The default implementation is process-local; first-party Wave H providers back the snapshot driver.
 - Document the one-way Accounting Actuals consumer contract. Any actual Budget Engine adapter belongs downstream in Budget Engine or a consuming application; Accounting Engine must not host it.
 
 Remaining gates:
 - Revalidate each official source against the signed instrument and later amendments. Obtain qualified source-owner/professional approval for the exact rule set before it can be advertised as authoritative or used for definitive legal/accounting applicability.
 - Add pack-specific adversarial fixtures as approved rules are authored. Generic conformance evaluation does not prove standards coverage or regulator accreditation.
 - Implement and test a real downstream actuals bridge in its owning repository if required.
-- Prove Wave F persistence against durable providers in Phase 16; current repositories are process-local fallbacks.
+- Complete provider-specific Wave F repository conformance and real-runtime recovery tests. First-party SQLite, IndexedDB, and PostgreSQL adapters already provide the storage implementation; custom adapters that omit `jurisdictionPacks` still receive a process-local fallback.
 
 Exit criteria: exact selections and source/rule versions are reproducible; approved decisions retain source/fact/reviewer evidence; conformance claims are bounded to declared fixtures; actuals consumer inputs retain explicit scope and lineage; no legal, regulatory, or assurance claim exceeds source-owner review.
 
 ## Phase 16 — Production hardening and ecosystem integration
 
-> **Status:** Wave G PR #20 is merged. Wave H PRs #22–#24 add the SQLite snapshot foundation, `SQLiteAdapter`, and checksummed namespace backup/atomic restore; PR #25 adds `IndexedDBAdapter`; PR #26 adds `PostgreSQLAdapter` and its checksummed namespace backup/restore; PR #27 merges reusable cross-provider conformance and restore-failure tests. This branch adds atomic reversal, stale source-history rebuild rejection, and SQLite/PostgreSQL interrupted-migration rollback/retry coverage. Final local execution, real-browser/PostgreSQL integration, and full cross-provider recovery conformance remain pending; no provider is production-readiness certified.
+> **Status:** Wave G PR #20 is merged. Wave H PRs #22–#26 add the SQLite snapshot foundation, `SQLiteAdapter`, `IndexedDBAdapter`, and `PostgreSQLAdapter`, with checksummed namespace backup/atomic restore. PR #27 merges reusable cross-provider conformance and restore-failure tests; PR #28 adds atomic reversal, stale source-history rebuild rejection, and SQLite/PostgreSQL interrupted-migration rollback/retry coverage. Maintainer-confirmed: the standard test suite and `npm run check` passed after PR #28 merged. Real-browser/worker and opt-in PostgreSQL integration, full provider conformance, and deployment recovery evidence remain pending; no provider is production-readiness certified.
 
 ### Wave H — durable provider implementations and conformance
 
@@ -421,20 +421,20 @@ Provider requirements:
 
 ### Provider conformance
 
-PR #27 added `tests/conformance/persistence-provider-conformance.ts`, registered in `tests/unit/persistence-provider-conformance.test.ts` against two independent adapter instances sharing one namespace and backing store. The current branch extends the suite with cross-connection atomic reversal posting (including the original journal's reversed status), exact reversal ledger rows, and a stale source-history rebuild rejection. The existing contract also covers initialization/migration and health lifecycle, declared capability defaults, cross-connection idempotent journal posting, exact MajikMoney minor units, changed-request conflict, stale revision-bound cursors, General Ledger rebuild, immutable Wave E report-artifact replay/conflict/sequential versions, and soft-close policy enforcement with no partial journal commit.
+PR #27 added `tests/conformance/persistence-provider-conformance.ts`, registered in `tests/unit/persistence-provider-conformance.test.ts` against two independent adapter instances sharing one namespace and backing store. PR #28 extends the suite with cross-connection atomic reversal posting (including the original journal's reversed status), exact reversal ledger rows, and stale source-history rebuild rejection. The shared contract also covers initialization/migration and health lifecycle, declared capability defaults, cross-connection idempotent journal posting, exact MajikMoney minor units, changed-request conflict, stale revision-bound cursors, General Ledger rebuild, immutable Wave E report-artifact replay/conflict/sequential versions, and soft-close policy enforcement with no partial journal commit.
 
 Provider execution boundaries are explicit: IndexedDB currently runs through `fake-indexeddb` and is not evidence of real browser/worker behavior; SQLite uses separate connections to a temporary file when `node:sqlite` is available; PostgreSQL tests are opt-in through `ACCOUNTING_ENGINE_POSTGRES_URL` and require a real test server. The PostgreSQL cross-database backup/restore test additionally requires `ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL`. A skipped environment-gated suite is not passing evidence.
 
-The provider-specific recovery tests inject a mid-restore write failure for IndexedDB and PostgreSQL; SQLite already has an injected trigger failure test. All assert that a failed restore leaves pre-existing namespace data intact. The current branch also adds SQLite migration failure/retry coverage using a file-backed database and PostgreSQL migration failure/retry coverage using a temporary schema. Both fail after a migration has begun, verify provider-native transaction rollback, reopen the connection/pool, and retry the corrected versioned plan. The PostgreSQL test requires schema creation/drop privileges. These are controlled migration-error recovery tests, not proof of recovery from unexpected process or machine crashes.
+The provider-specific recovery tests inject a mid-restore write failure for IndexedDB and PostgreSQL; SQLite already has an injected trigger failure test. All assert that a failed restore leaves pre-existing namespace data intact. PR #28 also adds SQLite migration failure/retry coverage using a file-backed database and PostgreSQL migration failure/retry coverage using a temporary schema. Both fail after a migration has begun, verify provider-native transaction rollback, reopen the connection/pool, and retry the corrected versioned plan. The PostgreSQL test requires schema creation/drop privileges. These are controlled migration-error recovery tests, not proof of recovery from unexpected process or machine crashes.
 
-Run the shared suite as part of `npm test`; opt-in PostgreSQL conformance requires the PostgreSQL environment variables and installed application-side `pg` client. The following are still required before provider certification:
+Maintainer-confirmed: the standard test suite and `npm run check` passed after PR #28 merged. The shared suite runs as part of `npm test`; opt-in PostgreSQL conformance additionally requires the PostgreSQL environment variables and installed application-side `pg` client. The following are still required before provider certification:
 
 - Two or more independent adapters/connections racing on the same book, journal, idempotency key, projection revision, and snapshot identity.
 - Atomic all-or-nothing journal posting, reversal/original status updates, period authorization checks, and General Ledger projection replacement.
 - Identical replay versus changed-payload conflict; optimistic version rejection; cross-instance isolation; deterministic query ordering; bounded pages and stale-cursor rejection.
 - Source-history and projection revision protection, complete projection rebuilds, and rejection of missing, duplicate, orphaned, stale, or mismatched ledger rows.
 - Snapshot sequential append, replay, conflict, detached immutable read, and transaction rollback.
-- Migration ordering, checksums, concurrent migration attempts, and controlled migration interruption/retry. This branch adds rollback/retry tests for SQLite and PostgreSQL; real deployment runs remain pending.
+- Migration ordering, checksums, concurrent migration attempts, and controlled migration interruption/retry. PR #28 adds rollback/retry tests for SQLite and PostgreSQL; execution against every target deployment remains pending.
 - Consistent backup, corrupted-checksum rejection, restore verification, and recovery after actual process/runtime restart.
 - Failure injection at transaction boundaries and process/runtime restart after committed and uncommitted work.
 
@@ -442,6 +442,6 @@ In-memory tests remain useful fast tests, but they do not satisfy provider confo
 
 ### CI and release evidence
 
-Automated CI workflow expansion is currently deferred as a separate scope decision. Do not add or modify workflow files as part of the ongoing provider implementation PRs unless explicitly requested. Continue running `npm ci` and `npm run check` manually on each final PR head, and record the actual provider/runtime versions and test commands in `CHECKLIST.md`.
+The repository currently contains CodeQL analysis and Dependabot configuration, but no general hosted typecheck/test/build workflow. Maintainer-confirmed: the standard suite and `npm run check` passed after PR #28; retain provider-specific, real-browser, opt-in PostgreSQL, and deployment recovery evidence separately in `CHECKLIST.md`.
 
 Exit criteria: all advertised provider subpaths build and import from a packed consumer without eagerly loading unrelated SDKs; each provider's actual transaction/concurrency/migration/backup/restore suite passes; operations and recovery guidance is published; no capability is marked complete based only on declarations, mocks, or in-memory behavior.

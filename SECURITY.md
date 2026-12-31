@@ -24,7 +24,7 @@ Please report suspected vulnerabilities privately to business@thezelijah.world. 
 
 ## Current status
 
-The package provides an instance-scoped in-memory persistence adapter and provider-neutral journal, General Ledger, and period-workflow ports. It does not ship a durable provider, authenticate actors, authorize reads or writes, isolate tenants, enforce role separation, or maintain a security access log. Book/entity identifiers and accounting audit metadata are domain scope/provenance, not security boundaries or proof of identity.
+The package provides an instance-scoped in-memory adapter and first-party opt-in SQLite, IndexedDB, and PostgreSQL persistence adapters, alongside provider-neutral journal, General Ledger, period, and snapshot contracts. The SDK does not authenticate actors, authorize reads or writes, guarantee tenant isolation, enforce role separation, or maintain a security access log. Book/entity identifiers and accounting audit metadata are domain scope/provenance, not security boundaries or proof of identity. The shipped providers implement storage transactions and logical namespace backup/restore; production security posture still depends on provider configuration and consuming-application controls.
 
 ## Consumer and provider security responsibilities
 
