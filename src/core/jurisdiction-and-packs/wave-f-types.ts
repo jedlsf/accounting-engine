@@ -268,6 +268,7 @@ export interface PackApplicabilityAssessment {
   readonly status: PackApplicabilityAssessmentStatus;
   readonly matchedRuleIds: readonly string[];
   readonly reasons: readonly PackApplicabilityReasonCode[];
+  readonly authorityRegistry: { readonly id: AuthoritySourceRegistryId; readonly version: number; readonly reviewedAt: AccountingDate };
   readonly authoritySources: readonly AuthoritySourceVersionReference[];
   readonly factSources: readonly AccountingSourceReference[];
   readonly decisionReview?: ApplicabilityDecisionReview;
@@ -308,6 +309,7 @@ export interface PackConformanceSuite {
   readonly packVersion: number;
   readonly packCode: string;
   readonly fixtures: readonly PackConformanceFixture[];
+  readonly authorityRegistry: { readonly id: AuthoritySourceRegistryId; readonly version: number };
   readonly authoritySources: readonly AuthoritySourceVersionReference[];
   readonly createdBy: AccountingActorReference;
   readonly createdAt: AccountingInstant;
