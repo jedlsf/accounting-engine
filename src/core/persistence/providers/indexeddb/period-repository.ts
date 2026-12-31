@@ -12,6 +12,7 @@ import type {
   RecurringJournalSchedule,
 } from "../../../accounting-periods-and-close/types.js";
 import type { LedgerBookId } from "../../../accounting-foundations/types.js";
+import type { AccountingValidationIssue } from "../../../common/types.js";
 import type { AccountingPeriodRepository } from "../../types.js";
 import { AccountingPersistenceConflictError, AccountingPersistenceValidationError } from "../../errors.js";
 import { runIndexedDBTransaction } from "./database.js";
@@ -296,7 +297,7 @@ async function appendNext<T extends VersionedRecord>(
   expectedVersion: number,
   currentImmutable: (current: T) => unknown,
   nextImmutable: (next: T) => unknown,
-  validate: (value: T) => readonly { readonly code: string; readonly path: string; readonly message: string }[],
+  validate: (value: T) => readonly AccountingValidationIssue[],
   canAppend: (current: T) => boolean = () => true,
 ): Promise<T> {
   return runIndexedDBTransaction(database, WRITE_STORES, "readwrite", async (transaction) => {
