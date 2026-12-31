@@ -7,16 +7,15 @@ export const SQLITE_SNAPSHOT_MAX_BYTES = 2 * 1024 * 1024;
 const SQLITE_SNAPSHOT_MAX_DEPTH = 64;
 
 /**
- * Serializes JSON-compatible snapshot data. MajikMoney.toJSON() emits exact
- * minor-unit strings; no monetary amount is converted to a JavaScript number.
+ * Serializes immutable snapshot data. MajikMoney is encoded explicitly using
+ * toMinorString(), so even very large amounts remain canonical integer strings.
  */
 export function encodeSQLiteSnapshot(value: unknown): string {
   assertSnapshotObject(value);
-  validateEncodableValue(value, 0, new WeakSet<object>());
-
+  const normalized = normalizeSnapshotValue(value, 0, new WeakSet<object>());
   let json: string | undefined;
   try {
-    json = JSON.stringify(value);
+    json = JSON.stringify(normalized);
   } catch {
     throw persistenceValidation("snapshot", "Snapshot data must be serializable JSON without cycles or unsupported values.");
   }
@@ -33,10 +32,7 @@ export function encodeSQLiteSnapshot(value: unknown): string {
   return json;
 }
 
-/**
- * Parses stored JSON and restores MajikMoney instances using the public
- * parseFromJSON factory. The stored representation is treated as untrusted.
- */
+/** Rehydrates stored MajikMoney markers after validating untrusted JSON. */
 export function decodeSQLiteSnapshot(json: string): unknown {
   if (typeof json !== "string" || Buffer.byteLength(json, "utf8") > SQLITE_SNAPSHOT_MAX_BYTES) {
     throw persistenceValidation("snapshot", "Stored snapshot is missing or exceeds the storage size limit.");
@@ -51,35 +47,45 @@ export function decodeSQLiteSnapshot(json: string): unknown {
   return reviveSnapshotValue(parsed, 0);
 }
 
-function validateEncodableValue(value: unknown, depth: number, seen: WeakSet<object>): void {
+function normalizeSnapshotValue(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   if (depth > SQLITE_SNAPSHOT_MAX_DEPTH) {
     throw persistenceValidation("snapshot", "Snapshot exceeds the maximum supported nesting depth.");
   }
-  if (value instanceof MajikMoney || value === null || typeof value !== "object") {
+  if (value instanceof MajikMoney) {
+    return {
+      __type: "MajikMoney",
+      amount: value.toMinorString(),
+      currency: value.currency.code,
+    };
+  }
+  if (value === null || typeof value !== "object") {
     if (typeof value === "number" && !Number.isFinite(value)) {
       throw persistenceValidation("snapshot", "Snapshot contains a non-finite number.");
     }
     if (typeof value === "bigint" || typeof value === "function" || typeof value === "symbol") {
       throw persistenceValidation("snapshot", "Snapshot contains an unsupported value.");
     }
-    return;
+    return value;
   }
   if (seen.has(value)) {
     throw persistenceValidation("snapshot", "Cyclic snapshot values are not supported.");
   }
   seen.add(value);
+  let normalized: unknown;
   if (Array.isArray(value)) {
-    for (const item of value) validateEncodableValue(item, depth + 1, seen);
+    normalized = value.map((item: unknown) => normalizeSnapshotValue(item, depth + 1, seen));
   } else {
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) {
       throw persistenceValidation("snapshot", "Snapshots may contain only plain records, arrays, primitives, and MajikMoney values.");
     }
-    for (const item of Object.values(value as Record<string, unknown>)) {
-      validateEncodableValue(item, depth + 1, seen);
-    }
+    normalized = Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .map(([key, item]) => [key, normalizeSnapshotValue(item, depth + 1, seen)]),
+    );
   }
   seen.delete(value);
+  return normalized;
 }
 
 function reviveSnapshotValue(value: unknown, depth: number): unknown {
@@ -92,8 +98,10 @@ function reviveSnapshotValue(value: unknown, depth: number): unknown {
   if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
     if (record.__type === "MajikMoney") {
-      if (typeof record.amount !== "string" || !/^-?(?:0|[1-9][0-9]*)$/.test(record.amount) || typeof record.currency !== "string") {
-        throw persistenceValidation("snapshot", "Stored MajikMoney values must contain an exact minor-unit string and currency code.");
+      if (typeof record.amount !== "string" ||
+          !/^-?(?:0|[1-9][0-9]*)$/.test(record.amount) ||
+          typeof record.currency !== "string") {
+        throw persistenceValidation("snapshot", "Stored MajikMoney values must contain a canonical integer minor-unit string and currency code.");
       }
       try {
         return MajikMoney.parseFromJSON({

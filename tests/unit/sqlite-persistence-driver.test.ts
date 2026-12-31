@@ -85,11 +85,11 @@ describe("SQLite snapshot persistence foundation", () => {
   it("persists immutable snapshots and rehydrates exact MajikMoney values", async () => {
     const driver = new SQLitePersistenceSnapshotStorageDriver(new FakeSQLiteDatabase(), { namespace: "tenant-a" });
     const repository = new BaseSnapshotRepository<TestSnapshot>(driver, "reporting.test");
-    const snapshot: TestSnapshot = { id: "report:one", version: 1, amount: MajikMoney.fromMinor("900719925474099312345", "PHP"), note: "exact amount" };
+    const snapshot: TestSnapshot = { id: "report:one", version: 1, amount: MajikMoney.fromMinor("1234567890".repeat(6), "PHP"), note: "exact amount" };
     await repository.create(snapshot);
     const loaded = await repository.get(snapshot.id, 1);
     expect(loaded?.amount).toBeInstanceOf(MajikMoney);
-    expect(loaded?.amount.toMinorString()).toBe("900719925474099312345");
+    expect(loaded?.amount.toMinorString()).toBe("1234567890".repeat(6));
     expect(loaded?.amount.currency.code).toBe("PHP");
     expect(Object.isFrozen(loaded)).toBe(true);
   });
