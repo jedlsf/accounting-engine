@@ -492,6 +492,10 @@ export function validateIntercompanyBalanceSnapshot(
     balance.settlements.length > MAX_SETTLEMENTS ||
     balance.confirmations.length > MAX_CONFIRMATIONS
   ) return Object.freeze(issues);
+  const expectedVersion = 1 + balance.settlements.length + balance.confirmations.length;
+  if (balance.version !== expectedVersion) {
+    issue(issues, "inconsistent", "version", "Balance version must equal the initial snapshot plus its append-only settlement and confirmation events.");
+  }
 
   let remaining = balance.originalAmount instanceof MajikMoney ? balance.originalAmount.toMinorBigInt() : 0n;
   const settlementIds = new Set<string>();
@@ -921,11 +925,12 @@ export function recordIntercompanyBalance(
         message: "Intercompany ledger version cannot be incremented safely.",
       }]);
     }
+    const ledgerSnapshot = cloneLedger(ledger);
     const balances = ledger.balances.map((item, index) =>
       index === existingIndex ? cloneBalance(balance) : cloneBalance(item));
     return Object.freeze({
       ledger: Object.freeze({
-        ...cloneLedger(ledger),
+        ...ledgerSnapshot,
         balances: Object.freeze(balances),
         version: ledger.version + 1,
       }),
