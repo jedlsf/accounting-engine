@@ -189,8 +189,8 @@
 
 ## 10. Current verification record
 
-- [x] GitHub Actions `npm ci` and `npm run check` passed on Node 22.12.0, 24.x, and 26.x for PR #20 head `3e85c1b`.
-- [x] GitHub Actions CodeQL analysis passed for PR #20 head `3e85c1b`.
+- [x] GitHub Actions `npm ci` and `npm run check` passed on Node 22.12.0, 24.x, and 26.x for PR #20 head `c4f27a7` ([CI run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608753)).
+- [x] GitHub Actions CodeQL analysis passed for PR #20 head `c4f27a7` ([CodeQL run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608770)).
 - [ ] Re-run verification after any subsequent implementation changes; local Windows checkout verification remains outstanding.
 - [x] Current main checklist marks `npm run check` and packed-tarball consumer verification complete.
 - [x] Latest main commit has a successful Socket Security project report.
