@@ -714,13 +714,39 @@ The `persistence` entrypoint exposes the reusable provider extension framework:
 Concrete IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase and MongoDB adapters are not advertised by this framework layer. Each must implement the three accounting repositories with its own transaction/query primitives and pass provider-specific integration/conformance tests before being described as supported or production-ready.
 
 
-## Wave H — SQLite persistence foundation
+## Wave H — SQLite AccountingPersistenceAdapter
 
-Import the initial SQLite snapshot-storage foundation from `@thezelijah/accounting-engine/persistence/sqlite`.
+Import the SQLite provider explicitly from `@thezelijah/accounting-engine/persistence/sqlite`. The package root and generic `/persistence` entrypoint do not eagerly import Node's built-in SQLite module.
 
-- `SQLiteDatabase`, `SQLiteTransaction`, and `SQLiteTransactionMode` define the async, application-supplied SQLite connection boundary.
-- `SQLitePersistenceSnapshotStorageDriver` implements the shared `PersistenceSnapshotStorageDriver` used by `BaseSnapshotRepository<T>`.
-- `applySQLiteMigrations`, `SQLiteMigration`, and `calculateSQLiteMigrationChecksum` expose ordered checksummed migrations.
-- `encodeSQLiteSnapshot` and `decodeSQLiteSnapshot` preserve MajikMoney currency and exact minor-unit strings.
+- `SQLiteAdapter extends BaseAdapter` composes the required Journal, General Ledger, and Period repositories with the shared Wave E/F snapshot repositories.
+- `SQLiteJournalRepository` implements immutable journal snapshots, optimistic workflow appends, bounded revision-bound queries, book-scoped idempotency, atomic posting/reversal commits, and period-policy checks inside the posting transaction.
+- `SQLiteGeneralLedgerRepository` implements idempotent projection batches, indexed account/period/date/dimension queries, revision-bound cursors, and whole-book replacement guarded by journal-history and projection revisions.
+- `SQLiteAccountingPeriodRepository` implements versioned period controls, close checklists, adjustment authorizations, and recurring journal schedules.
+- `SQLiteDatabase`, `SQLiteTransaction`, and `SQLiteTransactionMode` define the async database/transaction boundary for custom drivers.
+- `NodeSQLiteDatabase` and `openNodeSQLiteDatabase` provide an optional wrapper over Node's built-in `node:sqlite` API without adding a native npm dependency.
+- `applySQLiteMigrations`, `SQLiteMigration`, and `calculateSQLiteMigrationChecksum` expose ordered checksummed migrations: v1 creates Wave E/F snapshots and v2 creates accounting repository tables.
+- `encodeSQLiteSnapshot` and `decodeSQLiteSnapshot` preserve MajikMoney currency codes and exact minor-unit strings.
 
-This is an initial Wave H provider foundation only. It does not implement `JournalRepository`, `GeneralLedgerRepository`, or `AccountingPeriodRepository`, and therefore is not a complete `SQLiteAdapter` or durable `AccountingStore` provider. The core `/persistence` entrypoint does not eagerly import the opt-in SQLite subpath.
+Example:
+
+~~~ts
+import { createAccountingStore } from "@thezelijah/accounting-engine";
+import {
+  SQLiteAdapter,
+  openNodeSQLiteDatabase,
+} from "@thezelijah/accounting-engine/persistence/sqlite";
+
+const database = await openNodeSQLiteDatabase("./accounting.sqlite");
+const adapter = new SQLiteAdapter(database, {
+  namespace: "tenant-a",
+  durable: true,
+  crossProcessConcurrency: true,
+  closeDatabaseOnClose: true,
+});
+const store = createAccountingStore({ adapter });
+await adapter.initialize();
+~~~
+
+Declare `durable` and `crossProcessConcurrency` only when they accurately describe the configured database and transaction implementation. The first-party Node wrapper uses native SQLite transaction locks; its default journal mode is WAL. In Node 22.5–22.12, the runtime requires `--experimental-sqlite`; Node 22.13 and later supported releases do not require that flag.
+
+Journal history and its General Ledger projection intentionally commit separately; the projection is retryable and rebuildable from committed journal history. Backup/restore and full independent-connection, multi-process, contention, and provider-conformance evidence remain outstanding. The provider implementation and real-database tests must pass the manual supported-Node checks before being described as production-ready.
