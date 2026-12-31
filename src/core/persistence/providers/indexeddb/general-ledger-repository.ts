@@ -162,9 +162,15 @@ export class IndexedDBGeneralLedgerRepository implements GeneralLedgerRepository
       accountingDateToExclusive: filter.accountingDateToExclusive ?? null,
       dimensionFilters: filter.dimensionFilters === undefined
         ? null
-        : [...filter.dimensionFilters].sort((left, right) =>
-            left.dimensionId.localeCompare(right.dimensionId) ||
-            left.valueCode.localeCompare(right.valueCode)),
+        : [...filter.dimensionFilters].sort((left, right) => {
+            if (left.dimensionId !== right.dimensionId) {
+              return left.dimensionId < right.dimensionId ? -1 : 1;
+            }
+            if (left.valueCode !== right.valueCode) {
+              return left.valueCode < right.valueCode ? -1 : 1;
+            }
+            return 0;
+          }),
     });
 
     return runIndexedDBTransaction(
