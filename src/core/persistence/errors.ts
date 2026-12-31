@@ -27,3 +27,14 @@ export class AccountingPersistenceCursorError extends AccountingError {
     this.name = "AccountingPersistenceCursorError";
   }
 }
+
+/** Error raised when a provider adapter does not implement a requested optional capability. */
+export class AccountingPersistenceCapabilityError extends AccountingError {
+  /** Creates a stable provider-capability error. */
+  public constructor(operation: string, provider: string) {
+    super("PERSISTENCE_CAPABILITY_UNAVAILABLE", `The ${provider} persistence adapter does not support ${operation}.`, {
+      details: { operation, provider },
+    });
+    this.name = "AccountingPersistenceCapabilityError";
+  }
+}

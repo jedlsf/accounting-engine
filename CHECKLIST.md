@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes Wave E PR #18 at `89619031b4159d831cfd888a0ff2fa02d5c9c63b31efdab40159a9b512fe7a59` (31 December 2026). This is the current source of truth for implementation, verification, integration, and release acceptance. Merge status, software verification, durable-provider conformance, and professional review are separate states.
+> **Baseline:** `main` includes Wave F PR #19 at `d8036b63709b657caf098f9a1e4ef6013b129d5b74544f0c275326d5a93c7abe` (31 December 2026). This is the current source of truth for implementation, verification, integration, and release acceptance. Merge status, software verification, durable-provider conformance, and professional review are separate states.
 
 ## 1. Current progress snapshot
 
@@ -11,7 +11,7 @@
 - [x] **Wave C — subledgers and management accounting (Milestones 7–9):** AR/AP open items/allocations/aging, cash statement import/matching, fixed-asset and inventory records/schedules, revenue/expense schedules, and ledger-derived management/cost/project views.
 - [x] **Wave D — specialist prototypes merged (Milestones 10–13):** selected FX/lease helpers, reciprocal intercompany matching, fund/industry measurement foundations, selected tax/government evidence, limited consolidation projection, and framework/regulatory metadata. These remain internal prototypes, not complete or supported public accounting treatments.
 - [x] **Wave E — initial reporting foundations:** Notes and Disclosures assembly (PR #13), Audit Support evidence registers, Accounting Actuals read model, and MIS composition of actuals with explicitly sourced external series.
-- [x] **Wave F — source-backed SDK foundations (consolidated PR in progress):** exact-version authority registry, declarative fail-closed applicability evaluation, fixture-based conformance contracts, 17 metadata-only Philippine pack blueprints across distinct regulator/industry overlays, Wave F snapshot persistence, and a documented downstream Accounting Actuals consumer contract. No Philippine pack is selectable as professionally approved legal applicability; source currentness and qualified review remain outstanding.
+- [x] **Wave F — source-backed SDK foundations (PR #19 merged):** exact-version authority registry, declarative fail-closed applicability evaluation, fixture-based conformance contracts, 17 metadata-only Philippine pack blueprints across distinct regulator/industry overlays, Wave F snapshot persistence, and a documented downstream Accounting Actuals consumer contract. No Philippine pack is selectable as professionally approved legal applicability; source currentness and qualified review remain outstanding.
 
 ### Remaining delivery
 
@@ -170,27 +170,37 @@
 
 ## 9. Wave G — production and ecosystem readiness
 
-- [ ] Extend persistence and first-party provider adapters to supported aggregates with transactional, concurrency, idempotency, isolation, migration, and recovery evidence.
-- [ ] Keep first-party provider/source/reporting adapters in this repository/package under domain-owned folders or opt-in subpaths. Do not create separate official adapter packages by default.
-- [ ] Keep optional SDKs out of mandatory core dependencies; isolate behind optional peer dependencies/subpaths. The package root must work without them.
-- [ ] Retain support for consumer-owned custom adapters through public ports.
-- [ ] Restore automated GitHub checks for clean install, typecheck, tests, build, architecture/dependency checks, and packed-package imports. Current main has no `.github/workflows`; the latest Socket report is not conventional CI.
-- [ ] Add security/dependency automation, supported Node matrix, migration/recovery guidance, and release evidence.
-- [ ] Verify every public subpath and example from a packed consumer; confirm package allowlist excludes development-only material.
+- [x] Add configurable `BaseAdapter` extension point with safe descriptor/configuration, declared capabilities, lifecycle and health hooks, and migration/backup/restore contracts.
+- [x] Keep `AbstractAccountingPersistenceAdapter` as a compatibility subclass while deprecating it for new adapters.
+- [x] Add a transactional provider snapshot-driver contract and reusable immutable Wave E/F snapshot repositories with sequential versions, exact replay, conflict rejection, clone/freeze behavior, and an in-memory driver.
+- [x] Add concrete `InMemoryAdapter` derived from `BaseAdapter` and use it as the default store adapter.
+- [ ] Implement first-party durable IndexedDB, SQLite and PostgreSQL adapters with Journal, General Ledger, Period and snapshot repositories and provider-native migrations/recovery.
+- [ ] Add provider-specific conformance suites covering atomic posting/reversal, concurrent idempotency, optimistic writes, multi-instance isolation, cursor stability, projection rebuild, migrations, consistent backup, restore verification and recovery.
+- [ ] Keep first-party provider/source/reporting adapters in this repository/package under domain-owned folders or opt-in subpaths; do not create separate official adapter packages by default.
+- [ ] Keep optional SDKs out of mandatory core dependencies and prevent package-root imports from eagerly loading provider modules.
+- [ ] Retain support for consumer-owned custom adapters through public ports and BaseAdapter.
+- [x] Add GitHub Actions CI for clean install, typecheck, tests, build and packed-package imports across supported Node versions.
+- [x] Add CodeQL static analysis for TypeScript. Dependabot already updates npm and GitHub Actions dependencies weekly.
+- [x] Add a packed-tarball consumer script that imports every public export and checks development-only material is excluded.
+- [ ] Record successful local and CI execution of every public subpath and example from the packed consumer.
+- [ ] Configure repository branch protection/required checks where repository administration permits.
+- [ ] Add provider-specific migration/recovery/observability guides and record durable release evidence.
 - [ ] Record qualified professional review before standards, statutory, prudential, audit, or regulatory claims.
 
 ## 10. Current verification record
 
+- [x] GitHub Actions `npm ci` and `npm run check` passed on Node 22.12.0, 24.x, and 26.x for PR #20 head `c4f27a7` ([CI run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608753)).
+- [x] GitHub Actions CodeQL analysis passed for PR #20 head `c4f27a7` ([CodeQL run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608770)).
+- [ ] Re-run verification after any subsequent implementation changes; local Windows checkout verification remains outstanding.
 - [x] Current main checklist marks `npm run check` and packed-tarball consumer verification complete.
 - [x] Latest main commit has a successful Socket Security project report.
-- [ ] Re-run `npm ci`, `npm run check`, and packed-tarball root/subpath imports on the final Wave F PR head; no Wave F local npm checks or GitHub Actions runs have been recorded yet.
-- [ ] Add GitHub Actions so checks are repeatable and required; conventional workflow files are currently absent.
+- [x] Add GitHub Actions so checks are repeatable; workflow presence does not itself configure repository branch protection or required checks.
 - [ ] Retain durable-provider/concurrency evidence separately from in-memory tests.
 - [ ] Retain source/professional-review evidence separately from software test results.
 
 ## 11. Recommended next implementation PR
 
-**Wave G — durable persistence, CI/security, migrations and production evidence.**
+**Wave G — extensible persistence adapters, durable provider conformance, CI/security, migrations and production evidence.**
 
 Wave F now adds the source registry, exact-version declarative applicability evaluator, external-runner conformance comparison, Philippine metadata-only catalogue, Wave F in-memory persistence, and downstream actuals consumer contract. The next step is productionization: restore repeatable CI and run `npm ci`, typecheck, tests, build, package/tarball validation, and public-subpath import tests against the final PR head. Then establish provider conformance, durable transactions/concurrency, migration/recovery, and security/dependency automation.
 

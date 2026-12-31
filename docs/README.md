@@ -24,7 +24,7 @@
 - [Journal Accounting](../src/core/journal-accounting/README.md) — journal lifecycle, exact debit/credit balancing, reversals, and posting batches.
 - [General Ledger](../src/core/general-ledger/README.md) — journal-derived immutable postings, account activity, balances, and rebuilds.
 - [Trial Balance](../src/core/trial-balance/README.md) — opening balances, reporting stages, dimensions, and reconciliation.
-- [Persistence Adapter](../src/core/persistence/README.md) — provider-neutral journal, General Ledger, and period repositories, atomic posting rules, and in-memory default.
+- [Persistence Adapter](../src/core/persistence/README.md) — provider-neutral accounting repositories, configurable BaseAdapter extension framework, transactional Wave E/F snapshot storage driver, migration/recovery hooks, and in-memory reference adapter.
 - [Accounting Periods and Close](../src/core/accounting-periods-and-close/README.md) — versioned period controls, cutoffs, adjustment authorization, close checklists, approvals, recurrence, and reopen workflows (Phase 4 merged in PR #5).
 - [Financial Accounting](../src/core/financial-accounting/README.md) — effective-dated recognition/measurement policy references and approval lifecycle (Phase 5 merged in PR #7).
 - [Financial Reporting](../src/core/financial-reporting/README.md) — explicit statement mappings, four-statement projections, comparatives, framework/basis version snapshots, cash-flow movement inputs, and reconciliation lineage.

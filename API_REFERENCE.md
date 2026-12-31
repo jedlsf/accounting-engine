@@ -697,3 +697,18 @@ The downstream consumer contract is documented in [Accounting Actuals Consumer C
 - A source marked `reviewed-current` must include `reviewLevel: "professional-review-recorded"` and a source reference for the professional review evidence. Applicability assessments retain the exact authority registry ID/version/review date and exact authority-source IDs/versions.
 - Every applicability outcome is bound to the selected pack manifest's declared jurisdiction and entity class, the corresponding rule-set scope, and the full reporting-period effective window. The engine does not infer missing entity facts.
 - Conformance suites pin an exact authority registry ID/version and pack ID/version. Assessments compare exact observed fingerprints and preserve execution timestamps; they do not execute fixtures.
+
+
+## Wave G — persistence adapter extension API
+
+The `persistence` entrypoint exposes the reusable provider extension framework:
+
+- `BaseAdapter<TConfiguration>` is the primary abstract base for a provider adapter. A subclass supplies `journals`, `generalLedger`, and `periods`, and passes descriptor, configuration, capability declarations, lifecycle hooks, and optionally a snapshot storage driver to `super(...)`.
+- `PersistenceAdapterDescriptor` provides a safe adapter ID, provider name, adapter version, and namespace. It must not contain credentials or connection strings.
+- `PersistenceAdapterCapabilities` records provider-declared durability, atomic transaction, cross-process concurrency, migration, and backup/restore capabilities. These declarations are not verification results.
+- `PersistenceAdapterLifecycle` optionally supplies initialize, close, health check, migration, backup, and restore callbacks. Provider implementations own their actual locking, migration checksums, transactional backup, checksum verification and recovery behavior.
+- `PersistenceSnapshotStorageDriver` supplies atomic transactional `read`, `readLatest`, and `insert` operations. `BaseSnapshotRepository<T>` uses it to implement sequential immutable versions, exact replay and conflict semantics for reporting and jurisdiction/pack snapshots.
+- `InMemoryPersistenceSnapshotStorageDriver` and `InMemoryAdapter` are isolated in-process reference implementations. `createAccountingStore()` now uses `InMemoryAdapter` by default.
+- `AbstractAccountingPersistenceAdapter` remains available for existing custom adapters but is deprecated for new implementations.
+
+Concrete IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase and MongoDB adapters are not advertised by this framework layer. Each must implement the three accounting repositories with its own transaction/query primitives and pass provider-specific integration/conformance tests before being described as supported or production-ready.

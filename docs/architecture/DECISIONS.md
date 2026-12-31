@@ -366,3 +366,17 @@ This file records the decisions that govern the Accounting Engine architecture. 
 - Custom providers may implement `jurisdictionPacks`; omitting it creates an in-memory fallback that is not persisted in the custom database.
 - Durable transactionality, concurrent append/replay, uniqueness, tenant isolation, migration, backup and recovery must be demonstrated against the actual provider in Wave G.
 - The Accounting Actuals consumer contract documents the downstream mapping and acceptance boundary. Any Budget Engine bridge is implemented in Budget Engine or consuming-application composition, never inside Accounting Engine.
+
+
+## ADR-055 — Configurable BaseAdapter and transactional provider drivers
+
+**Decision:** New persistence providers extend `BaseAdapter`, which supplies safe adapter identity/configuration, declared capability metadata, lifecycle/health hooks, and optional migration/backup/restore hooks. Accounting-specific Journal, General Ledger and Period repositories remain provider implementations. Wave E/F immutable evidence snapshots may reuse `BaseSnapshotRepository` over a provider's `PersistenceSnapshotStorageDriver`, whose transaction boundary encloses read/latest/insert operations.
+
+**Reason:** Provider authors should share configuration, lifecycle, snapshot validation, immutable versioning and replay behavior without forcing unrelated storage products into one generic CRUD abstraction. Posted accounting history, reversals, period-close enforcement, ledger projections and rebuilds need accounting-specific transactional semantics.
+
+**Constraints:**
+- `AbstractAccountingPersistenceAdapter` remains as a deprecated compatibility subclass; new providers use `BaseAdapter`.
+- Declared capabilities do not constitute conformance evidence. Providers must prove transactionality, multi-instance concurrency, replay/conflict, isolation, migrations, backup, restore and recovery against their actual implementation.
+- `InMemoryAdapter` is a reference adapter for tests and short-lived processes only. It is not durable or cross-process.
+- Provider-specific IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase and MongoDB implementations are not supported until complete repositories and provider-specific tests are shipped.
+- Vendor credentials and SDK clients remain private to the provider adapter. Optional SDKs must not enter mandatory dependencies or be loaded by the package root.

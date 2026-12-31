@@ -388,13 +388,13 @@ Exit criteria: exact selections and source/rule versions are reproducible; appro
 
 ## Phase 16 — Production hardening and ecosystem integration
 
-> **Status:** Planned. Wave F adds process-local Wave E/F snapshot repositories but no durable database provider. The current repository has no `.github/workflows` files; conventional CI, database conformance, and release verification remain open.
+> **Status:** Wave G PR #20 introduces BaseAdapter, provider lifecycle/capability contracts, a transactional snapshot storage driver, reusable Wave E/F snapshot repositories, the BaseAdapter-derived in-memory reference provider, Node-matrix CI, CodeQL and packed-consumer verification. No durable provider implementation is shipped yet.
 
 Deliver:
 - Extend provider-neutral persistence to supported aggregates without weakening posted-accounting immutability.
-- Implement first-party durable/provider/source/reporting adapters inside this repository/package under domain-owned modules or opt-in integration/provider subpaths; no separate official adapter packages by default.
+- Implement first-party durable/provider/source/reporting adapters inside this repository/package under domain-owned modules or opt-in integration/provider subpaths; no separate official adapter packages by default. Use BaseAdapter and transactional storage drivers as extension points; implement Journal, General Ledger and Period repositories using provider-native accounting transactions.
 - Prove transactionality, isolation, concurrent idempotency, replay conflicts, stable cursors, rebuild/recovery, and schema migrations against the actual provider.
-- Keep provider SDKs optional and prevent package-root imports from eagerly loading optional adapters.
+- Keep provider SDKs optional and prevent package-root imports from eagerly loading optional adapters. IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase, MongoDB and custom providers remain unsupported until concrete implementations and conformance evidence are shipped.
 - Add repeatable CI for clean install, typecheck, all tests, build, architecture/dependency checks, and packed-tarball root/subpath imports.
 - Add security/dependency automation, supported Node coverage, observability guidance, recovery, and release migration documentation.
 - Verify npm package allowlist, public subpaths, and examples from a packed consumer.
