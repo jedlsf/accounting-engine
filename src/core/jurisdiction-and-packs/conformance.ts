@@ -34,6 +34,11 @@ export function validatePackConformanceSuite(input: PackConformanceSuite): reado
   if (!isAccountingIdentifier(input.packId)) add(issues, "invalid-format", "packId", "Exact pack identifier is malformed.");
   if (!isPositiveSafeInteger(input.packVersion)) add(issues, "out-of-range", "packVersion", "Exact pack version must be positive.");
   if (!isNonEmptyString(input.packCode, 128)) add(issues, "required", "packCode", "Pack code is required.");
+  if (!isRecord(input.authorityRegistry) || typeof input.authorityRegistry.id !== "string" ||
+      !isAccountingIdentifier(input.authorityRegistry.id) || typeof input.authorityRegistry.version !== "number" ||
+      !isPositiveSafeInteger(input.authorityRegistry.version)) {
+    add(issues, "invalid-value", "authorityRegistry", "Suite must reference an exact authority registry ID/version.");
+  }
   if (!Array.isArray(input.fixtures) || input.fixtures.length === 0 ||
       input.fixtures.length > PACK_CONFORMANCE_LIMITS.maxFixtures) {
     add(issues, "resource-limit", "fixtures", "Suite must contain between 1 and 2,000 fixtures.");
