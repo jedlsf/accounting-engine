@@ -324,7 +324,14 @@ describe("Wave F source-backed applicability", () => {
     expect(assessment.matchedRuleIds).toEqual(["eligible"]);
     expect(assessment.decisionBasis).toBe("all-matching-rules-agree");
     expect(assessment.assessmentBoundary).toBe("explicit-reviewed-rule-set");
+    expect(assessment.authorityRegistry.id).toBe(createAccountingIdentifier("authority-source-registry", "authority-registry:wave-f:test"));
+    expect(assessment.authorityRegistry.version).toBe(1);
+    expect(assessment.authorityRegistry.reviewedAt).toBe(date("2026-12-31"));
     expect(Object.isFrozen(assessment)).toBe(true);
+
+    const notApplicable = assessPackApplicability(assessmentInput({ factValue: false }));
+    expect(notApplicable.status).toBe("not-applicable");
+    expect(notApplicable.matchedRuleIds).toEqual(["not-eligible"]);
   });
 
   it("rejects a reviewed-current source without explicit professional review evidence", () => {
