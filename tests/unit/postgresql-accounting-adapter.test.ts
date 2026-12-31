@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   AccountingPeriodPostingError,
-  AccountingPersistenceValidationError,
   createAccountingIdentifier,
   createAccountingPeriodControl,
   createAccountingStore,
@@ -38,14 +37,20 @@ try {
 }
 
 const connectionString = process.env.ACCOUNTING_ENGINE_POSTGRES_URL;
+const restoreConnectionString = process.env.ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL;
 const integrationAvailable = connectionString !== undefined && connectionString.length > 0 && Pool !== undefined;
 const adaptersToClose: PostgreSQLAdapter[] = [];
+const auxiliaryDatabases: PostgreSQLDatabase[] = [];
 
-function createAdapter(namespace: string, maxConnections = 6): PostgreSQLAdapter {
-  if (Pool === undefined || connectionString === undefined) {
-    throw new Error("PostgreSQL integration requires pg and ACCOUNTING_ENGINE_POSTGRES_URL.");
+function createAdapter(
+  namespace: string,
+  maxConnections = 6,
+  selectedConnectionString: string | undefined = connectionString,
+): PostgreSQLAdapter {
+  if (Pool === undefined || selectedConnectionString === undefined) {
+    throw new Error("PostgreSQL integration requires pg and a PostgreSQL connection string.");
   }
-  const pool = new Pool({ connectionString, max: maxConnections });
+  const pool = new Pool({ connectionString: selectedConnectionString, max: maxConnections });
   const database = new PostgreSQLDatabase(pool, {
     maxTransactionRetries: 5,
     retryDelayMs: 10,
@@ -59,8 +64,12 @@ function createAdapter(namespace: string, maxConnections = 6): PostgreSQLAdapter
 }
 
 afterEach(async () => {
-  const current = adaptersToClose.splice(0);
-  await Promise.all(current.map((adapter) => adapter.close()));
+  const currentAdapters = adaptersToClose.splice(0);
+  const currentDatabases = auxiliaryDatabases.splice(0);
+  await Promise.all([
+    ...currentAdapters.map((adapter) => adapter.close()),
+    ...currentDatabases.map((database) => database.close()),
+  ]);
 });
 
 describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter (real PostgreSQL)", () => {
@@ -86,8 +95,9 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
     expect(ledger.items[0]?.amount.toMinorString()).toBe("900719925474099312345678901234567890");
     expect((await store.journals.getJournal(context.ledgerBook.id, posted.id))?.status).toBe("posted");
 
-    const migrations = await adapter["configuration"];
-    expect(migrations).toBeDefined();
+    const migrations = await adapter.migrate();
+    expect(migrations.currentVersion).toBe(2);
+    expect(migrations.appliedMigrations).toHaveLength(0);
     const health = await adapter.healthCheck();
     expect(health.status).toBe("healthy");
   });
@@ -138,11 +148,7 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
     const control = createAccountingPeriodControl({
       id: createAccountingIdentifier("period-control", "period-control:postgresql"),
       period: context.accountingPeriod,
-      audit: {
-        createdAt: parseAccountingInstant("2026-12-30T12:00:00+08:00"),
-        createdBy: { id: "period-controller", kind: "user" },
-        source: { system: "postgresql-tests", type: "period-control", identifier: "period-control" },
-      },
+      audit: phase3Audit("postgresql-period-control"),
     });
     await store.periods.createControl(control);
     const softClosed = softCloseAccountingPeriod(control, {
@@ -170,13 +176,14 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
     expect((await store.journals.getJournal(context.ledgerBook.id, approved.id))?.status).toBe("approved");
   });
 
-  it("restores one namespace atomically while preserving unrelated namespaces", async () => {
-    const sourceNamespace = "tenant-postgresql-source-" + randomUUID();
-    const targetNamespace = "tenant-postgresql-target-" + randomUUID();
+  it.skipIf(restoreConnectionString === undefined || restoreConnectionString.length === 0)(
+    "restores one namespace atomically while preserving unrelated namespaces",
+    async () => {
+    const namespace = "tenant-postgresql-backup-" + randomUUID();
     const preservedNamespace = "tenant-postgresql-preserved-" + randomUUID();
-    const sourceAdapter = createAdapter(sourceNamespace);
-    const targetAdapter = createAdapter(targetNamespace);
-    const preservedAdapter = createAdapter(preservedNamespace);
+    const sourceAdapter = createAdapter(namespace);
+    const targetAdapter = createAdapter(namespace, 6, restoreConnectionString);
+    const preservedAdapter = createAdapter(preservedNamespace, 6, restoreConnectionString);
     const sourceStore = createAccountingStore({ adapter: sourceAdapter });
     const targetStore = createAccountingStore({ adapter: targetAdapter });
     const preservedStore = createAccountingStore({ adapter: preservedAdapter });
@@ -203,11 +210,9 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
       chart: fixture.chart,
     });
 
-    const sourceDriver = new PostgreSQLPersistenceSnapshotStorageDriver(
-      // Adapter internals intentionally stay private; use a separate pool-backed database.
-      new PostgreSQLDatabase(new Pool!({ connectionString: connectionString!, max: 2 })),
-      { namespace: sourceNamespace },
-    );
+    const snapshotDatabase = new PostgreSQLDatabase(new Pool!({ connectionString: connectionString!, max: 2 }));
+    auxiliaryDatabases.push(snapshotDatabase);
+    const sourceDriver = new PostgreSQLPersistenceSnapshotStorageDriver(snapshotDatabase, { namespace });
     await sourceDriver.transaction((transaction) =>
       transaction.insert("report-artifacts", "artifact:postgresql-backup", 1, {
         id: "artifact:postgresql-backup",
@@ -217,7 +222,7 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
 
     const backup = await sourceAdapter.createBackup();
     expect(backup.sourceProvider).toBe("postgresql");
-    expect(backup.namespace).toBe(sourceNamespace);
+    expect(backup.namespace).toBe(namespace);
     expect(backup.sha256).toMatch(/^[a-f0-9]{64}$/);
 
     await targetAdapter.restoreBackup(backup);
@@ -244,10 +249,12 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
     await expect(preservedAdapter.restoreBackup(backup)).rejects.toMatchObject({
       issues: expect.arrayContaining([
         expect.objectContaining({
-          path: "namespace",
-          message: expect.stringContaining("different namespace"),
+          path: "backup.namespace",
+          message: expect.stringContaining("namespace"),
         }),
       ]),
     });
   });
+  },
+  );
 });
