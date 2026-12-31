@@ -50,7 +50,12 @@ export type AccountingIdentifierKind =
   | "mis-metric"
   | "jurisdiction"
   | "jurisdiction-relationship"
-  | "accounting-pack";
+  | "accounting-pack"
+  | "reconciliation-run"
+  | "disclosure-requirement-set"
+  | "disclosure-requirement"
+  | "disclosure-coverage-assessment"
+  | "report-artifact";
 
 /** Branded identifier that prevents accidental interchange of unrelated accounting IDs. */
 export type AccountingIdentifier<
