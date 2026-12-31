@@ -256,13 +256,24 @@ describe("intercompany accounting", () => {
     });
 
     const imported = recordIntercompanyBalance(ledger, balance);
-    const replay = recordIntercompanyBalance(imported.ledger, balance);
+    const initialReplay = recordIntercompanyBalance(imported.ledger, balance);
+    const successorBalance = recordIntercompanySettlement(
+      balance,
+      settlement(balance, "ic:settlement:ledger-update", "1000"),
+    ).balance;
+    const updated = recordIntercompanyBalance(imported.ledger, successorBalance);
+    const successorReplay = recordIntercompanyBalance(updated.ledger, successorBalance);
 
     expect(imported.outcome).toBe("imported");
     expect(imported.ledger.balances).toHaveLength(1);
     expect(imported.ledger.version).toBe(2);
-    expect(replay.outcome).toBe("replayed");
-    expect(replay.ledger.version).toBe(2);
+    expect(initialReplay.outcome).toBe("replayed");
+    expect(initialReplay.ledger.version).toBe(2);
+    expect(updated.outcome).toBe("updated");
+    expect(updated.ledger.balances[0]?.outstandingAmount.toMinorBigInt()).toBe(9000n);
+    expect(updated.ledger.version).toBe(3);
+    expect(successorReplay.outcome).toBe("replayed");
+    expect(successorReplay.ledger.version).toBe(3);
     expect(() => recordIntercompanyBalance(ledger, makeBalance("ic:balance:3", scope, { amountMinor: "9000" }))).toThrow();
     expect(() => recordIntercompanyBalance(ledger, makeBalance("ic:balance:other-as-of", scope, {
       asOfDate: "2026-12-29",
