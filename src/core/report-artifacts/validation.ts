@@ -52,10 +52,11 @@ export function validateReportArtifactInput(input: ReportArtifactInput): readonl
     const key = `${String(source.kind)}\u0000${String(source.id)}\u0000${String(source.version)}`;
     if (sourceKeys.has(key)) add(issues, "duplicate", path, "Artifact source snapshot references must be unique.");
     sourceKeys.add(key);
-    if (!isNonEmptyString(source.id, 256) || !Number.isSafeInteger(source.version) || source.version < 1) {
+    if (typeof source.id !== "string" || !isNonEmptyString(source.id, 256) ||
+        typeof source.version !== "number" || !Number.isSafeInteger(source.version) || source.version < 1) {
       add(issues, "invalid-value", path, "Source snapshot ID and positive version are required.");
     }
-    if (!isNonEmptyString(source.fingerprint, 256)) add(issues, "required", path + ".fingerprint", "Source snapshot fingerprint is required.");
+    if (typeof source.fingerprint !== "string" || !isNonEmptyString(source.fingerprint, 256)) add(issues, "required", path + ".fingerprint", "Source snapshot fingerprint is required.");
     validateSource(source.source, path + ".source", issues, true);
   }
 
@@ -107,17 +108,17 @@ function validateSource(
     add(issues, "required", path, "Source reference is required.");
     return;
   }
-  if (!isNonEmptyString(value.system, 128)) add(issues, "required", path + ".system", "Source system is required.");
-  if (!isNonEmptyString(value.type, 128)) add(issues, "required", path + ".type", "Source type is required.");
-  if (!isNonEmptyString(value.identifier, 256)) add(issues, "required", path + ".identifier", "Source identifier is required.");
-  if (requireVersion && !isNonEmptyString(value.version, 128)) add(issues, "required", path + ".version", "Exact external source version is required.");
+  if (typeof value.system !== "string" || !isNonEmptyString(value.system, 128)) add(issues, "required", path + ".system", "Source system is required.");
+  if (typeof value.type !== "string" || !isNonEmptyString(value.type, 128)) add(issues, "required", path + ".type", "Source type is required.");
+  if (typeof value.identifier !== "string" || !isNonEmptyString(value.identifier, 256)) add(issues, "required", path + ".identifier", "Source identifier is required.");
+  if (requireVersion && (typeof value.version !== "string" || !isNonEmptyString(value.version, 128))) add(issues, "required", path + ".version", "Exact external source version is required.");
 }
 function validateActor(value: unknown, path: string, issues: AccountingValidationIssue[]): void {
   if (!isRecord(value)) {
     add(issues, "required", path, "Actor reference is required.");
     return;
   }
-  if (!isNonEmptyString(value.id, 128)) add(issues, "required", path + ".id", "Actor identifier is required.");
+  if (typeof value.id !== "string" || !isNonEmptyString(value.id, 128)) add(issues, "required", path + ".id", "Actor identifier is required.");
   if (!["user", "system", "service", "integration"].includes(String(value.kind))) {
     add(issues, "unsupported-value", path + ".kind", "Actor kind is unsupported.");
   }
