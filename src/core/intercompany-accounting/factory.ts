@@ -732,10 +732,17 @@ export function createIntercompanyLedgerSnapshot(
   }
   const issues: AccountingValidationIssue[] = [];
   validatePeriod(input.accountingPeriod, input.bookId, "accountingPeriod", issues);
-  if (!isValidAccountingDate(input.asOfDate) ||
-      input.asOfDate < input.accountingPeriod.startDateInclusive ||
-      input.asOfDate >= input.accountingPeriod.endDateExclusive) {
-    issue(issues, "out-of-range", "asOfDate", "Ledger as-of date must fall inside the selected accounting period.");
+  if (
+    !isValidAccountingDate(input.asOfDate) ||
+    input.accountingPeriod === null ||
+    typeof input.accountingPeriod !== "object" ||
+    !isValidAccountingDate(input.accountingPeriod.startDateInclusive) ||
+    !isValidAccountingDate(input.accountingPeriod.endDateExclusive) ||
+    input.accountingPeriod.startDateInclusive >= input.accountingPeriod.endDateExclusive ||
+    input.asOfDate < input.accountingPeriod.startDateInclusive ||
+    input.asOfDate >= input.accountingPeriod.endDateExclusive
+  ) {
+    issue(issues, "out-of-range", "asOfDate", "Ledger as-of date must fall inside a valid selected accounting period.");
   }
   if (issues.length > 0) throw new IntercompanyAccountingValidationError(issues);
   return Object.freeze({
@@ -762,10 +769,17 @@ export function validateIntercompanyLedgerSnapshot(
   if (!isAccountingIdentifier(ledger.accountingBasisId)) issue(issues, "invalid-format", "accountingBasisId", "Ledger accounting-basis identifier is malformed.");
   if (!isSupportedCurrencyCode(ledger.functionalCurrencyCode)) issue(issues, "invalid-format", "functionalCurrencyCode", "Ledger functional currency must be supported.");
   validatePeriod(ledger.accountingPeriod, ledger.bookId, "accountingPeriod", issues);
-  if (!isValidAccountingDate(ledger.asOfDate) ||
-      ledger.asOfDate < ledger.accountingPeriod.startDateInclusive ||
-      ledger.asOfDate >= ledger.accountingPeriod.endDateExclusive) {
-    issue(issues, "out-of-range", "asOfDate", "Ledger as-of date must fall inside the selected accounting period.");
+  if (
+    !isValidAccountingDate(ledger.asOfDate) ||
+    ledger.accountingPeriod === null ||
+    typeof ledger.accountingPeriod !== "object" ||
+    !isValidAccountingDate(ledger.accountingPeriod.startDateInclusive) ||
+    !isValidAccountingDate(ledger.accountingPeriod.endDateExclusive) ||
+    ledger.accountingPeriod.startDateInclusive >= ledger.accountingPeriod.endDateExclusive ||
+    ledger.asOfDate < ledger.accountingPeriod.startDateInclusive ||
+    ledger.asOfDate >= ledger.accountingPeriod.endDateExclusive
+  ) {
+    issue(issues, "out-of-range", "asOfDate", "Ledger as-of date must fall inside a valid selected accounting period.");
   }
   if (!isPositiveSafeInteger(ledger.version)) issue(issues, "out-of-range", "version", "Ledger snapshot version must be a positive safe integer.");
   if (issues.length > 0) return Object.freeze(issues);
