@@ -393,13 +393,25 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
     try {
       const sourceStore = createAccountingStore({ adapter: sourceAdapter });
       const sourceFixture = phase3Fixture();
-      const posted = await phase3PostJournal(sourceStore, {
+      const approvedSource = await phase3CreateApproved(sourceStore, {
         id: "journal:backup-source",
         context: sourceFixture.context,
         chart: sourceFixture.chart,
         debitMinor: "123456789012345678901234567890",
         creditMinor: "123456789012345678901234567890",
       });
+      const sourceBatch = prepareJournalPostingBatch({
+        id: createAccountingIdentifier("posting-batch", "batch:journal:backup-source"),
+        idempotencyKey: "key:journal:backup-source",
+        occurredAt: parseAccountingInstant("2026-12-30T13:00:00+08:00"),
+        actor: { id: "posting-service", kind: "service" },
+        source: { system: "phase3-tests", type: "journal", identifier: "journal:backup-source" },
+        items: [{ journal: approvedSource, context: sourceFixture.context, chart: sourceFixture.chart }],
+      });
+      const sourceCommit = await sourceStore.journals.commitBatch(sourceBatch);
+      await sourceStore.projectJournalBatch(sourceCommit);
+      const posted = sourceCommit.journals[0];
+      if (posted === undefined) throw new Error("Expected the source journal to be posted.");
       const control = createAccountingPeriodControl({
         id: createAccountingIdentifier("period-control", "period-control:backup-source"),
         period: sourceFixture.context.accountingPeriod,
@@ -452,6 +464,9 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
       expect(await targetStore.journals.getJournal(sourceFixture.context.ledgerBook.id, posted.id)).toBeUndefined();
 
       await targetAdapter.restoreBackup(backup);
+
+      const restoredReplay = await targetStore.journals.commitBatch(sourceBatch);
+      expect(restoredReplay.outcome).toBe("replayed");
 
       const restoredJournal = await targetStore.journals.getJournal(
         sourceFixture.context.ledgerBook.id,
