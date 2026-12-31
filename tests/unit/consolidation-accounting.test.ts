@@ -13,6 +13,9 @@ import type {
   AccountingSubledgerDomain,
   GeneralLedgerPosting,
   SubledgerJournalLink,
+  AccountingEntityId,
+  AccountingBasisId,
+  LedgerBookId,
 } from "../../src/index.js";
 import {
   createConsolidationBalanceComponentSet,
@@ -150,9 +153,9 @@ function fixtures() {
 }
 
 function componentSet(
-  entityId: ReturnType<typeof createAccountingIdentifier<"entity">>,
-  bookId: ReturnType<typeof createAccountingIdentifier<"book">>,
-  accountingBasisId: ReturnType<typeof createAccountingIdentifier<"accounting-basis">>,
+  entityId: AccountingEntityId,
+  bookId: LedgerBookId,
+  accountingBasisId: AccountingBasisId,
   asOfDate: string,
   id: string,
   componentRecords: ReturnType<typeof component>[],
@@ -171,10 +174,10 @@ function componentSet(
 }
 
 function component(
-  entityId: ReturnType<typeof createAccountingIdentifier<"entity">>,
-  sourceBookId: ReturnType<typeof createAccountingIdentifier<"book">>,
-  sourceBasisId: ReturnType<typeof createAccountingIdentifier<"accounting-basis">>,
-  accountId: ReturnType<typeof createAccountingIdentifier<"account">>,
+  entityId: AccountingEntityId,
+  sourceBookId: LedgerBookId,
+  sourceBasisId: AccountingBasisId,
+  accountId: GeneralLedgerPosting["accountId"],
   id: string,
   amount: MajikMoney,
 ) {

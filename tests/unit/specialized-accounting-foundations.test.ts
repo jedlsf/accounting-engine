@@ -17,12 +17,14 @@ import type {
 import {
   calculateFundBalance,
   calculateGovernmentBudgetAvailability,
+  createConsolidationScope,
   createGovernmentBudgetControlSnapshot,
   createGovernmentAccountingEffect,
   createFundDefinition,
   createReportingArtifactManifest,
   findRegulatoryOverlayProfile,
   findSpecializedFrameworkProfile,
+  projectConsolidatedBalances,
   recordTaxAssessmentResult,
   summarizeSpecializedIndustryMeasurements,
 } from "../../src/core/specialized-accounting/index.js";
@@ -127,6 +129,74 @@ describe("Specialized accounting foundations", () => {
       ...query,
       asOfDate: parseAccountingDate("2030-01-01"),
     })).toThrow();
+  });
+
+  it("projects pre-translated group balances only with in-scope membership and posted elimination evidence", () => {
+    const { context, chart } = phase3Fixture();
+    const account = chart.accounts.find((candidate) => candidate.code === "1010");
+    if (!account) throw new Error("Fixture account missing.");
+    const subsidiary = createAccountingIdentifier("entity", "entity:subsidiary");
+    const subsidiaryBook = createAccountingIdentifier("book", "book:subsidiary");
+    const groupScope = createConsolidationScope({
+      id: "group:2026",
+      parentEntityId: context.entity.id,
+      consolidationBookId: context.ledgerBook.id,
+      consolidationBasisId: context.accountingBasis.id,
+      reportingCurrencyCode: "PHP",
+      periodStartDateInclusive: context.accountingPeriod.startDateInclusive,
+      periodEndDateExclusive: context.accountingPeriod.endDateExclusive,
+      asOfDate: context.accountingDate,
+      entities: [
+        {
+          entityId: context.entity.id,
+          bookId: context.ledgerBook.id,
+          accountingBasisId: context.accountingBasis.id,
+          method: "full",
+          ownershipPercentageBasisPoints: 10_000,
+          effectiveFrom: parseAccountingDate("2026-01-01"),
+          sourceReference: source("parent"),
+        },
+        {
+          entityId: subsidiary,
+          bookId: subsidiaryBook,
+          accountingBasisId: context.accountingBasis.id,
+          method: "full",
+          ownershipPercentageBasisPoints: 10_000,
+          effectiveFrom: parseAccountingDate("2026-01-01"),
+          sourceReference: source("subsidiary"),
+        },
+      ],
+      policy: policy(context, "consolidation", "consolidation-accounting"),
+      provenance: source("group"),
+    });
+    const component = {
+      id: "component:cash",
+      entityId: subsidiary,
+      sourceBookId: subsidiaryBook,
+      sourceBasisId: context.accountingBasis.id,
+      sourceAccountId: account.id,
+      consolidationAccountId: account.id,
+      sourceCurrencyCode: "PHP" as const,
+      sourceBalanceMinorUnits: "10000",
+      reportingCurrencyCode: "PHP" as const,
+      translatedBalanceMinorUnits: "10000",
+      scopeMethodApplied: true,
+      accountingDate: context.accountingDate,
+      sourceReference: source("component"),
+    };
+    const elimination = {
+      id: "elim:1",
+      consolidationAccountId: account.id,
+      signedAmountMinorUnits: "-2000",
+      sourceEntityIds: [context.entity.id, subsidiary],
+      sourceReference: source("elim:1"),
+      journalLink: link(context, "consolidation-accounting", account.id, "credit", "2000", "elim:1"),
+    };
+
+    const [projection] = projectConsolidatedBalances(groupScope, [component], [elimination]);
+    expect(projection?.consolidatedBalanceMinorUnits).toBe("8000");
+    expect(projection?.eliminationSources).toHaveLength(1);
+    expect(projection?.eliminationSources[0]?.journalLink.amount).toBeInstanceOf(MajikMoney);
   });
 
   it("calculates fund balances from posted movements and exposes source catalogues", () => {

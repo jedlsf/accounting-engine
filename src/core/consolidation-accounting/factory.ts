@@ -291,7 +291,9 @@ export function validateConsolidationBalanceComponent(
   scope: ConsolidationScopeSnapshot,
   input: ConsolidationBalanceComponent,
 ): readonly AccountingValidationIssue[] {
-  return Object.freeze([...validateScopeForUse(scope), ...validateComponent(scope, input, "component")]);
+  const scopeIssues = validateScopeForUse(scope);
+  if (scopeIssues.length > 0) return Object.freeze(scopeIssues);
+  return Object.freeze(validateComponent(scope, input, "component"));
 }
 
 /** Creates a detached immutable component after checking method and FX evidence. */
@@ -355,7 +357,9 @@ export function validateConsolidationBalanceComponentSet(
   scope: ConsolidationScopeSnapshot,
   input: ConsolidationBalanceComponentSetInput,
 ): readonly AccountingValidationIssue[] {
-  return Object.freeze([...validateScopeForUse(scope), ...validateComponentSet(scope, input, "componentSet")]);
+  const scopeIssues = validateScopeForUse(scope);
+  if (scopeIssues.length > 0) return Object.freeze(scopeIssues);
+  return Object.freeze(validateComponentSet(scope, input, "componentSet"));
 }
 
 /** Creates a detached immutable source component set. */
@@ -420,7 +424,7 @@ function validateElimination(
     link.side !== input.side ||
     link.currencyCode !== scope.reportingCurrencyCode ||
     link.accountingDate !== input.accountingDate ||
-    link.provenance.eventId !== input.sourceReference.eventId ||
+    link.provenance?.eventId !== input.sourceReference?.eventId ||
     !isNonEmptyString(link.journalRequestFingerprint, 2_000) ||
     !isAccountingIdentifier(link.journal?.journalId) ||
     !isAccountingIdentifier(link.journal?.journalLineId) ||
@@ -448,7 +452,9 @@ export function validateConsolidationEliminationEvidence(
   scope: ConsolidationScopeSnapshot,
   input: ConsolidationEliminationEvidence,
 ): readonly AccountingValidationIssue[] {
-  return Object.freeze([...validateScopeForUse(scope), ...validateElimination(scope, input, "elimination")]);
+  const scopeIssues = validateScopeForUse(scope);
+  if (scopeIssues.length > 0) return Object.freeze(scopeIssues);
+  return Object.freeze(validateElimination(scope, input, "elimination"));
 }
 
 /** Creates a detached immutable elimination record from an already-posted consolidation journal line. */
