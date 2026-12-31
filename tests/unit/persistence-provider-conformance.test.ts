@@ -185,7 +185,7 @@ function createStore(adapter: PersistenceProviderTestHandle["adapter"]) {
   return createAccountingStore({ adapter });
 }
 
-import { createAccountingStore } from "../../src/index.js";
+
 
 
 describe("IndexedDB namespace restore failure conformance", () => {
