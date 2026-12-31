@@ -6,6 +6,7 @@ import {
 import type { PersistenceMigrationResult } from "../../types.js";
 import type { SQLiteDatabase, SQLiteTransaction } from "./database.js";
 import {
+  SQLITE_PERSISTENCE_ACCOUNTING_SCHEMA,
   SQLITE_PERSISTENCE_MIGRATION_SCHEMA,
   SQLITE_PERSISTENCE_SNAPSHOT_SCHEMA,
 } from "./schema.js";
@@ -36,6 +37,11 @@ export const SQLITE_PERSISTENCE_MIGRATIONS: readonly SQLiteMigration[] = Object.
     version: 1,
     id: "0001-create-immutable-snapshots",
     statements: SQLITE_PERSISTENCE_SNAPSHOT_SCHEMA,
+  }),
+  Object.freeze({
+    version: 2,
+    id: "0002-create-accounting-repositories",
+    statements: SQLITE_PERSISTENCE_ACCOUNTING_SCHEMA,
   }),
 ]);
 
