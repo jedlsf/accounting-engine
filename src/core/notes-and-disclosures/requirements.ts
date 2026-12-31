@@ -317,8 +317,12 @@ export function assessDisclosureCoverage(input: DisclosureCoverageAssessmentInpu
     const unsupportedSectionCount = sections.filter((section) => section.kind === "unsupported").length;
     const missingSectionKinds = requirement.requiredSectionKinds.filter((kind) =>
       !sections.some((section) => section.kind === kind));
+    const judgmentSections = sections.filter((section) => section.kind === "professional-judgment");
     const pendingJudgmentReview = requirement.requiresReviewedJudgment &&
-      !sections.some((section) => section.kind === "professional-judgment" && section.review !== undefined);
+      (judgmentSections.length === 0 || judgmentSections.some((section) =>
+        section.review === undefined || section.review === null ||
+        !isValidAccountingInstant(section.review.reviewedAt) ||
+        !isNonEmptyString(section.review.reviewedBy.id, 128)));
     const outcome = unsupportedSectionCount > 0
       ? "unsupported"
       : missingSectionKinds.length > 0 || pendingJudgmentReview
