@@ -1,6 +1,6 @@
 # Accounting Engine → Budget Engine Integration Boundary
 
-> **Status:** The public `accounting-actuals` read contract is implemented. Budget-side adapters, durable-provider conformance, and application composition evidence remain outstanding.
+> **Status:** The public `accounting-actuals` read contract is implemented and the downstream consumer contract is documented. Budget-side adapter implementation, durable-provider conformance, and application composition evidence remain downstream work.
 
 ## Dependency direction
 
@@ -85,4 +85,4 @@ The arrows describe data consumption, not a runtime callback from Accounting Eng
 - Partial, filtered or inconsistent data is explicitly identified or rejected.
 - No Budget Engine package or type appears in Accounting Engine runtime dependencies, imports, public APIs or tests.
 
-The current reader enforces completeness by reading all journal and ledger pages under stable revisions, rebuilding the expected General Ledger from posted journal snapshots, and comparing every persisted source line before returning the snapshot. A downstream Budget Engine adapter and durable-provider conformance evidence are not included in this package.
+The current reader enforces completeness by reading all journal and ledger pages under stable revisions, rebuilding the expected General Ledger from posted journal snapshots, and comparing every persisted source line before returning the snapshot. See [Accounting Actuals Consumer Contract](../integrations/ACCOUNTING_ACTUALS_CONSUMER_CONTRACT.md) for the downstream scope, mapping, failure behavior and acceptance tests. The adapter implementation remains downstream-owned; this package does not implement or test a Budget Engine bridge.

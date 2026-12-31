@@ -16,12 +16,12 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/journal-accounting` | Journal entries, balance validation, workflow, reversal, and posting-batch contracts |
 | `@thezelijah/accounting-engine/general-ledger` | Journal-derived append-only postings, account balances, projection and rebuild contracts |
 | `@thezelijah/accounting-engine/trial-balance` | Unadjusted, adjusted, and post-closing Trial Balance projections |
-| `@thezelijah/accounting-engine/persistence` | Provider-neutral repositories, Accounting Store, and the in-memory default |
+| `@thezelijah/accounting-engine/persistence` | Provider-neutral journal, ledger, period, reporting, and jurisdiction/pack evidence repositories |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
 | `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
-| `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdiction registry, exact hierarchy/relationship resolution, and version-pinned extension-pack manifests |
+| `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdictions, exact-version pack manifests, authority source registries, applicability rules/assessments, conformance suites, and Philippine metadata catalogue |
 | `@thezelijah/accounting-engine/accounting-actuals` | Revision-pinned complete posted actuals snapshots reconciled against authoritative journal history |
 | `@thezelijah/accounting-engine/audit-support` | Immutable audit-evidence registers, external working-paper/schedule references, findings, responses, proposed adjustments and auditor-opinion references |
 | `@thezelijah/accounting-engine/mis-reporting` | Immutable composition of revision-pinned Accounting Actuals with explicitly sourced operational KPI, budget, commitment, forecast and scenario series |
@@ -47,11 +47,15 @@ Import from the package root or `@thezelijah/accounting-engine/jurisdiction-and-
 
 - `JurisdictionDefinition`, `JurisdictionRelationship`, and `JurisdictionRegistry`
 - `AccountingPackManifest`, `AccountingPackKind`, and `AccountingPackSelection`
-- `createJurisdictionRegistry`, `resolveJurisdictionPath`, and `resolveJurisdictionRelationships`
+- `createJurisdictionRegistry`, `createJurisdictionRegistrySnapshot`, `validateJurisdictionRegistrySnapshotInput`, `resolveJurisdictionPath`, and `resolveJurisdictionRelationships`
 - `createAccountingPackManifest` and `selectAccountingPack`
 - `JURISDICTION_AND_PACK_LIMITS` and `JurisdictionPackValidationError`
+- `AuthoritySourceRecord`, `AuthoritySourceRegistry`, `AuthoritySourceVersionReference`, `createAuthoritySourceRegistry`, `findAuthoritySource`, and `validateAuthoritySourceRecord`
+- `PackApplicabilityRuleSet`, `createPackApplicabilityRuleSet`, `validatePackApplicabilityRuleSet`, `assessPackApplicability`, and `validatePackApplicabilityAssessmentInput`
+- `PackConformanceSuite`, `createPackConformanceSuite`, `assessPackConformance`, and `validatePackConformanceAssessmentInput`
+- `PHILIPPINES_AUTHORITY_SOURCE_REGISTRY`, `PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS`, `PHILIPPINES_ACCOUNTING_PACK_CATALOGUE`, and `getPhilippineAuthoritySourceReference`
 
-Jurisdiction paths and relationships use exact definition versions and explicit effective dates. Pack selection requires an exact pack ID/version, caller-resolved jurisdiction versions, entity class, period, and Accounting Engine API contract version. Manifests separate framework adoption, regulatory/prudential, recordkeeping, industry, and export concerns. They are metadata only and do not determine legal applicability or implement/certify accounting rules.
+Jurisdiction paths and relationships use exact definition versions and explicit effective dates. Pack selection requires an exact pack ID/version, caller-resolved jurisdiction versions, entity class, period, and Accounting Engine API contract version. Manifests separate framework adoption, regulatory/prudential, recordkeeping, industry, and export concerns. They remain metadata only. The Wave F evaluator requires exact source/version records, reviewed rule-set evidence, verified effective-dated facts, matching rules, and a separate approved case review before it returns a definitive result. It does not infer eligibility, authenticate legal sources, interpret standards or certify compliance. The bundled Philippine catalogue is discovery metadata only; source records remain revalidation-required and are not selectable executable packs.
 
 ## Accounting Actuals
 
@@ -129,9 +133,9 @@ A manifest binds an external artifact to its accounting period/scope, exact sour
 
 ## Wave E reporting persistence
 
-Every `AccountingStore` exposes `store.reporting` with versioned repositories for reconciliation runs, disclosure assemblies, disclosure coverage assessments, audit evidence registers, MIS reports, and report-artifact manifests. The default implementation is process-local and isolated per store. Identical replay at the same ID/version returns the stored snapshot; conflicting content is rejected; new versions append sequentially.
+Every `AccountingStore` exposes `store.reporting` with versioned repositories for reconciliation runs, disclosure assemblies, disclosure coverage assessments, audit evidence registers, MIS reports, and report-artifact manifests, plus `store.jurisdictionPacks` for jurisdiction registry snapshots, pack manifests, authority-source registries, applicability rules/assessments, and conformance suites/assessments. Both default implementations are process-local and isolated per store. Identical replay at the same ID/version returns the stored snapshot; conflicting content is rejected; new versions append sequentially.
 
-A custom `AccountingPersistenceAdapter` may implement its optional `reporting` property to persist Wave E snapshots in its own provider. When omitted, `createAccountingStore` supplies an in-memory fallback; those reporting records do not become durable merely because the other repositories use a custom provider. Durable transaction, concurrency, access-control, migration, backup and recovery behavior must be tested against the actual provider.
+A custom `AccountingPersistenceAdapter` may implement optional `reporting` and `jurisdictionPacks` properties to persist Wave E/Wave F snapshots in its own provider. When omitted, `createAccountingStore` supplies separate in-memory fallbacks; these records do not become durable merely because the journal, ledger, or period repositories use a custom provider. Durable transaction, concurrency, access-control, migration, backup and recovery behavior must be tested against the actual provider.
 
 ## Package facade
 
@@ -593,6 +597,8 @@ Import from the package root or `@thezelijah/accounting-engine/persistence`.
 - `AbstractAccountingPersistenceAdapter` for provider-specific classes that implement the repository ports
 - `AccountingStore` and `AccountingStoreOptions`
 - `AccountingPersistenceAdapter`
+- `ReportingPersistenceAdapter`, `JurisdictionPackPersistenceAdapter`, and `ReportingSnapshotRepository<T>`
+- `createInMemoryReportingPersistenceAdapter()` and `createInMemoryJurisdictionPackPersistenceAdapter()`
 - `JournalRepository`, `GeneralLedgerRepository`, and `AccountingPeriodRepository`
 - `GeneralLedgerAccountBalanceQuery`
 - `AccountingPageRequest`, `AccountingPage<T>`, `JournalQueryFilter`, and `GeneralLedgerQueryFilter`
@@ -671,3 +677,23 @@ Control balances use signed minor units: debit balances are positive and credit 
 ### Scope limitations
 
 These APIs provide accounting records, exact calculations, and provenance contracts; they are not a full ERP implementation. Cash connectivity/payment execution, invoice and procurement lifecycles, physical asset/inventory management, valuation and recognition judgments, enterprise cost models, allocations, budgets, forecasts, and statutory framework interpretation remain external or separately reviewed responsibilities. Budget Engine is a downstream consumer of Accounting Engine actuals; no Budget Engine integration callback or dependency is hosted by this package. A scheduled/recognized amount must not be described as compliant with a reporting framework solely because it passes validation.
+
+
+## Wave F applicability and conformance
+
+The `jurisdiction-and-packs` entrypoint also exposes the source-backed Wave F contracts:
+
+- `createAuthoritySourceRegistry(input)` validates exact source IDs/versions, authority host/HTTPS URL constraints, source-date posture, amendments/supersession, review level and limitations. `findAuthoritySource(registry, { id, version })` retrieves one exact version and never chooses a latest record.
+- `createPackApplicabilityRuleSet(input)` validates a declarative rule set bound to one pack/version, jurisdiction/version, entity class, effective window and exact authority sources. `validatePackApplicabilityRuleSet(input)` returns validation findings without creating an output.
+- `assessPackApplicability(input)` evaluates exact caller-supplied facts and source versions. A definitive `applicable` or `not-applicable` result requires a professionally-reviewed rule-set status, sources marked reviewed-current, verified required facts, no contradictory matches, and an approved case-specific decision review. Missing/unverified/stale inputs fail closed.
+- `createPackConformanceSuite(input)` validates an exact pack/version fixture suite. `assessPackConformance(input)` compares observations from an external test runner; the SDK does not execute the fixture code. A `passed` status covers only that declared fixture set, not full standards coverage or regulator accreditation.
+- Philippine discovery data is exported as `PHILIPPINES_AUTHORITY_SOURCE_REGISTRY` and `PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS`. The bundled sources are revalidation-required, the blueprints are metadata-only, and no Philippine legal rule set is claimed to be professionally approved.
+
+The downstream consumer contract is documented in [Accounting Actuals Consumer Contract](docs/integrations/ACCOUNTING_ACTUALS_CONSUMER_CONTRACT.md). No Budget Engine adapter or dependency is added to this package.
+
+
+### Wave F provenance rules
+
+- A source marked `reviewed-current` must include `reviewLevel: "professional-review-recorded"` and a source reference for the professional review evidence. Applicability assessments retain the exact authority registry ID/version/review date and exact authority-source IDs/versions.
+- Every applicability outcome is bound to the selected pack manifest's declared jurisdiction and entity class, the corresponding rule-set scope, and the full reporting-period effective window. The engine does not infer missing entity facts.
+- Conformance suites pin an exact authority registry ID/version and pack ID/version. Assessments compare exact observed fingerprints and preserve execution timestamps; they do not execute fixtures.

@@ -157,7 +157,32 @@ The following sources are a starting register for implementation research, not l
 
 These dates apply only to the respective instrument and entity/taxpayer scope. The accounting SDK must not infer BIR applicability, PTI issuance, registration, e-invoice readiness, or filing status from generation of a books export or accounting report.
 
-## 10. Official source register
+## 10. Wave F source-backed discovery catalogue
+
+The Accounting Engine includes a versioned Philippine authority-source registry and a separate metadata-only pack blueprint catalogue, snapshot reviewed on 31 December 2026. They are intended to seed source-owner revalidation and implementation planning, not to establish a current legal position.
+
+The authority records preserve exact instrument identity, official-domain URL, date posture, source key dates, review level, currentness assertion, source relationships and limitations. The bundled records are deliberately marked `revalidation-required`. All 17 pack blueprints remain `metadata-only`; none is automatically converted into a selectable executable `AccountingPackManifest`, and no Philippine applicability rule set is shipped as professionally approved.
+
+The catalogue keeps the following overlays distinct:
+
+- **PFRS and local adoption:** FSRSC standards register and SEC adoption events; individual pronouncements still require their own exact edition, transition and effective dates.
+- **SEC entity/reporting:** audit-scope threshold, AFS/GIS filing, OPC compliance and other corporation obligations are separate packs.
+- **BSP prudential reporting:** general bank FRP/MoA and simplified rural/cooperative-bank FRP are separate. A cooperative bank does not qualify for simplified FRP solely because of its legal name or cooperative status; relevant FCDU/derivatives and other criteria must be checked.
+- **Insurance Commission:** insurer/professional-reinsurer PFRS 17 and HMO PFRS 17 are separate scope records and must not be collapsed into one insurance overlay.
+- **CDA:** MC 2023-13 is retained as a clarification of MC 2022-25. Electric and insurance cooperative scope must not be evaluated from the original circular in isolation.
+- **COA/public sector:** IPSAS with Philippine Application Guidance, the national-government agency manual/chart and the local-government unit manual are distinct.
+- **BIR:** books/recordkeeping, CAS/CBA process, and electronic invoicing/PTI are separate taxpayer/process overlays; tax calculation and tax return filing remain Tax Engine responsibilities.
+
+The source register retains instrument-specific date meaning. In particular:
+- BSP CL-2026-002 references an FRP/MoA source state as of 31 December 2025; this is not a universal effective-from date.
+- SEC MC 04-2026's ₱3 million audit-threshold statement is scoped to fiscal years ending on or after 31 December 2025 and has exclusions. The catalogue records that fiscal-year threshold as an instrument-specific key date, not as a continuous pack effective-from date or a universal audit exemption.
+- IC CL 2025-04 has a one-day listing/document date discrepancy and distinguishes early PFRS 17 application from the ordinary 1 January 2027 application date.
+- BIR RMO 34-2026 preserves the discrepancy between the PDF document stamp (9 December 2026) and the BIR index date (21 December 2026).
+- BIR RMC 123-2026 applies only to its specified covered-taxpayer group and the referenced regulations; RR 8-2022 pilot taxpayers remain a separate population.
+
+An adopting application must refresh official sources, resolve amendments and signed-instrument dates, collect entity-specific facts, and obtain qualified review before creating a professionally-reviewed rule set. The runtime evaluator fails closed for source records that are not explicitly marked reviewed-current, required facts that are missing/unverified/out of period, conflicting rules, or absent/rejected decision review. The catalogue's source-reviewed timestamp is not a legal-currentness certification.
+
+## 11. Official source register
 
 The following source references informed this architecture. They are starting points for implementation research and must be checked for amendments, supersession, effective date, and entity scope before release.
 
@@ -174,7 +199,7 @@ The following source references informed this architecture. They are starting po
 11. BIR — Revenue Memorandum Circular 5-2021 on registration policies for computerized accounting/book systems: https://bir-cdn.bir.gov.ph/local/pdf/RMC%20No.%205-2021.pdf
 12. IFRS Foundation — Philippines jurisdiction profile: https://www.ifrs.org/use-around-the-world/use-of-ifrs-standards-by-jurisdiction/view-jurisdiction/philippines/
 
-## 11. Release guardrails
+## 12. Release guardrails
 
 Before enabling a Philippine profile:
 - Confirm the current official issuance and any subsequent amendment.

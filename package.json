@@ -165,6 +165,7 @@
     "SECURITY.md",
     "docs/README.md",
     "docs/architecture",
+    "docs/integrations",
     "src/core/**/README.md"
   ],
   "engines": {

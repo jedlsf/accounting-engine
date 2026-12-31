@@ -28,6 +28,7 @@ import type { DisclosureCoverageAssessment } from "../notes-and-disclosures/requ
 import type { AuditEvidenceRegister } from "../audit-support/types.js";
 import type { MISReport } from "../mis-reporting/types.js";
 import type { ReportArtifact } from "../report-artifacts/types.js";
+import type { JurisdictionPackPersistenceAdapter } from "../jurisdiction-and-packs/wave-f-types.js";
 import type {
   AccountingPeriodControl,
   PeriodAdjustmentAuthorization,
@@ -211,6 +212,8 @@ export interface AccountingPersistenceAdapter {
   readonly periods: AccountingPeriodRepository;
   /** Optional reporting/control snapshot repositories; the store supplies an isolated in-memory fallback. */
   readonly reporting?: ReportingPersistenceAdapter;
+  /** Optional source-backed jurisdiction, pack, applicability, and conformance repositories. */
+  readonly jurisdictionPacks?: JurisdictionPackPersistenceAdapter;
 }
 
 /** Facade returned by createAccountingStore. Every instance owns its adapter reference. */
@@ -225,6 +228,8 @@ export interface AccountingStore {
   readonly periods: AccountingPeriodRepository;
   /** Reporting/control snapshot repositories; process-local when the provider omits them. */
   readonly reporting: ReportingPersistenceAdapter;
+  /** Jurisdiction/pack evidence repositories; process-local when the provider omits them. */
+  readonly jurisdictionPacks: JurisdictionPackPersistenceAdapter;
   /** Projects one committed journal batch and atomically appends its ledger rows. */
   projectJournalBatch(result: import("../journal-accounting/types.js").JournalPostingCommitResult): Promise<GeneralLedgerProjectionCommitResult>;
   /** Rebuilds one book's ledger read model from complete stored posted journal history. */
