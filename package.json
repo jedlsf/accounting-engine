@@ -14,55 +14,40 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./accounting-actuals": {
-      "types": "./dist/core/accounting-actuals/index.d.ts",
-      "import": "./dist/core/accounting-actuals/index.js",
-      "default": "./dist/core/accounting-actuals/index.js"
-    },
     "./accounting-foundations": {
       "types": "./dist/core/accounting-foundations/index.d.ts",
       "import": "./dist/core/accounting-foundations/index.js",
       "default": "./dist/core/accounting-foundations/index.js"
-    },
-    "./accounting-periods-and-close": {
-      "types": "./dist/core/accounting-periods-and-close/index.d.ts",
-      "import": "./dist/core/accounting-periods-and-close/index.js",
-      "default": "./dist/core/accounting-periods-and-close/index.js"
-    },
-    "./accounts-payable": {
-      "types": "./dist/core/accounts-payable/index.d.ts",
-      "import": "./dist/core/accounts-payable/index.js",
-      "default": "./dist/core/accounts-payable/index.js"
-    },
-    "./accounts-receivable": {
-      "types": "./dist/core/accounts-receivable/index.d.ts",
-      "import": "./dist/core/accounts-receivable/index.js",
-      "default": "./dist/core/accounts-receivable/index.js"
-    },
-    "./audit-support": {
-      "types": "./dist/core/audit-support/index.d.ts",
-      "import": "./dist/core/audit-support/index.js",
-      "default": "./dist/core/audit-support/index.js"
-    },
-    "./cash-and-bank-accounting": {
-      "types": "./dist/core/cash-and-bank-accounting/index.d.ts",
-      "import": "./dist/core/cash-and-bank-accounting/index.js",
-      "default": "./dist/core/cash-and-bank-accounting/index.js"
     },
     "./chart-of-accounts": {
       "types": "./dist/core/chart-of-accounts/index.d.ts",
       "import": "./dist/core/chart-of-accounts/index.js",
       "default": "./dist/core/chart-of-accounts/index.js"
     },
-    "./cost-accounting": {
-      "types": "./dist/core/cost-accounting/index.d.ts",
-      "import": "./dist/core/cost-accounting/index.js",
-      "default": "./dist/core/cost-accounting/index.js"
+    "./journal-accounting": {
+      "types": "./dist/core/journal-accounting/index.d.ts",
+      "import": "./dist/core/journal-accounting/index.js",
+      "default": "./dist/core/journal-accounting/index.js"
     },
-    "./expense-accounting": {
-      "types": "./dist/core/expense-accounting/index.d.ts",
-      "import": "./dist/core/expense-accounting/index.js",
-      "default": "./dist/core/expense-accounting/index.js"
+    "./general-ledger": {
+      "types": "./dist/core/general-ledger/index.d.ts",
+      "import": "./dist/core/general-ledger/index.js",
+      "default": "./dist/core/general-ledger/index.js"
+    },
+    "./trial-balance": {
+      "types": "./dist/core/trial-balance/index.d.ts",
+      "import": "./dist/core/trial-balance/index.js",
+      "default": "./dist/core/trial-balance/index.js"
+    },
+    "./persistence": {
+      "types": "./dist/core/persistence/index.d.ts",
+      "import": "./dist/core/persistence/index.js",
+      "default": "./dist/core/persistence/index.js"
+    },
+    "./accounting-periods-and-close": {
+      "types": "./dist/core/accounting-periods-and-close/index.d.ts",
+      "import": "./dist/core/accounting-periods-and-close/index.js",
+      "default": "./dist/core/accounting-periods-and-close/index.js"
     },
     "./financial-accounting": {
       "types": "./dist/core/financial-accounting/index.d.ts",
@@ -74,60 +59,90 @@
       "import": "./dist/core/financial-reporting/index.js",
       "default": "./dist/core/financial-reporting/index.js"
     },
+    "./subledger-accounting": {
+      "types": "./dist/core/subledger-accounting/index.d.ts",
+      "import": "./dist/core/subledger-accounting/index.js",
+      "default": "./dist/core/subledger-accounting/index.js"
+    },
+    "./accounts-receivable": {
+      "types": "./dist/core/accounts-receivable/index.d.ts",
+      "import": "./dist/core/accounts-receivable/index.js",
+      "default": "./dist/core/accounts-receivable/index.js"
+    },
+    "./accounts-payable": {
+      "types": "./dist/core/accounts-payable/index.d.ts",
+      "import": "./dist/core/accounts-payable/index.js",
+      "default": "./dist/core/accounts-payable/index.js"
+    },
+    "./cash-and-bank-accounting": {
+      "types": "./dist/core/cash-and-bank-accounting/index.d.ts",
+      "import": "./dist/core/cash-and-bank-accounting/index.js",
+      "default": "./dist/core/cash-and-bank-accounting/index.js"
+    },
     "./fixed-asset-accounting": {
       "types": "./dist/core/fixed-asset-accounting/index.d.ts",
       "import": "./dist/core/fixed-asset-accounting/index.js",
       "default": "./dist/core/fixed-asset-accounting/index.js"
-    },
-    "./framework-support": {
-      "types": "./dist/core/framework-support/index.d.ts",
-      "import": "./dist/core/framework-support/index.js",
-      "default": "./dist/core/framework-support/index.js"
-    },
-    "./general-ledger": {
-      "types": "./dist/core/general-ledger/index.d.ts",
-      "import": "./dist/core/general-ledger/index.js",
-      "default": "./dist/core/general-ledger/index.js"
     },
     "./inventory-accounting": {
       "types": "./dist/core/inventory-accounting/index.d.ts",
       "import": "./dist/core/inventory-accounting/index.js",
       "default": "./dist/core/inventory-accounting/index.js"
     },
-    "./journal-accounting": {
-      "types": "./dist/core/journal-accounting/index.d.ts",
-      "import": "./dist/core/journal-accounting/index.js",
-      "default": "./dist/core/journal-accounting/index.js"
+    "./revenue-recognition": {
+      "types": "./dist/core/revenue-recognition/index.d.ts",
+      "import": "./dist/core/revenue-recognition/index.js",
+      "default": "./dist/core/revenue-recognition/index.js"
     },
-    "./jurisdiction-and-packs": {
-      "types": "./dist/core/jurisdiction-and-packs/index.d.ts",
-      "import": "./dist/core/jurisdiction-and-packs/index.js",
-      "default": "./dist/core/jurisdiction-and-packs/index.js"
+    "./expense-accounting": {
+      "types": "./dist/core/expense-accounting/index.d.ts",
+      "import": "./dist/core/expense-accounting/index.js",
+      "default": "./dist/core/expense-accounting/index.js"
     },
     "./management-accounting": {
       "types": "./dist/core/management-accounting/index.d.ts",
       "import": "./dist/core/management-accounting/index.js",
       "default": "./dist/core/management-accounting/index.js"
     },
-    "./mis-reporting": {
-      "types": "./dist/core/mis-reporting/index.d.ts",
-      "import": "./dist/core/mis-reporting/index.js",
-      "default": "./dist/core/mis-reporting/index.js"
+    "./cost-accounting": {
+      "types": "./dist/core/cost-accounting/index.d.ts",
+      "import": "./dist/core/cost-accounting/index.js",
+      "default": "./dist/core/cost-accounting/index.js"
+    },
+    "./project-accounting": {
+      "types": "./dist/core/project-accounting/index.d.ts",
+      "import": "./dist/core/project-accounting/index.js",
+      "default": "./dist/core/project-accounting/index.js"
+    },
+    "./framework-support": {
+      "types": "./dist/core/framework-support/index.d.ts",
+      "import": "./dist/core/framework-support/index.js",
+      "default": "./dist/core/framework-support/index.js"
+    },
+    "./jurisdiction-and-packs": {
+      "types": "./dist/core/jurisdiction-and-packs/index.d.ts",
+      "import": "./dist/core/jurisdiction-and-packs/index.js",
+      "default": "./dist/core/jurisdiction-and-packs/index.js"
+    },
+    "./accounting-actuals": {
+      "types": "./dist/core/accounting-actuals/index.d.ts",
+      "import": "./dist/core/accounting-actuals/index.js",
+      "default": "./dist/core/accounting-actuals/index.js"
     },
     "./notes-and-disclosures": {
       "types": "./dist/core/notes-and-disclosures/index.d.ts",
       "import": "./dist/core/notes-and-disclosures/index.js",
       "default": "./dist/core/notes-and-disclosures/index.js"
     },
-    "./persistence": {
-      "types": "./dist/core/persistence/index.d.ts",
-      "import": "./dist/core/persistence/index.js",
-      "default": "./dist/core/persistence/index.js"
+    "./audit-support": {
+      "types": "./dist/core/audit-support/index.d.ts",
+      "import": "./dist/core/audit-support/index.js",
+      "default": "./dist/core/audit-support/index.js"
     },
-    "./project-accounting": {
-      "types": "./dist/core/project-accounting/index.d.ts",
-      "import": "./dist/core/project-accounting/index.js",
-      "default": "./dist/core/project-accounting/index.js"
+    "./mis-reporting": {
+      "types": "./dist/core/mis-reporting/index.d.ts",
+      "import": "./dist/core/mis-reporting/index.js",
+      "default": "./dist/core/mis-reporting/index.js"
     },
     "./reconciliation": {
       "types": "./dist/core/reconciliation/index.d.ts",
@@ -138,21 +153,6 @@
       "types": "./dist/core/report-artifacts/index.d.ts",
       "import": "./dist/core/report-artifacts/index.js",
       "default": "./dist/core/report-artifacts/index.js"
-    },
-    "./revenue-recognition": {
-      "types": "./dist/core/revenue-recognition/index.d.ts",
-      "import": "./dist/core/revenue-recognition/index.js",
-      "default": "./dist/core/revenue-recognition/index.js"
-    },
-    "./subledger-accounting": {
-      "types": "./dist/core/subledger-accounting/index.d.ts",
-      "import": "./dist/core/subledger-accounting/index.js",
-      "default": "./dist/core/subledger-accounting/index.js"
-    },
-    "./trial-balance": {
-      "types": "./dist/core/trial-balance/index.d.ts",
-      "import": "./dist/core/trial-balance/index.js",
-      "default": "./dist/core/trial-balance/index.js"
     }
   },
   "files": [
