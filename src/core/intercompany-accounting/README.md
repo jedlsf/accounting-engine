@@ -11,7 +11,7 @@ Import from the package root or `@thezelijah/accounting-engine/intercompany-acco
 ## Public contracts and functions
 
 - `IntercompanyBalanceInput` and immutable `IntercompanyBalanceSnapshot`
-- `IntercompanyLedgerSnapshot` for one entity/book/basis/functional-currency/period ingestion scope
+- `IntercompanyLedgerSnapshot` for one entity/book/basis/functional-currency/period/as-of-date ingestion scope
 - `IntercompanySettlementInput` and `IntercompanySettlementResult`
 - `IntercompanyConfirmationInput` and `IntercompanyConfirmationResult`
 - `IntercompanyBalanceMatch` and `IntercompanyReconciliationException`
@@ -36,7 +36,7 @@ Import from the package root or `@thezelijah/accounting-engine/intercompany-acco
 - Settlement idempotency keys and source event IDs are unique within a balance. An identical retry returns the current snapshot as `replayed`; reuse with different content is a conflict.
 - Counterparty confirmations are append-only and must come from the named counterparty for the same as-of date. Confirmed amounts are not silently substituted for the entity's own books.
 - Matching requires reciprocal entities, the same transaction reference, opposite receivable/payable perspective, compatible accounting-period windows, the same as-of date, and the same currency. Exact variance and confirmation differences remain explicit exceptions.
-- Ledger ingestion is scoped to one entity/book/basis/functional currency/period. Identical complete source replays are idempotent; conflicting reuse of a balance ID or source event is rejected.
+- Ledger ingestion is scoped to one entity/book/basis/functional currency/period/as-of date. Each balance must use the exact period snapshot and as-of date. Identical complete source replays are idempotent; conflicting reuse of a balance ID or source event is rejected.
 - Every currency-bearing runtime value uses MajikMoney. Snapshots are detached and immutable.
 
 ## Workflow
