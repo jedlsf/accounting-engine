@@ -142,6 +142,9 @@ function validateAuthoritySourceRecordInner(
       (record.professionalReviewEvidence === undefined || !isValidSourceReference(record.professionalReviewEvidence))) {
     add(issues, "required", path + ".professionalReviewEvidence", "Recorded professional review requires a source evidence reference.");
   }
+  if (record.currentness === "reviewed-current" && record.reviewLevel !== "professional-review-recorded") {
+    add(issues, "inconsistent", path + ".reviewLevel", "A source marked reviewed-current requires a separately recorded professional review and evidence reference.");
+  }
   if (!Array.isArray(record.keyDates) || record.keyDates.length > AUTHORITY_SOURCE_LIMITS.maxKeyDatesPerRecord) {
     add(issues, "resource-limit", path + ".keyDates", "Key dates must be an array of at most 100 entries.");
   } else {
