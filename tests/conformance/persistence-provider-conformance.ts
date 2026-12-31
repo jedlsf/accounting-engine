@@ -172,7 +172,7 @@ export function registerPersistenceProviderConformance(
           items: [{ journal: changedJournal, context, chart }],
         });
         await expect(second.store.journals.commitBatch(changedBatch))
-          .rejects.toBeInstanceOf(AccountingPersistenceConflictError);
+          .rejects.toThrow("already been used for a different posting request");
 
         await phase3PostJournal(first.store, {
           id: "journal:conformance-second",
