@@ -30,9 +30,9 @@ Import from the package root or `@thezelijah/accounting-engine/intercompany-acco
 ## Invariants
 
 - A balance identifies both legal entities and carries exact entity, book, accounting-basis, accounting-period, control-account, functional-currency, original transaction-date, and as-of-date context.
-- The captured accounting period must belong to the same book and contain both the original accounting date and the as-of date.
+- The captured accounting period must belong to the same book and contain the balance as-of date. The original transaction date and retained historical settlements may predate that period, but must not follow the as-of date.
 - The original balance and every settlement retain source provenance and exact posted journal-line identity, including scope, account, side, amount, posting batch, actor and request fingerprint.
-- A settlement must reduce the original control-account side, be within the captured accounting period/as-of date, use the same currency, and not exceed the remaining balance.
+- A settlement must reduce the original control-account side, fall on or after the original transaction date and on or before the balance as-of date, use the same currency, and not exceed the remaining balance. Historical settlements may predate the period containing the balance as-of date.
 - Settlement idempotency keys and source event IDs are unique within a balance. An identical retry returns the current snapshot as `replayed`; reuse with different content is a conflict.
 - Counterparty confirmations are append-only and must come from the named counterparty for the same as-of date. Confirmed amounts are not silently substituted for the entity's own books.
 - Matching requires reciprocal entities, the same transaction reference, opposite receivable/payable perspective, compatible accounting-period windows, the same as-of date, and the same currency. Exact variance and confirmation differences remain explicit exceptions.
