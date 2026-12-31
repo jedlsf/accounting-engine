@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PR #31 merged the first public Wave D specialist domain, Foreign Currency Accounting. PR #32 proposes the second public domain, Lease Accounting, with XNPV commencement measurement and subsequent journal-link validation; final verification and merge are pending. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. Real-runtime provider certification, qualified source review and release/operational gates remain open.
+> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PR #31 merged Foreign Currency Accounting and PR #32 merged Lease Accounting as bounded public Wave D domains. PR #33 proposes the third public domain, Intercompany Accounting, with explicit book/basis/period scope, posted journal links, confirmations, partial settlements, idempotent ingestion and exception-preserving matching; verification and merge are pending. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. Real-runtime provider certification, qualified source review and release/operational gates remain open.
 
 ## Delivery principles
 
@@ -275,13 +275,13 @@ Exit criteria:
 
 ## Phase 10 — Advanced accounting: foreign currency, leases, financial instruments, and tax
 
-> **Status:** PR #31 merged the dedicated public `src/core/foreign-currency-accounting` module with root/package exports, source/effective-date validation, exact BigInt conversion, and remeasurement verification. The current PR #32 branch extracts Lease Accounting into `src/core/lease-accounting` with explicit rate/payment evidence, QuantiFi XNPV commencement measurement, ROU adjustments, and subsequent schedule/journal-link validation. PR #32 remains unmerged and final typecheck/test/build/packed-consumer checks are pending. Full FX/lease workflows, financial instruments, and the external tax-assessment prototype remain incomplete.
+> **Status:** PR #31 merged the dedicated public `src/core/foreign-currency-accounting` module with root/package exports, source/effective-date validation, exact BigInt conversion, and remeasurement verification. Merged PR #32 adds `src/core/lease-accounting` with explicit rate/payment evidence, QuantiFi XNPV commencement measurement, ROU adjustments, and subsequent schedule/journal-link validation. No fresh verification or qualified professional review is inferred from the merge. Full FX/lease workflows, financial instruments, and the external tax-assessment prototype remain incomplete.
 
 Deliver:
 - [x] Extract FX into a domain-owned public module with typed quote/position/conversion/remeasurement contracts, source provenance, explicit rate convention, observed/effective dates, approved measurement-policy context, exact BigInt minor-unit math, and rounding-remainder evidence (merged PR #31; no new verification or professional-review result inferred).
 - Define FX initial recognition, settlement, closing-rate remeasurement, and foreign-operation translation as distinct workflows; only conversion and caller-provided remeasurement inputs are in the bounded public slice.
 - Add further FX source-selection, stale/conflicting-rate, large-value, rounding-boundary, and replay conformance; obtain qualified PAS 21/IAS 21 review.
-- [x] Extract Lease Accounting into a domain-owned public module with approved policy scope, caller-selected payment/rate evidence, dated QuantiFi XNPV initial liability measurement, ROU cost adjustments, a fully payment-allocated subsequent schedule, and exact posted journal-link validation (proposed PR #32; merge and verification pending).
+- [x] Extract Lease Accounting into a domain-owned public module with approved policy scope, caller-selected payment/rate evidence, dated QuantiFi XNPV initial liability measurement, ROU cost adjustments, a fully payment-allocated subsequent schedule, and exact posted journal-link validation (merged PR #32; fresh verification and qualified review not inferred).
 - Define and review the appropriate inclusion of variable/index-linked payments, purchase options, residual guarantees, termination penalties, initial direct costs, and restoration obligations; this PR stores caller-classified evidence and does not decide eligibility.
 - Generate subsequent effective-interest and ROU-depreciation schedules, implement initial-recognition posting, modifications, reassessments, impairment, termination, and disclosures; obtain qualified PFRS 16/IFRS 16 review.
 - Define financial-instrument classification/measurement, ECL, fair value, derecognition, hedge accounting, and unsupported scope.
@@ -291,11 +291,13 @@ Exit criteria: domain-owned modules, source/policy evidence, exact monetary beha
 
 ## Phase 11 — Intercompany accounting and group consolidation
 
-> **Status:** Partial internal prototype in PR #11. Reciprocal balance matching, effective-dated scope membership, and limited projection of caller-pretranslated/method-applied components with posted elimination evidence exist internally.
+> **Status:** Intercompany Accounting is proposed as a public domain in PR #33. It extracts reciprocal balance matching into scoped immutable records and adds exact posted journal evidence, source-ledger ingestion with replay protection, append-only confirmations, partial settlements and explicit reconciliation exceptions. Consolidation scope/projection remains an internal prototype and is not included in this PR.
 
 Deliver:
-- Add entity-pair, book, basis, counterparty, account, transaction, period, currency, settlement, and confirmation scope.
-- Support confirmations, partial settlement, variance reasons, and idempotent source import/replay.
+- [x] **PR #33 proposed:** add entity-pair, book, basis, counterparty, account, transaction, period, functional-currency, original-date and as-of-date scope with approved policy and posted journal evidence.
+- [x] **PR #33 proposed:** support counterparty confirmations/disputes, partial settlement, exact outstanding recomputation, variance reasons, source idempotency and scoped import/replay.
+- [x] **PR #33 proposed:** test reciprocal matching, period/currency mismatches, signed variance, tampered journal links, confirmation states, over-settlement and replay conflicts (tests authored; run pending).
+- [ ] Run typecheck, full tests, build and packed-consumer verification on the final PR #33 head; obtain qualified intercompany policy review.
 - Require externally resolved/evidenced legal control, consolidation method, ownership, and NCI basis.
 - Implement reviewed translation, elimination generation/reversal, consolidated statements, nested groups, ownership changes, exclusions, and deterministic rebuild without mutating subsidiary books.
 - Test counterparty/transaction errors, direction, duplicates, variance sign, currency/date/period, missing confirmations, and incomplete component history.
@@ -333,7 +335,7 @@ Exit criteria: each implemented pack passes source, applicability, test, documen
 
 ## Wave D cross-cutting implementation and release gates
 
-The shared `src/core/specialized-accounting/foundations.ts`, internal barrel, and focused tests remain for unfinished prototypes. Foreign Currency Accounting is part of `main` through merged PR #31. Lease Accounting is extracted on the proposed PR #32 branch and is added to `src/core/index.ts` plus the `package.json` export map there; it is not part of `main` until merged. Other prototypes remain internal.
+The shared `src/core/specialized-accounting/foundations.ts`, internal barrel, and focused tests remain for unfinished prototypes. Foreign Currency Accounting (PR #31) and Lease Accounting (PR #32) are part of `main`. Intercompany Accounting is proposed in PR #33 with root/package exports on that branch only and is not part of `main` until merged. Consolidation, fund, government and other unfinished specialist prototypes remain internal.
 
 - Continue splitting the remaining prototypes into domain-owned modules and focused contracts.
 - Reuse the approved/effective-dated Financial Accounting policy resolver and shared validation errors.

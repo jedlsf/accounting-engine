@@ -29,36 +29,6 @@ const assertProvenance = (provenance: SubledgerProvenance, path: string): void =
   if (issues.length > 0) throw new SpecializedAccountingValidationError(issues);
 };
 
-/** Intercompany balance side. */
-export type IntercompanyBalanceKind = "receivable" | "payable";
-/** Immutable source-side reciprocal balance. */
-export interface IntercompanyBalanceSnapshot { readonly id: string; readonly transactionReference: string; readonly entityId: AccountingEntityId;
-  readonly counterpartyEntityId: AccountingEntityId; readonly bookId: LedgerBookId; readonly accountingBasisId: AccountingBasisId;
-  readonly kind: IntercompanyBalanceKind; readonly amount: MajikMoney; readonly accountingDate: string; readonly sourceReference: SubledgerProvenance; }
-/** Reciprocal matching result. */
-export interface IntercompanyBalanceMatch { readonly status: "matched" | "out-of-balance" | "context-mismatch" | "currency-mismatch"; readonly varianceMinorUnits?: string; readonly left: IntercompanyBalanceSnapshot; readonly right: IntercompanyBalanceSnapshot; }
-/** Creates a source-side intercompany balance. */
-export function createIntercompanyBalanceSnapshot(input: IntercompanyBalanceSnapshot): IntercompanyBalanceSnapshot {
-  if (!isNonEmptyString(input.id, 256) || !isNonEmptyString(input.transactionReference, 256) || input.entityId === input.counterpartyEntityId ||
-      !isValidAccountingDate(input.accountingDate) || !(input.amount instanceof MajikMoney) || input.amount.toMinorBigInt() <= 0n) {
-    throw new SpecializedAccountingValidationError([invalid("balance", "Intercompany ID, reciprocal entities, date and positive amount are required.")]);
-  }
-  assertProvenance(input.sourceReference, "sourceReference");
-  return Object.freeze({ ...input, amount: cloneMoney(input.amount), sourceReference: cloneAndFreeze(input.sourceReference) });
-}
-/** Matches only reciprocal parties, transaction ID, opposite balance direction and same currency. */
-export function matchIntercompanyBalances(left: IntercompanyBalanceSnapshot, right: IntercompanyBalanceSnapshot): IntercompanyBalanceMatch {
-  const base = {
-    left: Object.freeze({ ...left, amount: cloneMoney(left.amount), sourceReference: cloneAndFreeze(left.sourceReference) }),
-    right: Object.freeze({ ...right, amount: cloneMoney(right.amount), sourceReference: cloneAndFreeze(right.sourceReference) }),
-  };
-  if (left.entityId !== right.counterpartyEntityId || right.entityId !== left.counterpartyEntityId ||
-      left.transactionReference !== right.transactionReference || left.kind === right.kind) return Object.freeze({ ...base, status: "context-mismatch" });
-  if (left.amount.currency.code !== right.amount.currency.code) return Object.freeze({ ...base, status: "currency-mismatch" });
-  const variance = right.amount.toMinorBigInt() - left.amount.toMinorBigInt();
-  return Object.freeze({ ...base, status: variance === 0n ? "matched" : "out-of-balance", varianceMinorUnits: variance.toString() });
-}
-
 /** Method already applied by the consumer to a subsidiary balance before projection. */
 export type ConsolidationScopeMethod = "full" | "proportionate" | "equity";
 

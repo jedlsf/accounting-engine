@@ -21,11 +21,9 @@ import {
   createGovernmentBudgetControlSnapshot,
   createGovernmentAccountingEffect,
   createFundDefinition,
-  createIntercompanyBalanceSnapshot,
   createReportingArtifactManifest,
   findRegulatoryOverlayProfile,
   findSpecializedFrameworkProfile,
-  matchIntercompanyBalances,
   projectConsolidatedBalances,
   recordTaxAssessmentResult,
   summarizeSpecializedIndustryMeasurements,
@@ -131,41 +129,6 @@ describe("Specialized accounting foundations", () => {
       ...query,
       asOfDate: parseAccountingDate("2030-01-01"),
     })).toThrow();
-  });
-
-  it("matches reciprocal intercompany balances without auto-netting differences", () => {
-    const { context } = phase3Fixture();
-    const subsidiary = createAccountingIdentifier("entity", "entity:subsidiary");
-    const subsidiaryBook = createAccountingIdentifier("book", "book:subsidiary");
-    const make = (
-      id: string,
-      entityId: typeof context.entity.id | typeof subsidiary,
-      counterpartyEntityId: typeof context.entity.id | typeof subsidiary,
-      kind: "receivable" | "payable",
-      minor: string,
-    ) => createIntercompanyBalanceSnapshot({
-      id,
-      transactionReference: "IC-1",
-      entityId,
-      counterpartyEntityId,
-      bookId: entityId === context.entity.id ? context.ledgerBook.id : subsidiaryBook,
-      accountingBasisId: context.accountingBasis.id,
-      kind,
-      amount: MajikMoney.fromMinor(minor, "PHP"),
-      accountingDate: context.accountingDate,
-      sourceReference: source(id),
-    });
-    const left = make("left", context.entity.id, subsidiary, "receivable", "10000");
-    const right = make("right", subsidiary, context.entity.id, "payable", "10000");
-    const mismatch = make("right-2", subsidiary, context.entity.id, "payable", "9000");
-
-    const matched = matchIntercompanyBalances(left, right);
-    const outOfBalance = matchIntercompanyBalances(left, mismatch);
-
-    expect(matched.status).toBe("matched");
-    expect(matched.left.amount).toBeInstanceOf(MajikMoney);
-    expect(matched.right.amount).toBeInstanceOf(MajikMoney);
-    expect(outOfBalance.varianceMinorUnits).toBe("-1000");
   });
 
   it("projects pre-translated group balances only with in-scope membership and posted elimination evidence", () => {

@@ -23,7 +23,8 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
 | `@thezelijah/accounting-engine/foreign-currency-accounting` | Source-backed exchange-rate quotes, exact minor-unit conversion, foreign-currency positions, and caller-classified remeasurement (merged PR #31) |
-| `@thezelijah/accounting-engine/lease-accounting` | Source-backed lease payment/rate evidence, QuantiFi XNPV commencement measurement, ROU cost composition, subsequent schedule snapshots, and posted journal-link recognition (proposed PR #32) |
+| `@thezelijah/accounting-engine/lease-accounting` | Source-backed lease payment/rate evidence, QuantiFi XNPV commencement measurement, ROU cost composition, subsequent schedule snapshots, and posted journal-link recognition (merged PR #32) |
+| `@thezelijah/accounting-engine/intercompany-accounting` | Scoped reciprocal balances, posted journal evidence, counterparty confirmations, partial settlements, replay-safe source ingestion, and exception-preserving matching (proposed PR #33) |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
 | `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
 | `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdictions, exact-version pack manifests, authority source registries, applicability rules/assessments, conformance suites, and Philippine metadata catalogue |
@@ -857,7 +858,7 @@ The module does not fetch or select rates, determine functional currency, perfor
 
 ## Lease Accounting
 
-Import from `@thezelijah/accounting-engine/lease-accounting` or the curated package root (proposed PR #32).
+Import from `@thezelijah/accounting-engine/lease-accounting` or the curated package root (merged PR #32).
 
 ### Public contracts
 
@@ -882,4 +883,38 @@ The lease liability is calculated using QuantiFi's public `CashFlowSeries` and `
 
 A subsequent schedule must allocate every selected payment exactly once to a matching accounting date. Cash must equal the selected payment sum and equal principal reduction plus signed interest. The full principal schedule must amortize the initial lease liability exactly, and total ROU depreciation may not exceed initial ROU cost. Recognition requires posted journal links matching the configured accounts, sides, exact amounts, event provenance, entity/book/basis, functional currency, and schedule date.
 
-The proposed bounded module does not decide whether a contract contains a lease, whether payments qualify for inclusion, which discount rate is suitable, or the amount of direct/restoration costs. It does not generate initial or subsequent journals or generate effective-interest/depreciation schedules. Modifications, reassessments, impairment, termination, sale-and-leaseback, disclosures, complete PFRS 16 / IFRS 16 treatment, and qualified professional review remain outside this slice. PR #32 must pass final verification and merge before the lease subpath is part of `main`.
+The bounded module does not decide whether a contract contains a lease, whether payments qualify for inclusion, which discount rate is suitable, or the amount of direct/restoration costs. It does not generate initial or subsequent journals or generate effective-interest/depreciation schedules. Modifications, reassessments, impairment, termination, sale-and-leaseback, disclosures, complete PFRS 16 / IFRS 16 treatment, and qualified professional review remain outside this slice. The lease subpath is merged through PR #32; software verification and professional review remain separate evidence gates.
+
+
+## Intercompany Accounting
+
+Import from `@thezelijah/accounting-engine/intercompany-accounting` or the curated package root after proposed PR #33 is merged and verified.
+
+### Public contracts
+
+- `IntercompanyBalanceInput` and `IntercompanyBalanceSnapshot`
+- `IntercompanyLedgerSnapshot` and `IntercompanyBalanceIngestionResult` (`imported`, `updated`, or `replayed`)
+- `IntercompanySettlementInput`, `IntercompanySettlementResult`
+- `IntercompanyConfirmationInput`, `IntercompanyConfirmationResult`
+- `IntercompanyBalanceMatch`, `IntercompanyReconciliationException`
+- `IntercompanyAccountingValidationError` and `INTERCOMPANY_ACCOUNTING_LIMITS`
+
+### Public functions
+
+- `validateIntercompanyBalanceInput(input)`
+- `createIntercompanyBalanceSnapshot(input)`
+- `validateIntercompanyBalanceSnapshot(balance)`
+- `recordIntercompanySettlement(balance, input)`
+- `recordIntercompanyConfirmation(balance, input)`
+- `createIntercompanyLedgerSnapshot(input)`
+- `recordIntercompanyBalance(ledger, balance)`
+- `validateIntercompanyLedgerSnapshot(ledger)`
+- `matchIntercompanyBalances(left, right)`
+
+Each source-side balance is bound to an exact entity, counterparty, ledger book, accounting basis, period snapshot, account, functional currency, original accounting date and as-of date. The selected period contains the as-of date; an original posting or historical settlement may predate that period, but cannot follow the as-of date. It requires an approved effective-dated `intercompany-accounting` policy and source provenance plus a posted journal link that matches the exact account, side, amount, entity/book/basis, accounting date and source event. A ledger ingestion snapshot binds one entity/book/basis/functional-currency/period/as-of date, verifies the exact period version, and rejects balances stated at a different date. `recordIntercompanyBalance` returns `imported` for a new balance, `updated` for an append-only successor containing new settlements/confirmations, and `replayed` for an identical full snapshot; changing the original posted balance or rewriting existing history is rejected.
+
+Partial settlements are append-only source events. Each settlement must be on or after the original accounting date and on or before the balance as-of date, use the same currency, reduce the original control-account side, match a posted journal link, and not exceed the remaining amount. The outstanding balance is recomputed from the original amount and the full retained settlement history. Identical idempotency-key/source-event replays return the existing snapshot; conflicting reuse is rejected. Counterparty confirmations are also append-only, must come from the identified counterparty and refer to the same as-of date, and do not overwrite the entity's own balance.
+
+Matching requires reciprocal entities, the same transaction reference, opposite receivable/payable perspectives, compatible accounting-period windows, the same as-of date, and the same currency. The result retains exact right-minus-left minor-unit variance plus pending, disputed or mismatched confirmation exceptions. No implicit FX conversion, netting, forced balancing or journal posting occurs.
+
+The module returns immutable snapshots for caller-owned persistence. It does not authenticate source records or confirmation authority, resolve legal group/control relationships, determine consolidation method or ownership/NCI, generate eliminations, translate foreign operations, or prepare consolidated financial statements. Consolidation remains a separate domain. PR #33 is proposed; its verification and merge are pending.
