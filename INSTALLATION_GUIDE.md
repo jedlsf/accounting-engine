@@ -89,7 +89,7 @@ The store instance does not share its in-memory records with another call to `cr
 
 ## First-party adapter packaging
 
-The current package provides the in-memory persistence adapter and provider-neutral contracts; it does not yet ship a durable database provider. First-party provider, source-system, and reporting adapters are planned as opt-in subpaths in this same package rather than separate official adapter packages. Optional provider SDKs remain isolated from the package-root import. Consumer-owned custom adapters can implement the documented interfaces in the meantime.
+The package provides the default in-memory adapter and three first-party provider implementations through opt-in subpaths: SQLite (`/persistence/sqlite`), IndexedDB (`/persistence/indexeddb`), and PostgreSQL (`/persistence/postgresql`). They live in this repository/package rather than separate official adapter packages. The package root and provider-neutral `/persistence` entrypoint do not eagerly load provider-specific runtimes or client SDKs. PostgreSQL accepts an application-injected pool and keeps `pg` optional. Consumer-owned custom adapters remain supported.
 
 ## Attach a custom persistence provider
 
@@ -106,7 +106,7 @@ const store = createAccountingStore({
 });
 ```
 
-A provider can be backed by IndexedDB, SQLite, PostgreSQL/Supabase, MongoDB, another database, or a custom storage service. Each optional provider package implements the public adapter contract; provider SDKs and database connection code are not bundled into the core Accounting Engine package. One store uses one composite adapter, and cross-provider distributed transactions are not implied.
+A provider can be backed by the shipped IndexedDB, SQLite, or PostgreSQL adapter, or by a consumer-owned Supabase, MongoDB, another database, or custom storage service. First-party providers are exported through optional package subpaths; provider SDKs and database connection code are not bundled into the package root. One store uses one composite adapter, and cross-provider distributed transactions are not implied.
 
 The adapter must honor the same accounting contract regardless of provider:
 - journal workflow snapshots use optimistic version checks;

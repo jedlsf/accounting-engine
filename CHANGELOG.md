@@ -15,9 +15,11 @@ All notable package changes are documented here. Unreleased entries describe the
 - Checksummed SQLite namespace backup and validated atomic restore through the standard adapter lifecycle.
 - First-party `IndexedDBAdapter` under the opt-in `/persistence/indexeddb` subpath, with native IndexedDB transactions and Journal, General Ledger, Period, and Wave E/F snapshot repositories.
 - Checksummed IndexedDB namespace backup and validated atomic restore through the standard adapter lifecycle.
+- First-party `PostgreSQLAdapter` under the opt-in `/persistence/postgresql` subpath, with pool-injected connection-scoped transactions, ordered advisory-locked migrations, and Journal, General Ledger, Period, and Wave E/F snapshot repositories.
+- Checksummed PostgreSQL namespace backup and validated atomic restore through the standard adapter lifecycle.
 - Repository-controlled Node-version CI, CodeQL, dependency-audit, and Dependabot workflow definitions.
 
 ### Changed
 
-- Kept provider-specific runtime modules isolated behind opt-in subpaths; SQLite and IndexedDB are shipped in this package, while PostgreSQL and complete provider-conformance evidence remain outstanding.
+- Kept provider-specific runtime modules isolated behind opt-in subpaths; SQLite, IndexedDB, and PostgreSQL are shipped in this package. Complete provider-conformance and deployment-specific recovery evidence remain outstanding.
 - Expanded persistence concurrency/atomicity coverage for the in-memory reference adapter and documented external-provider conformance requirements.

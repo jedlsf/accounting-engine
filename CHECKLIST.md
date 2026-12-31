@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes Wave H PR #24 at `7bbd35b340ece79d364e2512ef435d09c45e382ad44b282c773f2f0257946943` (31 December 2026). PRs #22/#23 add the first-party SQLite AccountingPersistenceAdapter; PR #24 adds checksummed namespace backup and atomic restore. This branch adds the first-party IndexedDB provider; its final local verification and full provider conformance remain outstanding. PostgreSQL is still planned.
+> **Baseline:** `main` includes Wave H PR #25 at `66c30c460e0b96829f70bd6b8c4b623bd97c2fcc7369c32fd3a1b3099bb524e0` (31 December 2026). PRs #22–#24 add SQLite persistence and namespace backup/restore; PR #25 adds the first-party IndexedDB provider. This branch adds the first-party PostgreSQL provider. Final local verification and full real-provider conformance remain outstanding.
 
 ## 1. Current progress snapshot
 
@@ -180,7 +180,7 @@
 
 Wave G is complete as an adapter-framework milestone. It does not establish durable storage, cross-process guarantees, or production readiness for any database provider.
 
-### Wave H implementation progress — SQLite and IndexedDB providers
+### Wave H implementation progress — SQLite, IndexedDB, and PostgreSQL providers
 
 - [x] Add an opt-in SQLite connection/transaction contract with an explicit provider-native IMMEDIATE transaction requirement.
 - [x] Add namespace-scoped Wave E/F snapshot storage and checksummed v1/v2 migrations.
@@ -205,12 +205,23 @@ Wave G is complete as an adapter-framework milestone. It does not establish dura
 - [x] Implement bounded deterministic Journal/General Ledger queries and revision/filter-bound cursors.
 - [x] Add checksummed IndexedDB namespace backup and validated atomic restore through the standard adapter lifecycle.
 - [x] Author fake-indexeddb integration tests for schema validation, separate adapter instances, exact money, period-close enforcement, stale cursors, transaction abort, and namespace backup/restore.
-- [ ] Run `npm ci` and `npm run check` on the final IndexedDB PR head and resolve all failures.
+- [x] User merged IndexedDB PR #25 after resolving the local typecheck, dependency-install, backup-checksum, and namespace-validation test failures.
 - [ ] Verify blocked upgrades, version-change handling, quota errors, restart behavior, and concurrent tabs on supported real browser/worker engines.
 - [ ] Complete independent-tab provider conformance before advertising cross-process concurrency or production readiness.
-- [ ] Implement the PostgreSQL AccountingPersistenceAdapter as a separate consolidated provider PR.
+- [x] Add the opt-in PostgreSQL pool/client/transaction contract; pin each transaction callback to one checked-out connection.
+- [x] Use SERIALIZABLE accounting writes and repeatable-read read-only snapshots with bounded retries for PostgreSQL serialization failures, deadlocks, and uniqueness races.
+- [x] Add PostgreSQL positional-parameter compilation that preserves quoted strings, identifiers, comments, and dollar-quoted bodies.
+- [x] Add v1/v2 PostgreSQL schemas and ordered checksummed migrations protected by a transaction-scoped advisory lock.
+- [x] Implement PostgreSQL Journal, General Ledger, and Period repositories and compose the shared Wave E/F snapshot driver in `PostgreSQLAdapter extends BaseAdapter`.
+- [x] Preserve exact MajikMoney minor-unit serialization and bounded deterministic revision-bound queries.
+- [x] Add checksummed namespace-scoped logical backup and serializable atomic namespace restore with payload/schema/migration validation.
+- [x] Expose `/persistence/postgresql` as an opt-in subpath and keep the `pg` peer dependency optional.
+- [x] Add always-on driver tests and opt-in real-PostgreSQL integration tests for migrations, exact-money persistence, independent-pool posting, period close, and namespace backup/restore.
+- [ ] Run `npm ci` and `npm run check` on the final PostgreSQL PR head and resolve all failures.
+- [ ] Run the real PostgreSQL integration suite against each supported PostgreSQL server/pool configuration.
+- [ ] Complete independent-pool race, retry/rollback, crash/restart, migration interruption, and backup/restore conformance before declaring production readiness.
 
-SQLite and IndexedDB backup/restore are logical namespace exports, not raw database-file or browser-profile snapshots. Both require a compatible schema and provide SHA-256 integrity checks, not encryption or source authentication. Operators remain responsible for secure storage, access control, encryption, remote retention, and recovery drills. IndexedDB data can be evicted or cleared; neither provider has complete independent-connection/tab and durable-provider conformance evidence.
+SQLite, IndexedDB, and PostgreSQL backup/restore are logical namespace exports, not raw database-file, browser-profile, or physical PostgreSQL/WAL backups. They require a compatible installed schema and provide SHA-256 integrity checks, not encryption or source authentication. Operators remain responsible for secure storage, access control, encryption, remote retention, WAL/PITR strategy, and recovery drills. IndexedDB data can be evicted or cleared; all three providers still require further independent-connection/tab or pool contention, crash/recovery, and complete durable-provider conformance evidence.
 
 
 ## 10. Current verification record
@@ -218,7 +229,7 @@ SQLite and IndexedDB backup/restore are logical namespace exports, not raw datab
 - [x] GitHub Actions `npm ci` and `npm run check` passed on Node 22.12.0, 24.x, and 26.x for PR #20 head `c4f27a7` ([CI run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608753)).
 - [x] GitHub Actions CodeQL analysis passed for PR #20 head `c4f27a7` ([CodeQL run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608770)).
 - [x] User confirmed all tests and `npm run check` passed on merged PR #23 (SQLite adapter).
-- [ ] Run the final IndexedDB branch verification locally; the test suite has been authored but not yet reported as passing.
+- [x] User merged IndexedDB PR #25 after final local verification.
 - [x] Current main checklist marks `npm run check` and packed-tarball consumer verification complete.
 - [x] Latest main commit has a successful Socket Security project report.
 - [x] Add GitHub Actions so checks are repeatable; workflow presence does not itself configure repository branch protection or required checks.
@@ -227,9 +238,9 @@ SQLite and IndexedDB backup/restore are logical namespace exports, not raw datab
 
 ## 11. Recommended next implementation PR
 
-**Wave H — finish IndexedDB verification, then implement PostgreSQL.**
+**Wave H — complete provider conformance and recovery hardening.**
 
-Wave G provides the common `BaseAdapter` extension surface and a transactional snapshot driver. SQLite now has namespace backup/restore; this branch implements the opt-in IndexedDB provider with Journal, General Ledger, Period, Wave E/F snapshots, bounded queries, checksummed migrations, and namespace backup/restore. Its final `npm run check` and real-browser concurrency/quota/recovery conformance remain outstanding. PostgreSQL follows as a separate provider slice.
+Wave H now has first-party SQLite, IndexedDB, and PostgreSQL adapters under opt-in package subpaths. This branch adds the PostgreSQL pool-injected provider with SERIALIZABLE write transactions, retryable concurrency conflicts, advisory-locked migrations, the full Journal/General Ledger/Period/Wave E/F repository surface, and checksummed namespace backup/atomic restore. The remaining work is to run the final local package checks, exercise the PostgreSQL integration suite against real server versions and pool settings, and complete independent-connection/tab, crash/restart, and backup/recovery conformance across all providers.
 
 The conformance suite must verify the actual provider boundary, including concurrent independent adapter instances, atomic posting and reversal, book-scoped idempotency, optimistic snapshots, period-close enforcement, stable cursors, projection replacement/rebuild, snapshot replay/conflict behavior, ordered checksummed migrations, consistent backup, checksum validation, restore, and recovery. A mock, in-memory test double, or capability declaration is not provider conformance evidence.
 

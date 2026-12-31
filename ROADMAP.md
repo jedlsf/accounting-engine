@@ -1,7 +1,7 @@
 # Accounting Engine Roadmap
 
-> **Current baseline:** `main` includes Wave H PR #23 at `821033cd05c656822100221e7bd7734b860801515ed996b7a3aecd45d3633205` (31 December 2026).
-> **Status:** Waves A–G are merged as scoped. Wave H now includes a first-party SQLite AccountingPersistenceAdapter. SQLite now includes checksummed logical namespace backup and atomic restore; IndexedDB, PostgreSQL, and full durable-provider conformance remain open.
+> **Current baseline:** `main` includes Wave H PR #25 at `66c30c460e0b96829f70bd6b8c4b623bd97c2fcc7369c32fd3a1b3099bb524e0` (31 December 2026).
+> **Status:** Waves A–G are merged as scoped. Wave H now includes first-party SQLite and IndexedDB AccountingPersistenceAdapters with checksummed namespace backup/restore. This branch adds PostgreSQL. Full provider conformance and deployment-specific recovery evidence remain open.
 > **Detailed source of truth:** [CHECKLIST.md](CHECKLIST.md) and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 This is a milestone roadmap, not a dated delivery commitment. Merge status, software verification, durable-provider conformance, and qualified professional review are separate states.
@@ -26,7 +26,7 @@ This is a milestone roadmap, not a dated delivery commitment. Merge status, soft
 | 13. Specialist and global packs | Fund, nonprofit, cooperative, public sector, sector-specific and other local frameworks | Versioned specialist coverage | Partial fund/sector prototypes; specialist treatments remain open |
 | 14. Reporting, audit and reconciliation | Notes/coverage assessment, audit evidence, unified reconciliation, MIS and artifact manifests | Reproducible reporting/control snapshots with explicit evidence and assurance boundaries | Wave E SDK foundation implemented: source-versioned reconciliation, caller-set disclosure assessment, Audit Support, MIS, and report-artifact manifests; external integration, authority catalogues, rendering, durable providers and professional assurance remain open |
 | 15. Jurisdiction, packs and accounting actuals | Hierarchical jurisdiction registry, exact-version pack selection, source-backed applicability, conformance evidence, actuals consumer contract | Reproducible exact-version source and rule lineage, fail-closed decisions, fixture assessment and downstream actuals scope contract | SDK foundations added in Wave F PR: source registry, applicability evaluator, fixture conformance, PH metadata-only catalogue and in-memory persistence; qualified source activation, durable providers, and downstream bridge implementation remain open |
-| 16. Production and ecosystem readiness | Extensible BaseAdapter, provider implementations, security, migrations, observability, package verification | Verified durable persistence and supported integration surface | Wave G framework merged; Wave H SQLite adapter merged, SQLite recovery in progress, IndexedDB/PostgreSQL and conformance remain open |
+| 16. Production and ecosystem readiness | Extensible BaseAdapter, provider implementations, security, migrations, observability, package verification | Verified durable persistence and supported integration surface | Wave G framework merged; Wave H SQLite, IndexedDB, and PostgreSQL adapters are implemented behind opt-in subpaths; full provider conformance and recovery evidence remain open |
 
 ## Delivery waves
 
@@ -89,13 +89,13 @@ Wave G introduces an extensible, configurable persistence adapter framework and 
 
 Wave E `reporting` and Wave F `jurisdictionPacks` snapshot repositories default to isolated process-local in-memory adapters. A custom provider omitting either optional property receives a store-local fallback; those records are not durable unless the provider implements the corresponding repository contract.
 
-Wave G PR #20 adds the extensible adapter framework, CodeQL analysis, and packed-consumer export verification. Wave H PR #22/#23 adds the first-party SQLite persistence provider and Node.js binding. SQLite includes namespace-scoped checksummed logical backup and atomic restore. IndexedDB and PostgreSQL remain to be implemented; full cross-instance, multi-process, contention, backup/recovery and provider-conformance evidence remains required.
+Wave G PR #20 adds the extensible adapter framework, CodeQL analysis, and packed-consumer export verification. Wave H now includes first-party SQLite, IndexedDB, and PostgreSQL persistence providers behind opt-in subpaths, each with Journal, General Ledger, Period, Wave E/F snapshot repositories, and checksummed namespace backup/restore. SQLite uses Node's built-in binding, IndexedDB uses native browser/worker transactions, and PostgreSQL uses an application-injected pool with serializable write transactions and advisory-locked migrations. Full cross-instance, multi-process/tab, pool contention, backup/recovery, and provider-conformance evidence remains required.
 
 ## Recommended next implementation PR
 
-**Wave H — first-party IndexedDB AccountingPersistenceAdapter.**
+**Wave H — cross-provider conformance and recovery hardening.**
 
-SQLite's first-party AccountingPersistenceAdapter is merged. The current hardening slice adds namespace-scoped logical backup, migration-history validation, SHA-256 payload verification, and atomic namespace replacement on restore. Once that passes manual verification, the next provider should be IndexedDB for browser and worker runtimes, with native object-store transactions, cross-tab concurrency, the complete Journal/General Ledger/Period/Wave E/Wave F repository surface, and provider-specific recovery/conformance tests. PostgreSQL follows as a separate implementation.
+The first-party SQLite, IndexedDB, and PostgreSQL adapters are now represented by opt-in provider subpaths. The PostgreSQL slice uses a pool-injected transaction driver, SERIALIZABLE accounting writes, repeatable-read read-only snapshots, bounded retries for transaction conflicts, advisory-locked checksummed migrations, and atomic namespace restore. The next gate is evidence from the actual PostgreSQL server/pool configurations and a reusable conformance suite covering independent connections/tabs, transaction races, idempotency, crash/restart recovery, migrations, and backup/restore across all three providers.
 
 No adapter should be represented as production-ready based on interface compatibility or capability flags alone. Tests must run against the actual provider implementation. Automated CI expansion remains subject to the separately agreed delivery scope; this roadmap does not authorize adding workflow files to an implementation PR.
 
@@ -116,13 +116,15 @@ Use this document for milestone sequencing. Use [CHECKLIST.md](CHECKLIST.md) for
 
 ### Wave H — durable persistence providers and conformance
 
-**Status:** Wave H SQLite snapshot storage and the SQLite AccountingPersistenceAdapter are merged in PRs #22/#23. The SQLite recovery increment adds checksummed logical namespace backup and atomic restore. IndexedDB and PostgreSQL are still planned; the SQLite provider is not yet certified by the full durable-provider conformance suite.
+**Status:** Wave H now contains first-party SQLite and IndexedDB providers merged through PRs #22–#25; this branch adds the first-party PostgreSQL provider. All three expose opt-in subpaths and checksummed logical namespace backup/atomic restore. None is certified by the complete durable-provider conformance suite.
 
-Deliver three opt-in provider implementations within this repository/package:
+Wave H delivers three opt-in provider implementations within this repository/package:
 
 - **IndexedDB** for browser and worker runtimes, using native object-store transactions and cross-tab concurrency semantics.
 - **SQLite** for embedded and local deployments, using the native async transaction contract, checksummed migrations, accounting repositories, exact MajikMoney serialization, and namespace-scoped logical backup/restore.
-- **PostgreSQL** for server and managed relational deployments, using connection-scoped transactions, database-enforced uniqueness, safe retry behavior, and migration locking.
+- **PostgreSQL** for server and managed relational deployments, using an application-injected pool, connection-scoped SERIALIZABLE write transactions, database-enforced uniqueness, bounded retry behavior, transaction-scoped advisory migration locking, and namespace backup/restore.
+
+The PostgreSQL provider keeps `pg` optional and does not load a client from the package root or generic `/persistence` entrypoint. Its real-database integration suite is opt-in through explicit connection-string environment variables; driver tests run without a PostgreSQL service. The provider defaults `durable` and `crossProcessConcurrency` to false. Independent-pool contention, crash/restart, failover, and deployment-specific recovery still require real-environment verification.
 
 Each adapter extends `BaseAdapter`, implements the accounting-aware Journal, General Ledger, and Period repositories, and reuses the shared Wave E/F snapshot repositories where the provider transaction driver can meet their atomicity contract. Each adapter is exported only through an explicit opt-in subpath; provider clients are optional and must never load from the package root.
 
