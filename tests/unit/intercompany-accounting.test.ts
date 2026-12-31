@@ -339,6 +339,20 @@ describe("intercompany accounting", () => {
       currencyCode: "USD",
     });
     expect(matchIntercompanyBalances(left, wrongCurrency).status).toBe("currency-mismatch");
+
+    const wrongPeriodAndCurrency = makeBalance("ic:right:period-currency", {
+      ...rightScope,
+      accountingPeriod: shiftedPeriod,
+    }, {
+      counterpartyEntityId: leftScope.entityId,
+      kind: "payable",
+      balanceSide: "credit",
+      currencyCode: "USD",
+    });
+    const combined = matchIntercompanyBalances(left, wrongPeriodAndCurrency);
+    expect(combined.exceptions.map((item) => item.code)).toContain("period-mismatch");
+    expect(combined.exceptions.map((item) => item.code)).toContain("currency-mismatch");
+    expect(combined.varianceMinorUnits).toBeUndefined();
   });
 
   it("records reciprocal confirmations and exposes pending, confirmed, disputed, and mismatch states", () => {
