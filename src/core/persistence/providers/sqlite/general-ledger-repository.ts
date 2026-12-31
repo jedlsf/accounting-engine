@@ -19,6 +19,7 @@ import type {
 } from "../../types.js";
 import {
   AccountingPersistenceConflictError,
+  AccountingPersistenceCursorError,
   AccountingPersistenceValidationError,
 } from "../../errors.js";
 import type { SQLiteDatabase, SQLiteParameter, SQLiteTransaction } from "./database.js";
@@ -124,11 +125,27 @@ export class SQLiteGeneralLedgerRepository implements GeneralLedgerRepository {
   public async getPosting(bookId: LedgerBookId, id: LedgerPostingId): Promise<GeneralLedgerPosting | undefined> {
     await this.ensureInitialized();
     return this.database.transaction(async (transaction) => {
-      const row = await transaction.get<{ payload_json: string }>(
-        "SELECT payload_json FROM accounting_engine_general_ledger_postings WHERE namespace = ? AND book_id = ? AND journal_id = ? AND journal_line_id = ?",
+      const row = await transaction.get<{
+        readonly payload_json: string;
+        readonly book_id: string;
+        readonly journal_id: string;
+        readonly journal_line_id: string;
+      }>(
+        "SELECT payload_json, book_id, journal_id, journal_line_id FROM accounting_engine_general_ledger_postings WHERE namespace = ? AND book_id = ? AND journal_id = ? AND journal_line_id = ?",
         [this.namespace, bookId, id.journalId, id.journalLineId],
       );
-      return row === undefined ? undefined : cloneLedgerPosting(decodeSQLiteSnapshot(row.payload_json) as GeneralLedgerPosting);
+      if (row === undefined) return undefined;
+      const posting = decodeSQLiteSnapshot(row.payload_json) as GeneralLedgerPosting;
+      if (posting.bookId !== row.book_id || posting.journalId !== row.journal_id ||
+          posting.journalLineId !== row.journal_line_id ||
+          posting.id.journalId !== row.journal_id || posting.id.journalLineId !== row.journal_line_id) {
+        throw new AccountingPersistenceConflictError("SQLite General Ledger posting payload does not match its storage identity.", {
+          bookId,
+          journalId: id.journalId,
+          journalLineId: id.journalLineId,
+        });
+      }
+      return cloneLedgerPosting(posting);
     }, { mode: "deferred" });
   }
 
@@ -218,8 +235,18 @@ export class SQLiteGeneralLedgerRepository implements GeneralLedgerRepository {
       );
       const hasMore = rows.length > limit;
       const selected = rows.slice(0, limit);
-      const items = selected.map((row) =>
-        cloneLedgerPosting(decodeSQLiteSnapshot(row.payload_json) as GeneralLedgerPosting));
+      const items = selected.map((row) => {
+        const posting = decodeSQLiteSnapshot(row.payload_json) as GeneralLedgerPosting;
+        if (posting.accountingDate !== row.accounting_date || posting.journalId !== row.journal_id ||
+            posting.lineNumber !== row.line_number || posting.bookId !== filter.bookId) {
+          throw new AccountingPersistenceConflictError("SQLite General Ledger posting payload does not match its indexed query columns.", {
+            bookId: filter.bookId,
+            journalId: row.journal_id,
+            lineNumber: row.line_number,
+          });
+        }
+        return cloneLedgerPosting(posting);
+      });
       const last = selected[selected.length - 1];
       const nextCursor = hasMore && last !== undefined
         ? createSQLiteCursor(revision, signature, JSON.stringify({
@@ -409,6 +436,20 @@ function validateProjectionBatch(batch: PreparedGeneralLedgerProjectionBatch): v
       message: "A General Ledger projection batch must contain between 1 and 5,000 postings.",
     }]);
   }
+  const seen = new Set<string>();
+  const duplicate = batch.postings.find((posting) => {
+    const key = postingKey(posting);
+    if (seen.has(key)) return true;
+    seen.add(key);
+    return false;
+  });
+  if (duplicate !== undefined) {
+    throw new AccountingPersistenceConflictError("A General Ledger projection batch contains duplicate source posting identities.", {
+      bookId: batch.bookId,
+      journalId: duplicate.journalId,
+      journalLineId: duplicate.journalLineId,
+    });
+  }
   const invalid = batch.postings.find((posting) =>
     !isValidLedgerPosting(posting, batch.bookId, batch.id) ||
     posting.sourceJournalRequestFingerprint !== batch.sourceJournalRequestFingerprint);
@@ -525,7 +566,7 @@ function parsePostingCursor(value: string): {
   try {
     parsed = JSON.parse(value) as unknown;
   } catch {
-    throw new AccountingPersistenceConflictError("General Ledger query cursor contains an invalid sort key.");
+    throw new AccountingPersistenceCursorError("General Ledger query cursor contains an invalid sort key.");
   }
   if (parsed === null || typeof parsed !== "object" ||
       typeof (parsed as Record<string, unknown>).accountingDate !== "string" ||
