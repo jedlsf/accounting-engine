@@ -8,15 +8,15 @@ export const INDEXEDDB_MIGRATION_ID = "0001-indexeddb-accounting-schema-v1";
  */
 export const INDEXEDDB_SCHEMA_DEFINITION = [
   "migrations|keyPath=version",
-  "snapshots|keyPath=namespace,collection,snapshotId,version|indexes=byIdentity,byNamespace",
-  "domainSnapshots|keyPath=namespace,collection,scopeId,recordId,version|indexes=byIdentity,byScope,byNamespace",
-  "domainHeads|keyPath=namespace,collection,scopeId,recordId|indexes=byScope,byJournalQuery,byNamespace",
-  "revisions|keyPath=namespace,collection,scopeId|indexes=byNamespace",
-  "batchRecords|keyPath=namespace,collection,scopeId,idempotencyKey|indexes=byScope,byBatchId,byNamespace",
-  "generalLedgerPostings|keyPath=namespace,bookId,journalId,journalLineId|indexes=byBookDate,byBookAccountDate,byNamespace",
+  "snapshots|keyPath=[namespace,collection,snapshotId,version]|byIdentity=[namespace,collection,snapshotId,version];unique=true|byNamespace=namespace",
+  "domainSnapshots|keyPath=[namespace,collection,scopeId,recordId,version]|byIdentity=[namespace,collection,scopeId,recordId,version];unique=true|byScope=[namespace,collection,scopeId,recordId,version]|byNamespace=namespace",
+  "domainHeads|keyPath=[namespace,collection,scopeId,recordId]|byScope=[namespace,collection,scopeId,recordId]|byJournalQuery=[namespace,collection,scopeId,status,accountingPeriodId,accountingDate,recordId]|byNamespace=namespace",
+  "revisions|keyPath=[namespace,collection,scopeId]|byNamespace=namespace",
+  "batchRecords|keyPath=[namespace,collection,scopeId,idempotencyKey]|byScope=[namespace,collection,scopeId]|byBatchId=[namespace,collection,scopeId,batchId];unique=true|byNamespace=namespace",
+  "generalLedgerPostings|keyPath=[namespace,bookId,journalId,journalLineId]|byBookDate=[namespace,bookId,accountingDate,journalId,lineNumber]|byBookAccountDate=[namespace,bookId,accountId,accountingDate,journalId,lineNumber]|byNamespace=namespace",
 ].join("\n");
 /** SHA-256 of the UTF-8 canonical INDEXEDDB_SCHEMA_DEFINITION above. */
-export const INDEXEDDB_MIGRATION_CHECKSUM = "ca888ef70dc1271bd8b86e9b8fbd4dca58501317ce3833fcea8f776d4b8f535a";
+export const INDEXEDDB_MIGRATION_CHECKSUM = "e0ceb82793b58cea1199a8e9aeb215db2b2949785108b8e20a28c66a817df7f9";
 
 /** Object-store names owned by the IndexedDB provider. */
 export const INDEXEDDB_STORES = Object.freeze({
