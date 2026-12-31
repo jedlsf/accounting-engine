@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` at `792647b8d1c8b9859dacd445a0cbc6b023fc50c5fb3445c19e91cd9a5cba4f8a` (30 December 2026). This is the current source of truth for implementation, verification, integration, and release acceptance. Merge status, software verification, durable-provider conformance, and professional review are separate states.
+> **Baseline:** `main` includes Wave E PR #18 at `89619031b4159d831cfd888a0ff2fa02d5c9c63b31efdab40159a9b512fe7a59` (31 December 2026). This is the current source of truth for implementation, verification, integration, and release acceptance. Merge status, software verification, durable-provider conformance, and professional review are separate states.
 
 ## 1. Current progress snapshot
 
@@ -11,15 +11,23 @@
 - [x] **Wave C — subledgers and management accounting (Milestones 7–9):** AR/AP open items/allocations/aging, cash statement import/matching, fixed-asset and inventory records/schedules, revenue/expense schedules, and ledger-derived management/cost/project views.
 - [x] **Wave D — specialist prototypes merged (Milestones 10–13):** selected FX/lease helpers, reciprocal intercompany matching, fund/industry measurement foundations, selected tax/government evidence, limited consolidation projection, and framework/regulatory metadata. These remain internal prototypes, not complete or supported public accounting treatments.
 - [x] **Wave E — initial reporting foundations:** Notes and Disclosures assembly (PR #13), Audit Support evidence registers, Accounting Actuals read model, and MIS composition of actuals with explicitly sourced external series.
-- [x] **Wave F — initial jurisdiction/actuals foundations:** effective-dated jurisdiction definitions/relationships, exact-version pack manifests/selection, and revision-pinned Accounting Actuals that rejects incomplete or mismatched journal/ledger history.
+- [x] **Wave F — source-backed SDK foundations (consolidated PR in progress):** exact-version authority registry, declarative fail-closed applicability evaluation, fixture-based conformance contracts, 17 metadata-only Philippine pack blueprints across distinct regulator/industry overlays, Wave F snapshot persistence, and a documented downstream Accounting Actuals consumer contract. No Philippine pack is selectable as professionally approved legal applicability; source currentness and qualified review remain outstanding.
 
 ### Remaining delivery
 
 - [ ] Complete and split Wave D prototypes into bounded domain modules with full contracts, tests, source/effective-date evidence, and qualified review.
 - [x] Deliver Wave E SDK foundations: unified source-versioned Reconciliation; built-in normalizers for existing accounting domains; a caller-maintained disclosure coverage assessment; persisted-in-memory reporting snapshots; and immutable report-artifact manifests.
 - [ ] Complete Wave E external integrations, authoritative requirement catalogues, durable-provider persistence, file rendering/storage, and professional review before making framework/assurance claims.
-- [ ] Complete Wave F source-backed applicability/conformance and downstream consumer integration. A Budget Engine bridge belongs downstream, not in Accounting Engine.
-- [ ] Complete Wave G durable persistence, in-package first-party adapters, automated CI/security, migrations, recovery, and release evidence.
+- [x] Add source registry, exact source versions, official-host validation, explicit date posture, amendment/supersession links, currentness assertions, reviewer evidence, and limitations.
+- [x] Add exact pack/version and jurisdiction/version applicability rule-set contracts with declared facts, bounded predicates, explicit effective windows, and case-specific review.
+- [x] Fail closed for stale or out-of-scope authority sources, missing/unverified/undeclared facts, contradictory rule matches, and absent/rejected decision review.
+- [x] Add external-runner conformance suite/observation comparison with passed/failed/not-run states and fixture-set-only claim boundaries.
+- [x] Add a Philippine authority-source discovery register and separate SEC, BSP, IC insurer/HMO, CDA, COA NGA/LGU/IPSAS-PAG, and BIR books/CAS/e-invoice metadata-only pack blueprints.
+- [x] Add process-local jurisdiction/pack repositories using the immutable version/replay semantics from Wave E.
+- [x] Document Accounting Actuals consumer acceptance and one-way Budget Engine dependency; actual bridge implementation remains downstream-owned.
+- [ ] Revalidate sources and obtain qualified source-owner/professional approval for any rule set before making a definitive legal/accounting applicability claim.
+- [ ] Implement and test any actual Accounting Actuals bridge in Budget Engine or consuming-application composition; do not add it to this repository.
+- [ ] Complete Wave G durable persistence for Wave E and Wave F repositories, in-package first-party adapters, automated CI/security, migrations, recovery, and release evidence.
 
 ## 2. Cross-cutting invariants
 
@@ -152,10 +160,13 @@
 - [x] Multi-valued, effective-dated subject/jurisdiction relationships.
 - [x] Exact-version pack manifests and selection with jurisdiction, entity class, period, and API-version compatibility.
 - [x] Revision-pinned Accounting Actuals reader that verifies journal history against the GL projection and rejects incomplete/mismatched history.
-- [ ] Add source-backed applicability evaluation only with explicit authority, jurisdiction, entity class, effective dates, and professional review.
-- [ ] Add conformance contracts/fixtures for each implemented framework, adoption, regulatory, recordkeeping, industry, and reporting/export pack.
+- [x] Add fail-closed applicability evaluation against explicit authority versions, jurisdiction, entity class, effective dates, verified facts, and separately recorded professional review.
+- [x] Add conformance suite and observation contracts that distinguish passed, failed, and not-run fixtures without claiming regulator accreditation.
+- [x] Add a Philippine metadata-only discovery catalogue with separate framework, SEC, BSP, IC, CDA, COA, and BIR overlays; bundled source records remain `revalidation-required`.
+- [ ] Add qualified source-owner review and executable professionally-approved rule sets for each pack that claims applicability or accounting behavior.
 - [ ] Demonstrate Accounting Actuals through a downstream Budget Engine adapter or consuming-application composition. Do not add Budget dependencies/callbacks here.
-- [ ] Expand persistence beyond journals, GL, and period controls as aggregate lifecycle, immutability, query, replay, and rebuild semantics are defined.
+- [x] Add in-memory persistence repositories for jurisdiction registry snapshots, pack manifests, authority-source registries, applicability rules/assessments, and conformance suites/assessments.
+- [ ] Implement durable provider persistence for Wave F with real database transaction, concurrency, replay, isolation, migration, backup, and recovery evidence.
 
 ## 9. Wave G — production and ecosystem readiness
 
@@ -172,25 +183,26 @@
 
 - [x] Current main checklist marks `npm run check` and packed-tarball consumer verification complete.
 - [x] Latest main commit has a successful Socket Security project report.
-- [ ] Re-run `npm ci`, `npm run check`, and packed-tarball root/subpath imports on each final implementation PR head.
+- [ ] Re-run `npm ci`, `npm run check`, and packed-tarball root/subpath imports on the final Wave F PR head; no Wave F local npm checks or GitHub Actions runs have been recorded yet.
 - [ ] Add GitHub Actions so checks are repeatable and required; conventional workflow files are currently absent.
 - [ ] Retain durable-provider/concurrency evidence separately from in-memory tests.
 - [ ] Retain source/professional-review evidence separately from software test results.
 
 ## 11. Recommended next implementation PR
 
-**Wave F — source-backed jurisdiction and Accounting Pack applicability/conformance.**
+**Wave G — durable persistence, CI/security, migrations and production evidence.**
 
-Build on the exact-version jurisdiction/pack registry and the new caller-maintained disclosure assessment. Start with a bounded Philippine framework/overlay scope that records the primary authority, source edition/version, entity class, exact framework/basis versions, jurisdiction relationships, adoption posture, effective windows, explicit exclusions, and conformance fixtures. Keep SEC, BSP, Insurance Commission, CDA, COA/IPSAS-PAG and BIR recordkeeping/tax obligations separate.
+Wave F now adds the source registry, exact-version declarative applicability evaluator, external-runner conformance comparison, Philippine metadata-only catalogue, Wave F in-memory persistence, and downstream actuals consumer contract. The next step is productionization: restore repeatable CI and run `npm ci`, typecheck, tests, build, package/tarball validation, and public-subpath import tests against the final PR head. Then establish provider conformance, durable transactions/concurrency, migration/recovery, and security/dependency automation.
 
-Do not infer legal applicability from address, currency, locale, or entity label. Each implemented rule needs current authoritative-source validation, adversarial effective-date/entity-scope tests, and qualified professional review. The Budget Engine actuals bridge remains downstream-owned.
+Qualified reviewers must still revalidate each authority source and approve exact executable rule sets before a pack can return a definitive applicability result. The 17 Philippine blueprints are intentionally not selectable rule-bearing manifests. Any actual Budget Engine bridge remains downstream-owned.
 
-**Why this is next:** Wave E now provides the report, evidence, reconciliation and explicit-coverage primitives that a source-backed pack can consume without mixing up metadata selection and legal/accounting applicability.
+**Why this is next:** Wave F establishes the source and decision contracts. Wave G must prove operational persistence, security, packaging, and repeatable verification in supported environments.
 
 ## 12. Pull request completion gate
 
 - [ ] Scope is a coherent, independently testable vertical slice.
 - [ ] Tests cover normal, boundary, invalid, adversarial, replay, and incomplete-history cases.
+- [ ] Source register contents, currentness assertions, effective-date semantics, entity eligibility, and legal applicability have qualified source-owner/professional review before any pack is advertised as authoritative.
 - [ ] Typecheck, full tests, build, architecture checks, and packed-consumer checks pass on the final PR head.
 - [ ] Public API, exports, README, API Reference, domain map, roadmap, checklist, and architecture decisions agree.
 - [ ] No unsupported framework, regulatory, audit, or production-readiness claim is introduced.
