@@ -55,7 +55,7 @@ Snapshots use a bounded JSON representation that explicitly encodes \`MajikMoney
 
 ## Capabilities and limitations
 
-The provider declares native transaction support and schema migration support. It deliberately leaves \`crossProcessConcurrency\` false until multi-tab conformance evidence is recorded. \`backupRestore\` is false; callers must use application/browser export mechanisms until a provider-owned consistent logical backup and verified restore is implemented.
+The provider declares native transaction, schema migration, and checksummed logical namespace backup/restore support. It deliberately leaves \`crossProcessConcurrency\` false until multi-tab conformance evidence is recorded. The \`durable\` capability defaults to false because browser storage can be cleared or evicted.
 
 This provider does not currently guarantee:
 
