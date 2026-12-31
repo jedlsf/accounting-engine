@@ -74,7 +74,7 @@ export function findAuthoritySource(
 
 /** Validates one official source record independently of registry relationship checks. */
 export function validateAuthoritySourceRecord(
-  record: AuthoritySourceRecord,
+  record: unknown,
 ): readonly AccountingValidationIssue[] {
   const issues: AccountingValidationIssue[] = [];
   validateAuthoritySourceRecordInner(record, "record", issues);
@@ -82,11 +82,16 @@ export function validateAuthoritySourceRecord(
 }
 
 function validateAuthoritySourceRecordInner(
-  record: AuthoritySourceRecord,
+  value: unknown,
   path: string,
   issues: AccountingValidationIssue[],
 ): void {
-  if (!isAccountingIdentifier(record.id)) add(issues, "invalid-format", path + ".id", "Authority source identifier is malformed.");
+  if (!isRecord(value)) {
+    add(issues, "required", path, "Authority source record must be an object.");
+    return;
+  }
+  const record = value;
+  if (typeof record.id !== "string" || !isAccountingIdentifier(record.id)) add(issues, "invalid-format", path + ".id", "Authority source identifier is malformed.");
   if (!isPositiveSafeInteger(record.version)) add(issues, "out-of-range", path + ".version", "Authority source version must be positive.");
   if (!isNonEmptyString(record.authorityCode, 64)) add(issues, "required", path + ".authorityCode", "Authority code is required.");
   if (!isNonEmptyString(record.authorityName, 256)) add(issues, "required", path + ".authorityName", "Authority name is required.");
@@ -175,16 +180,20 @@ function validateAuthoritySourceRecordInner(
 }
 
 function validateRecordAtPath(
-  record: AuthoritySourceRecord,
+  record: unknown,
   path: string,
   issues: AccountingValidationIssue[],
 ): void {
   validateAuthoritySourceRecordInner(record, path, issues);
 }
 
-function validateOfficialUrl(urlValue: string, authorityHost: string, path: string, issues: AccountingValidationIssue[]): void {
-  if (!isNonEmptyString(urlValue, AUTHORITY_SOURCE_LIMITS.maxUrlLength)) {
+function validateOfficialUrl(urlValue: unknown, authorityHost: unknown, path: string, issues: AccountingValidationIssue[]): void {
+  if (typeof urlValue !== "string" || !isNonEmptyString(urlValue, AUTHORITY_SOURCE_LIMITS.maxUrlLength)) {
     add(issues, "required", path, "Official source URL is required and bounded.");
+    return;
+  }
+  if (typeof authorityHost !== "string" || !isNonEmptyString(authorityHost, 253) || !/^[a-z0-9.-]+$/.test(authorityHost)) {
+    add(issues, "invalid-format", path, "A valid declared authority host is required to validate the official URL.");
     return;
   }
   try {
@@ -206,29 +215,29 @@ function validateOptionalDate(value: unknown, path: string, issues: AccountingVa
   }
 }
 
-function validateActor(value: AccountingActorReference, path: string, issues: AccountingValidationIssue[]): void {
-  if (value === undefined || value === null || typeof value !== "object" ||
-      !isNonEmptyString(value.id, 128) ||
-      !["user", "system", "service", "integration"].includes(value.kind)) {
+function validateActor(value: unknown, path: string, issues: AccountingValidationIssue[]): void {
+  if (!isRecord(value) || typeof value.id !== "string" || !isNonEmptyString(value.id, 128) ||
+      typeof value.kind !== "string" || !["user", "system", "service", "integration"].includes(value.kind)) {
     add(issues, "invalid-value", path, "A valid source-review actor reference is required.");
   }
 }
 
-function validateAudit(value: AccountingAuditMetadata, path: string, issues: AccountingValidationIssue[]): void {
-  if (value === undefined || value === null || typeof value !== "object") {
+function validateAudit(value: unknown, path: string, issues: AccountingValidationIssue[]): void {
+  if (!isRecord(value)) {
     add(issues, "required", path, "Audit metadata is required.");
     return;
   }
-  if (!isValidAccountingInstant(value.createdAt)) add(issues, "invalid-format", path + ".createdAt", "Audit timestamp is invalid.");
+  if (typeof value.createdAt !== "string" || !isValidAccountingInstant(value.createdAt)) add(issues, "invalid-format", path + ".createdAt", "Audit timestamp is invalid.");
   validateActor(value.createdBy, path + ".createdBy", issues);
   if (!isValidSourceReference(value.source)) add(issues, "invalid-value", path + ".source", "Audit source reference is invalid.");
 }
 
-function isValidSourceReference(value: AccountingSourceReference): boolean {
-  return value !== undefined && value !== null && typeof value === "object" &&
-    isNonEmptyString(value.system, 128) && isNonEmptyString(value.type, 128) &&
-    isNonEmptyString(value.identifier, 256) &&
-    (value.version === undefined || isNonEmptyString(value.version, 128));
+function isValidSourceReference(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return typeof value.system === "string" && isNonEmptyString(value.system, 128) &&
+    typeof value.type === "string" && isNonEmptyString(value.type, 128) &&
+    typeof value.identifier === "string" && isNonEmptyString(value.identifier, 256) &&
+    (value.version === undefined || (typeof value.version === "string" && isNonEmptyString(value.version, 128)));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
