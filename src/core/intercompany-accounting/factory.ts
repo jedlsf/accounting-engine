@@ -815,7 +815,7 @@ export function validateIntercompanyLedgerSnapshot(
   return Object.freeze(issues);
 }
 
-function sameImportedBalance(left: IntercompanyBalanceSnapshot, right: IntercompanyBalanceSnapshot): boolean {
+function sameBalanceBase(left: IntercompanyBalanceSnapshot, right: IntercompanyBalanceSnapshot): boolean {
   return left.id === right.id &&
     left.transactionReference === right.transactionReference &&
     left.entityId === right.entityId &&
@@ -831,12 +831,17 @@ function sameImportedBalance(left: IntercompanyBalanceSnapshot, right: Intercomp
     left.asOfDate === right.asOfDate &&
     left.originalAmount.currency.code === right.originalAmount.currency.code &&
     left.originalAmount.toMinorBigInt() === right.originalAmount.toMinorBigInt() &&
-    left.outstandingAmount.currency.code === right.outstandingAmount.currency.code &&
-    left.outstandingAmount.toMinorBigInt() === right.outstandingAmount.toMinorBigInt() &&
     sameProvenance(left.sourceReference, right.sourceReference) &&
     sameJournalLink(left.journalLink, right.journalLink) &&
     left.policy.id === right.policy.id &&
-    left.policy.version === right.policy.version &&
+    left.policy.version === right.policy.version;
+}
+
+function sameImportedBalance(left: IntercompanyBalanceSnapshot, right: IntercompanyBalanceSnapshot): boolean {
+  return sameBalanceBase(left, right) &&
+    left.version === right.version &&
+    left.outstandingAmount.currency.code === right.outstandingAmount.currency.code &&
+    left.outstandingAmount.toMinorBigInt() === right.outstandingAmount.toMinorBigInt() &&
     left.settlements.length === right.settlements.length &&
     left.settlements.every((item, index) => {
       const candidate = right.settlements[index];
@@ -845,6 +850,24 @@ function sameImportedBalance(left: IntercompanyBalanceSnapshot, right: Intercomp
     left.confirmations.length === right.confirmations.length &&
     left.confirmations.every((item, index) => {
       const candidate = right.confirmations[index];
+      return candidate !== undefined && sameConfirmation(item, candidate);
+    });
+}
+
+function isAppendOnlyBalanceUpdate(
+  previous: IntercompanyBalanceSnapshot,
+  next: IntercompanyBalanceSnapshot,
+): boolean {
+  return sameBalanceBase(previous, next) &&
+    next.version > previous.version &&
+    next.settlements.length >= previous.settlements.length &&
+    previous.settlements.every((item, index) => {
+      const candidate = next.settlements[index];
+      return candidate !== undefined && sameSettlement(item, candidate);
+    }) &&
+    next.confirmations.length >= previous.confirmations.length &&
+    previous.confirmations.every((item, index) => {
+      const candidate = next.confirmations[index];
       return candidate !== undefined && sameConfirmation(item, candidate);
     });
 }
@@ -872,12 +895,41 @@ export function recordIntercompanyBalance(
       message: "Balance must match the ledger entity, book, basis and exact accounting period.",
     }]);
   }
-  const existing = ledger.balances.find((item) => item.id === balance.id);
-  if (existing !== undefined) {
-    if (sameImportedBalance(existing, balance)) return Object.freeze({ ledger: cloneLedger(ledger), outcome: "replayed" });
-    throw new AccountingConflictError("Intercompany balance ID was reused with different source content.", {
-      ledgerId: ledger.id,
-      balanceId: balance.id,
+  const existingIndex = ledger.balances.findIndex((item) => item.id === balance.id);
+  if (existingIndex >= 0) {
+    const existing = ledger.balances[existingIndex];
+    if (existing === undefined) {
+      throw new IntercompanyAccountingValidationError([{
+        code: "missing-reference",
+        path: "ledger.balances[" + existingIndex + "]",
+        message: "Existing ledger balance could not be resolved.",
+      }]);
+    }
+    if (sameImportedBalance(existing, balance)) {
+      return Object.freeze({ ledger: cloneLedger(ledger), outcome: "replayed" });
+    }
+    if (!isAppendOnlyBalanceUpdate(existing, balance)) {
+      throw new AccountingConflictError("Intercompany balance ID was reused with altered source data or non-append-only history.", {
+        ledgerId: ledger.id,
+        balanceId: balance.id,
+      });
+    }
+    if (ledger.version >= Number.MAX_SAFE_INTEGER) {
+      throw new IntercompanyAccountingValidationError([{
+        code: "out-of-range",
+        path: "version",
+        message: "Intercompany ledger version cannot be incremented safely.",
+      }]);
+    }
+    const balances = ledger.balances.map((item, index) =>
+      index === existingIndex ? cloneBalance(balance) : cloneBalance(item));
+    return Object.freeze({
+      ledger: Object.freeze({
+        ...cloneLedger(ledger),
+        balances: Object.freeze(balances),
+        version: ledger.version + 1,
+      }),
+      outcome: "updated",
     });
   }
   if (ledger.balances.some((item) => item.sourceReference.eventId === balance.sourceReference.eventId)) {
