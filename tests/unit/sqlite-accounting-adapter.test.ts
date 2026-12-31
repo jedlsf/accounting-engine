@@ -442,6 +442,15 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
       })).rejects.toThrow();
       expect(await targetStore.journals.getJournal(targetFixture.context.ledgerBook.id, targetOnly.id)).toBeDefined();
 
+      // Force a write failure after the restore has begun deleting/replacing namespace rows.
+      await targetDatabase.exec(
+        "CREATE TRIGGER reject_backup_restore BEFORE INSERT ON accounting_engine_domain_snapshots BEGIN SELECT RAISE(ABORT, 'injected restore failure'); END",
+      );
+      await expect(targetAdapter.restoreBackup(backup)).rejects.toThrow("injected restore failure");
+      await targetDatabase.exec("DROP TRIGGER reject_backup_restore");
+      expect(await targetStore.journals.getJournal(targetFixture.context.ledgerBook.id, targetOnly.id)).toBeDefined();
+      expect(await targetStore.journals.getJournal(sourceFixture.context.ledgerBook.id, posted.id)).toBeUndefined();
+
       await targetAdapter.restoreBackup(backup);
 
       const restoredJournal = await targetStore.journals.getJournal(
