@@ -712,3 +712,15 @@ The `persistence` entrypoint exposes the reusable provider extension framework:
 - `AbstractAccountingPersistenceAdapter` remains available for existing custom adapters but is deprecated for new implementations.
 
 Concrete IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase and MongoDB adapters are not advertised by this framework layer. Each must implement the three accounting repositories with its own transaction/query primitives and pass provider-specific integration/conformance tests before being described as supported or production-ready.
+
+
+## Wave H — SQLite persistence foundation
+
+Import the initial SQLite snapshot-storage foundation from `@thezelijah/accounting-engine/persistence/sqlite`.
+
+- `SQLiteDatabase`, `SQLiteTransaction`, and `SQLiteTransactionMode` define the async, application-supplied SQLite connection boundary.
+- `SQLitePersistenceSnapshotStorageDriver` implements the shared `PersistenceSnapshotStorageDriver` used by `BaseSnapshotRepository<T>`.
+- `applySQLiteMigrations`, `SQLiteMigration`, and `calculateSQLiteMigrationChecksum` expose ordered checksummed migrations.
+- `encodeSQLiteSnapshot` and `decodeSQLiteSnapshot` preserve MajikMoney currency and exact minor-unit strings.
+
+This is an initial Wave H provider foundation only. It does not implement `JournalRepository`, `GeneralLedgerRepository`, or `AccountingPeriodRepository`, and therefore is not a complete `SQLiteAdapter` or durable `AccountingStore` provider. The core `/persistence` entrypoint does not eagerly import the opt-in SQLite subpath.

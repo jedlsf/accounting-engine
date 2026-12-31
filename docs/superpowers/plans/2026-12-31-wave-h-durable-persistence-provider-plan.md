@@ -1,23 +1,23 @@
 # Wave H Implementation Plan — Durable Persistence Providers
 
-**Status:** Planned; implementation tasks are not complete  
+**Status:** In progress; this PR introduces the first SQLite snapshot-storage foundation. Full accounting repositories and provider conformance remain open.  
 **Design:** [Wave H Durable Persistence Providers and Conformance](../specs/2026-12-31-wave-h-durable-persistence-provider-design.md)
 
 ## Phase 0 — baseline and compatibility
 
-- [ ] Rebase from the latest `main` after Wave G PR #20.
-- [ ] Capture the current public export map, repository contracts, supported Node matrix, and package verification behavior.
-- [ ] Confirm the selected IndexedDB, SQLite, and PostgreSQL client APIs and exact supported versions before adding dependencies.
-- [ ] Verify exact MajikMoney serialization/rehydration APIs and define versioned persistent encodings.
-- [ ] Add the conventional `.github/workflows/ci.yml` Node matrix; preserve CodeQL separately.
+- [x] Rebase from the latest `main` after merged Wave H planning PR #21.
+- [x] Capture the current public export map, repository contracts, supported Node matrix, and package verification behavior.
+- [ ] Confirm concrete IndexedDB, SQLite, and PostgreSQL client packages and exact supported versions before adding dependencies; this PR defines a driver-neutral SQLite connection boundary without adding a native client dependency.
+- [x] Verify MajikMoney's public `toJSON()` / `parseFromJSON()` contract and preserve exact minor-unit string serialization.
+- [ ] Add CI workflows. CI is intentionally deferred; maintainers run manual local verification.
 
 ## Phase 1 — shared provider foundation
 
-- [ ] Define shared key, record, transaction, revision, and migration contracts without weakening `BaseAdapter`.
-- [ ] Define namespace-aware logical schema and deterministic record serialization.
-- [ ] Add ordered migration metadata, checksum calculation, lock acquisition, drift detection, and interrupted-run recovery.
+- [x] Define the initial async SQLite connection/transaction boundary without weakening `BaseAdapter`.
+- [x] Define a namespace-aware snapshot schema and JSON codec with exact MajikMoney rehydration.
+- [x] Add ordered snapshot-schema migration metadata, SHA-256 checksums, IMMEDIATE transaction locking, and migration checksum-drift detection.
 - [ ] Add portable backup payload canonicalization, SHA-256 validation, staged restore, and recovery errors.
-- [ ] Keep optional database clients out of required dependencies and generic entrypoints.
+- [x] Keep optional SQLite clients out of required dependencies and keep the provider out of generic entrypoints.
 
 ## Phase 2 — IndexedDB provider
 
@@ -30,11 +30,11 @@
 
 ## Phase 3 — SQLite provider
 
-- [ ] Select and pin the SQLite runtime/driver based on supported Node versions and installation constraints.
-- [ ] Implement normalized schema, uniqueness constraints, indexes, foreign keys, and ordered checksummed migrations.
-- [ ] Implement transaction-safe Journal, General Ledger, Period, Wave E, and Wave F repositories.
+- [ ] Select and pin a concrete SQLite runtime/driver based on supported Node versions and installation constraints; this PR provides only the injectable connection contract.
+- [x] Implement the initial namespace-aware snapshot schema, primary-key uniqueness, latest-version index, and ordered checksummed snapshot migration.
+- [ ] Implement transaction-safe Journal, General Ledger, and Period repositories; this PR only implements Wave E/F snapshot storage.
 - [ ] Implement consistent backup/restore and bounded busy/locked retry behavior.
-- [ ] Add separate-connection race, restart, rollback, migration, backup, restore, and corruption tests.
+- [ ] Add real separate-connection race, restart, migration, backup, restore, and corruption tests; this PR adds unit coverage using a transactional fake only.
 - [ ] Export through `/persistence/sqlite` only.
 
 ## Phase 4 — PostgreSQL provider
@@ -53,7 +53,7 @@
 - [ ] Add concurrent adapter-instance tests, failure injection, restart/recovery, and provider-specific test services.
 - [ ] Extend packed-consumer validation to every provider subpath without importing optional clients from root.
 - [ ] Verify package files, types, exports, optional dependencies, and installation guides.
-- [ ] Run `npm ci`, `npm run check`, provider integration suites, and packed-consumer checks on the final commit.
+- [ ] Run `npm ci`, `npm run check`, provider integration suites, and packed-consumer checks manually on the final commit. CI workflows are intentionally out of scope.
 - [ ] Record exact runtime/provider versions and CI run URLs.
 
 ## Phase 6 — documentation and acceptance
@@ -71,5 +71,5 @@
 - [ ] Wave E/F snapshot persistence passes sequential/replay/conflict/rollback tests.
 - [ ] Migrations are checksummed and concurrency-safe; backup and restore are verified against corruption and restart.
 - [ ] Optional provider dependencies remain isolated from root imports.
-- [ ] CI, CodeQL, full tests, build, and packed-consumer imports pass on final head.
+- [ ] Manual full tests, typecheck, build, and packed-consumer imports pass on final head. No new CI workflows are required for this wave.
 - [ ] Documentation contains no unsupported durability or production-readiness claims.

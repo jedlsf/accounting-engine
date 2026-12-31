@@ -180,6 +180,21 @@
 
 Wave G is complete as an adapter-framework milestone. It does not establish durable storage, cross-process guarantees, or production readiness for any database provider.
 
+### Wave H implementation progress — current PR
+
+- [x] Add an opt-in SQLite connection/transaction contract with an explicit provider-native IMMEDIATE transaction requirement.
+- [x] Add an initial namespace-scoped Wave E/F snapshot schema with primary-key uniqueness and a latest-version index.
+- [x] Add ordered, checksummed snapshot migrations and reject identifier/checksum drift.
+- [x] Add exact MajikMoney JSON serialization and rehydration using minor-unit strings.
+- [x] Add a SQLite snapshot driver over the existing `PersistenceSnapshotStorageDriver` contract.
+- [ ] Implement SQLite Journal, General Ledger, and Period repositories and a composite `SQLiteAdapter`.
+- [ ] Implement a concrete SQLite runtime binding, backup/restore, and real-database conformance.
+- [ ] Implement PostgreSQL and IndexedDB providers.
+- [ ] Manually run typecheck, full tests, build, packed-consumer checks, and real-provider integration tests before merging. New CI workflows are intentionally out of scope.
+
+This is a partial provider foundation. It does not establish complete SQLite Accounting Store support or provider-wide durability/conformance.
+
+
 ## 10. Current verification record
 
 - [x] GitHub Actions `npm ci` and `npm run check` passed on Node 22.12.0, 24.x, and 26.x for PR #20 head `c4f27a7` ([CI run](https://github.com/jedlsf/accounting-engine/actions/runs/52949608753)).
