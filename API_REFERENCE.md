@@ -22,7 +22,8 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/persistence/postgresql` | Opt-in pool-injected PostgreSQL adapter, serializable repositories, advisory-locked migrations, and namespace backup/restore |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
-| `@thezelijah/accounting-engine/foreign-currency-accounting` | Source-backed exchange-rate quotes, exact minor-unit conversion, foreign-currency positions, and caller-classified remeasurement (proposed PR #31) |
+| `@thezelijah/accounting-engine/foreign-currency-accounting` | Source-backed exchange-rate quotes, exact minor-unit conversion, foreign-currency positions, and caller-classified remeasurement (merged PR #31) |
+| `@thezelijah/accounting-engine/lease-accounting` | Source-backed lease payment/rate evidence, QuantiFi XNPV commencement measurement, ROU cost composition, subsequent schedule snapshots, and posted journal-link recognition (proposed PR #32) |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
 | `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
 | `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdictions, exact-version pack manifests, authority source registries, applicability rules/assessments, conformance suites, and Philippine metadata catalogue |
@@ -532,7 +533,7 @@ All initial catalogue entries are metadata-only. They do not establish entity el
 
 ## Failure handling
 
-Validation issues expose a stable code, property path, and safe message. Common error codes include `INVALID_ARGUMENT`, `INVALID_IDENTIFIER`, `VALIDATION_FAILED`, `FOUNDATIONS_VALIDATION_FAILED`, `CHART_OF_ACCOUNTS_VALIDATION_FAILED`, `JOURNAL_VALIDATION_FAILED`, `INVALID_JOURNAL_TRANSITION`, `POSTING_IDEMPOTENCY_CONFLICT`, `POSTING_PORT_CONTRACT_VIOLATION`, `INVARIANT_VIOLATION`, `CONFLICT`, `NOT_FOUND`, `RESOURCE_LIMIT_EXCEEDED`, and `FOREIGN_CURRENCY_VALIDATION_FAILED`.
+Validation issues expose a stable code, property path, and safe message. Common error codes include `INVALID_ARGUMENT`, `INVALID_IDENTIFIER`, `VALIDATION_FAILED`, `FOUNDATIONS_VALIDATION_FAILED`, `CHART_OF_ACCOUNTS_VALIDATION_FAILED`, `JOURNAL_VALIDATION_FAILED`, `INVALID_JOURNAL_TRANSITION`, `POSTING_IDEMPOTENCY_CONFLICT`, `POSTING_PORT_CONTRACT_VIOLATION`, `INVARIANT_VIOLATION`, `CONFLICT`, `NOT_FOUND`, `RESOURCE_LIMIT_EXCEEDED`, `FOREIGN_CURRENCY_VALIDATION_FAILED`, and `LEASE_ACCOUNTING_VALIDATION_FAILED`.
 
 ## Scope exclusions
 
@@ -828,7 +829,7 @@ The catalogue exports the shared root and separate Philippines country, PFRS, SE
 
 ## Foreign Currency Accounting
 
-Import from `@thezelijah/accounting-engine/foreign-currency-accounting` or the curated package root (proposed PR #31).
+Import from `@thezelijah/accounting-engine/foreign-currency-accounting` or the curated package root (merged PR #31).
 
 ### Public contracts
 
@@ -851,4 +852,34 @@ A quote retains its source/target currencies, rate date, observed timestamp, hal
 
 Conversion uses `BigInt` minor units and never floating-point arithmetic. The result retains exact source/target `MajikMoney` amounts, the quote, conversion date, rounding mode, and signed remainder numerator. Remeasurement validates the position context and quote direction, recomputes the conversion, rejects altered result amounts/remainder, and returns a gain/loss difference whose asset/liability sign is deterministic. The caller supplies P&L/OCI classification; no journal is generated or posted.
 
-The module does not fetch or select rates, determine functional currency, perform initial recognition/settlement/foreign-operation translation, or claim complete PAS 21/IAS 21 compliance. The proposed public module is a bounded accounting evidence/calculation foundation only; final checks and merge of PR #31 remain pending.
+The module does not fetch or select rates, determine functional currency, perform initial recognition/settlement/foreign-operation translation, or claim complete PAS 21/IAS 21 compliance. It is a bounded accounting evidence/calculation foundation only; full professional review and verification remain separate acceptance gates.
+
+
+## Lease Accounting
+
+Import from `@thezelijah/accounting-engine/lease-accounting` or the curated package root (proposed PR #32).
+
+### Public contracts
+
+- `LeaseInitialMeasurementInput`, `LeaseInitialMeasurement`
+- `LeaseDiscountRateEvidence`, `LeaseLiabilityPayment`, and `LeasePaymentCategory`
+- `LeaseInitialMeasurementAdjustments`
+- `LeaseAccountingRecordInput`, `LeaseAccountingRecord`, and `LeaseScheduleLine`
+- `LeaseAccountConfiguration`, `LeaseScheduleRecognitionEvent`
+- `LeaseAccountingValidationError`
+
+### Public functions
+
+- `validateLeaseInitialMeasurementInput(input)`
+- `calculateLeaseInitialMeasurement(input)`
+- `validateLeaseAccountingRecord(record)`
+- `createLeaseAccountingRecord(input)`
+- `recordLeaseScheduleRecognition(record, event)`
+
+Commencement measurement requires explicit entity/book/basis/functional currency, commencement and termination dates, an approved `lease-accounting` measurement policy, source-backed selected future payment records strictly after commencement (payments due at commencement are captured as prepayments), and caller-selected discount-rate evidence (implicit rate or incremental borrowing rate), annual effective decimal rate, day-count convention, and effective date window.
+
+The lease liability is calculated using QuantiFi's public `CashFlowSeries` and `TimeValueOfMoney.xnpv` APIs. Right-of-use asset cost adds prepaid lease payments, initial direct costs, and restoration-cost present value to the liability, then deducts lease incentives. Amounts remain MajikMoney values; QuantiFi supplies the date-based decimal calculation.
+
+A subsequent schedule must allocate every selected payment exactly once to a matching accounting date. Cash must equal the selected payment sum and equal principal reduction plus signed interest. The full principal schedule must amortize the initial lease liability exactly, and total ROU depreciation may not exceed initial ROU cost. Recognition requires posted journal links matching the configured accounts, sides, exact amounts, event provenance, entity/book/basis, functional currency, and schedule date.
+
+The proposed bounded module does not decide whether a contract contains a lease, whether payments qualify for inclusion, which discount rate is suitable, or the amount of direct/restoration costs. It does not generate initial or subsequent journals or generate effective-interest/depreciation schedules. Modifications, reassessments, impairment, termination, sale-and-leaseback, disclosures, complete PFRS 16 / IFRS 16 treatment, and qualified professional review remain outside this slice. PR #32 must pass final verification and merge before the lease subpath is part of `main`.

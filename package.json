@@ -178,6 +178,11 @@
       "types": "./dist/core/foreign-currency-accounting/index.d.ts",
       "import": "./dist/core/foreign-currency-accounting/index.js",
       "default": "./dist/core/foreign-currency-accounting/index.js"
+    },
+    "./lease-accounting": {
+      "types": "./dist/core/lease-accounting/index.d.ts",
+      "import": "./dist/core/lease-accounting/index.js",
+      "default": "./dist/core/lease-accounting/index.js"
     }
   },
   "files": [
