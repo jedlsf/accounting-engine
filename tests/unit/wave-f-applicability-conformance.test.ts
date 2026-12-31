@@ -327,10 +327,9 @@ describe("Wave F source-backed applicability", () => {
 
   it("rejects a reviewed-current source without explicit professional review evidence", () => {
     const invalidRecord = {
-      ...authorityRecord(),
+      ...Object.fromEntries(Object.entries(authorityRecord()).filter(([key]) => key !== "professionalReviewEvidence")),
       reviewLevel: "source-reviewed" as const,
-      professionalReviewEvidence: undefined,
-    };
+    } as unknown as AuthoritySourceRecord;
     expect(() => createAuthoritySourceRegistry({
       id: createAccountingIdentifier("authority-source-registry", "authority-registry:missing-currentness-review"),
       version: 1,
