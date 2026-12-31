@@ -31,7 +31,7 @@ import type {
   IntercompanySettlementResult,
 } from "./types.js";
 
-const MAX_BALANCES = INTERCOMPANY_ACCOUNTING_LIMITS.maxBalances;
+const MAX_BALANCES = INTERCOMPANY_ACCOUNTING_LIMITS.maxBalancesPerLedger;
 const MAX_SETTLEMENTS = INTERCOMPANY_ACCOUNTING_LIMITS.maxSettlementsPerBalance;
 const MAX_CONFIRMATIONS = INTERCOMPANY_ACCOUNTING_LIMITS.maxConfirmationsPerBalance;
 
@@ -400,6 +400,7 @@ function sameProvenance(left: SubledgerProvenance, right: SubledgerProvenance): 
     left.capturedAt === right.capturedAt &&
     left.capturedBy.id === right.capturedBy.id &&
     left.capturedBy.kind === right.capturedBy.kind &&
+    left.capturedBy.displayName === right.capturedBy.displayName &&
     left.source.system === right.source.system &&
     left.source.type === right.source.type &&
     left.source.identifier === right.source.identifier &&
@@ -425,7 +426,8 @@ function sameJournalLink(left: SubledgerJournalLink, right: SubledgerJournalLink
     left.journalRequestFingerprint === right.journalRequestFingerprint &&
     left.postedAt === right.postedAt &&
     left.postedBy.id === right.postedBy.id &&
-    left.postedBy.kind === right.postedBy.kind;
+    left.postedBy.kind === right.postedBy.kind &&
+    left.postedBy.displayName === right.postedBy.displayName;
 }
 
 function sameSettlement(left: IntercompanySettlement, right: IntercompanySettlementInput): boolean {
@@ -876,7 +878,7 @@ function isAppendOnlyBalanceUpdate(
     });
 }
 
-/** Imports one validated balance into a ledger snapshot; identical source replay is idempotent. */
+/** Imports or advances one validated balance; successor history is append-only and identical replay is idempotent. */
 export function recordIntercompanyBalance(
   ledger: IntercompanyLedgerSnapshot,
   balance: IntercompanyBalanceSnapshot,
