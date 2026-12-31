@@ -204,8 +204,8 @@ export function assessPackApplicability(input: PackApplicabilityAssessmentInput)
     const factsByCode = new Map(input.facts.map((fact) => [fact.code, fact] as const));
     for (const fact of input.facts) {
       const declared = declaredRequirements.get(fact.code);
-      if (declared === undefined) reasons.push("fact-source-missing");
-      else if (declared.valueType !== fact.valueType) reasons.push("required-fact-missing");
+      if (declared === undefined) reasons.push("fact-undeclared");
+      else if (declared.valueType !== fact.valueType) reasons.push("fact-type-mismatch");
     }
     for (const requirement of ruleSet.requiredFacts) {
       const fact = factsByCode.get(requirement.code);
