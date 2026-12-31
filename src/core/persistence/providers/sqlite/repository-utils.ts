@@ -244,8 +244,11 @@ export function validateSQLiteDateRange(from: string | undefined, toExclusive: s
 }
 
 export function stableSQLiteJson(value: unknown): string {
-  const normalized = JSON.parse(encodeSQLiteSnapshot(value)) as unknown;
-  const serialized = JSON.stringify(sortKeys(normalized));
+  // Snapshot storage requires a plain-object root, but canonical comparisons also
+  // cover event arrays and nested values. Wrap the value to reuse the same safe
+  // MajikMoney-aware codec without imposing a root-object restriction on callers.
+  const normalized = JSON.parse(encodeSQLiteSnapshot({ value })) as { readonly value?: unknown };
+  const serialized = JSON.stringify(sortKeys(normalized.value));
   if (serialized === undefined) throw new TypeError("Accounting persistence payload could not be serialized.");
   return serialized;
 }
