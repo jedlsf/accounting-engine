@@ -4,7 +4,7 @@ import {
   AccountingPersistenceValidationError,
 } from "../../errors.js";
 import type { PersistenceMigrationResult } from "../../types.js";
-import type { PostgreSQLDatabase, PostgreSQLTransaction } from "./database.js";
+import type { PostgreSQLDatabase } from "./database.js";
 import {
   POSTGRESQL_PERSISTENCE_ACCOUNTING_SCHEMA,
   POSTGRESQL_PERSISTENCE_MIGRATION_SCHEMA,
