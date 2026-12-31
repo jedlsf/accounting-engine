@@ -153,6 +153,30 @@ export function recordTaxAssessmentResult(
   });
 }
 
+/** Supported broad industry families for caller-supplied measurement facts. */
+export type SpecializedIndustrySector = "banking" | "insurance" | "agriculture" | "extractives" | "utilities";
+
+/** Broad monetary fact category; no sector-specific accounting treatment is inferred. */
+export type SpecializedIndustryFactKind = "asset" | "liability" | "revenue" | "expense" | "capital" | "other";
+
+/** Source-linked monetary measurement supplied by a specialist system or adviser. */
+export interface SpecializedIndustryMeasurement {
+  /** Stable measurement identifier. */
+  readonly id: string;
+  /** Legal entity to which the measurement belongs. */
+  readonly entityId: AccountingEntityId;
+  /** Industry family selected by the caller. */
+  readonly sector: SpecializedIndustrySector;
+  /** Broad fact category selected by the caller. */
+  readonly factKind: SpecializedIndustryFactKind;
+  /** Caller-valued monetary amount; signs are preserved without interpretation. */
+  readonly measuredAmount: MajikMoney;
+  /** Date on which the measurement applies. */
+  readonly measurementDate: string;
+  /** Source evidence for the measurement. */
+  readonly sourceReference: SubledgerProvenance;
+}
+
 /** Groups caller-valued monetary facts by entity, sector, fact kind and currency. */
 export function summarizeSpecializedIndustryMeasurements(
   items: readonly SpecializedIndustryMeasurement[],
