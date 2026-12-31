@@ -589,6 +589,7 @@ export function recordIntercompanySettlement(
     });
   }
   if (balance.settlements.some((item) => item.provenance.eventId === input.provenance?.eventId) ||
+      balance.confirmations.some((item) => item.provenance.eventId === input.provenance?.eventId) ||
       input.provenance?.eventId === balance.sourceReference.eventId) {
     throw new AccountingConflictError("Intercompany settlement source event was already recorded.", {
       balanceId: balance.id,
