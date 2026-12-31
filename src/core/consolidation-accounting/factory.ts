@@ -222,6 +222,10 @@ function validateComponent(
     issue(issues, "required", path, "Consolidation component must be an object.");
     return issues;
   }
+  if (input === null || typeof input !== "object") {
+    issue(issues, "required", path, "Consolidation component must be an object.");
+    return issues;
+  }
   const member = findMember(scope, input.entityId, input.sourceBookId, input.sourceBasisId);
   if (!isNonEmptyString(input.id, CONSOLIDATION_ACCOUNTING_LIMITS.maxIdentifierLength)) issue(issues, "required", path + ".id", "Component identifier is required and bounded.");
   if (!isAccountingIdentifier(input.entityId)) issue(issues, "invalid-format", path + ".entityId", "Component entity identifier is malformed.");

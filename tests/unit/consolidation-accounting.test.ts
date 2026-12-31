@@ -363,6 +363,31 @@ describe("Consolidation Accounting", () => {
     expect(Object.isFrozen(projections[0]?.componentSources)).toBe(true);
   });
 
+  it("returns validation errors for malformed nested component and elimination evidence", () => {
+    const { context, account, subsidiaryId, subsidiaryBookId, scope } = fixtures();
+    const malformedSet = componentSet(
+      subsidiaryId,
+      subsidiaryBookId,
+      context.accountingBasis.id,
+      scope.asOfDate,
+      "source:malformed",
+      [null as unknown as ReturnType<typeof component>],
+    );
+    expect(() => createConsolidationBalanceComponentSet(scope, malformedSet)).toThrow();
+    const malformedElimination = {
+      id: "elimination:malformed",
+      kind: "intercompany" as const,
+      consolidationAccountId: account.id,
+      amount: MajikMoney.fromMinor("1000", "PHP"),
+      side: "debit" as const,
+      accountingDate: scope.asOfDate,
+      sourceEntityIds: [context.entity.id, subsidiaryId],
+      sourceReference: source("elimination:malformed"),
+      journalLink: null as unknown as SubledgerJournalLink,
+    };
+    expect(() => createConsolidationEliminationEvidence(scope, malformedElimination)).toThrow();
+  });
+
   it("rejects duplicate elimination journal lines and duplicate component identities", () => {
     const { context, account, subsidiaryId, subsidiaryBookId, scope } = fixtures();
     const parent = createConsolidationBalanceComponentSet(scope, componentSet(
