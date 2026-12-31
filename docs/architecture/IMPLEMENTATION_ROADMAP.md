@@ -388,7 +388,7 @@ Exit criteria: exact selections and source/rule versions are reproducible; appro
 
 ## Phase 16 — Production hardening and ecosystem integration
 
-> **Status:** Wave G PR #20 is merged. Wave H PRs #22 and #23 add the SQLite snapshot foundation and first-party `SQLiteAdapter`, including Journal, General Ledger, Period, and Wave E/F snapshot repositories. This PR adds checksummed logical namespace backup and atomic restore. Full provider conformance, IndexedDB, and PostgreSQL remain outstanding; SQLite is not yet production-readiness certified.
+> **Status:** Wave G PR #20 is merged. Wave H PRs #22 and #23 add the SQLite snapshot foundation and first-party `SQLiteAdapter`, including Journal, General Ledger, Period, and Wave E/F snapshot repositories. The SQLite recovery increment adds checksummed logical namespace backup and atomic restore. Full provider conformance, IndexedDB, and PostgreSQL remain outstanding; SQLite is not yet production-readiness certified.
 
 ### Wave H — durable provider implementations and conformance
 
