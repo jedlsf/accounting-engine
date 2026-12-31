@@ -331,6 +331,7 @@ export interface PackConformanceFixtureResult {
   readonly status: "passed" | "failed" | "not-run";
   readonly expectedResultFingerprint: string;
   readonly actualResultFingerprint?: string;
+  readonly executedAt?: AccountingInstant;
   readonly evidence?: AccountingSourceReference;
 }
 
