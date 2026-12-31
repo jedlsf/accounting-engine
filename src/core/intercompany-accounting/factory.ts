@@ -930,30 +930,39 @@ export function matchIntercompanyBalances(
   const exceptions: IntercompanyReconciliationException[] = [];
   let status: IntercompanyBalanceMatch["status"] = "matched";
   let varianceMinorUnits: string | undefined;
-  if (
-    left.entityId !== right.counterpartyEntityId ||
-    right.entityId !== left.counterpartyEntityId ||
-    left.transactionReference !== right.transactionReference ||
-    left.kind === right.kind
-  ) {
+
+  const reciprocalContextMatches =
+    left.entityId === right.counterpartyEntityId &&
+    right.entityId === left.counterpartyEntityId &&
+    left.transactionReference === right.transactionReference &&
+    left.kind !== right.kind;
+  const periodMatches =
+    samePeriodWindow(left.accountingPeriod, right.accountingPeriod) &&
+    left.asOfDate === right.asOfDate;
+  const currencyMatches = left.currencyCode === right.currencyCode;
+
+  if (!reciprocalContextMatches) {
     status = "context-mismatch";
     exceptions.push({
       code: "context-mismatch",
       message: "Balances must identify reciprocal entities, the same transaction reference, and opposite receivable/payable perspectives.",
     });
-  } else if (!samePeriodWindow(left.accountingPeriod, right.accountingPeriod) || left.asOfDate !== right.asOfDate) {
-    status = "period-mismatch";
+  }
+  if (!periodMatches) {
+    if (status === "matched") status = "period-mismatch";
     exceptions.push({
       code: "period-mismatch",
       message: "Reciprocal balances must use the same accounting-period date window and as-of date.",
     });
-  } else if (left.currencyCode !== right.currencyCode) {
-    status = "currency-mismatch";
+  }
+  if (!currencyMatches) {
+    if (status === "matched") status = "currency-mismatch";
     exceptions.push({
       code: "currency-mismatch",
       message: "Reciprocal balances in different currencies cannot be compared without an explicit translation process.",
     });
-  } else {
+  }
+  if (reciprocalContextMatches && periodMatches && currencyMatches) {
     const variance = right.outstandingAmount.toMinorBigInt() - left.outstandingAmount.toMinorBigInt();
     varianceMinorUnits = variance.toString();
     if (variance !== 0n) {
