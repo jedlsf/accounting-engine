@@ -11,7 +11,7 @@ Import from the package root or `@thezelijah/accounting-engine/intercompany-acco
 ## Public contracts and functions
 
 - `IntercompanyBalanceInput` and immutable `IntercompanyBalanceSnapshot`
-- `IntercompanyLedgerSnapshot` for one entity/book/basis/functional-currency/period/as-of-date ingestion scope
+- `IntercompanyLedgerSnapshot` for one entity/book/basis/functional-currency/period/as-of-date ingestion scope, with append-only successor updates
 - `IntercompanySettlementInput` and `IntercompanySettlementResult`
 - `IntercompanyConfirmationInput` and `IntercompanyConfirmationResult`
 - `IntercompanyBalanceMatch` and `IntercompanyReconciliationException`
@@ -36,15 +36,15 @@ Import from the package root or `@thezelijah/accounting-engine/intercompany-acco
 - Settlement idempotency keys and source event IDs are unique within a balance. An identical retry returns the current snapshot as `replayed`; reuse with different content is a conflict.
 - Counterparty confirmations are append-only and must come from the named counterparty for the same as-of date. Confirmed amounts are not silently substituted for the entity's own books.
 - Matching requires reciprocal entities, the same transaction reference, opposite receivable/payable perspective, compatible accounting-period windows, the same as-of date, and the same currency. Exact variance and confirmation differences remain explicit exceptions.
-- Ledger ingestion is scoped to one entity/book/basis/functional currency/period/as-of date. Each balance must use the exact period snapshot and as-of date. Identical complete source replays are idempotent; conflicting reuse of a balance ID or source event is rejected.
+- Ledger ingestion is scoped to one entity/book/basis/functional currency/period/as-of date. Each balance must use the exact period snapshot and as-of date. Identical complete source replays are idempotent; append-only successor snapshots may update the existing balance; altered original balance evidence or rewritten/removed history is rejected.
 - Every currency-bearing runtime value uses MajikMoney. Snapshots are detached and immutable.
 
 ## Workflow
 
 1. Create each entity's source-side balance from an approved intercompany policy, source provenance, selected period, and exact posted journal link.
-2. Import it into the matching entity/book/basis/period ledger snapshot with `recordIntercompanyBalance`.
+2. Import it into the matching entity/book/basis/period/as-of-date ledger snapshot with `recordIntercompanyBalance`.
 3. Record a counterparty confirmation or dispute against the same as-of date.
-4. Apply zero or more posted partial settlements with `recordIntercompanySettlement`.
+4. Apply zero or more posted partial settlements with `recordIntercompanySettlement`; submit each successor balance back through `recordIntercompanyBalance`, which permits only append-only settlement/confirmation history updates.
 5. Compare the two reciprocal balance snapshots with `matchIntercompanyBalances`, retaining amount, currency, period, context, and confirmation exceptions.
 
 The returned snapshots are caller-persisted values. This module does not add a persistence repository, query an external ledger, authenticate external confirmations, or post journals.
