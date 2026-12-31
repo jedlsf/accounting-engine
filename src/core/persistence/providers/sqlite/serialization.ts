@@ -12,6 +12,8 @@ const SQLITE_SNAPSHOT_MAX_DEPTH = 64;
  */
 export function encodeSQLiteSnapshot(value: unknown): string {
   assertSnapshotObject(value);
+  validateEncodableValue(value, 0, new WeakSet<object>());
+
   let json: string | undefined;
   try {
     json = JSON.stringify(value);
@@ -25,7 +27,7 @@ export function encodeSQLiteSnapshot(value: unknown): string {
   if (bytes > SQLITE_SNAPSHOT_MAX_BYTES) {
     throw persistenceValidation(
       "snapshot",
-      `Serialized snapshot exceeds the ${SQLITE_SNAPSHOT_MAX_BYTES}-byte storage limit.`,
+      "Serialized snapshot exceeds the " + SQLITE_SNAPSHOT_MAX_BYTES + "-byte storage limit.",
     );
   }
   return json;
@@ -47,6 +49,37 @@ export function decodeSQLiteSnapshot(json: string): unknown {
   }
   assertSnapshotObject(parsed);
   return reviveSnapshotValue(parsed, 0);
+}
+
+function validateEncodableValue(value: unknown, depth: number, seen: WeakSet<object>): void {
+  if (depth > SQLITE_SNAPSHOT_MAX_DEPTH) {
+    throw persistenceValidation("snapshot", "Snapshot exceeds the maximum supported nesting depth.");
+  }
+  if (value instanceof MajikMoney || value === null || typeof value !== "object") {
+    if (typeof value === "number" && !Number.isFinite(value)) {
+      throw persistenceValidation("snapshot", "Snapshot contains a non-finite number.");
+    }
+    if (typeof value === "bigint" || typeof value === "function" || typeof value === "symbol") {
+      throw persistenceValidation("snapshot", "Snapshot contains an unsupported value.");
+    }
+    return;
+  }
+  if (seen.has(value)) {
+    throw persistenceValidation("snapshot", "Cyclic snapshot values are not supported.");
+  }
+  seen.add(value);
+  if (Array.isArray(value)) {
+    for (const item of value) validateEncodableValue(item, depth + 1, seen);
+  } else {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw persistenceValidation("snapshot", "Snapshots may contain only plain records, arrays, primitives, and MajikMoney values.");
+    }
+    for (const item of Object.values(value as Record<string, unknown>)) {
+      validateEncodableValue(item, depth + 1, seen);
+    }
+  }
+  seen.delete(value);
 }
 
 function reviveSnapshotValue(value: unknown, depth: number): unknown {
@@ -89,7 +122,7 @@ function assertSnapshotObject(value: unknown): asserts value is Record<string, u
 }
 
 function persistenceValidation(path: string, message: string): AccountingPersistenceValidationError {
-  return new AccountingPersistenceValidationRror([{
+  return new AccountingPersistenceValidationError([{
     code: "invalid-value",
     path,
     message,

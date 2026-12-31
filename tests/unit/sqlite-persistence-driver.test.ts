@@ -56,7 +56,7 @@ class FakeTransaction implements SQLiteTransaction {
     }
     throw new Error("Unexpected SQL get in fake SQLite transaction.");
   }
-  public async all<T>(sql: string): Promise<readonly T[]> {
+  public async all<T>(sql: string, _parameters: readonly SQLiteParameter[] = []): Promise<readonly T[]> {
     if (sql.includes("FROM accounting_engine_schema_migrations")) return [...this.state.migrations] as T[];
     throw new Error("Unexpected SQL all in fake SQLite transaction.");
   }
