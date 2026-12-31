@@ -90,15 +90,15 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
       if (!isAccountingIdentifier(item.accountId)) add(issues, "invalid-format", path + ".accountId", "Source control-account ID is malformed.");
       if (!isValidAccountingDate(item.accountingDate)) {
         add(issues, "invalid-format", path + ".accountingDate", "Source accounting date is invalid.");
-      } else if (scope !== undefined && scope !== null && item.accountingDate > scope.asOfDate) {
+      } else if (scope !== undefined && scope !== null && scope !== null && item.accountingDate > scope.asOfDate) {
         add(issues, "out-of-range", path + ".accountingDate", "Source item accounting date is after the selected as-of date.");
-      } else if (scope !== undefined && input.mode === "period-movement" &&
+      } else if (scope !== undefined && scope !== null && input.mode === "period-movement" &&
           (item.accountingDate < scope.periodStartDateInclusive || item.accountingDate >= scope.periodEndDateExclusive)) {
         add(issues, "out-of-range", path + ".accountingDate", "Period-movement source items must fall inside the selected period.");
       }
       if (!isNonEmptyString(item.currencyCode, 3) || item.currencyCode.length !== 3) {
         add(issues, "invalid-format", path + ".currencyCode", "Source currency must be a three-character code.");
-      } else if (scope !== undefined && item.currencyCode !== scope.currencyCode) {
+      } else if (scope !== undefined && scope !== null && item.currencyCode !== scope.currencyCode) {
         add(issues, "inconsistent", path + ".currencyCode", "Source currency must match the selected book's functional currency; conversion is not performed.");
       }
       if (!isCanonicalSignedInteger(item.signedMinorUnits)) add(issues, "invalid-format", path + ".signedMinorUnits", "Source amount must be a canonical signed minor-unit integer.");
@@ -128,7 +128,7 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
     if (history.complete !== true || history.reconciliationStatus !== "reconciled") {
       add(issues, "inconsistent", "ledgerHistory", "Reconciliation requires a complete Accounting Actuals snapshot whose journal history and General Ledger projection were verified as reconciled.");
     }
-    if (scope !== undefined && (
+    if (scope !== undefined && scope !== null && (
       history.entityId !== scope.entityId ||
       history.bookId !== scope.bookId ||
       history.accountingBasisId !== scope.accountingBasisId ||
@@ -157,18 +157,18 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
           add(issues, "required", path, "Ledger posting must be an object.");
           continue;
         }
-        if (!isAccountingIdentifier(posting.bookId) || (scope !== undefined && posting.bookId !== scope.bookId)) {
+        if (!isAccountingIdentifier(posting.bookId) || (scope !== undefined && scope !== null && posting.bookId !== scope.bookId)) {
           add(issues, "inconsistent", path + ".bookId", "Every ledger posting must belong to the selected book.");
         }
-        if (scope !== undefined && posting.entityId !== scope.entityId) add(issues, "inconsistent", path + ".entityId", "Ledger posting entity differs from the selected scope.");
-        if (scope !== undefined && posting.accountingBasisId !== scope.accountingBasisId) add(issues, "inconsistent", path + ".accountingBasisId", "Ledger posting basis differs from the selected scope.");
+        if (scope !== undefined && scope !== null && posting.entityId !== scope.entityId) add(issues, "inconsistent", path + ".entityId", "Ledger posting entity differs from the selected scope.");
+        if (scope !== undefined && scope !== null && posting.accountingBasisId !== scope.accountingBasisId) add(issues, "inconsistent", path + ".accountingBasisId", "Ledger posting basis differs from the selected scope.");
         if (!isValidAccountingDate(posting.accountingDate)) add(issues, "invalid-format", path + ".accountingDate", "Ledger posting accounting date is invalid.");
-        if (scope !== undefined && posting.accountingDate >= scope.periodStartDateInclusive &&
+        if (scope !== undefined && scope !== null && posting.accountingDate >= scope.periodStartDateInclusive &&
             posting.accountingDate < scope.periodEndDateExclusive &&
             posting.accountingPeriodId !== scope.accountingPeriodId) {
           add(issues, "inconsistent", path + ".accountingPeriodId", "A ledger posting dated inside the selected period must belong to that period.");
         }
-        if (scope !== undefined && posting.currencyCode !== scope.currencyCode) add(issues, "inconsistent", path + ".currencyCode", "Ledger posting currency must match the selected functional currency.");
+        if (scope !== undefined && scope !== null && posting.currencyCode !== scope.currencyCode) add(issues, "inconsistent", path + ".currencyCode", "Ledger posting currency must match the selected functional currency.");
         if (!isAccountingIdentifier(posting.accountId)) add(issues, "invalid-format", path + ".accountId", "Ledger account identifier is malformed.");
         if (posting.side !== "debit" && posting.side !== "credit") add(issues, "unsupported-value", path + ".side", "Ledger posting side must be debit or credit.");
         if (!(posting.amount instanceof MajikMoney)) {
