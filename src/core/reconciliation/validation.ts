@@ -143,12 +143,21 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
     if (history.trialBalance === undefined || history.trialBalance === null ||
         typeof history.trialBalance !== "object") {
       add(issues, "required", "ledgerHistory.trialBalance", "Accounting Actuals must contain its Trial Balance snapshot.");
-    }
-    else if (history.trialBalance.queryScope.accountFilterApplied ||
-        history.trialBalance.queryScope.dimensionFilterCount > 0 ||
-        history.trialBalance.queryScope.groupByDimensionIds.length > 0 ||
-        history.trialBalance.queryScope.includeZeroBalances !== true) {
-      add(issues, "inconsistent", "ledgerHistory.trialBalance.queryScope", "Accounting Actuals must contain a complete, unfiltered, ungrouped Trial Balance including zero-balance accounts.");
+    } else {
+      if (!Array.isArray(history.trialBalance.rows)) {
+        add(issues, "required", "ledgerHistory.trialBalance.rows", "Trial Balance account rows must be an array.");
+      } else if (history.trialBalance.rows.length > RECONCILIATION_LIMITS.maxSourceItems) {
+        add(issues, "resource-limit", "ledgerHistory.trialBalance.rows", "Trial Balance row count exceeds the configured maximum.");
+      }
+      const queryScope = history.trialBalance.queryScope;
+      if (queryScope === undefined || queryScope === null || typeof queryScope !== "object") {
+        add(issues, "required", "ledgerHistory.trialBalance.queryScope", "Trial Balance query scope is required.");
+      } else if (queryScope.accountFilterApplied ||
+          queryScope.dimensionFilterCount > 0 ||
+          queryScope.groupByDimensionIds.length > 0 ||
+          queryScope.includeZeroBalances !== true) {
+        add(issues, "inconsistent", "ledgerHistory.trialBalance.queryScope", "Accounting Actuals must contain a complete, unfiltered, ungrouped Trial Balance including zero-balance accounts.");
+      }
     }
     if (!Array.isArray(history.postings)) {
       add(issues, "required", "ledgerHistory.postings", "Accounting Actuals ledger postings must be an array.");
