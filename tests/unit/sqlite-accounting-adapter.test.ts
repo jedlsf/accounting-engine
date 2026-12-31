@@ -4,12 +4,20 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   AccountingPeriodPostingError,
+  approvePeriodAdjustmentAuthorization,
+  approvePeriodCloseChecklist,
+  completePeriodCloseChecklistItem,
   createAccountingIdentifier,
   createAccountingPeriodControl,
+  createPeriodAdjustmentAuthorization,
+  createPeriodCloseChecklist,
+  createRecurringJournalSchedule,
   createAccountingStore,
+  parseAccountingDate,
   parseAccountingInstant,
   prepareJournalPostingBatch,
   softCloseAccountingPeriod,
+  submitPeriodCloseChecklist,
 } from "../../src/index.js";
 import {
   openNodeSQLiteDatabase,
@@ -159,6 +167,92 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
       expect((await store.journals.getJournal(context.ledgerBook.id, approved.id))?.status).toBe("approved");
       expect(await store.journals.getRevision(context.ledgerBook.id)).toBe(3);
       expect((await store.periods.getControl(context.ledgerBook.id, context.accountingPeriod.id))?.status).toBe("soft-closed");
+    } finally {
+      await adapter.close();
+      await database.close();
+    }
+  });
+
+  it("persists close checklists, adjustment authorizations, and recurring schedules", async () => {
+    const database = await openNodeSQLiteDatabase(":memory:", { journalMode: "MEMORY" });
+    const adapter = new SQLiteAdapter(database, { namespace: "tenant-workflows" });
+    try {
+      const store = createAccountingStore({ adapter });
+      const { context } = phase3Fixture();
+      const actor = { id: "close-accountant", kind: "user" as const };
+      const checklist = createPeriodCloseChecklist({
+        id: createAccountingIdentifier("period-checklist", "checklist:sqlite"),
+        bookId: context.ledgerBook.id,
+        periodId: context.accountingPeriod.id,
+        minimumApprovals: 1,
+        items: [{ id: "reconcile", description: "Complete reconciliation.", required: true }],
+        audit: phase3Audit("sqlite-checklist"),
+      });
+      await store.periods.createChecklist(checklist);
+      const completed = completePeriodCloseChecklistItem(
+        checklist,
+        "reconcile",
+        [{ system: "accounting-engine-tests", type: "reconciliation", identifier: "recon:sqlite" }],
+        { actor, occurredAt: parseAccountingInstant("2026-12-30T12:01:00+08:00") },
+      );
+      await store.periods.appendChecklist(completed, checklist.version);
+      const submitted = submitPeriodCloseChecklist(completed, {
+        actor,
+        occurredAt: parseAccountingInstant("2026-12-30T12:02:00+08:00"),
+      });
+      await store.periods.appendChecklist(submitted, completed.version);
+      const approvedChecklist = approvePeriodCloseChecklist(submitted, "Reviewed.", {
+        actor: { id: "independent-reviewer", kind: "user" },
+        occurredAt: parseAccountingInstant("2026-12-30T12:03:00+08:00"),
+      });
+      await store.periods.appendChecklist(approvedChecklist, submitted.version);
+      expect((await store.periods.getChecklist(
+        context.ledgerBook.id,
+        context.accountingPeriod.id,
+        checklist.id,
+      ))?.status).toBe("approved");
+
+      const authorization = createPeriodAdjustmentAuthorization({
+        id: createAccountingIdentifier("period-authorization", "authorization:sqlite"),
+        bookId: context.ledgerBook.id,
+        periodId: context.accountingPeriod.id,
+        kind: "late-entry",
+        journalIds: [createAccountingIdentifier("journal", "journal:sqlite-authorized")],
+        reason: "A source document arrived after cutoff.",
+        sourceAccountingDate: context.accountingDate,
+        sourcePeriodId: context.accountingPeriod.id,
+        evidence: [{ system: "documents", type: "invoice", identifier: "invoice:sqlite" }],
+        audit: phase3Audit("sqlite-authorization"),
+      });
+      await store.periods.createAdjustmentAuthorization(authorization);
+      const approvedAuthorization = approvePeriodAdjustmentAuthorization(authorization, {
+        actor: { id: "controller", kind: "user" },
+        occurredAt: parseAccountingInstant("2026-12-30T12:04:00+08:00"),
+        reason: "Approved for the adjustment window.",
+      }, "2026-12-30T15:00:00+08:00");
+      await store.periods.appendAdjustmentAuthorization(approvedAuthorization, authorization.version);
+      expect((await store.periods.getAdjustmentAuthorization(
+        context.ledgerBook.id,
+        context.accountingPeriod.id,
+        authorization.id,
+      ))?.status).toBe("approved");
+
+      const schedule = createRecurringJournalSchedule({
+        id: createAccountingIdentifier("recurring-journal-schedule", "schedule:sqlite"),
+        bookId: context.ledgerBook.id,
+        templateReference: "templates:monthly-accrual",
+        frequency: "monthly",
+        interval: 1,
+        startDate: parseAccountingDate("2026-01-31"),
+        endDateExclusive: parseAccountingDate("2026-05-01"),
+        monthEndPolicy: "clamp-to-last-day",
+        audit: phase3Audit("sqlite-schedule"),
+      });
+      await store.periods.createRecurringSchedule(schedule);
+      expect((await store.periods.getRecurringSchedule(
+        context.ledgerBook.id,
+        schedule.id,
+      ))?.version).toBe(1);
     } finally {
       await adapter.close();
       await database.close();
