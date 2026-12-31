@@ -128,6 +128,9 @@ describe("Specialized accounting foundations", () => {
   });
 
   it("validates government accounting effects and exposes source catalogues", () => {
+    const { context, chart } = phase3Fixture();
+    const account = chart.accounts.find((candidate) => candidate.code === "1010");
+    if (!account) throw new Error("Fixture account missing.");
     const budget = createGovernmentBudgetControlSnapshot({
       id: "budget:1",
       agencyReference: "AGENCY",
