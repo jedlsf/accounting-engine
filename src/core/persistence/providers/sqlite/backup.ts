@@ -187,9 +187,10 @@ async function readNamespacePayload(
       "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_snapshots WHERE namespace = ?) + " +
       "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_domain_snapshots WHERE namespace = ?) + " +
       "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_batch_records WHERE namespace = ?) + " +
+      "(SELECT COALESCE(SUM(LENGTH(CAST(request_fingerprint AS BLOB))), 0) FROM accounting_engine_batch_records WHERE namespace = ?) + " +
       "(SELECT COALESCE(SUM(LENGTH(CAST(payload_json AS BLOB))), 0) FROM accounting_engine_general_ledger_postings WHERE namespace = ?) " +
       "AS total_bytes",
-    [namespace, namespace, namespace, namespace],
+    [namespace, namespace, namespace, namespace, namespace],
   );
   if (payloadSize === undefined || !Number.isSafeInteger(payloadSize.total_bytes) ||
       payloadSize.total_bytes < 0 || payloadSize.total_bytes > MAX_BACKUP_BYTES) {
@@ -413,7 +414,7 @@ function validateBatchRow(row: SQLiteBatchBackupRow, namespace: string, path: st
   validateText(row.scope_id, path + ".scope_id", 1024);
   validateText(row.idempotency_key, path + ".idempotency_key", 512);
   validateText(row.batch_id, path + ".batch_id", 512);
-  validateText(row.request_fingerprint, path + ".request_fingerprint", 256);
+  validateText(row.request_fingerprint, path + ".request_fingerprint", MAX_BACKUP_BYTES);
   validatePayloadJson(row.payload_json, path + ".payload_json");
   validateTimestamp(row.created_at, path + ".created_at");
 }
