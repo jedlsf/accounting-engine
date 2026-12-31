@@ -10,7 +10,7 @@ This directory is the shared experimental foundation for Wave D specialized acco
 
 - Public FX contracts have moved to `../foreign-currency-accounting`; this internal prototype file no longer owns foreign-currency accounting APIs.
 - Lease accounting has moved to `../lease-accounting`; the remaining shared prototype file no longer owns lease measurement or recognition APIs.
-- Reciprocal intercompany receivable/payable balance snapshots and matching outcomes.
+- Intercompany balance contracts have moved to `../intercompany-accounting`; the shared prototype no longer owns intercompany balance, confirmation, settlement, or matching APIs (proposed PR #33).
 - Caller-supplied effective-dated consolidation membership, pretranslated/scope-method-applied balance projection, and posted elimination-link evidence; no legal-control decisions, translation or elimination-journal generation.
 - Restricted/unrestricted fund definition and source-linked movement balance aggregation.
 - Caller-supplied government budget-control snapshots with exact arithmetic over appropriation, allotment, obligation and disbursement balances; no authoritative budget-source integration or COA/PAG reporting.
@@ -28,7 +28,7 @@ These are prototypes and validation helpers only. The tax recorder accepts an ex
 - Complete consolidation legal-control determinations, ownership/NCI, foreign-operation translation and approval/reversal workflows; current projection accepts only pretranslated and scope-method-applied balances plus posted elimination evidence.
 - Integrate authoritative government budget-source versions, adjustments/reversions, agency/account mappings and COA/PAG reporting; current budget calculations only use caller-supplied snapshots.
 - Add curated root/package exports only after each domain contract is stable, tested and verified through a packed consumer.
-- Remaining Wave D domain paths are intentionally omitted from `src/core/index.ts` and `package.json` until their module barrels, implementation, tests, and packed-consumer verification exist. Foreign Currency Accounting (PR #31) and Lease Accounting (current PR #32) are the first separately owned Wave D domains. The Lease Accounting PR is not yet merged or verified.
+- Remaining Wave D domain paths are intentionally omitted from `src/core/index.ts` and `package.json` until their module barrels, implementation, tests, and packed-consumer verification exist. Intercompany Accounting is present as a proposed curated export on PR #33; it is not yet in `main`. Foreign Currency Accounting (PR #31) and Lease Accounting (merged PR #32) are public Wave D domains. Intercompany Accounting is proposed in PR #33. The current specialist extraction still requires typecheck, tests, build and packed-consumer verification on the final PR head.
 - Add API Reference entries and public examples only after a packed-consumer import passes.
 
 ## Ownership and non-goals
