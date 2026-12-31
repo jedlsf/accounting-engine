@@ -163,6 +163,11 @@
       "types": "./dist/core/persistence/providers/indexeddb/index.d.ts",
       "import": "./dist/core/persistence/providers/indexeddb/index.js",
       "default": "./dist/core/persistence/providers/indexeddb/index.js"
+    },
+    "./persistence/postgresql": {
+      "types": "./dist/core/persistence/providers/postgresql/index.d.ts",
+      "import": "./dist/core/persistence/providers/postgresql/index.js",
+      "default": "./dist/core/persistence/providers/postgresql/index.js"
     }
   },
   "files": [
@@ -229,5 +234,13 @@
     "Philippines",
     "typescript",
     "majikah"
-  ]
+  ],
+  "peerDependencies": {
+    "pg": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "pg": {
+      "optional": true
+    }
+  }
 }
