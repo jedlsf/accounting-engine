@@ -2,6 +2,11 @@
 export const SQLITE_PERSISTENCE_TABLES = Object.freeze({
   migrations: "accounting_engine_schema_migrations",
   snapshots: "accounting_engine_snapshots",
+  domainSnapshots: "accounting_engine_domain_snapshots",
+  revisions: "accounting_engine_revisions",
+  batchRecords: "accounting_engine_batch_records",
+  generalLedgerPostings: "accounting_engine_general_ledger_postings",
+  generalLedgerDimensions: "accounting_engine_general_ledger_dimensions",
 } as const);
 
 /** System migration ledger; migration DDL itself is serialized in an IMMEDIATE transaction. */
