@@ -258,6 +258,45 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
           }),
         ]),
       });
+
+      // Inject a PostgreSQL-side error after namespace deletion has started.
+      // The SERIALIZABLE restore transaction must roll back the deleted rows.
+      const targetOnlyAfterRestore = await phase3CreateApproved(targetStore, {
+        id: "journal:postgresql-target-rollback-survivor",
+        context: fixture.context,
+        chart: fixture.chart,
+      });
+      const failurePool = new Pool!({
+        connectionString: restoreConnectionString!,
+        max: 1,
+      });
+      const token = randomUUID().replaceAll("-", "");
+      const functionName = "accounting_engine_test_fail_restore_" + token;
+      const triggerName = "accounting_engine_test_fail_restore_trigger_" + token;
+      try {
+        await failurePool.query(
+          "CREATE FUNCTION " + functionName + "() RETURNS trigger LANGUAGE plpgsql AS $body$ " +
+          "BEGIN IF NEW.namespace = TG_ARGV[0] THEN RAISE EXCEPTION 'injected restore failure'; " +
+          "END IF; RETURN NEW; END; $body$",
+        );
+        await failurePool.query(
+          "CREATE TRIGGER " + triggerName +
+          " BEFORE INSERT ON accounting_engine_domain_snapshots FOR EACH ROW EXECUTE FUNCTION " +
+          functionName + "('" + namespace + "')",
+        );
+        await expect(targetAdapter.restoreBackup(backup)).rejects.toThrow("injected restore failure");
+        expect(await targetStore.journals.getJournal(
+          fixture.context.ledgerBook.id,
+          targetOnlyAfterRestore.id,
+        )).toBeDefined();
+        expect((await targetStore.journals.queryJournals({
+          bookId: fixture.context.ledgerBook.id,
+        })).items).toHaveLength(2);
+      } finally {
+        await failurePool.query("DROP TRIGGER IF EXISTS " + triggerName + " ON accounting_engine_domain_snapshots");
+        await failurePool.query("DROP FUNCTION IF EXISTS " + functionName + "()");
+        await failurePool.end?.();
+      }
     },
   );
 });
