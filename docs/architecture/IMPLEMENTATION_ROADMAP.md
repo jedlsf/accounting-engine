@@ -366,21 +366,29 @@ Exit criteria: all implemented report/reconciliation snapshots preserve exact sc
 
 ## Phase 15 — Jurisdiction, framework packs and Accounting Actuals contracts
 
-> **Status:** Initial runtime foundations implemented. `jurisdiction-and-packs` exposes effective-dated hierarchy/relationship resolution and exact-version metadata manifests/selection. `accounting-actuals` exposes a revision-pinned complete posted-actuals snapshot that rejects incomplete/mismatched journal and ledger history.
+> **Status:** Wave F SDK foundations are implemented in this consolidated branch. The existing jurisdiction registry and exact-version pack selection remain intact. New Wave F contracts add the exact-version authority-source registry, source date/currentness/review posture, declarative applicability evaluator over verified effective-dated facts, separate case-specific decision review, conformance fixture/observation comparison, 17 Philippine metadata-only pack blueprints across distinct overlays, process-local Wave F snapshot repositories, and the downstream Accounting Actuals consumer contract. All bundled Philippine source records remain `revalidation-required`; no executable Philippine applicability rules or qualified compliance claims are shipped.
 
-Deliver:
-- Keep framework, local adoption, regulatory/prudential overlay, recordkeeping overlay, specialist industry pack, and reporting/export pack distinct.
-- Add source-backed applicability/conformance only with authority, exact version, entity class, jurisdiction, effective dates, supported topics, exclusions, fixtures, and qualified review.
-- Retain exact pack/jurisdiction versions in historical reports; no implicit latest-version fallback.
-- Demonstrate Accounting Actuals through a downstream Budget Engine adapter or consuming application. This bridge belongs downstream; Accounting Engine must not host Budget Engine logic.
-- Expand persistence as aggregate lifecycle, query, replay, revision, and rebuild semantics stabilize.
-- Keep first-party source/provider/reporting adapters inside this package; optional SDKs are opt-in subpath dependencies, not mandatory root imports.
+Delivered in this phase:
+- Keep framework/local adoption, regulatory/prudential, recordkeeping, specialist industry, and reporting/export packs distinct.
+- Store exact authority and instrument references, official HTTPS host, date posture and key dates, amendment/supersession relationships, currentness assertion, source-review level, reviewer evidence, and limitations.
+- Bind declarative applicability rule sets to exact pack/version, jurisdiction/version, entity class and effective window. Facts require explicit types, source references, effective dates, verification actor/time and evidence; decimal predicates use exact decimal-string comparison.
+- Fail closed unless the rule set is professionally reviewed, exact source versions are marked reviewed-current and in scope, required facts are verified and cover the reporting period, matching rule outcomes agree, and an approved case-specific review is recorded.
+- Compare conformance observations supplied by an external test runner against the exact suite fingerprints. The engine does not execute fixtures; a pass means only that the declared fixture set passed.
+- Keep the Philippine source register and 17 pack blueprints metadata-only and separate SEC, BSP, Insurance Commission insurer/HMO, CDA, COA NGA/LGU/IPSAS-PAG, and BIR books/CAS/e-invoice overlays.
+- Add store-local in-memory repositories for jurisdiction snapshots, pack manifests, authority-source registries, applicability rule sets/assessments, and conformance suites/assessments.
+- Document the one-way Accounting Actuals consumer contract. Any actual Budget Engine adapter belongs downstream in Budget Engine or a consuming application; Accounting Engine must not host it.
 
-Exit criteria: exact selections are reproducible, sources/scope reviewed, and downstream consumers receive complete actuals with explicit scope and lineage.
+Remaining gates:
+- Revalidate each official source against the signed instrument and later amendments. Obtain qualified source-owner/professional approval for the exact rule set before it can be advertised as authoritative or used for definitive legal/accounting applicability.
+- Add pack-specific adversarial fixtures as approved rules are authored. Generic conformance evaluation does not prove standards coverage or regulator accreditation.
+- Implement and test a real downstream actuals bridge in its owning repository if required.
+- Prove Wave F persistence against durable providers in Phase 16; current repositories are process-local fallbacks.
+
+Exit criteria: exact selections and source/rule versions are reproducible; approved decisions retain source/fact/reviewer evidence; conformance claims are bounded to declared fixtures; actuals consumer inputs retain explicit scope and lineage; no legal, regulatory, or assurance claim exceeds source-owner review.
 
 ## Phase 16 — Production hardening and ecosystem integration
 
-> **Status:** Planned. The current repository has no `.github/workflows` files. The latest main commit has a successful Socket Security report but no conventional GitHub Actions CI run.
+> **Status:** Planned. Wave F adds process-local Wave E/F snapshot repositories but no durable database provider. The current repository has no `.github/workflows` files; conventional CI, database conformance, and release verification remain open.
 
 Deliver:
 - Extend provider-neutral persistence to supported aggregates without weakening posted-accounting immutability.
