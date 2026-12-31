@@ -29,7 +29,12 @@ interface SourceSeed {
   readonly effectiveFrom?: string;
   readonly effectiveToExclusive?: string;
   readonly sourceAsOfDate?: string;
-  readonly keyDates?: readonly AuthoritySourceRecord["keyDates"][number][];
+  readonly keyDates?: readonly {
+    readonly label: string;
+    readonly date: string;
+    readonly meaning: AuthoritySourceRecord["keyDates"][number]["meaning"];
+    readonly note?: string;
+  }[];
   readonly relationships?: readonly { readonly kind: AuthoritySourceRecord["relationships"][number]["kind"]; readonly targetCode: string }[];
   readonly limitations: readonly string[];
 }
