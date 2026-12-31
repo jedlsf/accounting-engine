@@ -180,19 +180,23 @@
 
 Wave G is complete as an adapter-framework milestone. It does not establish durable storage, cross-process guarantees, or production readiness for any database provider.
 
-### Wave H implementation progress — current PR
+### Wave H implementation progress — SQLite adapter PR
 
 - [x] Add an opt-in SQLite connection/transaction contract with an explicit provider-native IMMEDIATE transaction requirement.
-- [x] Add an initial namespace-scoped Wave E/F snapshot schema with primary-key uniqueness and a latest-version index.
-- [x] Add ordered, checksummed snapshot migrations and reject identifier/checksum drift.
-- [x] Add exact MajikMoney JSON serialization and rehydration using minor-unit strings.
+- [x] Add namespace-scoped Wave E/F snapshot storage and checksummed v1/v2 migrations.
+- [x] Add exact MajikMoney JSON serialization and rehydration using canonical minor-unit strings.
 - [x] Add a SQLite snapshot driver over the existing `PersistenceSnapshotStorageDriver` contract.
-- [ ] Implement SQLite Journal, General Ledger, and Period repositories and a composite `SQLiteAdapter`.
-- [ ] Implement a concrete SQLite runtime binding, backup/restore, and real-database conformance.
+- [x] Implement SQLite Journal, General Ledger, and Period repositories using accounting-specific transaction and optimistic-version semantics.
+- [x] Compose the repositories and Wave E/F snapshot driver in `SQLiteAdapter extends BaseAdapter`.
+- [x] Add an optional Node.js built-in `node:sqlite` runtime binding without a third-party native dependency.
+- [x] Author real-database integration tests for connection reopen/persistence, namespace isolation, period-close enforcement, and native transaction rollback.
+- [ ] Run the full manual check and real SQLite test suite on Node 22.12 (with `--experimental-sqlite`), Node 24, and Node 26.
+- [ ] Add consistent backup/restore, backup checksums, and recovery operations.
+- [ ] Complete independent-connection, multi-process, contention, and full adapter conformance testing before claiming provider production readiness.
 - [ ] Implement PostgreSQL and IndexedDB providers.
-- [ ] Manually run typecheck, full tests, build, packed-consumer checks, and real-provider integration tests before merging. New CI workflows are intentionally out of scope.
+- [ ] Manually run typecheck, full tests, build, packed-consumer checks, and real-provider integration tests on the final PR head. New CI workflows are intentionally out of scope.
 
-This is a partial provider foundation. It does not establish complete SQLite Accounting Store support or provider-wide durability/conformance.
+The SQLite repository implementation and real-database tests are authored, but they have not been executed in this environment. The provider is not yet certified by the full durable-provider conformance suite and does not implement backup/restore.
 
 
 ## 10. Current verification record
