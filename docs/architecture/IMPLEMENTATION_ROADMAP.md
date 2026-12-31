@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PR #31 merged Foreign Currency Accounting, PR #32 merged Lease Accounting, and PR #33 merged Intercompany Accounting as bounded public Wave D domains. PR #34 proposes a fourth public domain, Consolidation Accounting, with effective-dated scope, complete date-pinned entity snapshots, caller-applied method evidence, recomputed FX conversions, posted elimination evidence and point-in-time balance projection; final verification and merge are pending. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. The earlier PR #33 maintainer run reported failures that were fixed in later commits, but a fresh run on the final merged head was not reported. Real-runtime provider certification, qualified source review and release/operational gates remain open.
+> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PRs #31–#34 merged bounded public Foreign Currency, Lease, Intercompany and Consolidation Accounting domains. PR #35 proposes a fifth public Wave D domain, Fund Accounting, with immutable fund definitions, explicit restriction classification, approved policy/provenance, exact posted movement evidence and deterministic as-of balance projections; final verification and merge are pending. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. The earlier PR #33 maintainer run reported failures that were fixed in later commits, but a fresh run on the final merged head was not reported. PR #34's initial maintainer run also found failures; fixes were committed, but a successful rerun on the final merged head was not reported. Real-runtime provider certification, qualified source review and release/operational gates remain open.
 
 ## Delivery principles
 
@@ -291,16 +291,16 @@ Exit criteria: domain-owned modules, source/policy evidence, exact monetary beha
 
 ## Phase 11 — Intercompany accounting and group consolidation
 
-> **Status:** Intercompany Accounting merged as a public domain in PR #33. Consolidation Accounting is proposed as a public domain in PR #34, extracting the old consolidation prototype into an explicit group perimeter snapshot, complete per-entity source snapshots, caller-applied method evidence, shared FX conversion verification, posted elimination evidence and immutable point-in-time projections.
+> **Status:** Intercompany Accounting (PR #33) and Consolidation Accounting (PR #34) are merged public bounded domains. Consolidation extracts the old prototype into explicit group perimeter snapshots, complete per-entity source snapshots, caller-applied method evidence, shared FX conversion verification, posted elimination evidence and immutable point-in-time projections. Fund Accounting is proposed in PR #35 as the next public bounded domain.
 
 Deliver:
 - [x] **PR #33 merged:** add entity-pair, book, basis, counterparty, account, transaction, period, functional-currency, original-date and as-of-date scope with approved policy and posted journal evidence.
 - [x] **PR #33 merged:** support counterparty confirmations/disputes, partial settlement, exact outstanding recomputation, source idempotency and scoped import/replay.
 - [x] **PR #33 merged:** add focused reciprocal-matching, period/currency mismatch, signed-variance, journal-link, confirmation, over-settlement and replay-conflict tests. The earlier maintainer run found three type errors and two test failures; later fixes were committed, but a fresh check on the final merged head was not reported.
-- [x] **PR #34 proposed:** extract Consolidation Accounting into a public domain with effective-dated scope, approved group policy, exact member/book scope and common accounting basis, common point-in-time cut-off and complete source-snapshot contracts.
-- [x] **PR #34 proposed:** require caller-applied method evidence, recompute foreign-currency amounts from exact closing quotes dated at the cut-off via the shared FX API, validate elimination-date membership and exact already-posted journal evidence, and return immutable deterministic balance projections.
-- [x] **PR #34 proposed:** add focused tests for parent/member scope, complete set coverage, common cut-off, FX recomputation and tampering, posted elimination evidence, duplicates and malformed nested values (tests authored; run pending).
-- [ ] Run typecheck, full Vitest, build and packed-consumer verification on the final PR #34 head; obtain qualified consolidation policy review.
+- [x] **PR #34 merged:** extract Consolidation Accounting into a public domain with effective-dated scope, approved group policy, exact member/book scope and common accounting basis, common point-in-time cut-off and complete source-snapshot contracts.
+- [x] **PR #34 merged:** require caller-applied method evidence, recompute foreign-currency amounts from exact closing quotes dated at the cut-off via the shared FX API, validate elimination-date membership and exact already-posted journal evidence, and return immutable deterministic balance projections.
+- [x] **PR #34 merged:** add focused tests for parent/member scope, complete set coverage, common cut-off, FX recomputation and tampering, posted elimination evidence, duplicates and malformed nested values (tests authored; final-head run not reported).
+- [ ] Record `npm run check` and packed-consumer verification on the final merged PR #34 head if a clean baseline is required; obtain qualified consolidation policy review.
 - [ ] Keep legal control, method, ownership and NCI decisions externally resolved and evidenced; design nested groups, ownership changes, period-weighted memberships, CTA, elimination generation/reversal, and statement/disclosure consolidation as separately reviewed work.
 
 Exit criteria: scope-compatible components, policy evidence, posted elimination lineage, and reproducible consolidated output.
@@ -322,10 +322,10 @@ Exit criteria: authoritative sources, effective-date/entity-scope rules, tests, 
 
 ## Phase 13 — Further specialist and global accounting
 
-> **Status:** Partial prototype. Fund balance aggregation and caller-valued specialist-sector measurement aggregation exist internally. Nonprofit, cooperative, government, and complete industry treatments remain unimplemented.
+> **Status:** Fund Accounting is proposed as a public bounded domain in PR #35. It extracts fund definitions and source-linked posted movement aggregation into an immutable API with explicit caller-supplied direction and date-pinned projections. Restriction interpretation/release approval, paired transfers, fund-to-GL reconciliation and sector/nonprofit/government treatments remain unimplemented.
 
 Deliver:
-- Complete fund restrictions, release dates/conditions, transfers, control-account reconciliation, and source-linked statements.
+- Complete fund restriction-source verification, effective-dated release conditions/approvals, paired inter-fund transfers, fund-to-GL control reconciliation, and source-linked fund statements.
 - Implement nonprofit donation/grant restrictions, program/function dimensions, release workflows, and jurisdiction-specific reporting.
 - Implement cooperative member capital and patronage/surplus distribution from amended/effective authority records and explicit entity exclusions.
 - Define separately reviewed insurance, banking, agriculture/biological assets, extractives, and utilities behavior.
@@ -336,7 +336,7 @@ Exit criteria: each implemented pack passes source, applicability, test, documen
 
 ## Wave D cross-cutting implementation and release gates
 
-The shared `src/core/specialized-accounting/foundations.ts`, internal barrel, and focused tests remain for unfinished prototypes. Foreign Currency Accounting (PR #31), Lease Accounting (PR #32) and Intercompany Accounting (PR #33) are part of `main`. Consolidation Accounting is proposed in PR #34 with root/package exports on the feature branch only and is not part of `main` until merged. Fund, government and other unfinished specialist prototypes remain internal.
+The shared `src/core/specialized-accounting/foundations.ts`, internal barrel, and focused tests remain for unfinished prototypes. Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33) and Consolidation Accounting (PR #34) are part of `main`. Fund Accounting is proposed in PR #35 with root/package exports on the feature branch only and is not part of `main` until merged. Government, tax and other unfinished specialist prototypes remain internal.
 
 - Continue splitting the remaining prototypes into domain-owned modules and focused contracts.
 - Reuse the approved/effective-dated Financial Accounting policy resolver and shared validation errors.
