@@ -263,7 +263,11 @@ export function projectFundBalance(
       if (journalLineIds.has(journalLineKey)) issue(issues, "duplicate", "movements[" + index + "].journalLink", "A posted journal line cannot support more than one fund movement.");
       else journalLineIds.add(journalLineKey);
     }
-    if (movement.accountingDate <= asOfDate) {
+    if (
+      movementIssues.length === 0 &&
+      isValidAccountingDate(movement.accountingDate) &&
+      movement.accountingDate <= asOfDate
+    ) {
       if (movement.direction === "increase") increasesMinorUnits += movement.amount.toMinorBigInt();
       else if (movement.direction === "decrease") decreasesMinorUnits += movement.amount.toMinorBigInt();
       included.push(movement);
