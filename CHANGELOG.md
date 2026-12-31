@@ -13,9 +13,11 @@ All notable package changes are documented here. Unreleased entries describe the
 - `AbstractAccountingPersistenceAdapter` as an exported class-based extension point for optional provider packages.
 - First-party `SQLiteAdapter` under the opt-in `/persistence/sqlite` subpath, with SQLite-backed journal, ledger, period, and Wave E/F snapshot repositories.
 - Checksummed SQLite namespace backup and validated atomic restore through the standard adapter lifecycle.
+- First-party `IndexedDBAdapter` under the opt-in `/persistence/indexeddb` subpath, with native IndexedDB transactions and Journal, General Ledger, Period, and Wave E/F snapshot repositories.
+- Checksummed IndexedDB namespace backup and validated atomic restore through the standard adapter lifecycle.
 - Repository-controlled Node-version CI, CodeQL, dependency-audit, and Dependabot workflow definitions.
 
 ### Changed
 
-- Clarified that optional provider dependencies remain isolated behind explicit package subpaths; SQLite is shipped in this package, while IndexedDB and PostgreSQL providers and cross-provider transactions remain out of scope for this wave.
+- Kept provider-specific runtime modules isolated behind opt-in subpaths; SQLite and IndexedDB are shipped in this package, while PostgreSQL and complete provider-conformance evidence remain outstanding.
 - Expanded persistence concurrency/atomicity coverage for the in-memory reference adapter and documented external-provider conformance requirements.
