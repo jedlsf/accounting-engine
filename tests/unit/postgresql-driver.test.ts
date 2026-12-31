@@ -8,6 +8,7 @@ import type {
   PostgreSQLParameter,
   PostgreSQLPool,
   PostgreSQLQueryResult,
+  PostgreSQLTransaction,
 } from "../../src/core/persistence/providers/postgresql/index.js";
 
 class ScriptedPostgreSQLPool implements PostgreSQLPool {
@@ -106,7 +107,7 @@ describe("PostgreSQL persistence driver", () => {
   it("rejects transaction handles retained after the callback completes", async () => {
     const pool = new ScriptedPostgreSQLPool();
     const database = new PostgreSQLDatabase(pool);
-    let escaped: Parameters<Parameters<typeof database.transaction>[0]>[0] | undefined;
+    let escaped: PostgreSQLTransaction | undefined;
 
     await database.transaction(async (transaction) => {
       escaped = transaction;
