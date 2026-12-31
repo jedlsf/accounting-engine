@@ -139,9 +139,12 @@ function authorityRecord(
     effectiveFrom: date("2027-01-01"),
     keyDates: [],
     currentness,
-    reviewLevel: "source-reviewed",
+    reviewLevel: currentness === "reviewed-current" ? "professional-review-recorded" : "source-reviewed",
     sourceReviewedAt: date("2026-12-31"),
     reviewedBy: actor,
+    ...(currentness === "reviewed-current"
+      ? { professionalReviewEvidence: source("professional-currentness-review") }
+      : {}),
     relationships: [],
     limitations: ["Test fixture only."],
     audit: audit("authority-source", "2026-12-31T12:00:00+08:00"),
@@ -320,6 +323,21 @@ describe("Wave F source-backed applicability", () => {
     expect(assessment.decisionBasis).toBe("all-matching-rules-agree");
     expect(assessment.assessmentBoundary).toBe("explicit-reviewed-rule-set");
     expect(Object.isFrozen(assessment)).toBe(true);
+  });
+
+  it("rejects a reviewed-current source without explicit professional review evidence", () => {
+    const invalidRecord = {
+      ...authorityRecord(),
+      reviewLevel: "source-reviewed" as const,
+      professionalReviewEvidence: undefined,
+    };
+    expect(() => createAuthoritySourceRegistry({
+      id: createAccountingIdentifier("authority-source-registry", "authority-registry:missing-currentness-review"),
+      version: 1,
+      reviewedAt: date("2026-12-31"),
+      records: [invalidRecord],
+      audit: audit("authority-registry-missing-currentness-review"),
+    })).toThrow();
   });
 
   it("requires a case-specific review even when the professionally reviewed rule matches", () => {
