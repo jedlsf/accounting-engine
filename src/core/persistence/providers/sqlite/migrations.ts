@@ -118,7 +118,7 @@ function validateSQLiteMigrations(
         seenIds.has(migration.id) ||
         !Array.isArray(migration.statements) ||
         migration.statements.length === 0 ||
-        migration.statements.some((statement) =>
+        migration.statements.some((statement: unknown) =>
           typeof statement !== "string" || statement.trim().length === 0 || statement.length > 65_536)) {
       throw persistenceValidation(
         "migrations[" + index + "]",
