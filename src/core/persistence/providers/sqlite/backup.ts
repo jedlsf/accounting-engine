@@ -414,6 +414,7 @@ function validateBatchRow(row: SQLiteBatchBackupRow, namespace: string, path: st
   validateText(row.scope_id, path + ".scope_id", 1024);
   validateText(row.idempotency_key, path + ".idempotency_key", 512);
   validateText(row.batch_id, path + ".batch_id", 512);
+  // The journal contract stores the full canonical JSON request, not a short digest.
   validateText(row.request_fingerprint, path + ".request_fingerprint", MAX_BACKUP_BYTES);
   validatePayloadJson(row.payload_json, path + ".payload_json");
   validateTimestamp(row.created_at, path + ".created_at");
