@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PRs #31–#34 merged bounded public Foreign Currency, Lease, Intercompany and Consolidation Accounting domains. PR #35 proposes a fifth public Wave D domain, Fund Accounting, with immutable fund definitions, explicit restriction classification, approved policy/provenance, exact posted movement evidence and deterministic as-of balance projections; final verification and merge are pending. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. The earlier PR #33 maintainer run reported failures that were fixed in later commits, but a fresh run on the final merged head was not reported. PR #34's initial maintainer run also found failures; fixes were committed, but a successful rerun on the final merged head was not reported. Real-runtime provider certification, qualified source review and release/operational gates remain open.
+> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PRs #31–#35 merged bounded public Foreign Currency, Lease, Intercompany, Consolidation and Fund Accounting domains. PR #36 proposes a sixth public Wave D domain, Government Accounting, with source-linked posted effects, approved policy/provenance, caller-supplied budget-control snapshots and exact MajikMoney availability calculations; final verification and merge are pending. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. Earlier PR #33 and #34 maintainer runs reported failures that were subsequently addressed, but fresh final-head reruns were not reported. PR #35 final-head verification was also not reported. Real-runtime provider certification, qualified source review and release/operational gates remain open.
 
 ## Delivery principles
 
@@ -307,7 +307,7 @@ Exit criteria: scope-compatible components, policy evidence, posted elimination 
 
 ## Phase 12 — Philippine frameworks and regulator/recordkeeping overlays
 
-> **Status:** Partial metadata/evidence foundations. Framework Support and Jurisdiction/Accounting Packs contain versioned metadata; the internal specialist prototype includes selected source-linked government accounting-effect validation. No regulator filing or complete local framework treatment is implemented.
+> **Status:** Framework Support and Jurisdiction/Accounting Packs contain versioned metadata and overlays. Government Accounting is proposed in PR #36 as a bounded public module for source-linked posted effects, approved policy, caller-supplied budget-control snapshots and exact availability calculations. It does not implement source-system authentication, authoritative budget execution, COA/PAG rules, government statements or regulator filing.
 
 Deliver:
 - Revalidate source records against current primary authority publications, amendments, entity class, scope, and effective dates.
@@ -322,7 +322,7 @@ Exit criteria: authoritative sources, effective-date/entity-scope rules, tests, 
 
 ## Phase 13 — Further specialist and global accounting
 
-> **Status:** Fund Accounting is proposed as a public bounded domain in PR #35. It extracts fund definitions and source-linked posted movement aggregation into an immutable API with explicit caller-supplied direction and date-pinned projections. Restriction interpretation/release approval, paired transfers, fund-to-GL reconciliation and sector/nonprofit/government treatments remain unimplemented.
+> **Status:** Fund Accounting merged as a public bounded domain in PR #35. It extracts fund definitions and source-linked posted movement aggregation into an immutable API with explicit caller-supplied direction and date-pinned projections. Restriction interpretation/release approval, paired transfers, fund-to-GL reconciliation and nonprofit statements remain unimplemented. Government Accounting is proposed separately in PR #36.
 
 Deliver:
 - Complete fund restriction-source verification, effective-dated release conditions/approvals, paired inter-fund transfers, fund-to-GL control reconciliation, and source-linked fund statements.
@@ -336,7 +336,7 @@ Exit criteria: each implemented pack passes source, applicability, test, documen
 
 ## Wave D cross-cutting implementation and release gates
 
-The shared `src/core/specialized-accounting/foundations.ts`, internal barrel, and focused tests remain for unfinished prototypes. Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33) and Consolidation Accounting (PR #34) are part of `main`. Fund Accounting is proposed in PR #35 with root/package exports on the feature branch only and is not part of `main` until merged. Government, tax and other unfinished specialist prototypes remain internal.
+The shared `src/core/specialized-accounting/foundations.ts`, internal barrel, and focused tests remain for unfinished prototypes. Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33), Consolidation Accounting (PR #34) and Fund Accounting (PR #35) are part of `main`. Government Accounting is proposed in PR #36 with root/package exports on the feature branch only and is not part of `main` until merged. Tax and sector-measurement prototypes remain internal.
 
 - Continue splitting the remaining prototypes into domain-owned modules and focused contracts.
 - Reuse the approved/effective-dated Financial Accounting policy resolver and shared validation errors.

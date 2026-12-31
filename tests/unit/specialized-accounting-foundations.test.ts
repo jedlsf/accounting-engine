@@ -15,9 +15,6 @@ import type {
   SubledgerJournalLink,
 } from "../../src/index.js";
 import {
-  calculateGovernmentBudgetAvailability,
-  createGovernmentBudgetControlSnapshot,
-  createGovernmentAccountingEffect,
   createReportingArtifactManifest,
   findRegulatoryOverlayProfile,
   findSpecializedFrameworkProfile,
@@ -127,46 +124,8 @@ describe("Specialized accounting foundations", () => {
     })).toThrow();
   });
 
-  it("validates government accounting effects and exposes source catalogues", () => {
-    const { context, chart } = phase3Fixture();
-    const account = chart.accounts.find((candidate) => candidate.code === "1010");
-    if (!account) throw new Error("Fixture account missing.");
-    const budget = createGovernmentBudgetControlSnapshot({
-      id: "budget:1",
-      agencyReference: "AGENCY",
-      entityId: context.entity.id,
-      bookId: context.ledgerBook.id,
-      accountingBasisId: context.accountingBasis.id,
-      authorityReference: "GAA-2026",
-      appropriation: MajikMoney.fromMinor("10000", "PHP"),
-      allotment: MajikMoney.fromMinor("8000", "PHP"),
-      obligation: MajikMoney.fromMinor("6000", "PHP"),
-      disbursement: MajikMoney.fromMinor("3000", "PHP"),
-      asOfDate: context.accountingDate,
-      policy: policy(context, "government", "government-accounting"),
-      sourceReference: source("budget:1"),
-    });
-    expect(budget.appropriation).toBeInstanceOf(MajikMoney);
-    expect(budget.allotment).toBeInstanceOf(MajikMoney);
-    expect(calculateGovernmentBudgetAvailability(budget).unobligatedAllotmentMinorUnits).toBe("2000");
-
-    const governmentEffect = createGovernmentAccountingEffect({
-      id: "government-effect:1",
-      transactionReference: "GOV-1",
-      entityId: context.entity.id,
-      bookId: context.ledgerBook.id,
-      accountingBasisId: context.accountingBasis.id,
-      kind: "disbursement",
-      amount: MajikMoney.fromMinor("3000", "PHP"),
-      accountingDate: context.accountingDate,
-      authorityReference: "GAA-2026",
-      accountId: account.id,
-      journalLink: link(context, "government-accounting", account.id, "debit", "3000", "government-effect:1"),
-      sourceReference: source("government-effect:1"),
-    });
-    expect(governmentEffect.amount).toBeInstanceOf(MajikMoney);
-    expect(governmentEffect.journalLink.amount).toBeInstanceOf(MajikMoney);
-
+  it("exposes specialized framework and regulatory source catalogues", () => {
+    const { context } = phase3Fixture();
     expect(findSpecializedFrameworkProfile("PH-COOP-PFRF-2022-25")?.effectiveDateModel).toBe("publication-and-filing-dependent");
     expect(findRegulatoryOverlayProfile("PH-IC-CL-2025-04-PFRS17-AFS")?.effectiveFrom).toBe("2027-01-01");
 

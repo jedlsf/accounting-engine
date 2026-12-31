@@ -26,7 +26,8 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/lease-accounting` | Source-backed lease payment/rate evidence, QuantiFi XNPV commencement measurement, ROU cost composition, subsequent schedule snapshots, and posted journal-link recognition (merged PR #32) |
 | `@thezelijah/accounting-engine/intercompany-accounting` | Scoped reciprocal balances, posted journal evidence, counterparty confirmations, partial settlements, replay-safe source ingestion, and exception-preserving matching (merged PR #33) |
 | `@thezelijah/accounting-engine/consolidation-accounting` | Effective-dated group scope, complete date-pinned entity snapshots, caller-applied method evidence, recomputed FX translation, posted elimination evidence, and immutable balance projection (merged PR #34) |
-| `@thezelijah/accounting-engine/fund-accounting` | Immutable fund definitions, explicit restriction classifications, approved policy/provenance, exact posted movements, and deterministic as-of balance projections (proposed PR #35) |
+| `@thezelijah/accounting-engine/fund-accounting` | Immutable fund definitions, explicit restriction classifications, approved policy/provenance, exact posted movements, and deterministic as-of balance projections (merged PR #35) |
+| `@thezelijah/accounting-engine/government-accounting` | Source-linked government accounting effects, approved policy/provenance, caller-supplied budget-control snapshots, and exact budget-availability calculations (proposed PR #36) |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
 | `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
 | `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdictions, exact-version pack manifests, authority source registries, applicability rules/assessments, conformance suites, and Philippine metadata catalogue |
@@ -536,11 +537,11 @@ All initial catalogue entries are metadata-only. They do not establish entity el
 
 ## Failure handling
 
-Validation issues expose a stable code, property path, and safe message. Common error codes include `INVALID_ARGUMENT`, `INVALID_IDENTIFIER`, `VALIDATION_FAILED`, `FOUNDATIONS_VALIDATION_FAILED`, `CHART_OF_ACCOUNTS_VALIDATION_FAILED`, `JOURNAL_VALIDATION_FAILED`, `INVALID_JOURNAL_TRANSITION`, `POSTING_IDEMPOTENCY_CONFLICT`, `POSTING_PORT_CONTRACT_VIOLATION`, `INVARIANT_VIOLATION`, `CONFLICT`, `NOT_FOUND`, `RESOURCE_LIMIT_EXCEEDED`, `FOREIGN_CURRENCY_VALIDATION_FAILED`, `LEASE_ACCOUNTING_VALIDATION_FAILED`, `INTERCOMPANY_ACCOUNTING_VALIDATION_FAILED`, `CONSOLIDATION_ACCOUNTING_VALIDATION_FAILED`, and `FUND_ACCOUNTING_VALIDATION_FAILED`.
+Validation issues expose a stable code, property path, and safe message. Common error codes include `INVALID_ARGUMENT`, `INVALID_IDENTIFIER`, `VALIDATION_FAILED`, `FOUNDATIONS_VALIDATION_FAILED`, `CHART_OF_ACCOUNTS_VALIDATION_FAILED`, `JOURNAL_VALIDATION_FAILED`, `INVALID_JOURNAL_TRANSITION`, `POSTING_IDEMPOTENCY_CONFLICT`, `POSTING_PORT_CONTRACT_VIOLATION`, `INVARIANT_VIOLATION`, `CONFLICT`, `NOT_FOUND`, `RESOURCE_LIMIT_EXCEEDED`, `FOREIGN_CURRENCY_VALIDATION_FAILED`, `LEASE_ACCOUNTING_VALIDATION_FAILED`, `INTERCOMPANY_ACCOUNTING_VALIDATION_FAILED`, `CONSOLIDATION_ACCOUNTING_VALIDATION_FAILED`, `FUND_ACCOUNTING_VALIDATION_FAILED`, and `GOVERNMENT_ACCOUNTING_VALIDATION_FAILED`.
 
 ## Scope exclusions
 
-Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D now has merged bounded public domains for Foreign Currency, Lease, Intercompany and Consolidation Accounting (PRs #31–#34). PR #35 proposes Fund Accounting with immutable definitions, caller-attested restriction classifications and directioned posted movements. None of these bounded domains implies complete standards coverage. Framework interpretation, tax computation, full group consolidation, restriction-release decisions, regulator filing and unreviewed sector treatment remain outside the verified API.
+Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D now has merged bounded public domains for Foreign Currency, Lease, Intercompany, Consolidation and Fund Accounting (PRs #31–#35). PR #36 proposes Government Accounting with caller-supplied budget-control snapshots, source-linked posted effects, effective-dated policy checks and exact availability arithmetic. None of these bounded domains implies complete standards coverage. Framework interpretation, tax computation, full group consolidation, fund restriction-release decisions, authoritative budget integrations, COA/PAG treatments, regulator filing and unreviewed sector treatment remain outside the verified API.
 
 
 ## General Ledger
@@ -980,3 +981,30 @@ Each fund definition is bound to one entity, ledger book, accounting basis and c
 Each movement has an explicit increase or decrease direction. The direction is supplied by the caller; it is not inferred from the linked journal debit/credit side. Its journal link must match the exact entity, book, basis, control account, currency, accounting date, source event, amount and posted journal identity. Movement IDs and journal-line reuse are rejected within a projection. The projection includes only movements dated on or before its cut-off and uses exact BigInt minor-unit arithmetic.
 
 This bounded module does not interpret grant/donor/statutory terms, decide when restrictions are satisfied, approve releases, pair or balance inter-fund transfers, allocate shared costs, generate/post journals, reconcile a fund aggregate against a complete General Ledger history, prepare nonprofit statements, or implement jurisdiction-specific fund accounting standards. Source truth, restriction decisions and accounting judgments remain caller-owned and require appropriate professional review. PR #35 is proposed; typecheck, full tests, build, packed-consumer verification and qualified review remain pending.
+
+
+## Government Accounting
+
+Import from the government-accounting subpath or the curated package root after proposed PR #36 is merged and verified.
+
+### Public contracts
+
+- GovernmentAccountingEffect and GovernmentAccountingEffectKind
+- GovernmentBudgetControlSnapshot and GovernmentBudgetAvailability
+- GovernmentAccountingValidationError and GOVERNMENT_ACCOUNTING_LIMITS
+
+### Public functions
+
+- validateGovernmentAccountingEffect(input)
+- createGovernmentAccountingEffect(input)
+- validateGovernmentBudgetControlSnapshot(input)
+- createGovernmentBudgetControlSnapshot(input)
+- calculateGovernmentBudgetAvailability(snapshot)
+
+Government accounting effects record a caller-supplied event category, transaction reference, authority reference, exact entity/book/basis/account scope, positive MajikMoney amount, accounting date, approved government-accounting policy, source provenance and posted journal-line evidence. The posted line must match the exact context, currency, amount, date and source event; the factory returns detached immutable monetary and journal snapshots.
+
+Budget-control snapshots record caller-supplied appropriation, allotment, obligation and disbursement balances at an explicit as-of date. The validator requires a common currency and the stated monotonic relationship appropriation >= allotment >= obligation >= disbursement, plus exact entity/book/basis scope, an approved effective-dated policy and source provenance. Availability calculations use BigInt minor-unit arithmetic and return MajikMoney values for unobligated appropriation, unobligated allotment, unpaid obligations and disbursement.
+
+The source snapshot is not authenticated or independently reconciled by the SDK; callers remain responsible for source completeness and authority. The effect category and amount/direction are caller-supplied, and are not inferred from debit/credit side. The module does not generate or post journals.
+
+This bounded module does not implement budget authority/planning/execution, authoritative government budget-source integrations, agency/account-code mappings, budget adjustments/reversions workflows, procurement, allotment control, obligation tracking, disbursement management, COA Chart of Accounts, IPSAS/PAG accounting treatments, government statements or regulator schedules/filing. PR #36 is proposed; typecheck, full tests, build, packed-consumer verification and qualified government-accounting review remain pending.

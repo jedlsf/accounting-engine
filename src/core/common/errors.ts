@@ -43,7 +43,8 @@ export type AccountingErrorCode =
   | "LEASE_ACCOUNTING_VALIDATION_FAILED"
   | "INTERCOMPANY_ACCOUNTING_VALIDATION_FAILED"
   | "CONSOLIDATION_ACCOUNTING_VALIDATION_FAILED"
-  | "FUND_ACCOUNTING_VALIDATION_FAILED";
+  | "FUND_ACCOUNTING_VALIDATION_FAILED"
+  | "GOVERNMENT_ACCOUNTING_VALIDATION_FAILED";
 
 /** Optional structured diagnostic information for a domain error. */
 export interface AccountingErrorOptions {
