@@ -36,41 +36,6 @@ const assertProvenance = (provenance: SubledgerProvenance, path: string): void =
   if (issues.length > 0) throw new SpecializedAccountingValidationError(issues);
 };
 
-/** Fund restriction kind. */
-export type FundRestrictionKind = "unrestricted" | "donor-restricted" | "statutory-restricted" | "board-designated";
-/** Immutable fund definition. */
-export interface FundDefinition { readonly id: string; readonly entityId: AccountingEntityId; readonly bookId: LedgerBookId; readonly accountingBasisId: AccountingBasisId;
-  readonly controlAccountId: AccountingIdentifier<"account">; readonly restriction: FundRestrictionKind; readonly openingBalance: MajikMoney;
-  readonly restrictionReference?: string; readonly policy: AccountingPolicyReference; readonly provenance: SubledgerProvenance; }
-/** Creates a fund definition with source and policy metadata. */
-export function createFundDefinition(input: FundDefinition): FundDefinition {
-  if (!isNonEmptyString(input.id, 256) || !(input.openingBalance instanceof MajikMoney) || input.openingBalance.toMinorBigInt() < 0n ||
-      (input.restriction !== "unrestricted" && !isNonEmptyString(input.restrictionReference ?? "", 512))) throw new SpecializedAccountingValidationError([invalid("fund", "Fund ID, non-negative opening balance and restriction source are required.")]);
-  if (input.policy.entityId !== input.entityId || input.policy.bookId !== input.bookId || input.policy.accountingBasisId !== input.accountingBasisId) {
-    throw new SpecializedAccountingValidationError([invalid("policy", "Fund policy must match the entity, book and accounting basis.")]);
-  }
-  assertPolicy(input.policy, input.policy.effectiveFrom, "fund-accounting");
-  assertProvenance(input.provenance, "provenance");
-  return Object.freeze({ ...input, openingBalance: cloneMoney(input.openingBalance), policy:cloneAndFreeze(input.policy),provenance:cloneAndFreeze(input.provenance) });
-}
-/** Exact fund closing balance from source-backed posted movements. */
-export function calculateFundBalance(fund: FundDefinition, movements: readonly { readonly id: string; readonly kind: "contribution" | "transfer-in" | "transfer-out" | "funded-expense" | "restriction-release"; readonly amount: MajikMoney; readonly accountingDate: string; readonly journalLink: SubledgerJournalLink; readonly sourceReference: SubledgerProvenance }[], asOfDate: string): { readonly closingBalanceMinorUnits: string; readonly increasesMinorUnits: string; readonly decreasesMinorUnits: string } {
-  if (!isValidAccountingDate(asOfDate) || movements.length > 100000) throw new SpecializedAccountingValidationError([invalid("movements", "Fund movement date/count is invalid.")]);
-  let up = 0n, down = 0n;
-  const ids = new Set<string>();
-  for (const [i,m] of movements.entries()) {
-    if (m.accountingDate > asOfDate) continue;
-    if (!isNonEmptyString(m.id,256) || ids.has(m.id) || !(m.amount instanceof MajikMoney) || m.amount.toMinorBigInt() <= 0n || m.amount.currency.code !== fund.openingBalance.currency.code) throw new SpecializedAccountingValidationError([invalid(`movements[${i}]`, "Fund movement ID/amount/currency is invalid.")]);
-    ids.add(m.id);
-    const l=m.journalLink;
-    if(l.domain!=="fund-accounting"||l.entityId!==fund.entityId||l.bookId!==fund.bookId||l.accountingBasisId!==fund.accountingBasisId||l.accountId!==fund.controlAccountId||l.amount.toMinorBigInt()!==m.amount.toMinorBigInt()||l.amount.currency.code!==m.amount.currency.code||l.provenance.eventId!==m.sourceReference.eventId)throw new SpecializedAccountingValidationError([invalid(`movements[${i}].journalLink`,"Fund movement requires an exact posted journal context/source link.")]);
-    if(m.kind==="contribution"||m.kind==="transfer-in")up+=m.amount.toMinorBigInt();else down+=m.amount.toMinorBigInt();
-  }
-  const closing=fund.openingBalance.toMinorBigInt()+up-down;
-  if(closing<0n)throw new SpecializedAccountingValidationError([invalid("closingBalance","Fund balance cannot fall below zero.")]);
-  return Object.freeze({closingBalanceMinorUnits:closing.toString(),increasesMinorUnits:up.toString(),decreasesMinorUnits:down.toString()});
-}
-
 /** Framework profile metadata-only status. */
 export type SpecializedFrameworkDateModel = "single-date" | "source-specific-dates" | "publication-and-filing-dependent" | "standard-specific";
 /** Specialized framework profile source record. */

@@ -25,7 +25,8 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/foreign-currency-accounting` | Source-backed exchange-rate quotes, exact minor-unit conversion, foreign-currency positions, and caller-classified remeasurement (merged PR #31) |
 | `@thezelijah/accounting-engine/lease-accounting` | Source-backed lease payment/rate evidence, QuantiFi XNPV commencement measurement, ROU cost composition, subsequent schedule snapshots, and posted journal-link recognition (merged PR #32) |
 | `@thezelijah/accounting-engine/intercompany-accounting` | Scoped reciprocal balances, posted journal evidence, counterparty confirmations, partial settlements, replay-safe source ingestion, and exception-preserving matching (merged PR #33) |
-| `@thezelijah/accounting-engine/consolidation-accounting` | Effective-dated group scope, complete date-pinned entity snapshots, caller-applied method evidence, recomputed FX translation, posted elimination evidence, and immutable balance projection (proposed PR #34) |
+| `@thezelijah/accounting-engine/consolidation-accounting` | Effective-dated group scope, complete date-pinned entity snapshots, caller-applied method evidence, recomputed FX translation, posted elimination evidence, and immutable balance projection (merged PR #34) |
+| `@thezelijah/accounting-engine/fund-accounting` | Immutable fund definitions, explicit restriction classifications, approved policy/provenance, exact posted movements, and deterministic as-of balance projections (proposed PR #35) |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
 | `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
 | `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdictions, exact-version pack manifests, authority source registries, applicability rules/assessments, conformance suites, and Philippine metadata catalogue |
@@ -535,11 +536,11 @@ All initial catalogue entries are metadata-only. They do not establish entity el
 
 ## Failure handling
 
-Validation issues expose a stable code, property path, and safe message. Common error codes include `INVALID_ARGUMENT`, `INVALID_IDENTIFIER`, `VALIDATION_FAILED`, `FOUNDATIONS_VALIDATION_FAILED`, `CHART_OF_ACCOUNTS_VALIDATION_FAILED`, `JOURNAL_VALIDATION_FAILED`, `INVALID_JOURNAL_TRANSITION`, `POSTING_IDEMPOTENCY_CONFLICT`, `POSTING_PORT_CONTRACT_VIOLATION`, `INVARIANT_VIOLATION`, `CONFLICT`, `NOT_FOUND`, `RESOURCE_LIMIT_EXCEEDED`, `FOREIGN_CURRENCY_VALIDATION_FAILED`, and `LEASE_ACCOUNTING_VALIDATION_FAILED`.
+Validation issues expose a stable code, property path, and safe message. Common error codes include `INVALID_ARGUMENT`, `INVALID_IDENTIFIER`, `VALIDATION_FAILED`, `FOUNDATIONS_VALIDATION_FAILED`, `CHART_OF_ACCOUNTS_VALIDATION_FAILED`, `JOURNAL_VALIDATION_FAILED`, `INVALID_JOURNAL_TRANSITION`, `POSTING_IDEMPOTENCY_CONFLICT`, `POSTING_PORT_CONTRACT_VIOLATION`, `INVARIANT_VIOLATION`, `CONFLICT`, `NOT_FOUND`, `RESOURCE_LIMIT_EXCEEDED`, `FOREIGN_CURRENCY_VALIDATION_FAILED`, `LEASE_ACCOUNTING_VALIDATION_FAILED`, `INTERCOMPANY_ACCOUNTING_VALIDATION_FAILED`, `CONSOLIDATION_ACCOUNTING_VALIDATION_FAILED`, and `FUND_ACCOUNTING_VALIDATION_FAILED`.
 
 ## Scope exclusions
 
-Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. The current PR #31 branch proposes the first public Wave D specialist module (`foreign-currency-accounting`); the remaining internal prototypes still are not supported public APIs. PR #31 must pass final typecheck/test/build/packed-consumer verification and merge before the FX subpath is part of `main`. Framework interpretation, tax computation, full consolidation, regulator filing and unreviewed sector treatment remain outside the verified API.
+Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D now has merged bounded public domains for Foreign Currency, Lease, Intercompany and Consolidation Accounting (PRs #31–#34). PR #35 proposes Fund Accounting with immutable definitions, caller-attested restriction classifications and directioned posted movements. None of these bounded domains implies complete standards coverage. Framework interpretation, tax computation, full group consolidation, restriction-release decisions, regulator filing and unreviewed sector treatment remain outside the verified API.
 
 
 ## General Ledger
@@ -918,12 +919,12 @@ Partial settlements are append-only source events. Each settlement must be on or
 
 Matching requires reciprocal entities, the same transaction reference, opposite receivable/payable perspectives, compatible accounting-period windows, the same as-of date, and the same currency. The result retains exact right-minus-left minor-unit variance plus pending, disputed or mismatched confirmation exceptions. No implicit FX conversion, netting, forced balancing or journal posting occurs.
 
-The module returns immutable snapshots for caller-owned persistence. It does not authenticate source records or confirmation authority, resolve legal group/control relationships, determine consolidation method or ownership/NCI, generate eliminations, translate foreign operations, or prepare consolidated financial statements. Consolidation is implemented as a separate bounded domain in proposed PR #34.
+The module returns immutable snapshots for caller-owned persistence. It does not authenticate source records or confirmation authority, resolve legal group/control relationships, determine consolidation method or ownership/NCI, generate eliminations, translate foreign operations, or prepare consolidated financial statements. Consolidation is implemented as a separate bounded domain merged in PR #34.
 
 
 ## Consolidation Accounting
 
-Import from `@thezelijah/accounting-engine/consolidation-accounting` or the curated package root after PR #34 is merged.
+Import from `@thezelijah/accounting-engine/consolidation-accounting` or the curated package root. Consolidation Accounting merged in PR #34; final-head verification and qualified review are separate gates.
 
 ### Public contracts
 
@@ -953,4 +954,29 @@ The caller supplies the resolved full, proportionate or equity method and attest
 
 Elimination evidence represents an already-posted account-side journal effect in the parent consolidation book. Its account, amount, currency, debit/credit side, date, journal identifiers and source event must match, and every source entity must be inside the effective group perimeter on the elimination date. Duplicate elimination IDs, reused journal lines, duplicate components, missing entity snapshots and out-of-scope evidence are rejected. Source entity books are never mutated.
 
-This first slice is a point-in-time balance-sheet projection, not period activity or consolidated income/cash-flow statements. It does not resolve legal control/group membership, choose accounting methods, calculate ownership or NCI, retrieve/select FX rates, generate translation or CTA schedules, create/post/reverse eliminations, perform nested-group or acquisition accounting, produce consolidated statements/disclosures, implement complete IFRS 10 / IAS 28 / PFRS consolidation treatment, or provide professional assurance. PR #34 is proposed; typecheck, full tests, build, packed-consumer verification and qualified review remain pending.
+This first slice is a point-in-time balance-sheet projection, not period activity or consolidated income/cash-flow statements. It does not resolve legal control/group membership, choose accounting methods, calculate ownership or NCI, retrieve/select FX rates, generate translation or CTA schedules, create/post/reverse eliminations, perform nested-group or acquisition accounting, produce consolidated statements/disclosures, implement complete IFRS 10 / IAS 28 / PFRS consolidation treatment, or provide professional assurance. PR #34 is merged; its final-head typecheck, full tests, build, packed-consumer verification and qualified review remain unconfirmed.
+
+
+## Fund Accounting
+
+Import from the fund-accounting subpath or the curated package root after proposed PR #35 is merged and verified.
+
+### Public contracts
+
+- FundDefinition — entity/book/basis/control-account-scoped fund definition with an opening-balance date, restriction classification, optional source/designation reference, approved policy and provenance.
+- FundMovement — positive MajikMoney amount, explicit increase/decrease direction, accounting date, source provenance and exact posted journal link.
+- FundBalanceProjection — immutable opening/increase/decrease/closing totals plus included movement lineage at an explicit cut-off.
+- FundRestrictionKind, FundMovementKind, and FundMovementDirection.
+- FundAccountingValidationError and FUND_ACCOUNTING_LIMITS.
+
+### Public functions
+
+- validateFundDefinition(input) and createFundDefinition(input)
+- validateFundMovement(fund, movement) and createFundMovement(fund, input)
+- projectFundBalance(fund, movements, asOfDate)
+
+Each fund definition is bound to one entity, ledger book, accounting basis and control account. Non-unrestricted classifications require a source/designation reference. The fund-accounting policy must be approved and effective at the opening-balance date and at each movement date. Monetary values use MajikMoney, and the engine creates detached immutable snapshots.
+
+Each movement has an explicit increase or decrease direction. The direction is supplied by the caller; it is not inferred from the linked journal debit/credit side. Its journal link must match the exact entity, book, basis, control account, currency, accounting date, source event, amount and posted journal identity. Movement IDs and journal-line reuse are rejected within a projection. The projection includes only movements dated on or before its cut-off and uses exact BigInt minor-unit arithmetic.
+
+This bounded module does not interpret grant/donor/statutory terms, decide when restrictions are satisfied, approve releases, pair or balance inter-fund transfers, allocate shared costs, generate/post journals, reconcile a fund aggregate against a complete General Ledger history, prepare nonprofit statements, or implement jurisdiction-specific fund accounting standards. Source truth, restriction decisions and accounting judgments remain caller-owned and require appropriate professional review. PR #35 is proposed; typecheck, full tests, build, packed-consumer verification and qualified review remain pending.
