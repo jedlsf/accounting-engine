@@ -217,6 +217,7 @@ export function compilePostgreSQLParameters(sql: string): string {
   let index = 0;
   let state: "normal" | "single" | "double" | "line-comment" | "block-comment" | "dollar" = "normal";
   let dollarDelimiter = "";
+  let escapeStringLiteral = false;
 
   while (index < sql.length) {
     const character = sql[index] ?? "";
@@ -224,12 +225,24 @@ export function compilePostgreSQLParameters(sql: string): string {
 
     if (state === "single") {
       output += character;
+      if (escapeStringLiteral && character === "\\") {
+        if (index + 1 < sql.length) {
+          output += next;
+          index += 2;
+        } else {
+          index += 1;
+        }
+        continue;
+      }
       if (character === "'" && next === "'") {
         output += next;
         index += 2;
         continue;
       }
-      if (character === "'") state = "normal";
+      if (character === "'") {
+        state = "normal";
+        escapeStringLiteral = false;
+      }
       index += 1;
       continue;
     }
@@ -275,6 +288,10 @@ export function compilePostgreSQLParameters(sql: string): string {
 
     if (character === "'") {
       output += character;
+      const previous = sql[index - 1] ?? "";
+      const beforePrevious = sql[index - 2] ?? "";
+      escapeStringLiteral = (previous === "E" || previous === "e") &&
+        !/[A-Za-z0-9_$]/.test(beforePrevious);
       state = "single";
       index += 1;
     } else if (character === '"') {
