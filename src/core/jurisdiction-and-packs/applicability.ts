@@ -381,13 +381,22 @@ export function validatePackApplicabilityAssessmentInput(
           (fact.verifiedAt === undefined || fact.verifiedBy === undefined || fact.verificationEvidence === undefined)) {
         add(issues, "required", path + ".verificationEvidence", "A verified fact requires verifier, timestamp, and evidence.");
       }
-      if (isValidAccountingInstant(fact.observedAt) && isRecord(input.audit) &&
-          isValidAccountingInstant(input.audit.createdAt) && fact.observedAt > input.audit.createdAt) {
+      if (typeof fact.observedAt === "string" && isValidAccountingInstant(fact.observedAt) && isRecord(input.audit) &&
+          typeof input.audit.createdAt === "string" && isValidAccountingInstant(input.audit.createdAt) &&
+          fact.observedAt > input.audit.createdAt) {
         add(issues, "inconsistent", path + ".observedAt", "Fact observation cannot occur after the assessment creation time.");
       }
     });
   }
-  if (input.decisionReview !== undefined) validateDecisionReview(input.decisionReview, "decisionReview", issues);
+  if (input.decisionReview !== undefined) {
+    validateDecisionReview(input.decisionReview, "decisionReview", issues);
+    if (isRecord(input.decisionReview) && isRecord(input.audit) &&
+        typeof input.decisionReview.reviewedAt === "string" && isValidAccountingInstant(input.decisionReview.reviewedAt) &&
+        typeof input.audit.createdAt === "string" && isValidAccountingInstant(input.audit.createdAt) &&
+        input.decisionReview.reviewedAt > input.audit.createdAt) {
+      add(issues, "inconsistent", "decisionReview.reviewedAt", "Decision review cannot occur after the assessment creation timestamp.");
+    }
+  }
   validateAudit(input.audit, "audit", issues);
   return Object.freeze(issues.map((item) => Object.freeze({ ...item })));
 }
