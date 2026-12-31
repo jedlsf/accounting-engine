@@ -328,23 +328,39 @@ export function reconcileFinancialStatementColumn(input: {
         }]);
       }
       const actual = BigInt(line.amount.signedMinorUnits);
-      const variance = actual - expected;
-      compared += 1;
-      if (missingAccountIds.length > 0 || variance !== 0n) {
+      if (missingAccountIds.length > 0) {
+        unassessed += 1;
         variances.push(Object.freeze({
           statementType: statement.statementType,
           lineId: line.id,
           lineCode: line.code,
-          expectedMinorUnits: missingAccountIds.length === 0 ? expected.toString() : "unavailable",
+          expectedMinorUnits: null,
           actualMinorUnits: actual.toString(),
-          varianceMinorUnits: missingAccountIds.length === 0 ? variance.toString() : "unavailable",
-          ...(missingAccountIds.length === 0 ? {} : { missingAccountIds: Object.freeze(missingAccountIds) }),
+          varianceMinorUnits: null,
+          missingAccountIds: Object.freeze(missingAccountIds),
+        }));
+        continue;
+      }
+      const variance = actual - expected;
+      compared += 1;
+      if (variance !== 0n) {
+        variances.push(Object.freeze({
+          statementType: statement.statementType,
+          lineId: line.id,
+          lineCode: line.code,
+          expectedMinorUnits: expected.toString(),
+          actualMinorUnits: actual.toString(),
+          varianceMinorUnits: variance.toString(),
         }));
       }
     }
   }
   return Object.freeze({
-    status: variances.length > 0 ? "out-of-balance" : unassessed > 0 ? "partially-reconciled" : "reconciled",
+    status: variances.some((variance) => variance.varianceMinorUnits !== null && variance.varianceMinorUnits !== "0")
+      ? "out-of-balance"
+      : unassessed > 0
+        ? "partially-reconciled"
+        : "reconciled",
     comparedLineCount: compared,
     unassessedLineCount: unassessed,
     variances: Object.freeze(variances),
