@@ -12,7 +12,7 @@
 ## Architecture extensions and reporting design
 
 - [Accounting-to-Budget Engine Boundary](architecture/ACCOUNTING_TO_BUDGET_ENGINE.md) — one-way dependency, processed posted actuals, public consumer contracts and ownership split.
-- [Reporting, Audit Support and Reconciliation](architecture/REPORTING_AND_ASSURANCE.md) — report capability matrix, audited-output boundaries, notes/disclosures, MIS and reconciliation target scope.
+- [Reporting, Audit Support and Reconciliation](architecture/REPORTING_AND_ASSURANCE.md) — Wave E delivery, disclosure coverage limits, unified reconciliation, artifacts and assurance boundaries.
 - [Jurisdiction and Framework-Pack Architecture](architecture/JURISDICTION_AND_FRAMEWORK_PACKS.md) — hierarchical jurisdiction model, versioned framework/industry packs and regulatory-overlay separation.
 
 ## Implemented core domains
@@ -31,6 +31,8 @@
 - [Accounting Actuals](../src/core/accounting-actuals/README.md) — revision-pinned complete posted actuals and journal/ledger consistency checks.
 - [Audit Support](../src/core/audit-support/README.md) — immutable source-linked evidence registers and explicit assurance boundaries.
 - [MIS Reporting](../src/core/mis-reporting/README.md) — composition of complete actuals with externally sourced operational series.
+- [Reconciliation](../src/core/reconciliation/README.md) — verified-actuals-to-source comparisons, exact variances, explicit matching and first-party normalizers.
+- [Report Artifacts](../src/core/report-artifacts/README.md) — immutable manifests linking externally rendered files to exact source snapshots.
 - [Jurisdiction and Accounting Packs](../src/core/jurisdiction-and-packs/README.md) — exact effective-dated jurisdiction and metadata-manifest selection.
 - [Framework Support](../src/core/framework-support/README.md) — immutable Philippine PFRS/SME/SE and global IFRS profile metadata, exact version selection, effective-date posture, and source attestations.
 - [Shared Subledger Accounting](../src/core/subledger-accounting/README.md) — source provenance, subledger-to-GL control-account reconciliation, and shared open-item mechanics.
@@ -45,13 +47,13 @@
 - [Cost Accounting](../src/core/cost-accounting/README.md) — actual posted cost classifications and exact standard/actual variance.
 - [Project Accounting](../src/core/project-accounting/README.md) — project actuals by dimension with source-line evidence.
 
-## Wave D implementation-in-progress and Wave E/F foundations
+## Wave D implementation-in-progress and Wave F foundations
 
 - [Wave D scope and delivery criteria](architecture/IMPLEMENTATION_ROADMAP.md#phase-10--advanced-accounting-foreign-currency-leases-financial-instruments-and-tax) — milestone-level runtime scope, explicit non-goals and exit criteria.
 - [Wave D source/effective-date strategy](architecture/FRAMEWORK_SUPPORT.md#wave-d-source-and-pack-composition-contract) — framework profiles, regulator overlays, provenance, versioning and review gates.
 - [Wave D domain status](architecture/ACCOUNTING_DOMAIN_MAP.md#wave-d-implementation-status-and-domain-boundaries) — current shared prototypes versus outstanding module behavior.
 - [Specialized Accounting prototype](../src/core/specialized-accounting/README.md) — current non-public shared contract file and remaining domain-splitting work.
-- [Wave E and F status](architecture/IMPLEMENTATION_ROADMAP.md#phase-14--reporting-audit-and-reconciliation-completeness) — Notes, Audit Support, Accounting Actuals, MIS, jurisdiction/pack foundations, and remaining reconciliation/adapter work.
+- [Wave E status](architecture/REPORTING_AND_ASSURANCE.md) — delivered reporting/reconciliation foundations, explicit limits, external integrations and durable-provider requirements.
 
 ## Developer guidance
 
