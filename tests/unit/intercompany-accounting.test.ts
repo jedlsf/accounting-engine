@@ -274,7 +274,7 @@ describe("intercompany accounting", () => {
     expect(updated.ledger.version).toBe(3);
     expect(successorReplay.outcome).toBe("replayed");
     expect(successorReplay.ledger.version).toBe(3);
-    expect(() => recordIntercompanyBalance(ledger, makeBalance("ic:balance:3", scope, { amountMinor: "9000" }))).toThrow();
+    expect(() => recordIntercompanyBalance(imported.ledger, makeBalance("ic:balance:3", scope, { amountMinor: "9000" }))).toThrow();
     expect(() => recordIntercompanyBalance(ledger, makeBalance("ic:balance:other-as-of", scope, {
       asOfDate: "2026-12-29",
     }))).toThrow();
