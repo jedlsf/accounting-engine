@@ -27,7 +27,8 @@ function run(command, args, options = {}) {
   });
   if (result.error !== undefined) throw result.error;
   if (result.status !== 0) {
-    throw new Error(`${command} ${args.join(" ")} failed (exit ${result.status}).\n${result.stdout}\n${result.stderr}`);
+    throw new Error(command + " " + args.join(" ") + " failed (exit " + result.status + ").\n" +
+      result.stdout + "\n" + result.stderr);
   }
   return result.stdout;
 }
@@ -36,8 +37,9 @@ try {
   if (typeof npmCli !== "string" || npmCli.length === 0) {
     throw new Error("Run this script through npm so npm_execpath is available.");
   }
-  // npm's --json result shape differs between CLI versions. Discover the
-  // artifact from the destination directory instead of relying on that shape.
+
+  // Avoid depending on npm --json fields, which vary across CLI versions.
+  // The pack destination is the authoritative location of the generated artifact.
   run(process.execPath, [
     npmCli, "pack", "--ignore-scripts", "--pack-destination", temporaryRoot,
   ]);
@@ -45,28 +47,27 @@ try {
   const tarballNames = readdirSync(temporaryRoot, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".tgz"))
     .map((entry) => entry.name);
+
   if (tarballNames.length !== 1) {
-    throw new Error(
-      `npm pack must create exactly one .tgz archive; found ${tarballNames.length}.`,
-    );
+    throw new Error("npm pack must create exactly one .tgz archive; found " + tarballNames.length + ".");
   }
+
   const tarballPath = join(temporaryRoot, tarballNames[0]);
   const archiveEntries = run("tar", ["-tzf", tarballPath])
-    .split(/\\r?\\n/)
-    .map((entry) => entry.replace(/\\\\/g, "/"))
+    .split(/\r?\n/)
+    .map((entry) => entry.replace(/\\/g, "/"))
     .filter((entry) => entry.startsWith("package/"))
-    .map((entry) => entry.slice("package/".length).replace(/\\/$/, ""))
+    .map((entry) => entry.slice("package/".length).replace(/\/$/, ""))
     .filter((entry) => entry.length > 0);
 
   const unsafeArchiveEntries = archiveEntries.filter((path) =>
     path.split("/").some((segment) => segment === "..") || path.startsWith("/"));
   if (unsafeArchiveEntries.length > 0) {
-    throw new Error(
-      `npm pack produced unsafe archive paths: ${unsafeArchiveEntries.join(", ")}`,
-    );
+    throw new Error("npm pack produced unsafe archive paths: " + unsafeArchiveEntries.join(", "));
   }
 
   run("tar", ["-xzf", tarballPath, "-C", temporaryRoot]);
+
   const extractedPackage = join(temporaryRoot, "package");
   const temporaryNodeModules = join(temporaryRoot, "node_modules");
   const consumerRoot = join(temporaryRoot, "consumer");
@@ -80,12 +81,12 @@ try {
   symlinkSync(extractedPackage, join(scopeDirectory, packageJson.name.split("/")[1]), linkType);
 
   const importSpecifiers = Object.keys(packageJson.exports ?? {}).map((key) =>
-    key === "." ? packageJson.name : `${packageJson.name}/${key.slice(2)}`);
+    key === "." ? packageJson.name : packageJson.name + "/" + key.slice(2));
   const probe = [
     "const modules = " + JSON.stringify(importSpecifiers) + ";",
     "for (const specifier of modules) {",
     "  await import(specifier);",
-    "  console.log(`verified ${specifier}`);",
+    "  console.log('verified ' + specifier);",
     "}",
   ].join("\n");
   writeFileSync(join(consumerRoot, "verify.mjs"), probe, "utf8");
@@ -95,9 +96,10 @@ try {
     path.startsWith("tests/") || path.startsWith(".github/") ||
     path.startsWith("scripts/") || path.startsWith("node_modules/"));
   if (forbidden.length > 0) {
-    throw new Error(`Development-only files were included in the package: ${forbidden.join(", ")}`);
+    throw new Error("Development-only files were included in the package: " + forbidden.join(", "));
   }
-  console.log(`Packed consumer verification passed for ${importSpecifiers.length} public entrypoints.`);
+
+  console.log("Packed consumer verification passed for " + importSpecifiers.length + " public entrypoints.");
 } finally {
   rmSync(temporaryRoot, { recursive: true, force: true });
 }
