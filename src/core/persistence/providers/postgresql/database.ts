@@ -116,6 +116,7 @@ export class PostgreSQLDatabase implements PostgreSQLTransaction {
       const transaction = new PostgreSQLTransactionHandle(client);
       let began = false;
       let retry = false;
+      let releaseError: Error | boolean | undefined;
       try {
         const beginSql = options.mode === "immediate"
           ? "BEGIN ISOLATION LEVEL SERIALIZABLE"
@@ -127,7 +128,6 @@ export class PostgreSQLDatabase implements PostgreSQLTransaction {
         transaction.finish();
         return result;
       } catch (error) {
-        let releaseError: Error | boolean | undefined;
         if (began) {
           try {
             await client.query("ROLLBACK");
