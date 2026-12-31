@@ -75,14 +75,12 @@ export class SQLiteAdapter extends BaseAdapter<Pick<SQLiteAdapterOptions, "names
         initialize: ensureSchema,
         migrate: () => applySQLiteMigrations(database),
         createBackup: async () => {
-          await ensureSchema();
           return createSQLiteNamespaceBackup(database, {
             namespace,
             adapterId: options.id ?? "sqlite:" + namespace,
           });
         },
         restoreBackup: async (backup) => {
-          await ensureSchema();
           await restoreSQLiteNamespaceBackup(database, backup, namespace);
         },
         healthCheck: async () => {
