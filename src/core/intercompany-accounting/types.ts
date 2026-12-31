@@ -161,7 +161,7 @@ export interface IntercompanyLedgerSnapshot {
 /** Input to create an empty intercompany ingestion snapshot. */
 export type IntercompanyLedgerSnapshotInput = Omit<IntercompanyLedgerSnapshot, "balances" | "version">;
 
-/** Result from importing a source balance into an immutable ledger snapshot. */
+/** Result from importing or advancing a source balance in an immutable ledger snapshot. */
 export interface IntercompanyBalanceIngestionResult {
   readonly ledger: IntercompanyLedgerSnapshot;
   readonly outcome: "imported" | "updated" | "replayed";
@@ -170,7 +170,6 @@ export interface IntercompanyBalanceIngestionResult {
 /** Resource limits for caller-supplied intercompany histories. */
 export const INTERCOMPANY_ACCOUNTING_LIMITS = Object.freeze({
   maxIdentifierLength: 256,
-  maxBalances: 100_000,
   maxSettlementsPerBalance: 10_000,
   maxConfirmationsPerBalance: 1_000,
   maxBalancesPerLedger: 100_000,
