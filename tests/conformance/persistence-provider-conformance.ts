@@ -3,11 +3,15 @@ import {
   AccountingPeriodPostingError,
   AccountingPersistenceConflictError,
   AccountingPersistenceCursorError,
+  approveJournalEntry,
   createAccountingIdentifier,
   createAccountingPeriodControl,
+  createReversalJournal,
   parseAccountingInstant,
+  prepareGeneralLedgerRebuild,
   prepareJournalPostingBatch,
   softCloseAccountingPeriod,
+  submitJournalEntry,
 } from "../../src/index.js";
 import type {
   AccountingPersistenceAdapter,
@@ -196,6 +200,48 @@ export function registerPersistenceProviderConformance(
       }
     });
 
+    it("rejects a General Ledger rebuild when its source journal history changes after preparation", async () => {
+      const [first, second] = await factory.createIndependentPair(nextNamespace(providerName));
+      try {
+        await Promise.all([first.adapter.initialize(), second.adapter.initialize()]);
+        const { context, chart } = phase3Fixture();
+        await phase3PostJournal(first.store, {
+          id: "journal:conformance-projection-source",
+          context,
+          chart,
+        });
+
+        const sourceRevision = await first.store.journals.getRevision(context.ledgerBook.id);
+        const sourcePage = await first.store.journals.queryJournals({
+          bookId: context.ledgerBook.id,
+        });
+        const staleRebuild = prepareGeneralLedgerRebuild(
+          sourcePage.items,
+          context.ledgerBook.id,
+          sourceRevision,
+        );
+
+        await phase3PostJournal(second.store, {
+          id: "journal:conformance-projection-race",
+          context,
+          chart,
+        });
+        const projectionRevision = await first.store.generalLedger.getProjectionRevision(context.ledgerBook.id);
+        await expect(first.store.generalLedger.replaceProjection({
+          rebuild: staleRebuild,
+          expectedProjectionRevision: projectionRevision,
+        })).rejects.toBeInstanceOf(AccountingPersistenceConflictError);
+
+        expect(await second.store.generalLedger.getProjectionRevision(context.ledgerBook.id))
+          .toBe(projectionRevision);
+        expect((await first.store.generalLedger.queryPostings({
+          bookId: context.ledgerBook.id,
+        })).items).toHaveLength(4);
+      } finally {
+        await closePair(first, second);
+      }
+    });
+
     it("shares immutable Wave E/F snapshot replay, conflict, and sequential-version semantics across connections", async () => {
       const [first, second] = await factory.createIndependentPair(nextNamespace(providerName));
       try {
@@ -222,6 +268,97 @@ export function registerPersistenceProviderConformance(
         const appended = await repositoryTwo.create(nextVersion);
         expect(appended.version).toBe(2);
         expect(await repositoryOne.getLatest(snapshot.id)).toMatchObject({ id: snapshot.id, version: 2 });
+      } finally {
+        await closePair(first, second);
+      }
+    });
+
+    it("commits reversal journals and original-journal status atomically across independent connections", async () => {
+      const [first, second] = await factory.createIndependentPair(nextNamespace(providerName));
+      try {
+        await Promise.all([first.adapter.initialize(), second.adapter.initialize()]);
+        const { context, chart } = phase3Fixture();
+        const postedOriginal = await phase3PostJournal(first.store, {
+          id: "journal:conformance-reversal-original",
+          context,
+          chart,
+        });
+        const original = await second.store.journals.getJournal(context.ledgerBook.id, postedOriginal.id);
+        if (original === undefined) throw new Error("The original posted journal must be persisted.");
+
+        const reversalDraft = createReversalJournal(original, {
+          id: createAccountingIdentifier("journal", "journal:conformance-reversal-entry"),
+          lineIds: original.lines.map((_line, index) =>
+            createAccountingIdentifier("journal-line", "line:conformance-reversal:" + String(index + 1))),
+          accountingDate: context.accountingDate,
+          audit: phase3Audit("conformance-reversal"),
+          memo: "Cross-provider atomic reversal conformance.",
+        }, { context, chart });
+        await first.store.journals.createDraft(reversalDraft);
+
+        const submitted = submitJournalEntry(reversalDraft, {
+          actor: { id: "accountant-1", kind: "user" },
+          occurredAt: parseAccountingInstant("2026-12-30T13:10:00+08:00"),
+        }, { context, chart });
+        await first.store.journals.appendSnapshot(submitted, reversalDraft.version);
+        const approved = approveJournalEntry(submitted, {
+          actor: { id: "accountant-1", kind: "user" },
+          occurredAt: parseAccountingInstant("2026-12-30T13:20:00+08:00"),
+        }, { context, chart });
+        await first.store.journals.appendSnapshot(approved, submitted.version);
+
+        const batch = prepareJournalPostingBatch({
+          id: createAccountingIdentifier("posting-batch", "batch:conformance-reversal"),
+          idempotencyKey: "key:conformance-reversal",
+          occurredAt: parseAccountingInstant("2026-12-30T13:30:00+08:00"),
+          actor: { id: "posting-service", kind: "service" },
+          source: {
+            system: "provider-conformance",
+            type: "journal-reversal",
+            identifier: "conformance-reversal",
+          },
+          items: [{ journal: approved, context, chart, reversesJournal: original }],
+        });
+        const [committed, replayed] = await Promise.all([
+          first.store.journals.commitBatch(batch),
+          second.store.journals.commitBatch(batch),
+        ]);
+        expect([committed.outcome, replayed.outcome].sort()).toEqual(["committed", "replayed"]);
+
+        const storedOriginal = await second.store.journals.getJournal(context.ledgerBook.id, original.id);
+        const storedReversal = await first.store.journals.getJournal(context.ledgerBook.id, approved.id);
+        expect(storedOriginal).toMatchObject({
+          status: "reversed",
+          reversedByJournalId: approved.id,
+          version: original.version + 1,
+        });
+        expect(storedReversal).toMatchObject({
+          status: "posted",
+          reversalOfJournalId: original.id,
+        });
+
+        await first.store.projectJournalBatch(committed.outcome === "committed" ? committed : replayed);
+        const postings = (await second.store.generalLedger.queryPostings({
+          bookId: context.ledgerBook.id,
+        })).items;
+        expect(postings).toHaveLength(4);
+        for (const originalLine of original.lines) {
+          const originalPosting = postings.find((posting) =>
+            posting.journalId === original.id && posting.journalLineId === originalLine.id);
+          const reversalPosting = postings.find((posting) =>
+            posting.journalId === approved.id && posting.reversalOfJournalId === original.id &&
+            posting.reversalOfJournalId !== undefined &&
+            posting.journalLineId === approved.lines.find((line) =>
+              line.reversesLineId === originalLine.id)?.id);
+          expect(originalPosting).toBeDefined();
+          expect(reversalPosting).toBeDefined();
+          expect(reversalPosting?.side).toBe(originalPosting?.side === "debit" ? "credit" : "debit");
+          expect(reversalPosting?.amount.toMinorString()).toBe(originalLine.amount.toMinorString());
+          expect(reversalPosting?.amount.currency.code).toBe(originalLine.amount.currency.code);
+        }
+
+        const rebuilt = await second.store.rebuildGeneralLedger(context.ledgerBook.id);
+        expect(rebuilt.postingCount).toBe(4);
       } finally {
         await closePair(first, second);
       }
