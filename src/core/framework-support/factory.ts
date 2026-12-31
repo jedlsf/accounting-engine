@@ -3,7 +3,7 @@ import { isAccountingIdentifier } from "../common/identifiers.js";
 import { isNonEmptyString, isPositiveSafeInteger, isValidAccountingDate } from "../common/validation.js";
 import type { AccountingValidationIssue } from "../common/types.js";
 import { AccountingFrameworkResolutionError, AccountingFrameworkValidationError } from "./errors.js";
-import { validateAccountingFrameworkProfile, validateAccountingFrameworkSelection } from "./validation.js";
+import { resolveAccountingFrameworkBasisFamily, validateAccountingFrameworkProfile, validateAccountingFrameworkSelection } from "./validation.js";
 import type {
   AccountingFrameworkProfile,
   AccountingFrameworkProfileInput,
@@ -39,7 +39,7 @@ export function resolveAccountingFrameworkProfile(
       query.reportingPeriodEndDateExclusive <= query.reportingPeriodStartDate) {
     queryIssues.push({ code: "inconsistent" as const, path: "reportingPeriodEndDateExclusive", message: "Reporting-period end must be valid and later than its start." });
   }
-  if (!isNonEmptyString(query.entityJurisdictionCode, 8)) {
+  if (!isNonEmptyString(query.entityJurisdictionCode, 32) || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(query.entityJurisdictionCode)) {
     queryIssues.push({ code: "required" as const, path: "entityJurisdictionCode", message: "Entity jurisdiction code is required." });
   }
   if (queryIssues.length > 0) throw new AccountingFrameworkValidationError(queryIssues);
@@ -57,7 +57,14 @@ export function resolveAccountingFrameworkProfile(
   const profileIssues = validateAccountingFrameworkProfile(profile);
   if (profileIssues.length > 0) throw new AccountingFrameworkValidationError(profileIssues);
 
-  const expectedBasisFamily = profile.family.startsWith("pfrs-") ? "PFRS" : "IFRS";
+  const expectedBasisFamily = resolveAccountingFrameworkBasisFamily(profile);
+  if (expectedBasisFamily === undefined) {
+    throw new AccountingFrameworkValidationError([{
+      code: "required",
+      path: "profile.requiredAccountingBasisFamily",
+      message: "The selected framework must declare its required Accounting Basis family.",
+    }]);
+  }
   if (query.accountingBasis.family !== expectedBasisFamily) {
     throw new AccountingFrameworkValidationError([{
       code: "inconsistent",

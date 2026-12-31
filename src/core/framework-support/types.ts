@@ -5,15 +5,18 @@ import type { AccountingDate, AccountingIdentifier } from "../common/types.js";
 /** Stable identifier for one framework family/adoption profile. */
 export type AccountingFrameworkProfileId = AccountingIdentifier<"framework-profile">;
 
-/** Initial global and Philippine framework families represented by the registry. */
+/** Extensible stable family code; built-in identifiers remain compatible. */
 export type AccountingFrameworkFamily =
   | "pfrs-accounting-standards"
   | "pfrs-for-smes"
   | "pfrs-for-small-entities"
-  | "ifrs-accounting-standards";
+  | "ifrs-accounting-standards"
+  | (string & {});
 
 /** Relationship of a profile to its jurisdiction's standards process. */
-export type AccountingFrameworkAdoptionStatus = "locally-adopted" | "international-reference";
+export type AccountingFrameworkAdoptionStatus =
+  | "locally-adopted" | "international-reference" | "domestic-standard"
+  | "regional-adoption" | "directly-issued" | "other";
 
 /** How the profile's effective date can be evaluated without interpreting individual standards. */
 export type AccountingFrameworkEffectiveDateModel = "profile-window" | "standard-specific";
@@ -29,9 +32,11 @@ export interface AccountingFrameworkProfile {
   readonly code: string;
   /** Human-readable framework/profile name. */
   readonly name: string;
-  /** Framework family; Philippine adoptions remain distinct from global IFRS. */
+  /** Framework family; local adoptions remain distinct from international references. */
   readonly family: AccountingFrameworkFamily;
-  /** ISO 3166-1 alpha-2 jurisdiction or GLOBAL for an international reference. */
+  /** Required basis family for this framework. New family codes must set this explicitly. */
+  readonly requiredAccountingBasisFamily?: AccountingBasisFamily;
+  /** ISO alpha-2 country, bounded subdivision code, or GLOBAL for an international reference. */
   readonly jurisdictionCode: string;
   /** Standard setter, adoption authority, or competent local authority. */
   readonly authority: string;

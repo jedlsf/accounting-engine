@@ -1,6 +1,6 @@
 # Accounting Engine Roadmap
 
-> **Current baseline:** `main` includes merged Wave H PR #28 at `30ce8f45a1fcca036e2cd95a2238be7c4a3ffd9a72f0a3ea7df55ee24899bd86` (1 January 2027).
+> **Current baseline:** `main` includes Wave H PR #28 and documentation close-out PR #29 at `364f7cdc8242f2a3b262444477822103cc1c30c833aa9e1c118385b0df320ea6` (1 January 2027).
 > **Status:** Waves A–G are merged as scoped. Wave H PRs #22–#26 deliver first-party SQLite, IndexedDB, and PostgreSQL adapters; PR #27 adds reusable cross-provider conformance and restore-failure tests; PR #28 adds atomic reversal, stale-projection rejection, and SQLite/PostgreSQL migration interruption/retry tests. Maintainer-confirmed: the full test suite and `npm run check` passed after PR #28 merged. Real-browser, opt-in PostgreSQL, deployment-recovery, and professional-review evidence remain open.
 > **Detailed source of truth:** [CHECKLIST.md](CHECKLIST.md) and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
@@ -40,7 +40,7 @@ Milestones 0–4 establish Accounting Foundations, Chart of Accounts, journals, 
 
 Milestones 5–6 add effective-dated policy references, explicit statement mappings, four financial-statement projections, comparatives, and exact-version framework-selection snapshots.
 
-**Status:** Merged in PRs #7–#9. Framework profiles remain metadata-only. The SDK does not infer entity eligibility, interpret standards, generate transition journals, or certify compliance.
+**Status:** Merged in PRs #7–#9. Framework-family extensibility and explicit basis-family binding are included in this Wave B/F work. Profiles remain metadata-only; the SDK does not infer eligibility, interpret standards, generate transition journals, or certify compliance.
 
 ### Wave C — subledgers and managerial accounting
 
@@ -73,6 +73,8 @@ Remaining work:
 Budget reports and budget calculations remain Budget Engine-owned. Accounting Engine provides posted actuals and accounting context only.
 
 ### Wave F — jurisdiction, framework packs and downstream actuals
+
+The shared Accounting Overlay architecture (see [ACCOUNTING_OVERLAY_ARCHITECTURE](docs/architecture/ACCOUNTING_OVERLAY_ARCHITECTURE.md)) adds a neutral abstract root, country/subnational/territory extension points, exact-version composition, and independent framework, authority, regulator, recordkeeping, industry and reporting layers. The initial Philippines graph separates PFRS, SEC, BSP, Insurance Commission, CDA, COA and BIR contributions.
 
 The consolidated Wave F SDK foundation adds an exact authority-source registry; date posture, currentness and review evidence; a fail-closed declarative applicability evaluator requiring exact pack/jurisdiction versions, declared verified facts, reviewed source versions, non-conflicting rules and case-specific review; conformance fixture/observation contracts; a 17-entry Philippine metadata-only discovery catalogue with distinct SEC, BSP, IC, CDA, COA and BIR overlays; versioned Wave F snapshot repositories with an in-memory default and first-party provider-backed storage; and a documented downstream Accounting Actuals consumer contract.
 

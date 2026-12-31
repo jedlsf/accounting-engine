@@ -6,6 +6,8 @@ All notable package changes are documented here. Unreleased entries describe the
 
 ### Added
 
+- Shared Accounting Overlay architecture with exact-version dependency composition and independent Philippines framework/regulator/recordkeeping layers.
+- Extensible framework-family metadata with explicit Accounting Basis family declarations for new profiles.
 - Effective-dated jurisdiction and version-pinned accounting-pack metadata APIs.
 - Revision-pinned Accounting Actuals snapshots reconciled against complete journal and General Ledger histories.
 - Immutable Audit Support evidence-register foundations with external evidence references and explicit non-assurance status.

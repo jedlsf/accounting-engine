@@ -29,6 +29,10 @@ Jurisdiction parents, relationships, and pack scopes use exact immutable version
 
 Pack manifests distinguish base accounting frameworks/local adoption from prudential, recordkeeping, industry, and export extensions. A manifest is metadata only: declared topics, source references, test references, and professional-review evidence do not themselves implement accounting rules or establish compliance.
 
+## Shared overlay architecture
+
+The existing versioned jurisdiction hierarchy remains the source of truth for country, subnational, territory and local nodes. Country/framework/regulator requirements are contributed through the separate [Accounting Overlays](../accounting-overlays/README.md) module. Its composer does not infer applicability or select every regulator in a country.
+
 ## Wave F source and applicability contracts
 
 `AuthoritySourceRecord` preserves the exact authority/instrument, official HTTPS URL and expected host, source date posture, issue/publication/effective/source-as-of dates, instrument-specific key dates, amendments/supersession relationships, source-review level, currentness assertion, reviewer, and limitations. Registry relationships must resolve to an exact source ID/version. URL host validation restricts sources to the declared authority host or a subdomain. `currentness` is still an explicit source-register assertion; the SDK does not fetch the URL, authenticate the issuing authority, or establish that an instrument remains current.

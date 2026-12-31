@@ -58,6 +58,7 @@ export type AccountingIdentifierKind =
   | "pack-applicability-assessment"
   | "pack-conformance-suite"
   | "pack-conformance-assessment"
+  | "accounting-overlay"
   | "reconciliation-run"
   | "disclosure-requirement-set"
   | "disclosure-requirement"

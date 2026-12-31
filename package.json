@@ -168,6 +168,11 @@
       "types": "./dist/core/persistence/providers/postgresql/index.d.ts",
       "import": "./dist/core/persistence/providers/postgresql/index.js",
       "default": "./dist/core/persistence/providers/postgresql/index.js"
+    },
+    "./accounting-overlays": {
+      "types": "./dist/core/accounting-overlays/index.d.ts",
+      "import": "./dist/core/accounting-overlays/index.js",
+      "default": "./dist/core/accounting-overlays/index.js"
     }
   },
   "files": [

@@ -196,4 +196,38 @@ describe("Framework Support", () => {
       invalidPeriodQuery,
     )).toThrow(AccountingFrameworkValidationError);
   });
+  it("resolves a new framework family through its explicit Accounting Basis family", () => {
+    const original = profile("PH-PFRS-AS");
+    const custom = createAccountingFrameworkProfile({
+      ...original,
+      code: "US-US-GAAP",
+      name: "US Generally Accepted Accounting Principles",
+      family: "us-gaap",
+      requiredAccountingBasisFamily: "US_GAAP",
+      jurisdictionCode: "US",
+      authority: "Financial Accounting Standards Board",
+      edition: "Accounting Standards Codification",
+      adoptionStatus: "domestic-standard",
+      effectiveDateModel: "profile-window",
+      effectiveFrom: parseAccountingDate("2025-01-01"),
+      earlyApplicationPermitted: false,
+      requiresEligibilityAttestation: false,
+    });
+    const baseQuery = queryFor("PH-PFRS-AS", "2027-01-01", "2028-01-01");
+    const selection = resolveAccountingFrameworkProfile([custom], {
+      ...baseQuery,
+      profileId: custom.id,
+      profileVersion: custom.version,
+      entityJurisdictionCode: "US",
+      accountingBasis: {
+        ...baseQuery.accountingBasis,
+        family: "US_GAAP",
+        jurisdictionCode: "US",
+      },
+    });
+
+    expect(selection.profile.family).toBe("us-gaap");
+    expect(selection.accountingBasis.family).toBe("US_GAAP");
+  });
+
 });

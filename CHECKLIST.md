@@ -1,17 +1,18 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes merged Wave H PR #28 at `30ce8f45a1fcca036e2cd95a2238be7c4a3ffd9a72f0a3ea7df55ee24899bd86` (1 January 2027). PRs #22–#26 deliver the first-party SQLite, IndexedDB, and PostgreSQL providers; PR #27 adds reusable cross-provider conformance and restore-failure tests; PR #28 adds atomic reversal, stale-projection rejection, and SQLite/PostgreSQL migration interruption/retry coverage. Maintainer-confirmed: the full test suite and `npm run check` passed after PR #28 was merged. Real-browser, opt-in PostgreSQL, deployment recovery, and professional-review gates remain separate.
+> **Baseline:** `main` includes Wave H PR #28 and documentation close-out PR #29 at `364f7cdc8242f2a3b262444477822103cc1c30c833aa9e1c118385b0df320ea6` (1 January 2027). PRs #22–#26 deliver SQLite, IndexedDB and PostgreSQL providers; PR #27 adds shared conformance; PR #28 adds atomic reversal and SQL migration interruption/retry coverage; PR #29 reconciles repository progress. Maintainer-confirmed: tests and `npm run check` passed after PR #28 merged; real-runtime provider and professional-review gates remain separate.
 
 ## 1. Current progress snapshot
 
 ### Delivered implementation
 
 - [x] **Wave A — accounting system of record (Milestones 0–4):** package foundation, Accounting Foundations, Chart of Accounts, journals/double-entry posting, General Ledger, Trial Balance, provider-neutral persistence contracts with an isolated in-memory adapter, and period controls/close.
-- [x] **Wave B — financial reporting foundation (Milestones 5–6):** effective-dated policy references, explicit chart-version statement mappings, four mapped statement projections, comparatives, and exact-version metadata-only framework selection.
+- [x] **Wave B — financial reporting foundation (Milestones 5–6):** effective-dated policy references, explicit chart-version statement mappings, four statement projections, comparatives, exact-version framework selection, extensible family codes and explicit Accounting Basis family mapping for new profiles.
 - [x] **Wave C — subledgers and management accounting (Milestones 7–9):** AR/AP open items/allocations/aging, cash statement import/matching, fixed-asset and inventory records/schedules, revenue/expense schedules, and ledger-derived management/cost/project views.
 - [x] **Wave D — specialist prototypes merged (Milestones 10–13):** selected FX/lease helpers, reciprocal intercompany matching, fund/industry measurement foundations, selected tax/government evidence, limited consolidation projection, and framework/regulatory metadata. These remain internal prototypes, not complete or supported public accounting treatments.
 - [x] **Wave E — initial reporting foundations:** Notes and Disclosures assembly (PR #13), Audit Support evidence registers, Accounting Actuals read model, and MIS composition of actuals with explicitly sourced external series.
-- [x] **Wave F — source-backed SDK foundations (PR #19 merged):** exact-version authority registry, declarative fail-closed applicability evaluation, fixture-based conformance contracts, 17 metadata-only Philippine pack blueprints across distinct regulator/industry overlays, Wave F snapshot persistence, and a documented downstream Accounting Actuals consumer contract. No Philippine pack is selectable as professionally approved legal applicability; source currentness and qualified review remain outstanding.
+- [x] **Wave F — source-backed SDK foundations (PR #19 merged):** exact-version authority registry, fail-closed applicability, fixture conformance, 17 metadata-only Philippine pack blueprints, Wave F snapshot persistence and downstream Accounting Actuals consumer contract.
+- [x] **Shared jurisdiction overlay architecture:** abstract root, country/subnational/territory extensions, exact-version graph composition, and independent Philippines PFRS, SEC, BSP, IC, CDA, COA and BIR overlays.
 
 ### Remaining delivery
 
@@ -56,7 +57,12 @@
 
 ## 4. Wave B — financial reporting foundation
 
-**Implementation:** merged in PRs #7–#9. Framework catalogues remain metadata-only.
+**Implementation:** merged in PRs #7–#9; extensible families and overlay composition are added in this work. Framework catalogues remain metadata-only.
+
+- [x] Add extensible framework-family identifiers.
+- [x] Require an explicit Accounting Basis family for new framework families while preserving legacy mappings for existing PFRS/IFRS families.
+- [x] Permit bounded country-subdivision jurisdiction codes in profile metadata.
+- [x] Supply country-specific profiles through exact-version country/framework overlays.
 
 - [x] Effective-dated policy-reference lifecycle and exact-scope resolution.
 - [x] Explicit chart-version mappings and four statement projections: Statement of Financial Position, Income Statement, Cash Flow Statement, and Statement of Changes in Equity.
@@ -158,6 +164,11 @@
 
 ## 8. Wave F — jurisdiction, packs and downstream actuals
 
+- [x] Add shared BaseAccountingOverlay plus country, subnational, territory, framework, authority, regulator, recordkeeping, industry and reporting/export base classes.
+- [x] Resolve exact overlay parents in parent-first order; reject missing versions, cycles, country mismatches, effective-window gaps and contribution conflicts.
+- [x] Bundle a global root and independently selectable Philippines country, PFRS, SEC, BSP, IC, CDA, COA and BIR overlays.
+- [x] Keep the existing exact-version JurisdictionRegistry as the source of truth for territory and subnational ancestry.
+- [ ] Add source-reviewed subnational/territory definitions as new jurisdiction coverage is researched.
 - [x] Versioned jurisdiction hierarchy and exact parent-version path resolution.
 - [x] Multi-valued, effective-dated subject/jurisdiction relationships.
 - [x] Exact-version pack manifests and selection with jurisdiction, entity class, period, and API-version compatibility.
