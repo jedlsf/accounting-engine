@@ -297,17 +297,11 @@ Deliver:
 - [x] **PR #33 merged:** add entity-pair, book, basis, counterparty, account, transaction, period, functional-currency, original-date and as-of-date scope with approved policy and posted journal evidence.
 - [x] **PR #33 merged:** support counterparty confirmations/disputes, partial settlement, exact outstanding recomputation, source idempotency and scoped import/replay.
 - [x] **PR #33 merged:** add focused reciprocal-matching, period/currency mismatch, signed-variance, journal-link, confirmation, over-settlement and replay-conflict tests. The earlier maintainer run found three type errors and two test failures; later fixes were committed, but a fresh check on the final merged head was not reported.
-- [x] **PR #34 proposed:** extract Consolidation Accounting into a public domain with effective-dated scope, approved group policy, exact member/book/basis scope, common point-in-time cut-off and complete source-snapshot contracts.
-- [x] **PR #34 proposed:** require caller-applied method evidence, recompute cross-currency amounts via the shared FX API, validate exact already-posted elimination evidence, and return immutable deterministic balance projections.
+- [x] **PR #34 proposed:** extract Consolidation Accounting into a public domain with effective-dated scope, approved group policy, exact member/book scope and common accounting basis, common point-in-time cut-off and complete source-snapshot contracts.
+- [x] **PR #34 proposed:** require caller-applied method evidence, recompute foreign-currency amounts from exact closing quotes dated at the cut-off via the shared FX API, validate elimination-date membership and exact already-posted journal evidence, and return immutable deterministic balance projections.
 - [x] **PR #34 proposed:** add focused tests for parent/member scope, complete set coverage, common cut-off, FX recomputation and tampering, posted elimination evidence, duplicates and malformed nested values (tests authored; run pending).
 - [ ] Run typecheck, full Vitest, build and packed-consumer verification on the final PR #34 head; obtain qualified consolidation policy review.
 - [ ] Keep legal control, method, ownership and NCI decisions externally resolved and evidenced; design nested groups, ownership changes, period-weighted memberships, CTA, elimination generation/reversal, and statement/disclosure consolidation as separately reviewed work.
-- [x] **PR #33 proposed:** support counterparty confirmations/disputes, partial settlement, exact outstanding recomputation, variance reasons, source idempotency and scoped import/replay.
-- [x] **PR #33 proposed:** test reciprocal matching, period/currency mismatches, signed variance, tampered journal links, confirmation states, over-settlement and replay conflicts (tests authored; run pending).
-- [ ] Run typecheck, full tests, build and packed-consumer verification on the final PR #33 head; obtain qualified intercompany policy review.
-- Require externally resolved/evidenced legal control, consolidation method, ownership, and NCI basis.
-- Implement reviewed translation, elimination generation/reversal, consolidated statements, nested groups, ownership changes, exclusions, and deterministic rebuild without mutating subsidiary books.
-- Test counterparty/transaction errors, direction, duplicates, variance sign, currency/date/period, missing confirmations, and incomplete component history.
 
 Exit criteria: scope-compatible components, policy evidence, posted elimination lineage, and reproducible consolidated output.
 
