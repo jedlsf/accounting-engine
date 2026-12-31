@@ -10,6 +10,7 @@ import { calculateTrialBalance } from "../trial-balance/calculation.js";
 import { AccountingPersistenceConflictError, AccountingPersistenceValidationError } from "./errors.js";
 import { createInMemoryAccountingPersistenceAdapter } from "./in-memory.js";
 import { createInMemoryReportingPersistenceAdapter } from "./reporting-snapshots.js";
+import { createInMemoryJurisdictionPackPersistenceAdapter } from "./jurisdiction-pack-snapshots.js";
 import type {
   AccountingPersistenceAdapter,
   AccountingStore,
@@ -39,6 +40,7 @@ const MAX_STORE_LEDGER_POSTINGS = 1_000_000;
 export function createAccountingStore(options: AccountingStoreOptions = {}): AccountingStore {
   const adapter = options.adapter ?? createInMemoryAccountingPersistenceAdapter();
   const reporting = adapter.reporting ?? createInMemoryReportingPersistenceAdapter();
+  const jurisdictionPacks = adapter.jurisdictionPacks ?? createInMemoryJurisdictionPackPersistenceAdapter();
 
   const projectJournalBatch = async (
     result: JournalPostingCommitResult,
@@ -163,6 +165,7 @@ export function createAccountingStore(options: AccountingStoreOptions = {}): Acc
   return Object.freeze({
     adapter,
     reporting,
+    jurisdictionPacks,
     journals: adapter.journals,
     generalLedger: adapter.generalLedger,
     periods: adapter.periods,
