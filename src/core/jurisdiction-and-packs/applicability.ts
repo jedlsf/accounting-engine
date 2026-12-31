@@ -32,6 +32,8 @@ export const PACK_APPLICABILITY_LIMITS = Object.freeze({
   maxFacts: 512,
   maxEntityClasses: 100,
   maxAuthoritySources: 100,
+  maxPredicateSetValues: 256,
+  maxDecimalLength: 128,
   maxTextLength: 2_000,
 });
 
@@ -476,6 +478,7 @@ function validatePredicate(
   if (operator === "present" || operator === "absent") return;
   if (operator === "one-of" || operator === "not-one-of") {
     if (!Array.isArray(value.values) || value.values.length === 0 ||
+        value.values.length > PACK_APPLICABILITY_LIMITS.maxPredicateSetValues ||
         value.values.some((item) => !isValidFactValue(requirement.valueType, item))) {
       add(issues, "invalid-value", path + ".values", "Set-membership predicate requires at least one value matching the declared fact type.");
     }
@@ -520,6 +523,7 @@ function compareDecimal(left: string, right: string): number {
 }
 
 function decimalParts(value: string): { sign: bigint; magnitude: bigint; scale: number } | undefined {
+  if (value.length > PACK_APPLICABILITY_LIMITS.maxDecimalLength) return undefined;
   const match = /^(-?)(0|[1-9]\d*)(?:\.(\d+))?$/.exec(value);
   if (match === null) return undefined;
   const fraction = (match[3] ?? "").replace(/0+$/, "");
@@ -580,7 +584,7 @@ function isValidFactValue(type: unknown, value: unknown): boolean {
   if (type === "boolean") return typeof value === "boolean";
   if (type === "string") return typeof value === "string" && isNonEmptyString(value, 2_000);
   if (type === "date") return typeof value === "string" && isValidAccountingDate(value);
-  if (type === "decimal") return typeof value === "string" && /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value);
+  if (type === "decimal") return typeof value === "string" && value.length <= PACK_APPLICABILITY_LIMITS.maxDecimalLength && /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value);
   return false;
 }
 
