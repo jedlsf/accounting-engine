@@ -116,7 +116,7 @@ Use this document for milestone sequencing. Use [CHECKLIST.md](CHECKLIST.md) for
 
 ### Wave H — durable persistence providers and conformance
 
-**Status:** Wave H SQLite snapshot storage and the SQLite AccountingPersistenceAdapter are merged in PRs #22/#23. This branch adds checksummed logical namespace backup and atomic restore. IndexedDB and PostgreSQL are still planned; the SQLite provider is not yet certified by the full durable-provider conformance suite.
+**Status:** Wave H SQLite snapshot storage and the SQLite AccountingPersistenceAdapter are merged in PRs #22/#23. The SQLite recovery increment adds checksummed logical namespace backup and atomic restore. IndexedDB and PostgreSQL are still planned; the SQLite provider is not yet certified by the full durable-provider conformance suite.
 
 Deliver three opt-in provider implementations within this repository/package:
 
