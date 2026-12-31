@@ -22,8 +22,9 @@ export interface SQLitePersistenceSnapshotStorageDriverOptions {
 /**
  * SQLite implementation of the shared Wave E/F snapshot storage contract.
  *
- * This is a storage driver, not yet a complete AccountingPersistenceAdapter:
- * Journal, General Ledger, and Period repositories remain separate Wave H work.
+ * SQLiteAdapter composes this driver with the accounting-specific Journal,
+ * General Ledger, and Period repositories. The driver remains independently
+ * reusable by other BaseAdapter implementations.
  */
 export class SQLitePersistenceSnapshotStorageDriver implements PersistenceSnapshotStorageDriver {
   public readonly namespace: string;
