@@ -15,51 +15,33 @@ export interface IndexedDBTransaction {
   getAll<T>(storeName: string, query?: IDBValidKey | IDBKeyRange, count?: number): Promise<readonly T[]>;
   /** Reads records from an index with an optional bound. */
   getAllFromIndex<T>(storeName: string, indexName: string, query?: IDBValidKey | IDBKeyRange, count?: number): Promise<readonly T[]>;
+  /** Deletes every record matching an index query inside this transaction. */
+  deleteFromIndex(storeName: string, indexName: string, query: IDBValidKey | IDBKeyRange): Promise<number>;
   /** Iterates an index in key order until the visitor returns false. */
-  iterate<T>(
-    storeName: string,
-    indexName: string,
-    query: IDBValidKey | IDBKeyRange | undefined,
-    direction: IDBCursorDirection,
-    visitor: (value: T, primaryKey: IDBValidKey) => boolean,
-  ): Promise<void>;
+  iterate<T>(storeName: string, indexName: string, query: IDBValidKey | IDBKeyRange | undefined, direction: IDBCursorDirection, visitor: (value: T, primaryKey: IDBValidKey) => boolean): Promise<void>;
   /** Iterates object-store records in key order until the visitor returns false. */
-  iterateStore<T>(
-    storeName: string,
-    query: IDBValidKey | IDBKeyRange | undefined,
-    direction: IDBCursorDirection,
-    visitor: (value: T, primaryKey: IDBValidKey) => boolean,
-  ): Promise<void>;
+  iterateStore<T>(storeName: string, query: IDBValidKey | IDBKeyRange | undefined, direction: IDBCursorDirection, visitor: (value: T, primaryKey: IDBValidKey) => boolean): Promise<void>;
 }
 
 /** Opens an Accounting Engine IndexedDB database and validates its migration ledger. */
-export async function openIndexedDBDatabase(
-  name: string,
-  options: IndexedDBOpenOptions = {},
-): Promise<IDBDatabase> {
+export async function openIndexedDBDatabase(name: string, options: IndexedDBOpenOptions = {}): Promise<IDBDatabase> {
   validateDatabaseName(name);
   const factory = options.factory ?? getIndexedDBFactory();
   const version = options.version ?? INDEXEDDB_SCHEMA_VERSION;
   if (!Number.isSafeInteger(version) || version !== INDEXEDDB_SCHEMA_VERSION) {
     throw validation("version", "Only the current IndexedDB schema version is supported by this package release.");
   }
-
   const request = factory.open(name, version);
   const opened = await new Promise<IDBDatabase>((resolve, reject) => {
-    request.onupgradeneeded = () => {
-      const database = request.result;
-      createIndexedDBStores(database, request.transaction, request.oldVersion);
-    };
+    request.onupgradeneeded = () => createIndexedDBStores(request.result, request.transaction, request.oldVersion);
     request.onblocked = () => options.onBlocked?.();
     request.onerror = () => reject(request.error ?? new Error("IndexedDB database open failed."));
     request.onsuccess = () => resolve(request.result);
   });
-
   opened.onversionchange = (event: IDBVersionChangeEvent) => {
     opened.close();
     options.onVersionChange?.(event);
   };
-
   try {
     await validateMigrationLedger(opened);
     return opened;
@@ -80,76 +62,49 @@ export async function runIndexedDBTransaction<T>(
   if (uniqueStores.length === 0 || uniqueStores.some((name) => !database.objectStoreNames.contains(name))) {
     throw validation("storeNames", "A transaction must name existing IndexedDB object stores.");
   }
-
   const native = database.transaction(uniqueStores, mode);
   const completed = new Promise<void>((resolve, reject) => {
     native.oncomplete = () => resolve();
     native.onabort = () => reject(native.error ?? new Error("IndexedDB transaction was aborted."));
     native.onerror = () => reject(native.error ?? new Error("IndexedDB transaction failed."));
   });
-
   const transaction: IndexedDBTransaction = {
     get: async <TRecord>(storeName: string, key: IDBValidKey) => {
       const value = await requestResult(native.objectStore(storeName).get(key));
       return value as TRecord | undefined;
     },
-    add: async <TRecord>(storeName: string, value: TRecord) =>
-      requestResult(native.objectStore(storeName).add(value)),
-    put: async <TRecord>(storeName: string, value: TRecord) =>
-      requestResult(native.objectStore(storeName).put(value)),
-    delete: async (storeName: string, key: IDBValidKey) => {
-      await requestResult(native.objectStore(storeName).delete(key));
-    },
+    add: async <TRecord>(storeName: string, value: TRecord) => requestResult(native.objectStore(storeName).add(value)),
+    put: async <TRecord>(storeName: string, value: TRecord) => requestResult(native.objectStore(storeName).put(value)),
+    delete: async (storeName: string, key: IDBValidKey) => { await requestResult(native.objectStore(storeName).delete(key)); },
     getAll: async <TRecord>(storeName: string, query?: IDBValidKey | IDBKeyRange, count?: number) => {
-      const request = count === undefined
-        ? native.objectStore(storeName).getAll(query)
-        : native.objectStore(storeName).getAll(query, count);
+      const request = count === undefined ? native.objectStore(storeName).getAll(query) : native.objectStore(storeName).getAll(query, count);
       return await requestResult(request) as readonly TRecord[];
     },
-    getAllFromIndex: async <TRecord>(
-      storeName: string,
-      indexName: string,
-      query?: IDBValidKey | IDBKeyRange,
-      count?: number,
-    ) => {
+    getAllFromIndex: async <TRecord>(storeName: string, indexName: string, query?: IDBValidKey | IDBKeyRange, count?: number) => {
       const index = native.objectStore(storeName).index(indexName);
       const request = count === undefined ? index.getAll(query) : index.getAll(query, count);
       return await requestResult(request) as readonly TRecord[];
     },
-    iterate: async <TRecord>(
-      storeName: string,
-      indexName: string,
-      query: IDBValidKey | IDBKeyRange | undefined,
-      direction: IDBCursorDirection,
-      visitor: (value: TRecord, primaryKey: IDBValidKey) => boolean,
-    ) => iterateRequest(native.objectStore(storeName).index(indexName).openCursor(query, direction), visitor),
-    iterateStore: async <TRecord>(
-      storeName: string,
-      query: IDBValidKey | IDBKeyRange | undefined,
-      direction: IDBCursorDirection,
-      visitor: (value: TRecord, primaryKey: IDBValidKey) => boolean,
-    ) => iterateRequest(native.objectStore(storeName).openCursor(query, direction), visitor),
+    deleteFromIndex: async (storeName: string, indexName: string, query: IDBValidKey | IDBKeyRange) =>
+      deleteCursor(native.objectStore(storeName).index(indexName).openCursor(query)),
+    iterate: async <TRecord>(storeName: string, indexName: string, query: IDBValidKey | IDBKeyRange | undefined, direction: IDBCursorDirection, visitor: (value: TRecord, primaryKey: IDBValidKey) => boolean) =>
+      iterateRequest(native.objectStore(storeName).index(indexName).openCursor(query, direction), visitor),
+    iterateStore: async <TRecord>(storeName: string, query: IDBValidKey | IDBKeyRange | undefined, direction: IDBCursorDirection, visitor: (value: TRecord, primaryKey: IDBValidKey) => boolean) =>
+      iterateRequest(native.objectStore(storeName).openCursor(query, direction), visitor),
   };
-
   try {
     const result = await operation(transaction);
     await completed;
     return result;
   } catch (error) {
-    try {
-      native.abort();
-    } catch {
-      // The transaction may already have committed or aborted.
-    }
+    try { native.abort(); } catch { /* The transaction may already have committed or aborted. */ }
     await completed.catch(() => undefined);
     throw error;
   }
 }
 
-/** Closes a database connection when the owning adapter is shut down. */
-export function closeIndexedDBDatabase(database: IDBDatabase): void {
-  database.close();
-}
+/** Closes an IndexedDB connection when the owning adapter is shut down. */
+export function closeIndexedDBDatabase(database: IDBDatabase): void { database.close(); }
 
 /** Resolves an IndexedDB request without losing its typed result. */
 export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
@@ -161,6 +116,7 @@ export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
 
 /** Creates a bounded key range for a string prefix in a compound key. */
 export function indexedDBPrefixRange(prefix: readonly (string | number)[]): IDBKeyRange {
+  if (prefix.length === 0) throw validation("prefix", "A compound-key prefix cannot be empty.");
   const lower = [...prefix];
   const upper = [...prefix.slice(0, -1), String(prefix[prefix.length - 1]) + "\uffff"];
   return IDBKeyRange.bound(lower, upper);
@@ -176,12 +132,8 @@ async function validateMigrationLedger(database: IDBDatabase): Promise<void> {
     transaction.onabort = () => reject(transaction.error ?? new Error("Migration validation transaction aborted."));
     transaction.onerror = () => reject(transaction.error ?? new Error("Migration validation transaction failed."));
   });
-  if (row?.version !== INDEXEDDB_SCHEMA_VERSION ||
-      row.migrationId !== INDEXEDDB_MIGRATION_ID ||
-      row.checksum !== INDEXEDDB_MIGRATION_CHECKSUM) {
-    throw new AccountingPersistenceConflictError("IndexedDB migration history is missing or has a checksum mismatch.", {
-      version: INDEXEDDB_SCHEMA_VERSION,
-    });
+  if (row?.version !== INDEXEDDB_SCHEMA_VERSION || row.migrationId !== INDEXEDDB_MIGRATION_ID || row.checksum !== INDEXEDDB_MIGRATION_CHECKSUM) {
+    throw new AccountingPersistenceConflictError("IndexedDB migration history is missing or has a checksum mismatch.", { version: INDEXEDDB_SCHEMA_VERSION });
   }
 }
 
@@ -193,36 +145,37 @@ function iterateRequest<T>(
     request.onerror = () => reject(request.error ?? new Error("IndexedDB cursor request failed."));
     request.onsuccess = () => {
       const cursor = request.result;
-      if (cursor === null) {
-        resolve();
-        return;
-      }
+      if (cursor === null) { resolve(); return; }
       let shouldContinue: boolean;
-      try {
-        shouldContinue = visitor(cursor.value as T, cursor.primaryKey);
-      } catch (error) {
-        reject(error);
-        return;
-      }
-      if (shouldContinue) cursor.continue();
-      else resolve();
+      try { shouldContinue = visitor(cursor.value as T, cursor.primaryKey); }
+      catch (error) { reject(error); return; }
+      if (shouldContinue) cursor.continue(); else resolve();
+    };
+  });
+}
+
+function deleteCursor(request: IDBRequest<IDBCursorWithValue | null>): Promise<number> {
+  return new Promise<number>((resolve, reject) => {
+    let deleted = 0;
+    request.onerror = () => reject(request.error ?? new Error("IndexedDB delete cursor failed."));
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (cursor === null) { resolve(deleted); return; }
+      const deletion = cursor.delete();
+      deletion.onerror = () => reject(deletion.error ?? new Error("IndexedDB cursor delete failed."));
+      deleted += 1;
+      cursor.continue();
     };
   });
 }
 
 function getIndexedDBFactory(): IDBFactory {
-  if (typeof indexedDB === "undefined") {
-    throw validation("indexedDB", "IndexedDB is unavailable in this runtime; supply an IDBFactory or use a browser/worker context.");
-  }
+  if (typeof indexedDB === "undefined") throw validation("indexedDB", "IndexedDB is unavailable in this runtime; supply an IDBFactory or use a browser/worker context.");
   return indexedDB;
 }
-
 function validateDatabaseName(name: string): void {
-  if (typeof name !== "string" || name.trim().length === 0 || name.length > 128) {
-    throw validation("name", "IndexedDB database name must contain between 1 and 128 characters.");
-  }
+  if (typeof name !== "string" || name.trim().length === 0 || name.length > 128) throw validation("name", "IndexedDB database name must contain between 1 and 128 characters.");
 }
-
 function validation(path: string, message: string): AccountingPersistenceValidationError {
   return new AccountingPersistenceValidationError([{ code: "invalid-value", path, message }]);
 }
