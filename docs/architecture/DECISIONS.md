@@ -318,3 +318,27 @@ This file records the decisions that govern the Accounting Engine architecture. 
 - The package root must remain importable without optional SDKs.
 - Add each adapter subpath only when the adapter, tests, documentation, compatibility range, and failure behavior are complete.
 - Do not reverse peer-engine ownership. In particular, the Budget Engine consumer adapter belongs in Budget Engine or application composition, not Accounting Engine.
+
+
+## ADR-051 — Wave E reconciliation consumes verified actuals and uses explicit source matching
+
+**Decision:** Unified Reconciliation compares caller-normalized, versioned source snapshots against an `AccountingActualsSnapshot` produced by `readAccountingActuals`. The actuals snapshot must be complete, reconciled, and scope-identical (entity, book, basis, period, date range, as-of date, and functional currency). Line-level matches are created only from caller-supplied identical matching references and are accepted only when account, currency, signed minor-unit amount, and accounting date are equal. All ambiguities, missing counterparts and value mismatches remain explicit exceptions.
+
+**Reason:** A reconciliation workflow must not accept a caller-set flag as proof that ledger history is complete, infer matches from narrative/amount/date alone, or conceal differences by automatically adjusting balances.
+
+**Constraints:**
+- No fuzzy matching, automatic tolerance, hidden currency conversion, source mutation, forced balance, or generated adjustment journal.
+- Source revisions/fingerprints and both actuals revisions remain in the result.
+- Reconciliation status is a comparison result, not proof of external source authenticity/completeness.
+- Any future matching suggestion remains non-authoritative until explicitly accepted and recorded by the caller.
+
+## ADR-052 — Disclosure coverage is assessed against a caller-maintained exact-version requirement set
+
+**Decision:** Notes and Disclosures may assess an assembly against a requirement set that explicitly binds framework profile/version, accounting basis/version, jurisdiction, entity class, effective-date window, authority source/version, catalogue revision, reviewer evidence, exact note identifiers and required section kinds. The assessment is a separate immutable result; the assembly's own coverage status remains `not-assessed`.
+
+**Reason:** A completeness result is meaningful only against a defined and reviewable universe of requirements. The SDK should make missing/unsupported requirements visible without pretending that metadata selection alone is legal interpretation.
+
+**Constraints:**
+- The requirement-set owner remains responsible for source research, currentness, applicability, completeness, amendments, and qualified review.
+- The SDK does not authenticate authority, infer entity eligibility, interpret accounting standards, or certify legal/regulatory compliance.
+- An assessment marked complete means only that all mandatory requirements in the exact supplied set passed.
