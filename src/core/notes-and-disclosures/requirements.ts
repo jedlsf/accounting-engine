@@ -395,7 +395,7 @@ function validateSource(
   if (!isNonEmptyString(value.system, 128)) add(issues, "required", path + ".system", "Source system is required.");
   if (!isNonEmptyString(value.type, 128)) add(issues, "required", path + ".type", "Source type is required.");
   if (!isNonEmptyString(value.identifier, 256)) add(issues, "required", path + ".identifier", "Source identifier is required.");
-  if (requireVersion && !isNonEmptyString(value.version, 128)) add(issues, "required", path + ".version", "Exact source version is required.");
+  if (requireVersion && (value.version === undefined || !isNonEmptyString(value.version, 128))) add(issues, "required", path + ".version", "Exact source version is required.");
 }
 function validateActor(value: AccountingActorReference, path: string, issues: AccountingValidationIssue[]): void {
   if (value === undefined || value === null || typeof value !== "object") {
