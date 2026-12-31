@@ -97,6 +97,7 @@ export function assessPackConformance(input: PackConformanceAssessmentInput): Pa
       status: observation.actualResultFingerprint === fixture.expectedResultFingerprint ? "passed" as const : "failed" as const,
       expectedResultFingerprint: fixture.expectedResultFingerprint,
       actualResultFingerprint: observation.actualResultFingerprint,
+      executedAt: observation.executedAt,
       evidence: observation.evidence,
     });
   });
@@ -171,6 +172,20 @@ export function validatePackConformanceAssessmentInput(
     });
   }
   validateAudit(input.audit, "audit", issues);
+  if (isRecord(input.audit) && typeof input.audit.createdAt === "string" && isValidAccountingInstant(input.audit.createdAt)) {
+    if (isRecord(input.suite) && typeof input.suite.createdAt === "string" && isValidAccountingInstant(input.suite.createdAt) &&
+        input.suite.createdAt > input.audit.createdAt) {
+      add(issues, "inconsistent", "suite.createdAt", "Conformance assessment cannot predate suite creation.");
+    }
+    if (Array.isArray(input.observations)) {
+      input.observations.forEach((observation, index) => {
+        if (isRecord(observation) && typeof observation.executedAt === "string" &&
+            isValidAccountingInstant(observation.executedAt) && observation.executedAt > input.audit.createdAt) {
+          add(issues, "inconsistent", `observations[${index}].executedAt`, "Fixture execution cannot occur after assessment creation.");
+        }
+      });
+    }
+  }
   return Object.freeze(issues.map((item) => Object.freeze(item)));
 }
 
