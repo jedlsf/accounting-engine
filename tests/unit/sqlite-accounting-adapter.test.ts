@@ -102,6 +102,33 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
     }
   });
 
+  it("coordinates concurrent async transactions across same-process connections to one file", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "accounting-engine-sqlite-lock-"));
+    const filename = join(directory, "shared.sqlite");
+    const first = await openNodeSQLiteDatabase(filename, { busyTimeoutMs: 50 });
+    const second = await openNodeSQLiteDatabase(filename, { busyTimeoutMs: 50 });
+    try {
+      await first.exec("CREATE TABLE shared_connection_probe (id TEXT PRIMARY KEY)");
+      const firstTransaction = first.transaction(async (transaction) => {
+        await transaction.run("INSERT INTO shared_connection_probe (id) VALUES (?)", ["first"]);
+        await new Promise<void>((resolve) => setTimeout(resolve, 20));
+      }, { mode: "immediate" });
+      const secondTransaction = second.transaction(async (transaction) => {
+        await transaction.run("INSERT INTO shared_connection_probe (id) VALUES (?)", ["second"]);
+      }, { mode: "immediate" });
+
+      await Promise.all([firstTransaction, secondTransaction]);
+      const rows = await first.all<{ readonly id: string }>(
+        "SELECT id FROM shared_connection_probe ORDER BY id ASC",
+      );
+      expect(rows.map((row) => row.id)).toEqual(["first", "second"]);
+    } finally {
+      await first.close();
+      await second.close();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("replays journal and General Ledger batches once and invalidates changed-revision cursors", async () => {
     const database = await openNodeSQLiteDatabase(":memory:", { journalMode: "MEMORY" });
     const adapter = new SQLiteAdapter(database, { namespace: "tenant-idempotency" });
