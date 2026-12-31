@@ -330,6 +330,18 @@ describe("Consolidation Accounting", () => {
       ...evidence,
       sourceEntityIds: [context.entity.id, createAccountingIdentifier("entity", "entity:outside")],
     })).toThrow();
+    const lateEntryScope = createConsolidationScopeSnapshot({
+      ...scope,
+      entities: scope.entities.map((member) => member.entityId === subsidiaryId
+        ? { ...member, effectiveFrom: parseAccountingDate("2026-06-01") }
+        : member),
+    });
+    const beforeMembership = parseAccountingDate("2026-05-31");
+    expect(() => createConsolidationEliminationEvidence(lateEntryScope, {
+      ...evidence,
+      accountingDate: beforeMembership,
+      journalLink: link(context, "consolidation-accounting", account.id, "credit", "2000", "elimination:investment", beforeMembership),
+    })).toThrow();
   });
 
   it("projects deterministically with exact signed minor-unit arithmetic and retained lineage", () => {

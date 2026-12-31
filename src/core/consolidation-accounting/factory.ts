@@ -416,7 +416,16 @@ function validateElimination(
     for (const entityId of input.sourceEntityIds) {
       if (seen.has(entityId)) issue(issues, "duplicate", path + ".sourceEntityIds", "Source entities must be unique.");
       seen.add(entityId);
-      if (!scope.entities.some((member) => member.entityId === entityId)) issue(issues, "inconsistent", path + ".sourceEntityIds", "Every elimination source must belong to the consolidation scope.");
+      const sourceMember = scope.entities.find((member) => member.entityId === entityId);
+      if (sourceMember === undefined) {
+        issue(issues, "inconsistent", path + ".sourceEntityIds", "Every elimination source must belong to the consolidation scope.");
+      } else if (
+        isValidAccountingDate(input.accountingDate) &&
+        (input.accountingDate < sourceMember.effectiveFrom ||
+          (sourceMember.effectiveToExclusive !== undefined && input.accountingDate >= sourceMember.effectiveToExclusive))
+      ) {
+        issue(issues, "inconsistent", path + ".sourceEntityIds", "Every elimination source must be in the group perimeter on the elimination date.");
+      }
     }
   }
   validateProvenanceRecord(input.sourceReference, path + ".sourceReference", issues);

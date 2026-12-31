@@ -31,12 +31,12 @@ Consolidation Accounting owns the accounting-side perimeter snapshot and the evi
 ## Core invariants
 
 1. The parent occurs exactly once and uses the consolidation book/basis, full method and 100% scope share. Every membership is unique, effective at the cut-off and backed by source provenance.
-2. The consolidation policy is approved, effective at the cut-off, and bound to the parent entity, consolidation book/basis and `consolidation-accounting` subject.
+2. The consolidation policy is approved, effective at the cut-off, and bound to the parent entity, consolidation book/basis and `consolidation-accounting` subject. Every member uses the same accounting basis; basis conversion or GAAP adjustment is outside this slice.
 3. Every included entity supplies exactly one caller-attested complete component set at the same cut-off. Each component must match that entity's exact book/basis membership.
 4. Every component explicitly attests that the caller already applied the selected full, proportionate or equity method. The module records the decision and evidence; it does not calculate or approve the method.
-5. Same-currency balances must remain exactly equal. Cross-currency balances require an FX quote whose direction, source-book policy scope and conversion date match the component; conversion is recomputed through the public Foreign Currency Accounting API using explicit rounding.
+5. Same-currency balances must remain exactly equal. Cross-currency balances require a `closing` FX quote dated at the exact consolidation cut-off, with direction and source-book policy scope matching the component; conversion is recomputed through the public Foreign Currency Accounting API using explicit rounding.
 6. All monetary inputs and projection totals use `MajikMoney`; grouping uses exact `BigInt` minor-unit arithmetic. The output is sorted by consolidation account and retains detached immutable source evidence.
-7. An elimination is accepted only as an already-posted debit/credit line in the parent consolidation book. Its currency, account, amount, side, date, journal identity and event provenance must match exactly. Duplicate elimination IDs or journal lines are rejected.
+7. An elimination is accepted only as an already-posted debit/credit line in the parent consolidation book. Its currency, account, amount, side, date, journal identity and event provenance must match exactly, and each source entity must be in the effective group perimeter on the elimination date. Duplicate elimination IDs or journal lines are rejected.
 8. Entity books and source histories are never modified. The projector only returns an immutable read model.
 
 ## Period and completeness boundary
