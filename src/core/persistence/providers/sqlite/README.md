@@ -1,53 +1,95 @@
-# SQLite persistence foundation
+# SQLite persistence provider
 
-> Status: Initial Wave H provider slice. This module supplies an async SQLite connection contract, checksummed snapshot schema migration, exact MajikMoney JSON codec, and Wave E/F snapshot storage driver. It is **not yet** a complete `SQLiteAdapter` or durable `AccountingStore` provider.
+> Status: SQLite now has a first-party SQLiteAdapter for Journal, General Ledger, and Accounting Period repositories, plus Wave E/F snapshot repositories. A built-in Node.js node:sqlite connection wrapper is provided. Backup/restore and full provider-conformance evidence remain outstanding; this is not a production-readiness certification.
 
-## Design
+## Design and import boundary
 
-The module follows the modular storage organization used by Majik Signature Client: one reusable database/transaction boundary, provider-owned schema and migrations, a shared snapshot driver, and domain repository adapters added separately as transaction semantics are implemented.
+The module follows the modular storage organization used by Majik Signature Client: a reusable database/transaction boundary, provider-owned schema and migrations, a shared snapshot driver, and accounting-specific repositories that preserve domain transaction semantics.
 
-The core persistence barrel does not import this module. Import it explicitly:
+Import it explicitly. The package root and generic /persistence entrypoint do not eagerly load Node's SQLite module:
 
-```ts
+~~~ts
+import { createAccountingStore } from "@thezelijah/accounting-engine";
 import {
-  SQLitePersistenceSnapshotStorageDriver,
-  type SQLiteDatabase,
+  SQLiteAdapter,
+  openNodeSQLiteDatabase,
 } from "@thezelijah/accounting-engine/persistence/sqlite";
-```
 
-The application supplies a `SQLiteDatabase` implementation for its selected SQLite runtime. This PR does not select or add a native SQLite package.
+const database = await openNodeSQLiteDatabase("./accounting.sqlite");
+const adapter = new SQLiteAdapter(database, {
+  namespace: "tenant-a",
+  durable: true,
+  crossProcessConcurrency: true,
+  closeDatabaseOnClose: true,
+});
+const store = createAccountingStore({ adapter });
 
-## Database contract
+await adapter.initialize();
+~~~
 
-`SQLiteDatabase.transaction(callback, { mode: "immediate" })` must:
+Set durable: true only for a persistent file-backed database, not :memory:. Set crossProcessConcurrency: true only when the supplied implementation uses SQLite-native transaction locks against the shared database. The first-party Node wrapper uses native BEGIN IMMEDIATE transactions.
 
-1. Use one physical database connection for the entire callback.
-2. Start a provider-native `BEGIN IMMEDIATE` transaction or equivalent.
-3. Commit only after the callback resolves; roll back when it rejects.
-4. Never use only a process-local JavaScript mutex for cross-connection safety.
+The database is application-owned by default. Use closeDatabaseOnClose: true only when the adapter owns the connection and should close it from adapter.close().
 
-The caller owns connection pooling, busy timeout/retry policy, file location, and shutdown lifecycle.
+## Node.js runtime
 
-## Snapshot storage
+openNodeSQLiteDatabase(location, options?) dynamically imports Node's built-in node:sqlite and wraps DatabaseSync in the asynchronous SQLiteDatabase contract. No native npm dependency is added.
 
-`SQLitePersistenceSnapshotStorageDriver` implements `PersistenceSnapshotStorageDriver`, so `BaseSnapshotRepository<T>` can persist Wave E reporting snapshots and Wave F jurisdiction/pack snapshots.
+- Node 22.5 through 22.12 requires starting Node with --experimental-sqlite.
+- Node 22.13 and later supported releases do not require that flag.
+- File-backed databases use WAL mode by default; :memory: remains ephemeral.
+- busyTimeoutMs defaults to 5,000 ms and is bounded to 0–120,000 ms.
+- journalMode can be configured with a supported SQLite journal mode.
 
-Records are keyed by `(namespace, collection, snapshot_id, version)`. The schema enforces primary-key uniqueness and indexes latest-version reads. Read/latest/insert operations execute in one IMMEDIATE transaction. Sequential versions, exact replay, conflict behavior, cloning, and immutable results remain owned by `BaseSnapshotRepository`.
+The wrapper serializes access to one DatabaseSync connection so asynchronous transaction callbacks cannot interleave operations on that connection. Cross-connection and cross-process safety comes from SQLite's native locking, not from that in-process queue. No busy/locked retry or automatic retry policy is implemented.
 
-Migrations are ordered, checksummed, and recorded in `accounting_engine_schema_migrations`. An existing version with a different identifier or checksum fails closed.
+## Database and transaction contract
+
+Custom SQLiteDatabase implementations must:
+
+1. Use one physical database connection for the entire transaction callback.
+2. Map immediate to native BEGIN IMMEDIATE or an equivalent provider-native write lock.
+3. Commit only after the callback resolves and roll back when it rejects.
+4. Keep transaction operations on the callback's supplied SQLiteTransaction.
+5. Never use only a process-local JavaScript mutex for cross-connection safety.
+
+The caller owns connection pooling, file location, credential policy, and shutdown lifecycle.
+
+## Accounting repositories
+
+SQLiteAdapter extends BaseAdapter and supplies:
+
+- journals: immutable journal snapshots, optimistic workflow appends, revision-bound bounded queries, atomic posting batches, book-scoped idempotency, reversal updates, and period-policy checks in the posting transaction.
+- generalLedger: immutable source-line postings, idempotent projection batches, account/period/date/dimension filters, revision-bound cursors, and atomic whole-book projection replacement guarded by source and projection revisions.
+- periods: versioned period controls, close checklists, adjustment authorizations, and recurring schedule snapshots with validation and optimistic version protection.
+- reporting and jurisdictionPacks: reusable Wave E/F snapshot repositories backed by the shared SQLite snapshot driver.
+
+Journal history and General Ledger projection remain separate transactions by design. The projection can be retried or rebuilt from committed journal history; the adapter does not create a distributed transaction across the two operations.
+
+## Schema and migrations
+
+Migrations are ordered, checksummed, and recorded in accounting_engine_schema_migrations. The current schema versions are:
+
+- v1: namespace-scoped immutable Wave E/F snapshot storage.
+- v2: accounting domain snapshots, revisions, idempotency records, General Ledger postings, and dimension indexes.
+
+An existing version with a different migration ID or checksum fails closed. Each migration is applied under a native IMMEDIATE transaction.
 
 ## Monetary serialization
 
-MajikMoney's public `toJSON()` stores currency code and an exact minor-unit string. The codec rehydrates through `MajikMoney.parseFromJSON()`. No monetary amount is converted to a floating-point number. Malformed currency data, JSON, excessive nesting, and payloads over 2 MiB are rejected.
+MajikMoney is encoded explicitly using canonical integer minor-unit strings and its currency code, then rehydrated through MajikMoney.parseFromJSON(). No amount is converted to a floating-point number. Malformed currency data, malformed JSON, excessive nesting, unsupported values, and payloads over 2 MiB are rejected.
 
 ## Explicit limitations
 
-This slice does not implement:
+This provider does not currently implement:
 
-- `JournalRepository`, `GeneralLedgerRepository`, or `AccountingPeriodRepository` over SQLite;
-- a composite `SQLiteAdapter extends BaseAdapter`;
-- provider backup/restore, WAL management, busy/locked retry policy, or operational recovery;
-- a concrete native SQLite client or worker transport;
-- real-provider integration/concurrency tests.
+- consistent backup/restore, backup checksums, or recovery workflows;
+- busy/locked retry, automatic retry, or connection-pool management;
+- a browser IndexedDB or PostgreSQL provider;
+- full independent-connection / multi-process conformance evidence for all repository operations.
 
-Do not set full-provider durability, atomicity, or cross-process capability flags from this snapshot driver alone. The next SQLite slice must implement the accounting repositories using provider-native transactions and then run the shared conformance suite against a real SQLite database.
+Real-database integration tests are included for Node runtimes where node:sqlite is available. They must still be run on the supported Node matrix and supplemented by the full adapter conformance suite before the provider is described as production-ready. The repository's standard checks remain manually run; this change does not add CI workflows.
+
+## Public exports
+
+The opt-in /persistence/sqlite entrypoint exports SQLiteAdapter, repository classes, SQLiteDatabase / SQLiteTransaction, NodeSQLiteDatabase, openNodeSQLiteDatabase, migration utilities, schema constants, snapshot serialization, and SQLitePersistenceSnapshotStorageDriver.
