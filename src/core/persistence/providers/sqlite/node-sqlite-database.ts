@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { DatabaseSync as NodeDatabaseSync } from "node:sqlite";
 import type {
   SQLiteDatabase,
@@ -8,6 +9,59 @@ import type {
 } from "./database.js";
 
 export type NodeSQLiteJournalMode = "DELETE" | "TRUNCATE" | "PERSIST" | "MEMORY" | "WAL" | "OFF";
+
+interface NodeSQLiteOperationQueue {
+  tail: Promise<void>;
+}
+
+interface NodeSQLiteQueueEntry {
+  readonly queue: NodeSQLiteOperationQueue;
+  references: number;
+}
+
+interface NodeSQLiteQueueLease {
+  readonly queue: NodeSQLiteOperationQueue;
+  release(): void;
+}
+
+const queuesByDatabaseLocation = new Map<string, NodeSQLiteQueueEntry>();
+
+function acquireQueueForLocation(location: string): NodeSQLiteQueueLease {
+  // Separate :memory: connections are separate databases and must not share a queue.
+  if (location === ":memory:") {
+    return { queue: { tail: Promise.resolve() }, release: () => undefined };
+  }
+  const key = location.startsWith("file:") ? location : resolve(location);
+  let entry = queuesByDatabaseLocation.get(key);
+  if (entry === undefined) {
+    entry = { queue: { tail: Promise.resolve() }, references: 0 };
+    queuesByDatabaseLocation.set(key, entry);
+  }
+  entry.references += 1;
+  let released = false;
+  return {
+    queue: entry.queue,
+    release: () => {
+      if (released) return;
+      released = true;
+      entry!.references -= 1;
+      if (entry!.references === 0 && queuesByDatabaseLocation.get(key) === entry) {
+        queuesByDatabaseLocation.delete(key);
+      }
+    },
+  };
+}
+
+function validateNodeSQLiteOptions(options: NodeSQLiteDatabaseOptions): void {
+  const busyTimeoutMs = options.busyTimeoutMs ?? 5_000;
+  if (!Number.isSafeInteger(busyTimeoutMs) || busyTimeoutMs < 0 || busyTimeoutMs > 120_000) {
+    throw new RangeError("SQLite busyTimeoutMs must be an integer from 0 to 120000.");
+  }
+  const journalMode = options.journalMode ?? "WAL";
+  if (!["DELETE", "TRUNCATE", "PERSIST", "MEMORY", "WAL", "OFF"].includes(journalMode)) {
+    throw new TypeError("Unsupported SQLite journal mode.");
+  }
+}
 
 /** Options for the optional Node.js built-in SQLite connection wrapper. */
 export interface NodeSQLiteDatabaseOptions {
@@ -20,26 +74,27 @@ export interface NodeSQLiteDatabaseOptions {
 /**
  * Async SQLiteDatabase facade over Node.js DatabaseSync.
  *
- * Each operation is serialized on the owning connection. Transactions still use
- * native BEGIN IMMEDIATE/EXCLUSIVE locks, so the queue is only a same-connection
- * safety boundary and is not used as a substitute for SQLite locking across processes.
+ * Each operation is serialized on the owning connection. Connections opened for the
+ * same file through openNodeSQLiteDatabase also share a same-process queue, preventing
+ * DatabaseSync busy waits from blocking another async transaction callback. Native
+ * BEGIN IMMEDIATE/EXCLUSIVE locks remain authoritative across processes; the queue
+ * is never used as a substitute for SQLite locking.
  */
 export class NodeSQLiteDatabase implements SQLiteDatabase {
-  private queue: Promise<void> = Promise.resolve();
   private closed = false;
+  private readonly queue: NodeSQLiteOperationQueue;
+  private readonly releaseQueue: () => void;
 
   public constructor(
     private readonly database: NodeDatabaseSync,
     options: NodeSQLiteDatabaseOptions = {},
+    queueLease?: NodeSQLiteQueueLease,
   ) {
+    validateNodeSQLiteOptions(options);
+    this.queue = queueLease?.queue ?? { tail: Promise.resolve() };
+    this.releaseQueue = queueLease?.release ?? (() => undefined);
     const busyTimeoutMs = options.busyTimeoutMs ?? 5_000;
-    if (!Number.isSafeInteger(busyTimeoutMs) || busyTimeoutMs < 0 || busyTimeoutMs > 120_000) {
-      throw new RangeError("SQLite busyTimeoutMs must be an integer from 0 to 120000.");
-    }
     const journalMode = options.journalMode ?? "WAL";
-    if (!["DELETE", "TRUNCATE", "PERSIST", "MEMORY", "WAL", "OFF"].includes(journalMode)) {
-      throw new TypeError("Unsupported SQLite journal mode.");
-    }
     this.database.exec("PRAGMA foreign_keys = ON");
     this.database.exec("PRAGMA busy_timeout = " + String(busyTimeoutMs));
     this.database.exec("PRAGMA journal_mode = " + journalMode);
@@ -125,6 +180,7 @@ export class NodeSQLiteDatabase implements SQLiteDatabase {
       if (this.closed) return;
       this.database.close();
       this.closed = true;
+      this.releaseQueue();
     });
   }
 
@@ -160,8 +216,8 @@ export class NodeSQLiteDatabase implements SQLiteDatabase {
 
   private async enqueue<T>(operation: () => T | Promise<T>): Promise<T> {
     let release: (() => void) | undefined;
-    const previous = this.queue;
-    this.queue = new Promise<void>((resolve) => { release = resolve; });
+    const previous = this.queue.tail;
+    this.queue.tail = new Promise<void>((resolve) => { release = resolve; });
     await previous;
     try {
       return await operation();
@@ -184,6 +240,7 @@ export async function openNodeSQLiteDatabase(
   if (typeof location !== "string" || location.trim().length === 0 || location.length > 4_096) {
     throw new TypeError("SQLite database location must be a non-empty path or :memory:.");
   }
+  validateNodeSQLiteOptions(options);
   let sqlite: typeof import("node:sqlite");
   try {
     sqlite = await import("node:sqlite");
@@ -193,5 +250,13 @@ export async function openNodeSQLiteDatabase(
       { cause: error },
     );
   }
-  return new NodeSQLiteDatabase(new sqlite.DatabaseSync(location), options);
+  const database = new sqlite.DatabaseSync(location);
+  const queueLease = acquireQueueForLocation(location);
+  try {
+    return new NodeSQLiteDatabase(database, options, queueLease);
+  } catch (error) {
+    queueLease.release();
+    database.close();
+    throw error;
+  }
 }
