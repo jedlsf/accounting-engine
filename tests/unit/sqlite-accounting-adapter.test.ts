@@ -412,7 +412,7 @@ describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real
       await sourceStore.projectJournalBatch(sourceCommit);
       const fingerprintRow = await sourceDatabase.get<{ readonly fingerprint_length: number }>(
         "SELECT length(request_fingerprint) AS fingerprint_length FROM accounting_engine_batch_records WHERE namespace = ? AND collection = ? AND scope_id = ? AND idempotency_key = ?",
-        ["tenant-backup", "journal-posting-batches", sourceFixture.context.ledgerBook.id, "key:journal:backup-source"],
+        ["tenant-backup", "journal-posting-batches", sourceBatch.bookId, sourceBatch.idempotencyKey],
       );
       expect(fingerprintRow?.fingerprint_length).toBeGreaterThan(256);
       const posted = sourceCommit.journals[0];
