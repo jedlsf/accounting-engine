@@ -5,6 +5,7 @@ import type {
   JournalRepository,
   ReportingPersistenceAdapter,
 } from "./types.js";
+import type { JurisdictionPackPersistenceAdapter } from "../jurisdiction-and-packs/wave-f-types.js";
 
 /**
  * Extend this base class when implementing a provider-specific adapter.
@@ -22,4 +23,6 @@ export abstract class AbstractAccountingPersistenceAdapter implements Accounting
   public abstract readonly periods: AccountingPeriodRepository;
   /** Optional Wave E repositories; omitted providers receive an in-memory store-level fallback. */
   public readonly reporting?: ReportingPersistenceAdapter;
+  /** Optional Wave F repositories; omitted providers receive an isolated in-memory store-level fallback. */
+  public readonly jurisdictionPacks?: JurisdictionPackPersistenceAdapter;
 }
