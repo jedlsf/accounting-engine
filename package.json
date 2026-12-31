@@ -44,6 +44,11 @@
       "import": "./dist/core/persistence/index.js",
       "default": "./dist/core/persistence/index.js"
     },
+    "./persistence/sqlite": {
+      "types": "./dist/core/persistence/providers/sqlite/index.d.ts",
+      "import": "./dist/core/persistence/providers/sqlite/index.js",
+      "default": "./dist/core/persistence/providers/sqlite/index.js"
+    },
     "./accounting-periods-and-close": {
       "types": "./dist/core/accounting-periods-and-close/index.d.ts",
       "import": "./dist/core/accounting-periods-and-close/index.js",
