@@ -195,7 +195,7 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
       ]);
 
       const fixture = phase3Fixture();
-      await phase3PostJournal(sourceStore, {
+      const sourcePosted = await phase3PostJournal(sourceStore, {
         id: "journal:postgresql-backup",
         context: fixture.context,
         chart: fixture.chart,
@@ -258,6 +258,46 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
           }),
         ]),
       });
+
+      // Inject a PostgreSQL-side error after namespace deletion has started.
+      // The SERIALIZABLE restore transaction must roll back the deleted rows.
+      const targetOnlyAfterRestore = await phase3CreateApproved(targetStore, {
+        id: "journal:postgresql-target-rollback-survivor",
+        context: fixture.context,
+        chart: fixture.chart,
+      });
+      const failurePool = new Pool!({
+        connectionString: restoreConnectionString!,
+        max: 1,
+      });
+      const token = randomUUID().replaceAll("-", "");
+      const functionName = "ae_test_restore_fn_" + token;
+      const triggerName = "ae_test_restore_tr_" + token;
+      try {
+        await failurePool.query(
+          "CREATE FUNCTION " + functionName + "() RETURNS trigger LANGUAGE plpgsql AS $body$ " +
+          "BEGIN IF NEW.namespace = TG_ARGV[0] THEN RAISE EXCEPTION 'injected restore failure'; " +
+          "END IF; RETURN NEW; END; $body$",
+        );
+        await failurePool.query(
+          "CREATE TRIGGER " + triggerName +
+          " BEFORE INSERT ON accounting_engine_domain_snapshots FOR EACH ROW EXECUTE FUNCTION " +
+          functionName + "('" + namespace + "')",
+        );
+        await expect(targetAdapter.restoreBackup(backup)).rejects.toThrow("injected restore failure");
+        expect(await targetStore.journals.getJournal(
+          fixture.context.ledgerBook.id,
+          targetOnlyAfterRestore.id,
+        )).toBeDefined();
+        expect(await targetStore.journals.getJournal(
+          fixture.context.ledgerBook.id,
+          sourcePosted.id,
+        )).toBeDefined();
+      } finally {
+        await failurePool.query("DROP TRIGGER IF EXISTS " + triggerName + " ON accounting_engine_domain_snapshots");
+        await failurePool.query("DROP FUNCTION IF EXISTS " + functionName + "()");
+        await failurePool.end?.();
+      }
     },
   );
 });

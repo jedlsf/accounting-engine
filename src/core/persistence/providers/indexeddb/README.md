@@ -53,6 +53,12 @@ Queries return at most 500 rows per page (100 by default). Journal and General L
 
 Snapshots use a bounded JSON representation that explicitly encodes \`MajikMoney\` as a currency code and canonical integer minor-unit string. Reads rehydrate through \`MajikMoney.parseFromJSON()\`; no floating-point currency arithmetic or Node-only Buffer dependency is used. A single snapshot is limited to 2 MiB and nesting depth 64.
 
+## Shared provider conformance tests
+
+The shared provider contract is registered from `tests/unit/persistence-provider-conformance.test.ts`. It opens two independent IndexedDB connections to the same fake database and checks cross-connection idempotent posting, exact MajikMoney values, changed-request conflicts, stale ledger cursors, ledger rebuild, immutable Wave E snapshot replay/conflicts, and period-close policy enforcement.
+
+A separate failure-injection test forces an object-store write to fail after namespace deletion and earlier restore writes have started. It verifies that IndexedDB aborts the transaction and preserves the target namespace's pre-restore records. These tests use `fake-indexeddb`; they do not replace real-browser/worker multi-tab, quota, eviction, or crash/restart testing. The `crossProcessConcurrency` capability therefore remains false.
+
 ## Capabilities and limitations
 
 The provider declares native transaction, schema migration, and checksummed logical namespace backup/restore support. It deliberately leaves \`crossProcessConcurrency\` false until multi-tab conformance evidence is recorded. The \`durable\` capability defaults to false because browser storage can be cleared or evicted.

@@ -121,7 +121,11 @@ npm run test -- tests/unit/postgresql-accounting-adapter.test.ts
 
 The namespace backup/restore integration test uses a second isolated PostgreSQL database and additionally requires `ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL`. Do not point test connection strings at production databases; the suite creates and mutates provider tables and tenant records.
 
-The opt-in tests cover migration initialization, exact MajikMoney persistence, independent-pool idempotent posting, period-close enforcement, and namespace backup/restore. They do not yet establish the complete provider conformance matrix or production readiness. Run them against the exact PostgreSQL major version, extensions, pool configuration, isolation policy, and managed-service configuration intended for deployment.
+The opt-in PostgreSQL adapter tests cover migration initialization, exact MajikMoney persistence, independent-pool idempotent posting, period-close enforcement, and namespace backup/restore. They also inject a trigger failure after namespace deletion begins and verify the SERIALIZABLE restore transaction preserves the destination's previous data.
+
+The shared contract in `tests/conformance/persistence-provider-conformance.ts` is registered against two independent PostgreSQL pools when `ACCOUNTING_ENGINE_POSTGRES_URL` and the application-installed `pg` client are available. It verifies cross-pool idempotent posting, exact money, changed-request conflict, stale cursors, ledger rebuild, Wave E snapshot replay/conflict/versioning, period-close enforcement, and migration/health lifecycle. These tests do not establish the complete provider conformance matrix or production readiness. Run them against the exact PostgreSQL major version, extensions, pool configuration, isolation policy, and managed-service configuration intended for deployment. A skipped environment-gated suite is not passing evidence.
+
+The shared suite is part of the normal Vitest collection but its PostgreSQL cases are skipped unless the real-server environment is configured. The PostgreSQL adapter restore-failure regression additionally requires `ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL` to point to a separate test database.
 
 ## Explicit limitations
 

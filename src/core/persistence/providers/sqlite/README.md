@@ -97,13 +97,19 @@ The portable PersistenceBackup envelope carries a canonical-payload SHA-256 dige
 
 Restore currently requires the backup schema version to exactly match the installed SQLite provider schema. No cross-version schema conversion is implied. The logical backup does not include raw database-file settings, WAL files, credentials, external report files, or application configuration. Keep backups in access-controlled storage and encrypt them at rest/in transit according to the deployment's data classification. The library does not upload or retain backup files.
 
+## Shared provider conformance tests
+
+The shared contract in `tests/conformance/persistence-provider-conformance.ts` is registered against two independent SQLite connections to the same temporary file-backed database. It checks cross-connection idempotent posting, exact MajikMoney values, changed-request conflicts, stale ledger cursors, ledger rebuild, immutable Wave E snapshot replay/conflicts, and period-close policy enforcement.
+
+The SQLite backup/restore test already injects a database trigger failure after namespace replacement begins and verifies rollback. The shared suite supplements that provider-specific recovery test; it does not yet prove multi-process contention, crash/restart recovery, or deployment-specific durability.
+
 ## Explicit limitations
 
 This provider does not currently implement:
 
 - raw database-file backup, WAL-file copying, automatic scheduling, remote storage, or backup encryption;
 - busy/locked retry, automatic retry, or connection-pool management;
-- a browser IndexedDB or PostgreSQL provider;
+- a shared distributed transaction across SQLite, IndexedDB, PostgreSQL, or consumer-owned providers;
 - full independent-connection / multi-process conformance evidence for all repository operations.
 
 Real-database integration tests are included for Node runtimes where node:sqlite is available. They must still be run on the supported Node matrix and supplemented by the full adapter conformance suite before the provider is described as production-ready. The repository's standard checks remain manually run; this change does not add CI workflows.
