@@ -25,9 +25,9 @@ export function createAuthoritySourceRegistry(input: AuthoritySourceRegistry): A
   if (input === undefined || input === null || typeof input !== "object") {
     throw new JurisdictionPackValidationError([issue("required", "input", "Authority-source registry must be an object.")]);
   }
-  if (!isAccountingIdentifier(input.id)) add(issues, "invalid-format", "id", "Authority-source registry identifier is malformed.");
+  if (typeof input.id !== "string" || !isAccountingIdentifier(input.id)) add(issues, "invalid-format", "id", "Authority-source registry identifier is malformed.");
   if (!isPositiveSafeInteger(input.version)) add(issues, "out-of-range", "version", "Registry version must be positive.");
-  if (!isValidAccountingDate(input.reviewedAt)) add(issues, "invalid-format", "reviewedAt", "Registry review date is invalid.");
+  if (typeof input.reviewedAt !== "string" || !isValidAccountingDate(input.reviewedAt)) add(issues, "invalid-format", "reviewedAt", "Registry review date is invalid.");
   if (!Array.isArray(input.records) || input.records.length === 0 || input.records.length > AUTHORITY_SOURCE_LIMITS.maxRecords) {
     add(issues, "resource-limit", "records", "Registry must contain between 1 and 5,000 source records.");
   }
@@ -55,7 +55,12 @@ export function createAuthoritySourceRegistry(input: AuthoritySourceRegistry): A
       if (!isRecord(record) || !Array.isArray(record.relationships)) continue;
       record.relationships.forEach((relationship, relationIndex) => {
         if (!isRecord(relationship) || !isRecord(relationship.target)) return;
-        const target = relationship.target as unknown as AuthoritySourceVersionReference;
+        const target = relationship.target;
+        if (typeof target.id !== "string" || !isAccountingIdentifier(target.id) ||
+            typeof target.version !== "number" || !isPositiveSafeInteger(target.version)) {
+          add(issues, "invalid-value", `records[${index}].relationships[${relationIndex}].target`, "Related source must identify an exact source ID/version.");
+          return;
+        }
         if (!versions.has(`${target.id}\u0000${target.version}`)) {
           add(issues, "missing-reference", `records[${index}].relationships[${relationIndex}].target`, "Related source must identify an exact record version in this registry.");
         }
