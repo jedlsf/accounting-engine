@@ -94,7 +94,10 @@ function selection(pack: AccountingPackManifest) {
   });
 }
 
-function authorityRecord(currentness: AuthoritySourceRecord["currentness"] = "reviewed-current"): AuthoritySourceRecord {
+function authorityRecord(
+  currentness: AuthoritySourceRecord["currentness"] = "reviewed-current",
+  jurisdictionCode = "PH",
+): AuthoritySourceRecord {
   const id = createAccountingIdentifier("authority-source-record", "authority-source:wave-f:test");
   return {
     id,
@@ -104,7 +107,7 @@ function authorityRecord(currentness: AuthoritySourceRecord["currentness"] = "re
     instrumentKind: "circular",
     instrumentReference: "TEST-CIRCULAR-1",
     title: "Test authority source for applicability rules",
-    jurisdictionCode: "PH",
+    jurisdictionCode,
     officialUrl: "https://example.gov.ph/regulations/test-circular",
     authorityHost: "example.gov.ph",
     datePosture: "explicit-effective-window",
@@ -121,12 +124,15 @@ function authorityRecord(currentness: AuthoritySourceRecord["currentness"] = "re
   };
 }
 
-function authorityRegistry(currentness: AuthoritySourceRecord["currentness"] = "reviewed-current"): AuthoritySourceRegistry {
+function authorityRegistry(
+  currentness: AuthoritySourceRecord["currentness"] = "reviewed-current",
+  jurisdictionCode = "PH",
+): AuthoritySourceRegistry {
   return createAuthoritySourceRegistry({
     id: createAccountingIdentifier("authority-source-registry", "authority-registry:wave-f:test"),
     version: 1,
     reviewedAt: date("2026-12-31"),
-    records: [authorityRecord(currentness)],
+    records: [authorityRecord(currentness, jurisdictionCode)],
     audit: audit("authority-registry", "2026-12-31T12:01:00+08:00"),
   });
 }
@@ -202,9 +208,10 @@ function assessmentInput(options: {
   readonly includeFact?: boolean;
   readonly includeDecisionReview?: boolean;
   readonly overrideRuleSet?: PackApplicabilityRuleSet;
+  readonly sourceJurisdictionCode?: string;
 } = {}): PackApplicabilityAssessmentInput {
   const pack = manifest();
-  const records = authorityRegistry(options.currentness);
+  const records = authorityRegistry(options.currentness, options.sourceJurisdictionCode);
   return {
     id: createAccountingIdentifier("pack-applicability-assessment", "applicability:wave-f:test"),
     version: 1,
@@ -312,6 +319,19 @@ describe("Wave F source-backed applicability", () => {
     const unverified = assessPackApplicability({ ...base, facts: [unverifiedFact] });
     expect(unverified.status).toBe("indeterminate");
     expect(unverified.reasons).toContain("fact-unverified");
+  });
+
+  it("rejects authority sources from a different jurisdiction and undeclared facts", () => {
+    const wrongSourceScope = assessPackApplicability(assessmentInput({ sourceJurisdictionCode: "GLOBAL" }));
+    expect(wrongSourceScope.status).toBe("indeterminate");
+    expect(wrongSourceScope.reasons).toContain("source-scope-mismatch");
+
+    const base = assessmentInput();
+    const undeclaredFact = { ...fact(true), code: "entity.unregistered_extra_fact" };
+    const undeclared = assessPackApplicability({ ...base, facts: [undeclaredFact] });
+    expect(undeclared.status).toBe("indeterminate");
+    expect(undeclared.reasons).toContain("fact-undeclared");
+    expect(undeclared.reasons).toContain("required-fact-missing");
   });
 
   it("does not execute proposed rules or resolve a contradictory rule set", () => {
