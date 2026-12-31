@@ -1,7 +1,6 @@
 import { AccountingPersistenceValidationError } from "../../errors.js";
 import type { PersistenceBackup } from "../../types.js";
 import { runIndexedDBTransaction } from "./database.js";
-import type { IndexedDBTransaction } from "./database.js";
 import type {
   IndexedDBBatchRow,
   IndexedDBDomainSnapshotRow,
@@ -172,9 +171,17 @@ export async function restoreIndexedDBNamespaceBackup(
   backup: PersistenceBackup,
 ): Promise<void> {
   validateText(namespace, "namespace", 128);
-  if (backup.sourceProvider !== "indexeddb" ||
+  if (backup === null || typeof backup !== "object" ||
+      backup.format !== "majikah-accounting-backup" ||
+      backup.formatVersion !== 1 ||
+      backup.sourceProvider !== "indexeddb" ||
+      !isText(backup.sourceAdapterId, 128) ||
       backup.namespace !== namespace ||
-      backup.schemaVersion !== INDEXEDDB_SCHEMA_VERSION) {
+      backup.schemaVersion !== INDEXEDDB_SCHEMA_VERSION ||
+      typeof backup.createdAt !== "string" ||
+      Number.isNaN(Date.parse(backup.createdAt)) ||
+      typeof backup.sha256 !== "string" ||
+      !/^[a-f0-9]{64}$/i.test(backup.sha256)) {
     throw validation("backup", "Backup provider, namespace, or schema version does not match this IndexedDB adapter.");
   }
 
