@@ -312,7 +312,7 @@ function calculateInitialMeasurementUnchecked(
   }
   return Object.freeze({
     leaseLiabilityInitialAmount: cloneMoney(liability),
-    rightOfUseAssetInitialAmount: Object.freeze(MajikMoney.fromMinor(assetMinor.toString(), input.functionalCurrencyCode)),
+    rightOfUseAssetInitialAmount: cloneMoney(MajikMoney.fromMinor(assetMinor.toString(), input.functionalCurrencyCode)),
     discountingMethod: "quanti-fi-xnpv",
     paymentCount: input.payments.length,
   });
@@ -389,19 +389,19 @@ function validateScheduleLines(
       for (const [paymentIndex, paymentId] of line.paymentIds.entries()) {
         const payment = paymentById.get(paymentId);
         if (payment === undefined || assignedPaymentIds.has(paymentId)) {
-          issue(issues, path + ".paymentIds[" + paymentIndex + "]", "Payment must exist and may be assigned to only one schedule line.");
+          issue(issues, payment === undefined ? "missing-reference" : "duplicate", path + ".paymentIds[" + paymentIndex + "]", "Payment must exist and may be assigned to only one schedule line.");
           continue;
         }
         assignedPaymentIds.add(paymentId);
         if (payment.paymentDate !== line.accountingDate) {
-          issue(issues, path + ".paymentIds[" + paymentIndex + "]", "A schedule line may only aggregate payments with the same accounting date.");
+          issue(issues, "inconsistent", path + ".paymentIds[" + paymentIndex + "]", "A schedule line may only aggregate payments with the same accounting date.");
         }
         scheduledCash += payment.amount.toMinorBigInt();
       }
       if (line.cashPayment instanceof MajikMoney &&
           line.cashPayment.currency.code === input.functionalCurrencyCode &&
           line.cashPayment.toMinorBigInt() !== scheduledCash) {
-        issue(issues, path + ".cashPayment", "Cash payment must equal the exact sum of the selected dated lease payments.");
+        issue(issues, "inconsistent", path + ".cashPayment", "Cash payment must equal the exact sum of the selected dated lease payments.");
       }
     }
     validateMoney(line.cashPayment, input.functionalCurrencyCode, path + ".cashPayment", issues);
@@ -516,7 +516,7 @@ function validateJournalLinks(
       continue;
     }
     const identity = journal.journalId + "|" + journal.journalLineId + "|" + journal.postingBatchId;
-    if (used.has(identity)) issue(issues, linkPath + ".journal", "Duplicate journal-line identity is not allowed.");
+    if (used.has(identity)) issue(issues, "duplicate", linkPath + ".journal", "Duplicate journal-line identity is not allowed.");
     used.add(identity);
     validateProvenanceRecord(provenance, linkPath + ".provenance", issues);
     const match = expected.find((effect) =>
@@ -524,7 +524,7 @@ function validateJournalLinks(
       effect.side === link.side &&
       effect.amountMinorUnits === link.amount.toMinorBigInt());
     if (match === undefined) {
-      issue(issues, linkPath, "Journal link does not match an expected lease account, side and exact amount.");
+      issue(issues, "inconsistent", linkPath, "Journal link does not match an expected lease account, side and exact amount.");
     }
   }
   return Object.freeze(issues);
