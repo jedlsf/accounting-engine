@@ -102,6 +102,9 @@ describe("Unified Reconciliation", () => {
     expect(run.ledgerHistory.sourceHistoryRevision).toBe(input.ledgerHistory.sourceHistoryRevision);
     expect(run.ledgerHistory.projectionRevision).toBe(input.ledgerHistory.projectionRevision);
     expect(run.ledgerHistory.reconciliationStatus).toBe("reconciled");
+    expect(run.ledgerHistory.stage).toBe(input.ledgerHistory.stage);
+    expect(run.ledgerHistory.chartOfAccounts).toEqual(input.ledgerHistory.chartOfAccounts);
+    expect(Object.isFrozen(run.ledgerHistory.chartOfAccounts)).toBe(true);
     expect(Object.isFrozen(run)).toBe(true);
     expect(Object.isFrozen(run.exceptions)).toBe(true);
   });
