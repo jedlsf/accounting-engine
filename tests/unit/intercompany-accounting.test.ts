@@ -479,6 +479,29 @@ describe("intercompany accounting", () => {
     )).toBe(true);
   });
 
+  it("prevents settlement and confirmation events from reusing each other's source identity", () => {
+    const fixture = phase3Fixture();
+    const balance = makeBalance("ic:balance:cross-event-reuse", baseScope(fixture));
+    const confirmed = recordIntercompanyConfirmation(balance, {
+      id: "ic:confirmation:cross-event",
+      confirmedByEntityId: balance.counterpartyEntityId,
+      confirmedAmount: MajikMoney.fromMinor("10000", "PHP"),
+      asOfDate: balance.asOfDate,
+      status: "confirmed",
+      provenance: source("cross-event:shared"),
+    }).balance;
+    const settlementEvent = settlement(balance, "ic:settlement:cross-event");
+    const conflictingSettlement: IntercompanySettlementInput = {
+      ...settlementEvent,
+      provenance: confirmed.confirmations[0]!.provenance,
+      journalLink: {
+        ...settlementEvent.journalLink,
+        provenance: confirmed.confirmations[0]!.provenance,
+      },
+    };
+    expect(() => recordIntercompanySettlement(confirmed, conflictingSettlement)).toThrow();
+  });
+
   it("rejects confirmations from the wrong entity and makes conflicting event reuse fail", () => {
     const fixture = phase3Fixture();
     const scope = baseScope(fixture);
