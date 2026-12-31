@@ -10,9 +10,7 @@ import {
   createPackConformanceSuite,
   createAccountingStore,
   createInMemoryJurisdictionPackPersistenceAdapter,
-  createJurisdictionRegistry,
   selectAccountingPack,
-  validatePackApplicabilityRuleSet,
   assessPackConformance,
   PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS,
   PHILIPPINES_AUTHORITY_SOURCE_REGISTRY,
@@ -308,13 +306,8 @@ describe("Wave F source-backed applicability", () => {
     expect(missing.status).toBe("indeterminate");
     expect(missing.reasons).toContain("required-fact-missing");
 
-    const unverifiedFact = {
-      ...fact(true),
-      verificationStatus: "unverified" as const,
-      verifiedAt: undefined,
-      verifiedBy: undefined,
-      verificationEvidence: undefined,
-    };
+    const { verifiedAt: _verifiedAt, verifiedBy: _verifiedBy, verificationEvidence: _verificationEvidence, ...verifiedFact } = fact(true);
+    const unverifiedFact = { ...verifiedFact, verificationStatus: "unverified" as const };
     const base = assessmentInput();
     const unverified = assessPackApplicability({ ...base, facts: [unverifiedFact] });
     expect(unverified.status).toBe("indeterminate");
