@@ -17,6 +17,7 @@ import {
 } from "../../src/core/persistence/providers/postgresql/index.js";
 import type { PostgreSQLPool } from "../../src/core/persistence/providers/postgresql/index.js";
 import {
+  phase3Audit,
   phase3CreateApproved,
   phase3Fixture,
   phase3PostJournal,
@@ -179,82 +180,84 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
   it.skipIf(restoreConnectionString === undefined || restoreConnectionString.length === 0)(
     "restores one namespace atomically while preserving unrelated namespaces",
     async () => {
-    const namespace = "tenant-postgresql-backup-" + randomUUID();
-    const preservedNamespace = "tenant-postgresql-preserved-" + randomUUID();
-    const sourceAdapter = createAdapter(namespace);
-    const targetAdapter = createAdapter(namespace, 6, restoreConnectionString);
-    const preservedAdapter = createAdapter(preservedNamespace, 6, restoreConnectionString);
-    const sourceStore = createAccountingStore({ adapter: sourceAdapter });
-    const targetStore = createAccountingStore({ adapter: targetAdapter });
-    const preservedStore = createAccountingStore({ adapter: preservedAdapter });
-    await Promise.all([
-      sourceAdapter.initialize(),
-      targetAdapter.initialize(),
-      preservedAdapter.initialize(),
-    ]);
+      const namespace = "tenant-postgresql-backup-" + randomUUID();
+      const preservedNamespace = "tenant-postgresql-preserved-" + randomUUID();
+      const sourceAdapter = createAdapter(namespace);
+      const targetAdapter = createAdapter(namespace, 6, restoreConnectionString);
+      const preservedAdapter = createAdapter(preservedNamespace, 6, restoreConnectionString);
+      const sourceStore = createAccountingStore({ adapter: sourceAdapter });
+      const targetStore = createAccountingStore({ adapter: targetAdapter });
+      const preservedStore = createAccountingStore({ adapter: preservedAdapter });
+      await Promise.all([
+        sourceAdapter.initialize(),
+        targetAdapter.initialize(),
+        preservedAdapter.initialize(),
+      ]);
 
-    const fixture = phase3Fixture();
-    await phase3PostJournal(sourceStore, {
-      id: "journal:postgresql-backup",
-      context: fixture.context,
-      chart: fixture.chart,
-    });
-    await phase3CreateApproved(targetStore, {
-      id: "journal:postgresql-target-before-restore",
-      context: fixture.context,
-      chart: fixture.chart,
-    });
-    await phase3CreateApproved(preservedStore, {
-      id: "journal:postgresql-preserved",
-      context: fixture.context,
-      chart: fixture.chart,
-    });
+      const fixture = phase3Fixture();
+      await phase3PostJournal(sourceStore, {
+        id: "journal:postgresql-backup",
+        context: fixture.context,
+        chart: fixture.chart,
+      });
+      await phase3CreateApproved(targetStore, {
+        id: "journal:postgresql-target-before-restore",
+        context: fixture.context,
+        chart: fixture.chart,
+      });
+      await phase3CreateApproved(preservedStore, {
+        id: "journal:postgresql-preserved",
+        context: fixture.context,
+        chart: fixture.chart,
+      });
 
-    const snapshotDatabase = new PostgreSQLDatabase(new Pool!({ connectionString: connectionString!, max: 2 }));
-    auxiliaryDatabases.push(snapshotDatabase);
-    const sourceDriver = new PostgreSQLPersistenceSnapshotStorageDriver(snapshotDatabase, { namespace });
-    await sourceDriver.transaction((transaction) =>
-      transaction.insert("report-artifacts", "artifact:postgresql-backup", 1, {
-        id: "artifact:postgresql-backup",
-        version: 1,
-        createdAt: "2026-12-31T10:00:00.000Z",
+      const snapshotDatabase = new PostgreSQLDatabase(new Pool!({
+        connectionString: connectionString!,
+        max: 2,
       }));
+      auxiliaryDatabases.push(snapshotDatabase);
+      const sourceDriver = new PostgreSQLPersistenceSnapshotStorageDriver(snapshotDatabase, { namespace });
+      await sourceDriver.transaction((transaction) =>
+        transaction.insert("report-artifacts", "artifact:postgresql-backup", 1, {
+          id: "artifact:postgresql-backup",
+          version: 1,
+          createdAt: "2026-12-31T10:00:00.000Z",
+        }));
 
-    const backup = await sourceAdapter.createBackup();
-    expect(backup.sourceProvider).toBe("postgresql");
-    expect(backup.namespace).toBe(namespace);
-    expect(backup.sha256).toMatch(/^[a-f0-9]{64}$/);
+      const backup = await sourceAdapter.createBackup();
+      expect(backup.sourceProvider).toBe("postgresql");
+      expect(backup.namespace).toBe(namespace);
+      expect(backup.sha256).toMatch(/^[a-f0-9]{64}$/);
 
-    await targetAdapter.restoreBackup(backup);
-    expect((await targetStore.journals.queryJournals({
-      bookId: fixture.context.ledgerBook.id,
-    })).items).toHaveLength(1);
-    expect((await targetStore.generalLedger.queryPostings({
-      bookId: fixture.context.ledgerBook.id,
-    })).items).toHaveLength(2);
-    expect((await preservedStore.journals.queryJournals({
-      bookId: fixture.context.ledgerBook.id,
-    })).items).toHaveLength(1);
+      await targetAdapter.restoreBackup(backup);
+      expect((await targetStore.journals.queryJournals({
+        bookId: fixture.context.ledgerBook.id,
+      })).items).toHaveLength(1);
+      expect((await targetStore.generalLedger.queryPostings({
+        bookId: fixture.context.ledgerBook.id,
+      })).items).toHaveLength(2);
+      expect((await preservedStore.journals.queryJournals({
+        bookId: fixture.context.ledgerBook.id,
+      })).items).toHaveLength(1);
 
-    const tampered = { ...backup, sha256: "0".repeat(64) };
-    await expect(targetAdapter.restoreBackup(tampered)).rejects.toMatchObject({
-      issues: expect.arrayContaining([
-        expect.objectContaining({
-          path: "backup.sha256",
-          message: expect.stringContaining("checksum"),
-        }),
-      ]),
-    });
+      const tampered = { ...backup, sha256: "0".repeat(64) };
+      await expect(targetAdapter.restoreBackup(tampered)).rejects.toMatchObject({
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: "backup.sha256",
+            message: expect.stringContaining("checksum"),
+          }),
+        ]),
+      });
 
-    await expect(preservedAdapter.restoreBackup(backup)).rejects.toMatchObject({
-      issues: expect.arrayContaining([
-        expect.objectContaining({
-          path: "backup.namespace",
-          message: expect.stringContaining("namespace"),
-        }),
-      ]),
-    });
-  });
-  },
+      await expect(preservedAdapter.restoreBackup(backup)).rejects.toMatchObject({
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: "backup.namespace",
+            message: expect.stringContaining("namespace"),
+          }),
+        ]),
+      });
+    },
   );
 });
