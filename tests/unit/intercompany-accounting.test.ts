@@ -251,6 +251,7 @@ describe("intercompany accounting", () => {
       bookId: scope.bookId,
       accountingBasisId: scope.accountingBasisId,
       functionalCurrencyCode: "PHP",
+      asOfDate: parseAccountingDate("2026-12-30"),
       accountingPeriod: scope.accountingPeriod,
     });
 
@@ -263,6 +264,9 @@ describe("intercompany accounting", () => {
     expect(replay.outcome).toBe("replayed");
     expect(replay.ledger.version).toBe(2);
     expect(() => recordIntercompanyBalance(ledger, makeBalance("ic:balance:3", scope, { amountMinor: "9000" }))).toThrow();
+    expect(() => recordIntercompanyBalance(ledger, makeBalance("ic:balance:other-as-of", scope, {
+      asOfDate: "2026-12-29",
+    }))).toThrow();
   });
 
   it("supports prior-period balances and settlements in a current-period as-of snapshot", () => {
