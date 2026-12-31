@@ -64,7 +64,7 @@ The core's repository tests exercise the in-memory implementation only. Every du
 - Bounded cursor pagination with stable filter/revision checks.
 - Idempotent General Ledger projection, conflict detection, and revision-guarded rebuild/recovery.
 - Schema migration behavior and recovery after interrupted operations.
-- Reporting snapshot version sequencing, exact replay, conflicting replay, process restart retention, and concurrent create behavior for every durable Wave E repository.
+- Reporting snapshot version sequencing, exact replay, conflicting replay, process restart retention, and concurrent create behavior for every durable Wave E and Wave F repository.
 
 Passing the in-memory tests, implementing the TypeScript interfaces, or advertising support for a database does not prove a provider's durability or production readiness. Provider implementations own database-specific transaction, uniqueness, locking, schema migration, credentials, authentication, and authorization behavior.
 
