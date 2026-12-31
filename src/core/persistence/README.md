@@ -212,7 +212,7 @@ The package root and generic `/persistence` entrypoint do not import PostgreSQL 
 
 ## Agent routing guidance
 
-Use Persistence when constructing an Accounting Store, injecting a database provider, implementing a storage adapter, or reasoning about storage concurrency, idempotency, cursor pagination, and rebuild operations. Do not put database client code inside General Ledger or Trial Balance. Keep provider-specific packages outside core and implement the stable persistence contracts.
+Use Persistence when constructing an Accounting Store, injecting a database provider, implementing a storage adapter, or reasoning about storage concurrency, idempotency, cursor pagination, and rebuild operations. Do not put database client code inside General Ledger or Trial Balance. Keep first-party provider implementations under `src/core/persistence/providers/`, isolate optional client integrations behind their own opt-in subpaths, and implement the stable persistence contracts.
 
 
 ## Wave G — extensible provider adapter framework
