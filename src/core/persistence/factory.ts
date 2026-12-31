@@ -8,7 +8,7 @@ import {
 import { GeneralLedgerValidationError } from "../general-ledger/errors.js";
 import { calculateTrialBalance } from "../trial-balance/calculation.js";
 import { AccountingPersistenceConflictError, AccountingPersistenceValidationError } from "./errors.js";
-import { createInMemoryAccountingPersistenceAdapter } from "./in-memory.js";
+import { InMemoryAdapter } from "./in-memory-adapter.js";
 import { createInMemoryReportingPersistenceAdapter } from "./reporting-snapshots.js";
 import { createInMemoryJurisdictionPackPersistenceAdapter } from "./jurisdiction-pack-snapshots.js";
 import type {
@@ -38,7 +38,7 @@ const MAX_STORE_LEDGER_POSTINGS = 1_000_000;
  * @param options Optional custom composite persistence adapter.
  */
 export function createAccountingStore(options: AccountingStoreOptions = {}): AccountingStore {
-  const adapter = options.adapter ?? createInMemoryAccountingPersistenceAdapter();
+  const adapter = options.adapter ?? new InMemoryAdapter();
   const reporting = adapter.reporting ?? createInMemoryReportingPersistenceAdapter();
   const jurisdictionPacks = adapter.jurisdictionPacks ?? createInMemoryJurisdictionPackPersistenceAdapter();
 
