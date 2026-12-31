@@ -116,7 +116,7 @@
 - [x] **PR #33 proposed:** preserve reciprocal context, period, currency, outstanding-amount and confirmation differences as reconciliation exceptions rather than auto-netting or converting.
 - [x] Add focused tests for counterparty errors, reciprocal direction, variance sign, duplicates, currency, period, cut-off, settlement replay/over-settlement, confirmation state, and tampered journal evidence (authored; execution pending).
 - [x] Move intercompany matching out of `specialized-accounting/foundations.ts` into its public domain-owned module; leave consolidation prototype internal.
-- [ ] Run typecheck, full Vitest suite, build and packed-consumer verification on PR #33; obtain qualified intercompany accounting review.
+- [ ] Rerun `npm run check` on the latest PR #33 head. The first maintainer run exposed three TypeScript errors from the obsolete prototype-shaped intercompany test and two failing test cases; the legacy test was removed in favor of the dedicated domain suite and the conflicting-source assertion now checks an already-imported ledger. The fixes are committed, but rerun/typecheck/test/build/packed-consumer success is not yet established; obtain qualified intercompany accounting review.
 - [ ] Keep legal control, consolidation method, ownership, and NCI decisions externally resolved and evidenced.
 - [ ] Keep legal control, consolidation method, ownership, and NCI decisions externally resolved and evidenced.
 - [ ] Implement reviewed translation, elimination generation/reversal, consolidated statements, nested groups, ownership changes, exclusions, and deterministic rebuild without mutating subsidiary books.
