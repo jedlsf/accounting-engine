@@ -202,8 +202,98 @@ export interface ReportingPersistenceAdapter {
   readonly reportArtifacts: ReportingSnapshotRepository<ReportArtifact>;
 }
 
+/** Safe public identity for one persistence adapter instance. */
+export interface PersistenceAdapterDescriptor {
+  /** Stable adapter identity. */
+  readonly id: string;
+  /** Provider identifier such as memory, indexeddb, sqlite, postgresql, supabase, or mongodb. */
+  readonly provider: string;
+  /** Adapter implementation version. */
+  readonly version: string;
+  /** Provider namespace/schema/tenant label used by this adapter instance. */
+  readonly namespace: string;
+}
+
+/** Provider-declared capabilities; declarations are not independent conformance evidence. */
+export interface PersistenceAdapterCapabilities {
+  /** Whether this adapter stores data beyond the lifetime of its process/runtime. */
+  readonly durable: boolean;
+  /** Whether one repository operation has an atomic provider commit boundary. */
+  readonly atomicTransactions: boolean;
+  /** Whether concurrency guarantees apply across independent processes/instances. */
+  readonly crossProcessConcurrency: boolean;
+  /** Whether provider-specific, versioned schema migrations are implemented. */
+  readonly schemaMigrations: boolean;
+  /** Whether consistent backup creation and validated restore are implemented. */
+  readonly backupRestore: boolean;
+}
+
+/** Safe result from an adapter health check. Do not include credentials or raw connection strings. */
+export interface PersistenceAdapterHealth {
+  /** Provider-reported health posture. */
+  readonly status: "healthy" | "degraded" | "unavailable" | "unknown";
+  /** UTC timestamp of the check. */
+  readonly checkedAt: string;
+  /** Safe operator-facing status message. */
+  readonly message?: string;
+  /** Safe provider metadata only; never include secrets. */
+  readonly metadata?: Readonly<Record<string, string>>;
+}
+
+/** Result of one provider-specific, ordered migration run. */
+export interface PersistenceMigrationResult {
+  /** Schema version before migration. */
+  readonly previousVersion: number;
+  /** Schema version after migration. */
+  readonly currentVersion: number;
+  /** Ordered migration identifiers applied by this run. */
+  readonly appliedMigrations: readonly string[];
+}
+
+/** Portable backup envelope returned by a provider adapter. */
+export interface PersistenceBackup {
+  /** Stable backup format identifier. */
+  readonly format: "majikah-accounting-backup";
+  /** Backup envelope format version. */
+  readonly formatVersion: 1;
+  /** Provider that created the backup. */
+  readonly sourceProvider: string;
+  /** Adapter identity that created the backup. */
+  readonly sourceAdapterId: string;
+  /** Namespace represented by the backup. */
+  readonly namespace: string;
+  /** Provider schema version included in the backup. */
+  readonly schemaVersion: number;
+  /** UTC timestamp when the consistent backup was created. */
+  readonly createdAt: string;
+  /** SHA-256 checksum of the canonical backup payload. */
+  readonly sha256: string;
+  /** Provider-neutral payload. The provider validates and interprets its own payload. */
+  readonly payload: unknown;
+}
+
+/** Optional provider-owned lifecycle operations consumed by BaseAdapter. */
+export interface PersistenceAdapterLifecycle {
+  /** Opens/initializes provider resources. Implementations should be idempotent. */
+  readonly initialize?: () => Promise<void>;
+  /** Closes provider resources. Implementations should be safe when called once. */
+  readonly close?: () => Promise<void>;
+  /** Returns safe health metadata. Never return credentials or raw client objects. */
+  readonly healthCheck?: () => Promise<PersistenceAdapterHealth>;
+  /** Applies ordered migrations with provider-native locking and transactional semantics. */
+  readonly migrate?: () => Promise<PersistenceMigrationResult>;
+  /** Creates a consistent backup and computes its checksum. */
+  readonly createBackup?: () => Promise<PersistenceBackup>;
+  /** Validates and restores a backup using provider-specific recovery guarantees. */
+  readonly restoreBackup?: (backup: PersistenceBackup) => Promise<void>;
+}
+
 /** Composite provider boundary for the accounting records implemented in this phase. */
 export interface AccountingPersistenceAdapter {
+  /** Safe adapter identity when provided by a BaseAdapter implementation. */
+  readonly descriptor?: PersistenceAdapterDescriptor;
+  /** Provider-declared capabilities; these are not a substitute for conformance evidence. */
+  readonly capabilities?: PersistenceAdapterCapabilities;
   /** Journal history, snapshot transitions, posting and reversal commits. */
   readonly journals: JournalRepository;
   /** Journal-derived General Ledger projection and account activity. */
@@ -214,6 +304,18 @@ export interface AccountingPersistenceAdapter {
   readonly reporting?: ReportingPersistenceAdapter;
   /** Optional source-backed jurisdiction, pack, applicability, and conformance repositories. */
   readonly jurisdictionPacks?: JurisdictionPackPersistenceAdapter;
+  /** Optional provider lifecycle methods implemented by BaseAdapter. */
+  initialize?(): Promise<void>;
+  /** Optional provider resource cleanup implemented by BaseAdapter. */
+  close?(): Promise<void>;
+  /** Optional safe provider health check. */
+  healthCheck?(): Promise<PersistenceAdapterHealth>;
+  /** Optional provider schema migration operation. */
+  migrate?(): Promise<PersistenceMigrationResult>;
+  /** Optional consistent provider backup operation. */
+  createBackup?(): Promise<PersistenceBackup>;
+  /** Optional provider backup restore operation. */
+  restoreBackup?(backup: PersistenceBackup): Promise<void>;
 }
 
 /** Facade returned by createAccountingStore. Every instance owns its adapter reference. */
