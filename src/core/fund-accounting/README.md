@@ -1,28 +1,35 @@
 # Fund Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 13.
+Fund Accounting provides a bounded, source-linked representation of fund definitions and already-posted fund-balance movements. It is intended for fund-level balance tracking where the caller supplies the restriction classification, policy reference, source evidence and posting context.
 
-## Purpose and ownership
+## Implemented scope
 
-Fund restrictions, separately accountable balances, source/use tracking, release-condition records, and fund statement projections.
+- Immutable fund definitions scoped to one legal entity, ledger book, accounting basis and control account.
+- Explicit unrestricted, donor-restricted, statutory-restricted and board-designated classifications.
+- Required source/designation reference for restricted funds.
+- Approved, effective-dated fund-accounting policy binding.
+- Positive MajikMoney movements with an explicit increase/decrease direction and source provenance.
+- Exact posted journal-line matching for entity, book, basis, control account, currency, date, source event and amount.
+- Deterministic BigInt minor-unit aggregation into immutable, date-pinned balance projections.
+- Duplicate movement and reused journal-line rejection, movement count limits, and non-negative closing-balance enforcement.
 
-## Intended workflows
+## Public API
 
-Charities, foundations, educational bodies, grants, and public organizations.
+Import from the package's fund-accounting subpath or the curated package root.
 
-## Explicit non-goals
+- FundDefinition, FundMovement, FundBalanceProjection
+- FundRestrictionKind, FundMovementKind, FundMovementDirection
+- FundAccountingValidationError, FUND_ACCOUNTING_LIMITS
+- validateFundDefinition(input)
+- createFundDefinition(input)
+- validateFundMovement(fund, movement)
+- createFundMovement(fund, input)
+- projectFundBalance(fund, movements, asOfDate)
 
-Donor/beneficiary master data, cash custody, grant administration, or legal eligibility.
+## Accounting and ownership boundaries
 
-## Related modules and integrations
+The caller determines whether a fund is unrestricted, donor-restricted, statutory-restricted or board-designated and supplies the supporting reference. The explicit movement direction is caller-attested; it is not inferred from the linked journal debit/credit side. A journal link proves only the exact posted line reference supplied to the SDK; it does not independently query or authenticate the ledger.
 
-Accounting Foundations, General Ledger, Financial Reporting, Nonprofit Accounting.
+The projection includes only posted movements on or before its cut-off date. It uses exact minor-unit arithmetic and preserves the original movement/source/journal lineage. Source fund and General Ledger records are never modified.
 
-## Agent routing guidance
-
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
-
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+This first slice does not decide donor or statutory restriction terms, determine when a restriction is satisfied, approve restriction releases, pair or balance transfers between funds, allocate shared costs, generate or post journals, reconcile the aggregate to a complete General Ledger control-account history, prepare nonprofit statements, implement a jurisdiction-specific fund framework, or provide professional assurance. Those workflows require separately scoped source contracts, accounting policy and qualified review.
