@@ -47,7 +47,7 @@ Import from the package root or `@thezelijah/accounting-engine/jurisdiction-and-
 
 - `JurisdictionDefinition`, `JurisdictionRelationship`, and `JurisdictionRegistry`
 - `AccountingPackManifest`, `AccountingPackKind`, and `AccountingPackSelection`
-- `createJurisdictionRegistry`, `resolveJurisdictionPath`, and `resolveJurisdictionRelationships`
+- `createJurisdictionRegistry`, `createJurisdictionRegistrySnapshot`, `validateJurisdictionRegistrySnapshotInput`, `resolveJurisdictionPath`, and `resolveJurisdictionRelationships`
 - `createAccountingPackManifest` and `selectAccountingPack`
 - `JURISDICTION_AND_PACK_LIMITS` and `JurisdictionPackValidationError`
 - `AuthoritySourceRecord`, `AuthoritySourceRegistry`, `AuthoritySourceVersionReference`, `createAuthoritySourceRegistry`, `findAuthoritySource`, and `validateAuthoritySourceRecord`
