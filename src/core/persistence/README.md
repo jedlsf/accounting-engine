@@ -1,13 +1,13 @@
 # Persistence Adapter
 
-> Status: Provider-neutral journal, General Ledger, period, Wave E reporting-snapshot, and Wave F jurisdiction/pack evidence repositories are implemented. Default snapshot repositories are process-local and in-memory. An initial opt-in SQLite snapshot-storage foundation is being introduced; complete durable provider implementations and conformance remain open.
+> Status: Provider-neutral repositories and the default in-memory adapter are implemented. An opt-in SQLite AccountingPersistenceAdapter now implements Journal, General Ledger, Period, and Wave E/F snapshot persistence using Node's built-in SQLite runtime or an application-supplied SQLiteDatabase. Backup/restore and full real-provider conformance remain outstanding.
 > Package subpath: `@thezelijah/accounting-engine/persistence`
 
 ## Purpose and ownership
 
 Persistence defines provider-neutral storage ports for Accounting Engine records and read models. First-party provider adapters are maintained in this repository/package as opt-in subpaths; no separate official first-party adapter packages are intended by default. Consumer-owned custom adapters remain supported. The current package does not bundle a durable database provider.
 
-The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable production database. An initial SQLite snapshot-storage foundation is available through the opt-in `/persistence/sqlite` subpath, but it does not yet provide the Journal, General Ledger, or Period repositories required for a complete `AccountingPersistenceAdapter`.
+The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable database. A first-party SQLite adapter is available through the opt-in `/persistence/sqlite` subpath. It implements the required Journal, General Ledger, and Period repositories plus the Wave E/F snapshot repositories, but it is not yet certified by the complete durable-provider conformance suite and does not implement backup/restore.
 
 ## Current coverage and expansion target
 
@@ -163,22 +163,22 @@ Use it for tests, examples, prototypes, and ephemeral workflows. Use a durable c
 - [Accounting Foundations](../accounting-foundations/README.md) supplies entity/book/immutable period context.
 - [Accounting Periods and Close](../accounting-periods-and-close/README.md) owns period-control state and close workflows.
 
-## SQLite provider foundation (Wave H)
+## SQLite provider (Wave H)
 
-The opt-in `@thezelijah/accounting-engine/persistence/sqlite` subpath currently exports:
+The opt-in `@thezelijah/accounting-engine/persistence/sqlite` subpath exports:
 
-- `SQLiteDatabase` and `SQLiteTransaction`, an async connection/transaction contract for application-selected SQLite drivers.
-- `applySQLiteMigrations` and the checksummed initial snapshot migration.
-- `SQLitePersistenceSnapshotStorageDriver`, a provider implementation of the shared Wave E/F snapshot transaction driver.
-- Exact MajikMoney JSON serialization and rehydration, preserving currency code and minor-unit strings.
+- `SQLiteAdapter extends BaseAdapter`, composing the Journal, General Ledger, and Period repositories with the shared Wave E/F snapshot driver.
+- `SQLiteJournalRepository`, including atomic posting/reversal commits, idempotency, period-policy enforcement, and revision-bound queries.
+- `SQLiteGeneralLedgerRepository`, including idempotent projection append, indexed account/date/period/dimension queries, and revision-guarded rebuilds.
+- `SQLiteAccountingPeriodRepository`, including versioned controls, close checklists, adjustment authorizations, and recurring schedules.
+- `NodeSQLiteDatabase` and `openNodeSQLiteDatabase`, an optional runtime wrapper over Node's built-in `node:sqlite` module.
+- `SQLiteDatabase` / `SQLiteTransaction`, ordered checksummed migrations, v1 snapshot and v2 accounting schemas, and exact MajikMoney serialization.
 
-The generic `/persistence` entrypoint does not import this Node-oriented module. The application supplies the concrete SQLite connection implementation. The driver requires provider-native IMMEDIATE transactions on one physical connection; it does not use a process-local mutex as a substitute.
-
-This is not yet a full SQLite Accounting Store adapter. Journal, General Ledger, and Period repositories, database backup/restore, and real SQLite integration/concurrency evidence remain open. Do not advertise SQLite as a complete durable Accounting Engine provider or set full-provider capability flags based on snapshot support alone. See [SQLite provider foundation](providers/sqlite/README.md).
+The generic `/persistence` entrypoint does not import the Node SQLite module. File-backed durability and cross-process locking are declared explicitly in `SQLiteAdapterOptions`; their values must reflect the actual database location and transaction implementation. Backup/restore and full provider-conformance evidence remain open, so do not treat this implementation as production-readiness certification. See [SQLite provider](providers/sqlite/README.md).
 
 ## Explicit non-goals
 
-- A bundled native SQLite runtime/client or complete IndexedDB, SQLite, PostgreSQL, Supabase, MongoDB, or hosted Accounting Store provider.
+- A third-party native SQLite dependency, browser IndexedDB provider, PostgreSQL provider, or hosted Supabase, MongoDB, AWS, GCP, or Firebase Accounting Store adapter.
 - Database schema migrations, connection pools, credentials, network requests, authentication, or authorization.
 - Multi-provider distributed transactions. Journal posting and ledger projection are intentionally separate commits; projection can be retried or rebuilt from committed journal history.
 - Generic update/delete for posted accounting facts.
