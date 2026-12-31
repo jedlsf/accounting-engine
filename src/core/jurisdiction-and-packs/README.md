@@ -44,3 +44,8 @@ No packaged rule set claims current legal applicability. A qualified source owne
 ## Resource bounds
 
 One registry is limited to 5,000 jurisdiction versions and 20,000 subject relationships. A manifest is limited to 5,000 jurisdiction scopes and 100 evidence/source references. Manifest topic and limitation lists are each limited to 200 entries.
+
+
+A source record can be used by the definitive applicability evaluator only when its exact ID/version is found in the supplied authority registry, its jurisdiction matches the rule set, and its source effective window covers the entire reporting period. A source marked `reviewed-current` must carry `reviewLevel: "professional-review-recorded"` and an explicit professional review evidence reference. The resulting applicability assessment stores the exact authority registry ID, version, and review date as well as the exact authority-source versions, facts, and case-specific reviewer evidence. This is still caller-supplied evidence; the SDK does not authenticate the reviewer, credential, or issuing authority.
+
+A conformance suite also pins its authority registry ID/version. Its assessment references the exact suite ID/version and preserves each observation's execution time and evidence reference. A passed suite is limited to those observed fixtures, not complete standard/regulator coverage.
