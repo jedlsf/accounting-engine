@@ -56,7 +56,11 @@ First-party provider adapters belong in this repository/package and should be ex
 
 ## Provider adapter conformance
 
-The core's repository tests exercise the in-memory implementation only. Every durable provider implementation—whether first-party and shipped as an opt-in module in this package or consumer-owned—must run equivalent integration tests against its actual database and demonstrate:
+The core's repository tests exercise the in-memory implementation only. The shared test contract in `tests/conformance/persistence-provider-conformance.ts` is registered in `tests/unit/persistence-provider-conformance.test.ts` against separate provider instances sharing one backing store. It currently runs against IndexedDB through `fake-indexeddb`, SQLite when Node's `node:sqlite` is available, and PostgreSQL when `ACCOUNTING_ENGINE_POSTGRES_URL` and an application-installed `pg` client are supplied. It verifies initialization/migration and health lifecycle, capability defaults, cross-connection idempotent posting, exact MajikMoney values, changed-request conflict, stale cursors, ledger rebuild, Wave E snapshot replay/conflict/versioning, and period-close policy enforcement.
+
+Provider-specific recovery tests inject a mid-restore failure into IndexedDB and PostgreSQL; SQLite has an existing trigger-based restore rollback test. These tests establish transaction rollback for the tested path, not full crash/restart or failover recovery. `fake-indexeddb` is not real-browser/worker evidence, and an environment-gated PostgreSQL suite that is skipped is not passing evidence.
+
+Every durable provider implementation—whether first-party and shipped as an opt-in module in this package or consumer-owned—must run equivalent integration tests against its actual database and demonstrate:
 
 - Store/tenant isolation and immutable source lineage.
 - Atomic journal posting and reversal updates, including no partial writes on a late conflict.
