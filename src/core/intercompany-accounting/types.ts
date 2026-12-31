@@ -102,10 +102,10 @@ export type IntercompanyBalanceInput = Omit<
 >;
 
 /** Caller-supplied partial settlement event. */
-export type IntercompanySettlementInput = Omit<IntercompanySettlement, never>;
+export type IntercompanySettlementInput = IntercompanySettlement;
 
 /** Caller-supplied counterparty confirmation event. */
-export type IntercompanyConfirmationInput = Omit<IntercompanyBalanceConfirmation, never>;
+export type IntercompanyConfirmationInput = IntercompanyBalanceConfirmation;
 
 /** Immutable result from an idempotent balance settlement command. */
 export interface IntercompanySettlementResult {
