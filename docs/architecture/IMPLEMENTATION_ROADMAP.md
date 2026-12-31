@@ -388,7 +388,7 @@ Exit criteria: exact selections and source/rule versions are reproducible; appro
 
 ## Phase 16 — Production hardening and ecosystem integration
 
-> **Status:** Wave G PR #20 is merged. Wave H PRs #22–#24 add the SQLite snapshot foundation, `SQLiteAdapter`, and checksummed namespace backup/atomic restore; PR #25 adds `IndexedDBAdapter` and its checksummed namespace backup/restore. This branch adds the opt-in `PostgreSQLAdapter`, PostgreSQL transaction driver, repositories, advisory-locked migrations, and logical namespace backup/restore. Final local verification and real-browser/PostgreSQL integration plus full cross-provider conformance remain pending; no provider is production-readiness certified.
+> **Status:** Wave G PR #20 is merged. Wave H PRs #22–#24 add the SQLite snapshot foundation, `SQLiteAdapter`, and checksummed namespace backup/atomic restore; PR #25 adds `IndexedDBAdapter`; PR #26 adds `PostgreSQLAdapter` and its checksummed namespace backup/restore. This branch adds the reusable cross-provider conformance suite, independent-connection tests, and IndexedDB/PostgreSQL restore-failure injection. Final local execution, real-browser/PostgreSQL integration, and full cross-provider recovery conformance remain pending; no provider is production-readiness certified.
 
 ### Wave H — durable provider implementations and conformance
 
@@ -421,7 +421,13 @@ Provider requirements:
 
 ### Provider conformance
 
-Create one reusable conformance suite and execute it against each real provider. It must cover:
+This branch adds `tests/conformance/persistence-provider-conformance.ts`, registered in `tests/unit/persistence-provider-conformance.test.ts` against two independent adapter instances sharing one namespace and backing store. The suite covers initialization/migration and health lifecycle, declared capability defaults, cross-connection idempotent journal posting, exact MajikMoney minor units, changed-request conflict, stale revision-bound cursors, General Ledger rebuild, immutable Wave E report-artifact replay/conflict/sequential versions, and soft-close policy enforcement with no partial journal commit.
+
+Provider execution boundaries are explicit: IndexedDB currently runs through `fake-indexeddb` and is not evidence of real browser/worker behavior; SQLite uses separate connections to a temporary file when `node:sqlite` is available; PostgreSQL tests are opt-in through `ACCOUNTING_ENGINE_POSTGRES_URL` and require a real test server. The PostgreSQL cross-database backup/restore test additionally requires `ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL`. A skipped environment-gated suite is not passing evidence.
+
+The provider-specific recovery tests also inject a mid-restore write failure for IndexedDB and PostgreSQL; SQLite already has an injected trigger failure test. All assert that a failed restore leaves pre-existing namespace data intact.
+
+Run the shared suite as part of `npm test`; opt-in PostgreSQL conformance requires the PostgreSQL environment variables and installed application-side `pg` client. The following are still required before provider certification:
 
 - Two or more independent adapters/connections racing on the same book, journal, idempotency key, projection revision, and snapshot identity.
 - Atomic all-or-nothing journal posting, reversal/original status updates, period authorization checks, and General Ledger projection replacement.
