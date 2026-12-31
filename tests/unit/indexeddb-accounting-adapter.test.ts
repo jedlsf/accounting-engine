@@ -13,6 +13,8 @@ import {
   softCloseAccountingPeriod,
 } from "../../src/index.js";
 import {
+  INDEXEDDB_MIGRATION_CHECKSUM,
+  INDEXEDDB_SCHEMA_DEFINITION,
   IndexedDBAdapter,
   IndexedDBPersistenceSnapshotStorageDriver,
   openIndexedDBDatabase,
@@ -45,6 +47,13 @@ describe("IndexedDB AccountingPersistenceAdapter", () => {
     const database = await openTestDatabase(name);
     expect(database.objectStoreNames.contains("domainSnapshots")).toBe(true);
     expect(database.objectStoreNames.contains("generalLedgerPostings")).toBe(true);
+    const schemaDigest = await globalThis.crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(INDEXEDDB_SCHEMA_DEFINITION),
+    );
+    expect([...new Uint8Array(schemaDigest)]
+      .map((value) => value.toString(16).padStart(2, "0"))
+      .join("")).toBe(INDEXEDDB_MIGRATION_CHECKSUM);
 
     await runIndexedDBTransaction(database, ["migrations"], "readwrite", async (transaction) => {
       const row = await transaction.get<{
