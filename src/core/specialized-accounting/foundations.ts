@@ -2,12 +2,10 @@ import { MajikMoney } from "@thezelijah/majik-money";
 import { cloneAndFreeze } from "../common/immutable.js";
 import { isNonEmptyString, isValidAccountingDate } from "../common/validation.js";
 import { parseAccountingDate } from "../common/dates.js";
-import type { AccountingCurrencyCode, AccountingDate, AccountingIdentifier, AccountingValidationIssue } from "../common/types.js";
+import type { AccountingCurrencyCode, AccountingValidationIssue } from "../common/types.js";
 import type { AccountingBasisId, AccountingEntityId, LedgerBookId } from "../accounting-foundations/types.js";
 import { cloneSubledgerMoney, validateProvenance } from "../subledger-accounting/factory.js";
 import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-accounting/types.js";
-import { resolveAccountingPolicyReference } from "../financial-accounting/factory.js";
-import type { AccountingPolicyReference } from "../financial-accounting/types.js";
 import { SpecializedAccountingValidationError } from "./errors.js";
 
 const invalid = (path: string, message: string): AccountingValidationIssue => ({ code: "invalid-value", path, message });
@@ -19,17 +17,6 @@ const cloneJournalLinkSnapshot = (link: SubledgerJournalLink): SubledgerJournalL
   provenance: cloneAndFreeze(link.provenance),
   postedBy: Object.freeze({ ...link.postedBy }),
 });
-const assertPolicy = (policy: AccountingPolicyReference, date: string, scopeCode: string): void => {
-  resolveAccountingPolicyReference([policy], {
-    entityId: policy.entityId,
-    bookId: policy.bookId,
-    accountingBasisId: policy.accountingBasisId,
-    subjectCode: scopeCode,
-    kind: policy.kind,
-    asOfDate: date as AccountingDate,
-  });
-};
-
 const assertProvenance = (provenance: SubledgerProvenance, path: string): void => {
   const issues: AccountingValidationIssue[] = [];
   validateProvenance(provenance, path, issues);
@@ -163,106 +150,6 @@ export function recordTaxAssessmentResult(
     assessment: Object.freeze({ ...assessment, taxExpense: cloneMoney(assessment.taxExpense), sourceReference: cloneAndFreeze(assessment.sourceReference) }),
     journalLinks: Object.freeze(event.journalLinks.map(cloneJournalLinkSnapshot)),
     recordedAt,
-  });
-}
-
-/** Source-linked government accounting effect. */
-export interface GovernmentAccountingEffect {readonly id:string;readonly transactionReference:string;readonly entityId:AccountingEntityId;readonly bookId:LedgerBookId;readonly accountingBasisId:AccountingBasisId;readonly kind:"appropriation"|"allotment"|"obligation"|"disbursement"|"adjustment"|"reversion";readonly amount:MajikMoney;readonly accountingDate:string;readonly authorityReference:string;readonly accountId:AccountingIdentifier<"account">;readonly journalLink:SubledgerJournalLink;readonly sourceReference:SubledgerProvenance;}
-/** Validates a government transaction against the journal line that posted its accounting effect. */
-export function createGovernmentAccountingEffect(x:GovernmentAccountingEffect):GovernmentAccountingEffect{
- const l=x.journalLink;if(!isNonEmptyString(x.id,256)||!isNonEmptyString(x.transactionReference,256)||!isNonEmptyString(x.authorityReference,512)||!isValidAccountingDate(x.accountingDate)||!(x.amount instanceof MajikMoney)||x.amount.toMinorBigInt()<=0n||l.domain!=="government-accounting"||l.entityId!==x.entityId||l.bookId!==x.bookId||l.accountingBasisId!==x.accountingBasisId||l.accountId!==x.accountId||l.amount.currency.code!==x.amount.currency.code||l.amount.toMinorBigInt()!==x.amount.toMinorBigInt()||l.provenance.eventId!==x.sourceReference.eventId)throw new SpecializedAccountingValidationError([invalid("governmentEffect","Government effect must match authority, source and posted journal context.")]);
- assertProvenance(x.sourceReference,"sourceReference");return Object.freeze({...x,amount:cloneMoney(x.amount),journalLink:cloneJournalLinkSnapshot(x.journalLink),sourceReference:cloneAndFreeze(x.sourceReference)});
-}
-
-/** Supported broad industry families for caller-supplied measurement facts. */
-export type SpecializedIndustrySector = "banking" | "insurance" | "agriculture" | "extractives" | "utilities";
-
-/** Broad monetary fact category; no sector-specific accounting treatment is inferred. */
-export type SpecializedIndustryFactKind = "asset" | "liability" | "revenue" | "expense" | "capital" | "other";
-
-/** Source-linked monetary measurement supplied by a specialist system or adviser. */
-export interface SpecializedIndustryMeasurement {
-  /** Stable measurement identifier. */
-  readonly id: string;
-  /** Legal entity to which the measurement belongs. */
-  readonly entityId: AccountingEntityId;
-  /** Industry family selected by the caller. */
-  readonly sector: SpecializedIndustrySector;
-  /** Broad fact category selected by the caller. */
-  readonly factKind: SpecializedIndustryFactKind;
-  /** Caller-valued monetary amount; signs are preserved without interpretation. */
-  readonly measuredAmount: MajikMoney;
-  /** Date on which the measurement applies. */
-  readonly measurementDate: string;
-  /** Source evidence for the measurement. */
-  readonly sourceReference: SubledgerProvenance;
-}
-
-/** Caller-supplied government budget-control balances from an authoritative external source. */
-export interface GovernmentBudgetControlSnapshot {
-  readonly id: string;
-  readonly agencyReference: string;
-  readonly entityId: AccountingEntityId;
-  readonly bookId: LedgerBookId;
-  readonly accountingBasisId: AccountingBasisId;
-  readonly authorityReference: string;
-  readonly appropriation: MajikMoney;
-  readonly allotment: MajikMoney;
-  readonly obligation: MajikMoney;
-  readonly disbursement: MajikMoney;
-  readonly asOfDate: string;
-  readonly policy: AccountingPolicyReference;
-  readonly sourceReference: SubledgerProvenance;
-}
-
-/** Creates a bounded snapshot after validating the supplied budget-control sequence and provenance. */
-export function createGovernmentBudgetControlSnapshot(input: GovernmentBudgetControlSnapshot): GovernmentBudgetControlSnapshot {
-  const amounts = [input.appropriation, input.allotment, input.obligation, input.disbursement];
-  if (
-    !isNonEmptyString(input.id, 256) ||
-    !isNonEmptyString(input.agencyReference, 256) ||
-    !isNonEmptyString(input.authorityReference, 512) ||
-    !isValidAccountingDate(input.asOfDate) ||
-    amounts.some((amount) => !(amount instanceof MajikMoney) || amount.toMinorBigInt() < 0n) ||
-    amounts.some((amount) => amount.currency.code !== input.appropriation.currency.code) ||
-    input.allotment.toMinorBigInt() > input.appropriation.toMinorBigInt() ||
-    input.obligation.toMinorBigInt() > input.allotment.toMinorBigInt() ||
-    input.disbursement.toMinorBigInt() > input.obligation.toMinorBigInt()
-  ) {
-    throw new SpecializedAccountingValidationError([invalid("budgetControl", "Budget-control identity, source, date and same-currency appropriation/allotment/obligation/disbursement sequence are required.")]);
-  }
-  if (
-    input.policy.entityId !== input.entityId ||
-    input.policy.bookId !== input.bookId ||
-    input.policy.accountingBasisId !== input.accountingBasisId
-  ) {
-    throw new SpecializedAccountingValidationError([invalid("policy", "Government budget policy must match the entity, book and accounting basis.")]);
-  }
-  assertPolicy(input.policy, input.asOfDate, "government-accounting");
-  assertProvenance(input.sourceReference, "sourceReference");
-  return Object.freeze({
-    ...input,
-    appropriation: cloneMoney(input.appropriation),
-    allotment: cloneMoney(input.allotment),
-    obligation: cloneMoney(input.obligation),
-    disbursement: cloneMoney(input.disbursement),
-    policy: cloneAndFreeze(input.policy),
-    sourceReference: cloneAndFreeze(input.sourceReference),
-  });
-}
-
-/** Exact arithmetic over a caller-supplied, validated government budget-control snapshot. */
-export function calculateGovernmentBudgetAvailability(snapshot: GovernmentBudgetControlSnapshot): {
-  readonly unobligatedAppropriationMinorUnits: string;
-  readonly unobligatedAllotmentMinorUnits: string;
-  readonly unpaidObligationsMinorUnits: string;
-  readonly disbursedMinorUnits: string;
-} {
-  return Object.freeze({
-    unobligatedAppropriationMinorUnits: (snapshot.appropriation.toMinorBigInt() - snapshot.allotment.toMinorBigInt()).toString(),
-    unobligatedAllotmentMinorUnits: (snapshot.allotment.toMinorBigInt() - snapshot.obligation.toMinorBigInt()).toString(),
-    unpaidObligationsMinorUnits: (snapshot.obligation.toMinorBigInt() - snapshot.disbursement.toMinorBigInt()).toString(),
-    disbursedMinorUnits: snapshot.disbursement.toMinorBigInt().toString(),
   });
 }
 
