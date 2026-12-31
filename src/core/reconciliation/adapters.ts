@@ -292,7 +292,7 @@ export function reconcileFinancialStatementColumn(input: {
         continue;
       }
       let expected = 0n;
-      const missingAccountIds: string[] = [];
+      const missingAccountIds: (typeof line.sourceAccounts)[number]["accountId"][] = [];
       for (const accountSource of line.sourceAccounts) {
         if (accountSource.chartOfAccountsId !== column.trialBalanceSource.chartOfAccountsId) {
           throw new FinancialStatementValidationError([{
@@ -307,7 +307,7 @@ export function reconcileFinancialStatementColumn(input: {
           continue;
         }
         let net: bigint;
-        switch (source.amountBasis) {
+        switch (accountSource.amountBasis) {
           case "opening-balance":
             net = row.openingDebitBalance.toMinorBigInt() - row.openingCreditBalance.toMinorBigInt();
             break;
@@ -317,6 +317,12 @@ export function reconcileFinancialStatementColumn(input: {
           case "ending-balance":
             net = BigInt(row.netBalanceMinorUnits);
             break;
+          default:
+            throw new FinancialStatementValidationError([{
+              code: "unsupported-value",
+              path: `statements.${statement.statementType}.${line.code}.sourceAccounts`,
+              message: "Statement account source contains an unsupported Trial Balance amount basis.",
+            }]);
         }
         expected += accountSource.positiveSide === "debit" ? net : -net;
       }
