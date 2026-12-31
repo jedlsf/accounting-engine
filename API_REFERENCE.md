@@ -17,6 +17,8 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/general-ledger` | Journal-derived append-only postings, account balances, projection and rebuild contracts |
 | `@thezelijah/accounting-engine/trial-balance` | Unadjusted, adjusted, and post-closing Trial Balance projections |
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral journal, ledger, period, reporting, and jurisdiction/pack evidence repositories |
+| `@thezelijah/accounting-engine/persistence/indexeddb` | Opt-in browser/worker IndexedDB adapter, transactional repositories, and namespace backup/restore |
+| `@thezelijah/accounting-engine/persistence/sqlite` | Opt-in Node SQLite adapter, transactional repositories, and namespace backup/restore |
 | `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
 | `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
@@ -136,6 +138,12 @@ A manifest binds an external artifact to its accounting period/scope, exact sour
 Every `AccountingStore` exposes `store.reporting` with versioned repositories for reconciliation runs, disclosure assemblies, disclosure coverage assessments, audit evidence registers, MIS reports, and report-artifact manifests, plus `store.jurisdictionPacks` for jurisdiction registry snapshots, pack manifests, authority-source registries, applicability rules/assessments, and conformance suites/assessments. Both default implementations are process-local and isolated per store. Identical replay at the same ID/version returns the stored snapshot; conflicting content is rejected; new versions append sequentially.
 
 A custom `AccountingPersistenceAdapter` may implement optional `reporting` and `jurisdictionPacks` properties to persist Wave E/Wave F snapshots in its own provider. When omitted, `createAccountingStore` supplies separate in-memory fallbacks; these records do not become durable merely because the journal, ledger, or period repositories use a custom provider. Durable transaction, concurrency, access-control, migration, backup and recovery behavior must be tested against the actual provider.
+
+## IndexedDB persistence provider
+
+Import `IndexedDBAdapter` and `openIndexedDBDatabase` from the opt-in `@thezelijah/accounting-engine/persistence/indexeddb` subpath. The adapter uses native IndexedDB object-store transactions for Journal, General Ledger, Accounting Period, and the shared Wave E/F snapshot repositories. It preserves MajikMoney minor units and supports bounded revision-bound queries, idempotent posting/projection commits, checksummed namespace backup, and atomic namespace restore.
+
+The package root and generic `/persistence` entrypoint do not import IndexedDB-specific modules. Call `openIndexedDBDatabase(name)` to open/upgrade the current schema before constructing the adapter. Browser storage may be cleared or evicted; `durable` defaults to false and setting it true is an application/operator attestation, not a guarantee. `crossProcessConcurrency` remains false until supported-browser multi-tab conformance is demonstrated. Backup checksums detect payload changes but do not authenticate the backup source; encryption and remote retention remain application responsibilities. See the [IndexedDB provider guide](src/core/persistence/providers/indexeddb/README.md).
 
 ## Package facade
 
