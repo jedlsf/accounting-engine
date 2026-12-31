@@ -500,7 +500,11 @@ function decimalParts(value: string): { sign: bigint; magnitude: bigint; scale: 
   };
 }
 
-function validateDecisionReview(value: ApplicabilityDecisionReview, path: string, issues: AccountingValidationIssue[]): void {
+function validateDecisionReview(value: unknown, path: string, issues: AccountingValidationIssue[]): void {
+  if (!isRecord(value)) {
+    add(issues, "required", path, "Decision review must be an object.");
+    return;
+  }
   if (value.decision !== "approved" && value.decision !== "rejected") add(issues, "unsupported-value", path + ".decision", "Decision review must be approved or rejected.");
   validateActor(value.reviewer, path + ".reviewer", issues);
   validateSource(value.qualificationReference, path + ".qualificationReference", issues);
