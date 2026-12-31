@@ -140,21 +140,28 @@ export class NodeSQLiteDatabase implements SQLiteDatabase {
     return this.enqueue(async () => {
       this.assertOpen();
       this.database.exec("BEGIN " + options.mode.toUpperCase());
+      let transactionActive = true;
+      const assertTransactionActive = (): void => {
+        this.assertOpen();
+        if (!transactionActive) {
+          throw new Error("The SQLite transaction callback has already completed.");
+        }
+      };
       const transaction: SQLiteTransaction = {
         exec: async (sql) => {
-          this.assertOpen();
+          assertTransactionActive();
           this.database.exec(sql);
         },
         run: async (sql, parameters = []) => {
-          this.assertOpen();
+          assertTransactionActive();
           return this.runNow(sql, parameters);
         },
         get: async <TRow>(sql: string, parameters: readonly SQLiteParameter[] = []) => {
-          this.assertOpen();
+          assertTransactionActive();
           return this.getNow<TRow>(sql, parameters);
         },
         all: async <TRow>(sql: string, parameters: readonly SQLiteParameter[] = []) => {
-          this.assertOpen();
+          assertTransactionActive();
           return this.allNow<TRow>(sql, parameters);
         },
       };
@@ -170,6 +177,8 @@ export class NodeSQLiteDatabase implements SQLiteDatabase {
           // Preserve the transaction/callback failure; SQLite may already have rolled back.
         }
         throw error;
+      } finally {
+        transactionActive = false;
       }
     });
   }
