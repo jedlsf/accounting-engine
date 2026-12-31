@@ -1,7 +1,7 @@
 # Accounting Engine Roadmap
 
-> **Current baseline:** `main` includes Wave F PR #19 at `d8036b63709b657caf098f9a1e4ef6013b129d5b74544f0c275326d5a93c7abe` (31 December 2026).
-> **Status:** Waves A–C and Wave F PR #19 are merged. Wave D contains merged but incomplete internal prototypes. Wave E includes source-versioned Reconciliation, disclosure coverage assessment, in-memory reporting snapshots and artifact manifests. Wave G PR #20 introduces the configurable BaseAdapter, transactional snapshot-driver framework, in-memory reference adapter, CI, CodeQL and packed-consumer verification. Durable provider implementations and provider-specific conformance evidence remain separate gates.
+> **Current baseline:** `main` includes Wave G PR #20 at `958afc1ad08de8484e25f705125fe2ddbd30168a16a5fb71a8b5f4b957eb5033` (31 December 2026).
+> **Status:** Waves A–G are merged as scoped. Wave G provides the extensible `BaseAdapter` framework, transactional snapshot driver, in-memory reference adapter, packed-consumer verification, and CodeQL. Durable IndexedDB, SQLite, and PostgreSQL implementations and provider-specific conformance remain open as Wave H.
 > **Detailed source of truth:** [CHECKLIST.md](CHECKLIST.md) and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 This is a milestone roadmap, not a dated delivery commitment. Merge status, software verification, durable-provider conformance, and qualified professional review are separate states.
@@ -26,7 +26,7 @@ This is a milestone roadmap, not a dated delivery commitment. Merge status, soft
 | 13. Specialist and global packs | Fund, nonprofit, cooperative, public sector, sector-specific and other local frameworks | Versioned specialist coverage | Partial fund/sector prototypes; specialist treatments remain open |
 | 14. Reporting, audit and reconciliation | Notes/coverage assessment, audit evidence, unified reconciliation, MIS and artifact manifests | Reproducible reporting/control snapshots with explicit evidence and assurance boundaries | Wave E SDK foundation implemented: source-versioned reconciliation, caller-set disclosure assessment, Audit Support, MIS, and report-artifact manifests; external integration, authority catalogues, rendering, durable providers and professional assurance remain open |
 | 15. Jurisdiction, packs and accounting actuals | Hierarchical jurisdiction registry, exact-version pack selection, source-backed applicability, conformance evidence, actuals consumer contract | Reproducible exact-version source and rule lineage, fail-closed decisions, fixture assessment and downstream actuals scope contract | SDK foundations added in Wave F PR: source registry, applicability evaluator, fixture conformance, PH metadata-only catalogue and in-memory persistence; qualified source activation, durable providers, and downstream bridge implementation remain open |
-| 16. Production and ecosystem readiness | Extensible BaseAdapter, provider implementations, security, CI, migrations, observability, package verification | Verified durable persistence and supported integration surface | In progress (Wave G PR #20; durable providers remain open) |
+| 16. Production and ecosystem readiness | Extensible BaseAdapter, provider implementations, security, CI, migrations, observability, package verification | Verified durable persistence and supported integration surface | Wave G framework merged; Wave H durable providers and conformance planned |
 
 ## Delivery waves
 
@@ -110,3 +110,20 @@ Budget Engine depends on Accounting Engine and consumes posted actuals through A
 ## How to use this roadmap
 
 Use this document for milestone sequencing. Use [CHECKLIST.md](CHECKLIST.md) for actionable remaining work and [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md) for detailed technical phase scope and acceptance criteria.
+
+
+### Wave H — durable persistence providers and conformance
+
+**Status:** Planned from the merged Wave G framework. No first-party durable provider is currently shipped.
+
+Deliver three opt-in provider implementations within this repository/package:
+
+- **IndexedDB** for browser and worker runtimes, using native object-store transactions and cross-tab concurrency semantics.
+- **SQLite** for embedded and local deployments, using a supported SQLite driver with transactional writes, uniqueness constraints, migrations, and backup/restore.
+- **PostgreSQL** for server and managed relational deployments, using connection-scoped transactions, database-enforced uniqueness, safe retry behavior, and migration locking.
+
+Each adapter extends `BaseAdapter`, implements the accounting-aware Journal, General Ledger, and Period repositories, and reuses the shared Wave E/F snapshot repositories where the provider transaction driver can meet their atomicity contract. Each adapter is exported only through an explicit opt-in subpath; provider clients are optional and must never load from the package root.
+
+A provider is complete only after tests run against the actual database/runtime and cover concurrent instances, atomic posting/reversal, idempotent replay and conflict, optimistic writes, stable bounded queries, period controls, ledger projection rebuild, snapshot versioning, migrations, consistent backup, checksum-verified restore, and crash/recovery behavior. Declared capabilities, mocks, and in-memory tests do not count as durable-provider evidence.
+
+Consumer-owned Supabase, AWS, GCP, Firebase, MongoDB, and other integrations continue to extend `BaseAdapter` through their native provider transactions. They are not implied by the first-party adapters.

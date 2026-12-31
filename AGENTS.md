@@ -218,3 +218,16 @@ Keep these documents aligned. Do not duplicate the detailed implementation roadm
 - Keep connection strings, credentials, provider SDK clients and secret material out of adapter descriptors, health-check metadata, errors, and logs. Keep optional vendor SDKs isolated from the package root and required dependencies.
 - Durable provider migrations must be ordered, versioned, checksummed, serialized across concurrent instances, and safely retryable. Backup/restore must verify a consistent snapshot and payload checksum before making recovered data available.
 - The in-memory provider is an isolated reference implementation, never durable or cross-process storage. Do not claim IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase, MongoDB or other provider support until concrete repositories and provider-specific conformance evidence are shipped.
+
+
+## Wave H durable persistence providers
+
+- Implement first-party IndexedDB, SQLite, and PostgreSQL providers under `src/core/persistence/providers/`; use explicit opt-in package subpaths. Do not eagerly import provider SDKs from the package root or generic `/persistence` entrypoint.
+- Every first-party provider extends `BaseAdapter` and implements the accounting-specific Journal, General Ledger, and Period repositories. Reuse Wave E/F `BaseSnapshotRepository` only with a driver whose transaction is atomic across independent provider instances.
+- Preserve atomicity for the full journal commit, including all posted journals and reversal-original snapshots, and enforce period gates in that same transaction. Do not replace accounting semantics with generic CRUD or application-side preflight checks.
+- Enforce book-scoped idempotency, immutable snapshot sequencing, optimistic versions, ledger source uniqueness, projection revisions, and stable cursor generations with provider-native constraints and transactions.
+- Persist MajikMoney values losslessly using exact currency and minor-unit representations; never convert accounting amounts to JavaScript floating-point numbers.
+- Keep dependencies optional, configuration typed, secrets private, queries parameterized, resource limits bounded, and error/health output sanitized.
+- Migrations must be ordered, versioned, checksummed, serialized across concurrent instances, and safely retryable. Backups must represent a consistent provider snapshot and restore only after payload checksum and schema validation.
+- Run a shared provider conformance suite against real provider instances, not only mocks or the in-memory adapter. Test independent connections, failure injection, retries, conflicts, restart recovery, migration concurrency, backup, and restore.
+- Do not advertise a provider or set capability declarations to true until the implementation and provider-specific conformance evidence support those claims. Supabase, AWS, GCP, Firebase, MongoDB, and other consumer integrations remain custom `BaseAdapter` implementations unless concrete modules are separately delivered and tested.

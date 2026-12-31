@@ -388,16 +388,46 @@ Exit criteria: exact selections and source/rule versions are reproducible; appro
 
 ## Phase 16 — Production hardening and ecosystem integration
 
-> **Status:** Wave G PR #20 introduces BaseAdapter, provider lifecycle/capability contracts, a transactional snapshot storage driver, reusable Wave E/F snapshot repositories, the BaseAdapter-derived in-memory reference provider, Node-matrix CI, CodeQL and packed-consumer verification. No durable provider implementation is shipped yet.
+> **Status:** Wave G PR #20 is merged. It adds `BaseAdapter`, provider lifecycle/capability contracts, a transactional snapshot storage driver, reusable Wave E/F snapshot repositories, the BaseAdapter-derived in-memory reference provider, package verification, and CodeQL. The main branch currently has no conventional Node-matrix CI workflow. No durable database provider is shipped.
 
-Deliver:
-- Extend provider-neutral persistence to supported aggregates without weakening posted-accounting immutability.
-- Implement first-party durable/provider/source/reporting adapters inside this repository/package under domain-owned modules or opt-in integration/provider subpaths; no separate official adapter packages by default. Use BaseAdapter and transactional storage drivers as extension points; implement Journal, General Ledger and Period repositories using provider-native accounting transactions.
-- Prove transactionality, isolation, concurrent idempotency, replay conflicts, stable cursors, rebuild/recovery, and schema migrations against the actual provider.
-- Keep provider SDKs optional and prevent package-root imports from eagerly loading optional adapters. IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase, MongoDB and custom providers remain unsupported until concrete implementations and conformance evidence are shipped.
-- Add repeatable CI for clean install, typecheck, all tests, build, architecture/dependency checks, and packed-tarball root/subpath imports.
-- Add security/dependency automation, supported Node coverage, observability guidance, recovery, and release migration documentation.
-- Verify npm package allowlist, public subpaths, and examples from a packed consumer.
-- Record professional review and official-source revalidation for any accounting-framework/regulatory claim.
+### Wave H — durable provider implementations and conformance
 
-Exit criteria: repeatable software checks, durable-provider conformance, optional infrastructure integration, consumer-import coverage, migration/recovery guidance, and reviewed scope are evidenced.
+Implement the first-party durable adapters in this repository and npm package, under `src/core/persistence/providers/` and opt-in public subpaths:
+
+- `IndexedDBAdapter` for browser/worker environments.
+- `SQLiteAdapter` for embedded/local Node deployments.
+- `PostgreSQLAdapter` for server and managed relational deployments.
+
+All providers extend `BaseAdapter` and implement the complete Journal, General Ledger, Period, Wave E reporting-snapshot, and Wave F jurisdiction/pack contracts. A provider may explicitly declare a narrower supported surface only when its public type and documentation make that limitation unambiguous; it must not silently fall back to memory for unsupported repositories.
+
+Provider requirements:
+
+- Keep vendor clients and runtime-specific modules out of required dependencies, the package root, and the generic `/persistence` entrypoint. Publish provider-specific optional subpaths and peer/dependency guidance.
+- Use provider-native transactions for posting batches, reversal pairs, period policy checks, ledger projection commits/replacements, and snapshot writes. Read/modify/write steps must share the same transaction and concurrency boundary.
+- Enforce book-scoped `(bookId, idempotencyKey)` uniqueness, batch identity uniqueness, journal optimistic versions, ledger source identity uniqueness, projection revision checks, and sequential immutable snapshot versions with database constraints/transactions rather than process-local locks.
+- Preserve exact MajikMoney minor-unit/currency data through a documented deterministic storage encoding and explicit rehydration. Never use floating-point amounts.
+- Provide deterministic bounded queries and filter/generation-bound cursors. Reject stale cursors and unsupported query behavior; do not silently return partial history.
+- Implement ordered, versioned, checksummed migrations. Serialize migration execution across independent instances, reject checksum drift, and make interrupted migrations safely retryable.
+- Produce consistent backups under the provider's real snapshot/transaction mechanism. Validate the backup envelope and SHA-256 payload checksum before restore; restore atomically or into a quarantined target that is not exposed until verification succeeds.
+- Sanitize diagnostics, health metadata, errors, and logs. Never expose credentials, connection strings, SQL parameters containing secrets, or raw provider clients.
+- Keep Supabase, AWS, GCP, Firebase, MongoDB, and other integrations consumer-owned `BaseAdapter` implementations unless a separate concrete provider module is implemented and conformance-tested. Do not imply support merely because a provider can be configured.
+
+### Provider conformance
+
+Create one reusable conformance suite and execute it against each real provider. It must cover:
+
+- Two or more independent adapters/connections racing on the same book, journal, idempotency key, projection revision, and snapshot identity.
+- Atomic all-or-nothing journal posting, reversal/original status updates, period authorization checks, and General Ledger projection replacement.
+- Identical replay versus changed-payload conflict; optimistic version rejection; cross-instance isolation; deterministic query ordering; bounded pages and stale-cursor rejection.
+- Source-history and projection revision protection, complete projection rebuilds, and rejection of missing, duplicate, orphaned, stale, or mismatched ledger rows.
+- Snapshot sequential append, replay, conflict, detached immutable read, and transaction rollback.
+- Migration ordering, checksums, concurrent migration attempts, migration interruption/retry, consistent backup, corrupted-checksum rejection, restore verification, and restart recovery.
+- Failure injection at transaction boundaries and process/runtime restart after committed and uncommitted work.
+
+In-memory tests remain useful fast tests, but they do not satisfy provider conformance. Provider capability flags must match the behavior that has actually passed the relevant suite.
+
+### CI and release evidence
+
+Restore a conventional `.github/workflows/ci.yml` for pull requests and pushes to `main`. Run clean install, `npm run check`, and the provider conformance jobs across the supported Node matrix; use a browser-capable runner for IndexedDB and provider-specific services/containers for SQLite and PostgreSQL. Keep CodeQL separate. Record the exact provider versions, runtime versions, test commands, and CI run URLs in `CHECKLIST.md`.
+
+Exit criteria: all advertised provider subpaths build and import from a packed consumer without eagerly loading unrelated SDKs; each provider's actual transaction/concurrency/migration/backup/restore suite passes; operations and recovery guidance is published; no capability is marked complete based only on declarations, mocks, or in-memory behavior.
