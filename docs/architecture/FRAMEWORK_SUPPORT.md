@@ -150,3 +150,5 @@ The metadata-selection foundation is accepted only when:
 - No compliance claim exceeds the implemented and independently reviewed scope.
 
 Full standards implementation, transition calculations, dual-book posting, and statutory reporting require separate implementation and professional review.
+
+Wave F evidence lineage is explicit. A source marked `reviewed-current` requires a separate professional-review record and evidence reference. Applicability assessments retain the authority registry snapshot ID/version/review date and the exact source record versions used to decide currentness. The selected pack manifest itself must declare the assessed jurisdiction and entity class, and its effective window must cover the full reporting period. Conformance suites pin an authority registry snapshot ID/version; observed fixture timestamps and evidence survive into the result. These checks validate supplied records and do not authenticate the reviewer or certify legal compliance.
