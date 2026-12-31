@@ -98,6 +98,8 @@ export function createReconciliationRun(input: ReconciliationRunInput): Reconcil
       sourceHistoryFingerprint: input.ledgerHistory.sourceHistoryFingerprint,
       complete: input.ledgerHistory.complete,
       reconciliationStatus: input.ledgerHistory.reconciliationStatus,
+      stage: input.ledgerHistory.stage,
+      chartOfAccounts: cloneAndFreeze(input.ledgerHistory.chartOfAccounts),
     }),
     audit: cloneAndFreeze(input.audit),
   });
