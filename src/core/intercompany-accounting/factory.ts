@@ -702,6 +702,7 @@ export function validateIntercompanyLedgerSnapshot(
   if (!isSupportedCurrencyCode(ledger.functionalCurrencyCode)) issue(issues, "invalid-format", "functionalCurrencyCode", "Ledger functional currency must be supported.");
   validatePeriod(ledger.accountingPeriod, ledger.bookId, "accountingPeriod", issues);
   if (!isPositiveSafeInteger(ledger.version)) issue(issues, "out-of-range", "version", "Ledger snapshot version must be a positive safe integer.");
+  if (issues.length > 0) return Object.freeze(issues);
   if (!Array.isArray(ledger.balances) || ledger.balances.length > MAX_BALANCES) {
     issue(issues, "resource-limit", "balances", "Intercompany balance history must be an array within the configured limit.");
     return Object.freeze(issues);
