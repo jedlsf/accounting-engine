@@ -54,6 +54,7 @@ export type AccountingIdentifierKind =
   | "accounting-pack"
   | "authority-source-registry"
   | "authority-source-record"
+  | "authority-source-review"
   | "pack-applicability-rule-set"
   | "pack-applicability-assessment"
   | "pack-conformance-suite"
