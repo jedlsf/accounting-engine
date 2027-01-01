@@ -526,13 +526,13 @@ export function generateLeaseDepreciationSchedule(input: LeaseDepreciationSchedu
   if (input.method === "straight-line" && (!Number.isSafeInteger(input.usefulLifePeriods) || (input.usefulLifePeriods ?? 0) < input.periods.length)) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "usefulLifePeriods", message: "Straight-line depreciation requires a useful life at least as long as the requested period count." }]);
   }
-  if (input.method === "units-of-production" && input.periods.some((period) => !/^[1-9]\\d*$/.test(period.unitsOfUse ?? ""))) {
+  if (input.method === "units-of-production" && input.periods.some((period) => !/^[1-9]\d*$/.test(period.unitsOfUse ?? ""))) {
     throw new LeaseAccountingValidationError([{ code: "invalid-format", path: "periods.unitsOfUse", message: "Every units-of-production period requires positive integer units of use." }]);
   }
   const units = input.method === "units-of-production"
     ? input.periods.reduce((total, period) => total + BigInt(period.unitsOfUse ?? "0"), 0n)
     : 0n;
-  if (input.method === "units-of-production" && !/^[1-9]\\d*$/.test(input.totalExpectedUnits ?? "")) {
+  if (input.method === "units-of-production" && !/^[1-9]\d*$/.test(input.totalExpectedUnits ?? "")) {
     throw new LeaseAccountingValidationError([{ code: "invalid-format", path: "totalExpectedUnits", message: "Expected total units must be a positive integer string." }]);
   }
   const totalExpected = input.totalExpectedUnits === undefined ? 0n : BigInt(input.totalExpectedUnits);
@@ -599,6 +599,11 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
   if (input.decision !== "remeasure-existing-lease" && input.decision !== "separate-lease" && input.decision !== "no-remeasurement") {
     throw new LeaseAccountingValidationError([{ code: "unsupported-value", path: "decision", message: "A caller-selected lease remeasurement decision is required." }]);
   }
+  if (!(input.currentLiabilityCarryingAmount instanceof MajikMoney) ||
+      input.currentLiabilityCarryingAmount.currency.code !== lease.functionalCurrencyCode ||
+      input.currentLiabilityCarryingAmount.toMinorBigInt() < 0n) {
+    throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "currentLiabilityCarryingAmount", message: "Latest carrying liability must be non-negative and in the lease functional currency." }]);
+  }
   if (input.decision === "no-remeasurement") {
     const current = cloneMoney(input.currentLiabilityCarryingAmount);
     return cloneAndFreeze({
@@ -631,14 +636,8 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
     input.discountRate.dayCountConvention,
   );
   const next = measured.toMinorBigInt();
-  if (!(input.currentLiabilityCarryingAmount instanceof MajikMoney) ||
-      input.currentLiabilityCarryingAmount.currency.code !== lease.functionalCurrencyCode ||
-      input.currentLiabilityCarryingAmount.toMinorBigInt() < 0n) {
-    throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "currentLiabilityCarryingAmount", message: "Latest carrying liability must be non-negative and in the lease functional currency." }]);
-  }
   const previous = input.currentLiabilityCarryingAmount.toMinorBigInt();
   const delta = next - previous;
-  const adjustment = BigInt(input.rightOfUseAssetAdjustmentMinorUnits);
   if (!/^-?(0|[1-9]\d*)$/.test(input.rightOfUseAssetAdjustmentMinorUnits) ||
       input.rightOfUseAssetAdjustmentMinorUnits.length > 80) {
     throw new LeaseAccountingValidationError([{ code: "invalid-format", path: "rightOfUseAssetAdjustmentMinorUnits", message: "ROU adjustment must be a bounded signed integer minor-unit string." }]);
@@ -803,7 +802,7 @@ export function recordLeaseJournalLineage(
   proposal: LeaseJournalProposal,
   journalLinks: readonly SubledgerJournalLink[],
 ): LeasePostedJournalLineage {
-  if (!proposal || journalLinks.length !== proposal.effects.length) {
+  if (!proposal || !Array.isArray(journalLinks) || journalLinks.length !== proposal.effects.length) {
     throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "journalLinks", message: "One exact posted journal link is required per lease journal effect." }]);
   }
   const unmatched = [...journalLinks];
