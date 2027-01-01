@@ -2,13 +2,13 @@
 
 This document is the domain-routing index for Accounting Engine. It defines what the package owns, how accounting domains relate, which industries and workflows benefit, and where to start when a task crosses boundaries.
 
-The map is both a domain-routing index and a status-aware architecture reference, not a claim that every planned domain is implemented. Waves A–C and the PR #30 Wave B/F framework-jurisdiction overlay foundation are merged. PRs #31–#38 merged bounded public Wave D domains for Foreign Currency, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement, including caller-evidenced Fund Accounting restriction releases, paired transfers and fund-to-General-Ledger reconciliation. Wave E SDK foundations include Notes and Disclosures/caller-set coverage assessment, Audit Support, Accounting Actuals, MIS, unified Reconciliation, first-party normalizers, report-artifact manifests, and in-memory reporting snapshots. Official source catalogues, non-built-in integrations, durable providers, rendering/storage, and qualified professional review remain separate gates. Wave F has effective-dated jurisdiction/relationship, exact-version pack-manifest, and actuals-reader foundations. Wave I architecture consolidation is merged in PR #40 and Wave J verification/release foundations merged in PR #41. Wave K drafts full FX, Lease, Intercompany and Consolidation lifecycle APIs on `feat/wave-k-advanced-accounting-lifecycle`; final-head software verification and qualified accounting review remain pending. Per-domain status and limitations are governed by the roadmap and each domain README.
+The map is both a domain-routing index and a status-aware architecture reference, not a claim that every planned domain is implemented. Waves A–M are merged. The current implementation includes the Wave A–C accounting core and subledgers; bounded Wave D specialist domains and Wave K lifecycle extensions; Wave E reporting, audit-support, actuals and reconciliation foundations; Wave F jurisdiction and applicability contracts; Wave G–H adapters/providers; Wave I–J SDK architecture and verification tooling; Wave L Philippine source-governance metadata; and Wave M rendering, artifact integrity and Accounting Actuals export. Final-main verification, real-provider/deployment evidence, qualified accounting review and source-authority activation are tracked separately in [CHECKLIST.md](../../CHECKLIST.md). Per-domain README files define the actual supported surface and non-goals.
 
 ## SDK source layout and package entrypoints
 
-The merged Wave I architecture groups implemented domains under `src/core/domains/`; `common` and `persistence` remain separate. The source also has `src/core/utils/` and `src/core/engine/`. The package publishes one curated `./domains` entrypoint plus `./utils` and `./client`, removes individual domain package subpaths without compatibility aliases, and preserves the root facade and persistence/provider paths. Wave I merged in PR #40 and Wave J merged in PR #41; Wave J's manual runtime/provider/deployment evidence remains a separate acceptance gate. Wave K's lifecycle extensions are drafted in a consolidated branch and are not yet verified or merged.
+The merged Wave I architecture groups implemented domains under `src/core/domains/`; `common` and `persistence` remain separate. The source also has `src/core/utils/` and `src/core/engine/`. The package publishes one curated `./domains` entrypoint plus `./utils` and `./client`, removes individual domain package subpaths without compatibility aliases, and preserves the root facade and persistence/provider paths. Wave I merged in PR #40 and Wave J merged in PR #41; Wave J's manual runtime/provider/deployment evidence remains a separate acceptance gate. Wave K lifecycle extensions merged in PR #42; execution of lifecycle/adversarial tests and qualified accounting review remain open.
 
-See the [SDK simplification design](../superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md) and its [implementation plans](../README.md#sdk-architecture-simplification-wave-i).
+See the [Wave I migration guide](../migrations/SDK_ARCHITECTURE_WAVE_I.md) and [Architecture Decisions](DECISIONS.md).
 
 ## Domain selection principles
 
@@ -79,7 +79,7 @@ Management, cost, and project outputs use explicit account classifications, posi
 
 ## Wave K — Advanced Accounting Lifecycle Completion
 
-**Status:** Lifecycle extension implementation drafted in `feat/wave-k-advanced-accounting-lifecycle`; not yet merged or final-head verified. The Wave K plan and priority checklist track the scope.
+**Status:** Lifecycle extensions merged in PR #42. Final-main execution, adversarial coverage and qualified accounting review remain separate evidence gates. See [CHECKLIST.md](../../CHECKLIST.md).
 
 - **Foreign Currency Accounting:** initial recognition; remeasurement and settlement roll-forward; exact realized differences; caller-selected P&L/OCI classification; foreign-operation translation to an explicit presentation book; CTA worksheet residual; exact posted journal lineage.
 - **Lease Accounting:** commencement recognition proposal; rolling effective-interest and ROU depreciation schedules; modification/reassessment/index-reset calculations; impairment from caller-provided recoverable values; termination; maturity data and disclosure coverage.
@@ -122,7 +122,7 @@ Do not interpret this table as API documentation or a statement that the branch 
 - **MIS Reporting:** composes a complete actuals snapshot with caller-supplied external series. It does not calculate operational KPIs, budgets, commitments, forecasts, or scenarios.
 - **Unified Reconciliation:** compares normalized source positions/movements with verified Accounting Actuals. It preserves exact account/currency variances, explicit matching outcomes, unmatched/ambiguous/mismatched exceptions and source revisions.
 - **First-party normalizers:** Bank/Cash statements, AR/AP open items, subledger control balances, Inventory valuation, Fixed Asset snapshots, Trial Balance positions, and account-backed Financial Reporting line comparisons.
-- **Report Artifacts:** immutable manifests bind a renderer/version and external file reference/digest to exact source snapshots. This package does not render, upload or verify file bytes.
+- **Report Artifacts:** immutable manifests bind a renderer/version and external file reference/digest to exact source snapshots. Wave M adds baseline PDF/XLSX/CSV renderers and a provider-driven delivery workflow that verifies SHA-256 and byte length against bytes read back from storage. Physical storage and provider enforcement remain external.
 - **Persistence:** `store.reporting` exposes versioned repositories. The default implementation is process-local memory; durable-provider conformance is not implied.
 
 ### Wave F — jurisdiction, packs and downstream actuals

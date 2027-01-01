@@ -411,7 +411,7 @@ This file records the decisions that govern the Accounting Engine architecture. 
 
 ## ADR-058 — Unified domain, utilities, and application-client entrypoints
 
-**Status:** Accepted for Wave I; implementation pending.
+**Status:** Implemented and merged in PR #40.
 
 **Decision:** Adopt Approach A for the SDK architecture simplification. Physically group accounting domain folders under `src/core/domains/` and publish them through one `./domains` barrel. Keep `common` and `persistence` outside the domain directory. Add `src/core/utils/index.ts` and `./utils` for higher-level developer-experience helpers that delegate to authoritative domain APIs. Add `src/core/engine/` with an `AccountingEngineClient` implementing `AccountingEngineClientContract`, exported through `./client`. Preserve the package root facade and existing persistence/provider entrypoints. Remove individual domain package subpaths without deprecated forwarding aliases.
 
@@ -429,3 +429,20 @@ This file records the decisions that govern the Accounting Engine architecture. 
 - The clean package export consolidation is intentionally breaking for consumers importing individual domain subpaths. The migration path is the unified `./domains` entrypoint; no deprecated aliases ship.
 
 **Implementation references:** [Wave I design](../superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md), [domain/export plan](../superpowers/plans/2027-01-01-accounting-domain-export-consolidation.md), [utilities plan](../superpowers/plans/2027-01-01-accounting-sdk-utilities.md), and [client plan](../superpowers/plans/2027-01-01-accounting-engine-client.md).
+
+
+## ADR-059 — Report delivery verifies the stored artifact bytes
+
+**Decision:** Wave M renders a bounded `ReportDocument` through explicit renderer contracts, computes SHA-256 and byte length from the actual output bytes, and verifies the same values against bytes read back from the caller-supplied artifact store before returning a verified artifact manifest.
+
+**Reason:** A digest of a manifest or source-history fingerprint does not prove that the stored file bytes match the rendered output.
+
+**Boundary:** The storage provider owns physical bytes, immutable object versions, access enforcement, retention, encryption and recovery. The SDK's provider contract and conformance helpers are not independent security, durability or legal-retention certification.
+
+## ADR-060 — Accounting Actuals export is versioned and downstream-neutral
+
+**Decision:** Accounting Actuals exposes a versioned JSON-safe consumer envelope that preserves complete reconciled scope, exact minor-unit strings, posting/reversal/dimension lineage and source/projection revisions. Budget Engine imports and interprets this contract from the downstream side.
+
+**Reason:** Consumers need stable, lossless actuals transport without weakening the one-way package dependency.
+
+**Boundary:** Account/dimension mapping, idempotent import, unmapped exceptions, budgets, commitments, forecasts and budget-versus-actual calculations remain in Budget Engine or consuming-application composition. Accounting Engine has no Budget Engine dependency or runtime integration hook.
