@@ -1,3 +1,4 @@
+import type { JournalValidationContext } from "../../domains/journal-accounting/types.js";
 import type { AccountingStore } from "../../persistence/types.js";
 
 /** Internal callbacks shared by first-party client service namespaces. */
@@ -7,7 +8,7 @@ export interface AccountingEngineServiceContext {
   /** Begins an operation and returns an idempotent completion release callback. */
   readonly beginOperation: () => () => void;
   /** Returns the active immutable workspace or throws when none is selected. */
-  readonly requireWorkspace: () => import("../client.js").AccountingEngineWorkspace;
+  readonly requireWorkspace: () => JournalValidationContext;
   /** Emits a completed service operation. */
   readonly operationCompleted: (operation: string) => void;
   /** Emits a failed service operation. */
