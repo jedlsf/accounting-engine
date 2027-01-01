@@ -142,6 +142,8 @@ export interface ForeignCurrencySettlement {
   readonly carryingAmountDerecognized: MajikMoney;
   /** Realized difference, always a non-negative magnitude. */
   readonly exchangeDifference: MajikMoney;
+  /** Caller-selected recognition destination retained with the realized difference. */
+  readonly recognitionClassification: ForeignCurrencyRemeasurement["recognitionClassification"];
   /** Caller-selected outcome classification. */
   readonly outcome: "gain" | "loss" | "no-difference";
   /** Exact caller-selected settlement-date quote. */
@@ -199,10 +201,14 @@ export interface ForeignCurrencySettlementAccounts {
   readonly positionAccountId: AccountingIdentifier<"account">;
   /** Cash/bank account selected for settlement. */
   readonly cashAccountId: AccountingIdentifier<"account">;
-  /** Realized exchange-gain account. */
-  readonly exchangeGainAccountId: AccountingIdentifier<"account">;
-  /** Realized exchange-loss account. */
-  readonly exchangeLossAccountId: AccountingIdentifier<"account">;
+  /** Caller-selected realized gain account when recognized in profit or loss. */
+  readonly profitOrLossGainAccountId: AccountingIdentifier<"account">;
+  /** Caller-selected realized loss account when recognized in profit or loss. */
+  readonly profitOrLossLossAccountId: AccountingIdentifier<"account">;
+  /** Caller-selected realized gain account when recognized in other comprehensive income. */
+  readonly otherComprehensiveIncomeGainAccountId: AccountingIdentifier<"account">;
+  /** Caller-selected realized loss account when recognized in other comprehensive income. */
+  readonly otherComprehensiveIncomeLossAccountId: AccountingIdentifier<"account">;
 }
 
 /** Input to an append-only FX settlement. */
@@ -219,6 +225,8 @@ export interface ForeignCurrencySettlementInput {
   readonly quote: ForeignCurrencyExchangeRateQuote;
   /** Explicit quote rounding mode. */
   readonly roundingMode: ForeignCurrencyRoundingMode;
+  /** Caller-selected recognition destination for any realized difference. */
+  readonly recognitionClassification: ForeignCurrencyRemeasurement["recognitionClassification"];
   /** Rounding mode for allocating historical carrying value to a partial settlement. */
   readonly carryingAllocationRoundingMode: ForeignCurrencyRoundingMode;
   /** Caller-selected settlement accounts. */
@@ -514,6 +522,7 @@ export function recordForeignCurrencyRemeasurement(
   });
   const result = calculateForeignCurrencyRemeasurementProposal({
     position,
+    proposalId: input.id + ":remeasurement",
     quote: input.quote,
     roundingMode: input.roundingMode,
     recognitionClassification: input.recognitionClassification,
@@ -555,13 +564,16 @@ export function recordForeignCurrencySettlement(
     const sameAccounts =
       existing.accounts.positionAccountId === input.accounts.positionAccountId &&
       existing.accounts.cashAccountId === input.accounts.cashAccountId &&
-      existing.accounts.exchangeGainAccountId === input.accounts.exchangeGainAccountId &&
-      existing.accounts.exchangeLossAccountId === input.accounts.exchangeLossAccountId;
+      existing.accounts.profitOrLossGainAccountId === input.accounts.profitOrLossGainAccountId &&
+      existing.accounts.profitOrLossLossAccountId === input.accounts.profitOrLossLossAccountId &&
+      existing.accounts.otherComprehensiveIncomeGainAccountId === input.accounts.otherComprehensiveIncomeGainAccountId &&
+      existing.accounts.otherComprehensiveIncomeLossAccountId === input.accounts.otherComprehensiveIncomeLossAccountId;
     if (existing.id === input.id && existing.foreignAmount.currency.code === input.foreignAmount.currency.code &&
         existing.foreignAmount.toMinorBigInt() === input.foreignAmount.toMinorBigInt() &&
         existing.settlementDate === input.settlementDate &&
         existing.quote.id === input.quote.id &&
         existing.roundingMode === input.roundingMode &&
+        existing.recognitionClassification === input.recognitionClassification &&
         existing.carryingAllocationRoundingMode === input.carryingAllocationRoundingMode &&
         sameAccounts &&
         existing.provenance.eventId === input.provenance.eventId) return snapshot;
@@ -611,8 +623,11 @@ export function recordForeignCurrencySettlement(
     const differenceSide = snapshot.position.itemSide === "asset"
       ? (useGain ? "credit" : "debit")
       : (useGain ? "credit" : "debit");
+    const differenceAccountId = input.recognitionClassification === "other-comprehensive-income"
+      ? (useGain ? input.accounts.otherComprehensiveIncomeGainAccountId : input.accounts.otherComprehensiveIncomeLossAccountId)
+      : (useGain ? input.accounts.profitOrLossGainAccountId : input.accounts.profitOrLossLossAccountId);
     effects.push({
-      accountId: useGain ? input.accounts.exchangeGainAccountId : input.accounts.exchangeLossAccountId,
+      accountId: differenceAccountId,
       side: differenceSide,
       amount: exchangeDifference,
       role: useGain ? "exchange-gain" : "exchange-loss",
@@ -636,6 +651,7 @@ export function recordForeignCurrencySettlement(
     carryingAmountDerecognized: carryingAmount,
     exchangeDifference,
     outcome,
+    recognitionClassification: input.recognitionClassification,
     quote: input.quote,
     settlementDate: input.settlementDate,
     journalProposal,
@@ -695,6 +711,8 @@ export function recordForeignCurrencyJournalLineage(
 export function calculateForeignCurrencyRemeasurementProposal(input: {
   /** Source monetary item. */
   readonly position: ForeignCurrencyPosition;
+  /** Optional stable event-specific proposal identifier. */
+  readonly proposalId?: string;
   /** Caller-selected quote for the remeasurement date. */
   readonly quote: ForeignCurrencyExchangeRateQuote;
   /** Explicit conversion rounding. */
@@ -734,7 +752,7 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
     : (gain ? "debit" : "credit");
   const exchangeSide = positionSide === "debit" ? "credit" : "debit";
   const journalProposal = createJournalProposal({
-    id: input.position.id + ":remeasurement:" + input.asOfDate,
+    id: input.proposalId ?? input.position.id + ":remeasurement:" + input.asOfDate,
     entityId: input.position.entityId,
     bookId: input.position.bookId,
     accountingBasisId: input.position.accountingBasisId,
