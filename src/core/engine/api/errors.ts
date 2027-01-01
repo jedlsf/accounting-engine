@@ -15,7 +15,7 @@ export class AccountingApiClientError extends Error {
   /** HTTP status for non-success responses; absent for local/transport errors. */
   public readonly status: number | undefined;
   /** Original error retained for diagnostics without copying request secrets into the message. */
-  public readonly cause: unknown;
+  public override readonly cause: unknown;
 
   /** Create a typed API client error. */
   public constructor(
