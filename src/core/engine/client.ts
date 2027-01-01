@@ -1,10 +1,20 @@
 import { composeAccountingOverlays } from "../domains/accounting-overlays/composition.js";
-import type { AccountingOverlayCompositionQuery, AccountingOverlayCompositionSnapshot, AccountingOverlayDefinition } from "../domains/accounting-overlays/types.js";
-import type { TaxAssessmentEvent, TaxAssessmentResult } from "../domains/tax-accounting/types.js";
+import type {
+  AccountingOverlayCompositionQuery,
+  AccountingOverlayCompositionSnapshot,
+  AccountingOverlayDefinition,
+} from "../domains/accounting-overlays/types.js";
+import type {
+  TaxAssessmentEvent,
+  TaxAssessmentResult,
+} from "../domains/tax-accounting/types.js";
 import type { JournalValidationContext } from "../domains/journal-accounting/types.js";
 import { createAccountingStore } from "../persistence/factory.js";
 import { InMemoryAdapter } from "../persistence/in-memory-adapter.js";
-import type { AccountingPersistenceAdapter, AccountingStore } from "../persistence/types.js";
+import type {
+  AccountingPersistenceAdapter,
+  AccountingStore,
+} from "../persistence/types.js";
 import { AccountingEngineJournalsService } from "./services/journals.js";
 import { AccountingEngineLedgerService } from "./services/ledger.js";
 import { AccountingEnginePeriodsService } from "./services/periods.js";
@@ -19,7 +29,11 @@ import { AccountingEnginePacksService } from "./services/packs.js";
 import type { AccountingEngineServiceContext } from "./services/shared.js";
 
 /** Supported client lifecycle states. */
-export type AccountingEngineClientStatus = "initializing" | "ready" | "disposing" | "disposed";
+export type AccountingEngineClientStatus =
+  | "initializing"
+  | "ready"
+  | "disposing"
+  | "disposed";
 
 /** Reusable, immutable workspace selection based on the journal validation contract. */
 export type AccountingEngineWorkspace = JournalValidationContext;
@@ -49,7 +63,9 @@ export interface AccountingEngineClientSnapshot {
 }
 
 /** Callback for immutable lifecycle snapshots. */
-export type AccountingEngineClientListener = (snapshot: AccountingEngineClientSnapshot) => void;
+export type AccountingEngineClientListener = (
+  snapshot: AccountingEngineClientSnapshot,
+) => void;
 
 /** Strongly typed in-process client events. */
 export interface AccountingEngineClientEventMap {
@@ -74,8 +90,9 @@ export interface AccountingEngineClientEventMap {
 }
 
 /** Typed listener for one client event. */
-export type AccountingEngineClientEventListener<TKey extends keyof AccountingEngineClientEventMap> =
-  (event: AccountingEngineClientEventMap[TKey]) => void;
+export type AccountingEngineClientEventListener<
+  TKey extends keyof AccountingEngineClientEventMap,
+> = (event: AccountingEngineClientEventMap[TKey]) => void;
 
 /** Public controller for runtime workspace selection. */
 export interface AccountingEngineWorkspaceController {
@@ -118,7 +135,9 @@ export interface TaxAssessmentEvidenceSource {
   /** Explicit source contract version. */
   readonly version: string;
   /** Retrieves existing externally determined assessment facts and posted evidence. */
-  getEvidence(query: TaxAssessmentEvidenceQuery): Promise<TaxAssessmentEvidence | undefined>;
+  getEvidence(
+    query: TaxAssessmentEvidenceQuery,
+  ): Promise<TaxAssessmentEvidence | undefined>;
 }
 
 /** Typed context supplied to extension and subclass initialization. */
@@ -263,11 +282,15 @@ type EventListener = (event: unknown) => void;
  */
 function cloneAndFreeze<TValue>(value: TValue): TValue {
   if (Array.isArray(value)) {
-    return Object.freeze(value.map((item: unknown) => cloneAndFreeze(item))) as unknown as TValue;
+    return Object.freeze(
+      value.map((item: unknown) => cloneAndFreeze(item)),
+    ) as unknown as TValue;
   }
   if (value !== null && typeof value === "object") {
     const copy: Record<string, unknown> = {};
-    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    for (const [key, child] of Object.entries(
+      value as Record<string, unknown>,
+    )) {
       copy[key] = cloneAndFreeze(child);
     }
     return Object.freeze(copy) as unknown as TValue;
@@ -281,13 +304,18 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
   private adapterValue: AccountingPersistenceAdapter | undefined;
   private ownsAdapter = false;
   private extensions: AccountingEngineExtension[] = [];
-  private overlayCompositionValue: AccountingOverlayCompositionSnapshot | undefined;
+  private overlayCompositionValue:
+    | AccountingOverlayCompositionSnapshot
+    | undefined;
   private taxAssessmentSourceValue: TaxAssessmentEvidenceSource | undefined;
   private extensionContext: AccountingEngineExtensionContext | undefined;
   private subclassInitializationStarted = false;
   private workspaceValue: AccountingEngineWorkspace | undefined;
   private readonly listeners = new Set<AccountingEngineClientListener>();
-  private readonly eventListeners = new Map<keyof AccountingEngineClientEventMap, Set<EventListener>>();
+  private readonly eventListeners = new Map<
+    keyof AccountingEngineClientEventMap,
+    Set<EventListener>
+  >();
   private snapshot: AccountingEngineClientSnapshot;
   private disposal: Promise<void> | undefined;
   private activeOperations = 0;
@@ -297,8 +325,12 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
   private periodsServiceValue: AccountingEnginePeriodsService | undefined;
   private reportingServiceValue: AccountingEngineReportingService | undefined;
   private actualsServiceValue: AccountingEngineActualsService | undefined;
-  private reconciliationServiceValue: AccountingEngineReconciliationService | undefined;
-  private disclosuresServiceValue: AccountingEngineDisclosuresService | undefined;
+  private reconciliationServiceValue:
+    | AccountingEngineReconciliationService
+    | undefined;
+  private disclosuresServiceValue:
+    | AccountingEngineDisclosuresService
+    | undefined;
   private auditServiceValue: AccountingEngineAuditService | undefined;
   private misServiceValue: AccountingEngineMISService | undefined;
   private artifactsServiceValue: AccountingEngineArtifactsService | undefined;
@@ -319,7 +351,8 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
     });
     this.workspace = Object.freeze({
       get: () => this.workspaceValue,
-      set: (workspace: AccountingEngineWorkspace) => this.setWorkspace(workspace),
+      set: (workspace: AccountingEngineWorkspace) =>
+        this.setWorkspace(workspace),
       clear: () => this.clearWorkspace(),
       require: () => this.requireWorkspace(),
     });
@@ -328,13 +361,18 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
   /** Provider-neutral store composed during initialization. */
   public get store(): AccountingStore {
     if (this.storeValue === undefined) {
-      throw new AccountingEngineClientError("not-initialized", "The accounting client has not completed initialization.");
+      throw new AccountingEngineClientError(
+        "not-initialized",
+        "The accounting client has not completed initialization.",
+      );
     }
     return this.storeValue;
   }
 
   /** Exact-version overlay composition, when configured. */
-  public get overlayComposition(): AccountingOverlayCompositionSnapshot | undefined {
+  public get overlayComposition():
+    | AccountingOverlayCompositionSnapshot
+    | undefined {
     return this.overlayCompositionValue;
   }
 
@@ -346,77 +384,98 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
   /** First-party journal workflow namespace. */
   public get journals(): AccountingEngineJournalsService {
     this.assertReady();
-    this.journalsServiceValue ??= new AccountingEngineJournalsService(this.createServiceContext());
+    this.journalsServiceValue ??= new AccountingEngineJournalsService(
+      this.createServiceContext(),
+    );
     return this.journalsServiceValue;
   }
 
   /** First-party General Ledger and Trial Balance namespace. */
   public get ledger(): AccountingEngineLedgerService {
     this.assertReady();
-    this.ledgerServiceValue ??= new AccountingEngineLedgerService(this.createServiceContext());
+    this.ledgerServiceValue ??= new AccountingEngineLedgerService(
+      this.createServiceContext(),
+    );
     return this.ledgerServiceValue;
   }
 
   /** First-party accounting period, close and recurrence namespace. */
   public get periods(): AccountingEnginePeriodsService {
     this.assertReady();
-    this.periodsServiceValue ??= new AccountingEnginePeriodsService(this.createServiceContext());
+    this.periodsServiceValue ??= new AccountingEnginePeriodsService(
+      this.createServiceContext(),
+    );
     return this.periodsServiceValue;
   }
 
   /** First-party financial statement mapping and projection namespace. */
   public get reporting(): AccountingEngineReportingService {
     this.assertReady();
-    this.reportingServiceValue ??= new AccountingEngineReportingService(this.createServiceContext());
+    this.reportingServiceValue ??= new AccountingEngineReportingService(
+      this.createServiceContext(),
+    );
     return this.reportingServiceValue;
   }
 
   /** Complete, revision-pinned Accounting Actuals namespace. */
   public get actuals(): AccountingEngineActualsService {
     this.assertReady();
-    this.actualsServiceValue ??= new AccountingEngineActualsService(this.createServiceContext());
+    this.actualsServiceValue ??= new AccountingEngineActualsService(
+      this.createServiceContext(),
+    );
     return this.actualsServiceValue;
   }
 
   /** Source-versioned reconciliation namespace. */
   public get reconciliation(): AccountingEngineReconciliationService {
     this.assertReady();
-    this.reconciliationServiceValue ??= new AccountingEngineReconciliationService(this.createServiceContext());
+    this.reconciliationServiceValue ??=
+      new AccountingEngineReconciliationService(this.createServiceContext());
     return this.reconciliationServiceValue;
   }
 
   /** Notes and Disclosures assembly and coverage namespace. */
   public get disclosures(): AccountingEngineDisclosuresService {
     this.assertReady();
-    this.disclosuresServiceValue ??= new AccountingEngineDisclosuresService(this.createServiceContext());
+    this.disclosuresServiceValue ??= new AccountingEngineDisclosuresService(
+      this.createServiceContext(),
+    );
     return this.disclosuresServiceValue;
   }
 
   /** Immutable audit evidence register namespace. */
   public get audit(): AccountingEngineAuditService {
     this.assertReady();
-    this.auditServiceValue ??= new AccountingEngineAuditService(this.createServiceContext());
+    this.auditServiceValue ??= new AccountingEngineAuditService(
+      this.createServiceContext(),
+    );
     return this.auditServiceValue;
   }
 
   /** Management information composition namespace. */
   public get mis(): AccountingEngineMISService {
     this.assertReady();
-    this.misServiceValue ??= new AccountingEngineMISService(this.createServiceContext());
+    this.misServiceValue ??= new AccountingEngineMISService(
+      this.createServiceContext(),
+    );
     return this.misServiceValue;
   }
 
   /** Immutable externally rendered report artifact manifest namespace. */
   public get artifacts(): AccountingEngineArtifactsService {
     this.assertReady();
-    this.artifactsServiceValue ??= new AccountingEngineArtifactsService(this.createServiceContext());
+    this.artifactsServiceValue ??= new AccountingEngineArtifactsService(
+      this.createServiceContext(),
+    );
     return this.artifactsServiceValue;
   }
 
   /** Exact-version jurisdiction, accounting-pack, applicability and conformance namespace. */
   public get packs(): AccountingEnginePacksService {
     this.assertReady();
-    this.packsServiceValue ??= new AccountingEnginePacksService(this.createServiceContext());
+    this.packsServiceValue ??= new AccountingEnginePacksService(
+      this.createServiceContext(),
+    );
     return this.packsServiceValue;
   }
 
@@ -431,13 +490,17 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
    */
   public static async create<
     TClient extends AccountingEngineClient,
-    TOptions extends AccountingEngineClientOptions = AccountingEngineClientOptions,
+    TOptions extends AccountingEngineClientOptions =
+      AccountingEngineClientOptions,
   >(
     this: Function & { readonly prototype: TClient },
     options?: TOptions,
   ): Promise<TClient> {
-    const normalizedOptions = options ?? {} as TOptions;
-    return AccountingEngineClient.createConcrete<TClient, TOptions>(this, normalizedOptions);
+    const normalizedOptions = options ?? ({} as TOptions);
+    return AccountingEngineClient.createConcrete<TClient, TOptions>(
+      this,
+      normalizedOptions,
+    );
   }
 
   /**
@@ -445,13 +508,17 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
    */
   public static async init<
     TClient extends AccountingEngineClient,
-    TOptions extends AccountingEngineClientOptions = AccountingEngineClientOptions,
+    TOptions extends AccountingEngineClientOptions =
+      AccountingEngineClientOptions,
   >(
     this: Function & { readonly prototype: TClient },
     options?: TOptions,
   ): Promise<TClient> {
-    const normalizedOptions = options ?? {} as TOptions;
-    return AccountingEngineClient.createConcrete<TClient, TOptions>(this, normalizedOptions);
+    const normalizedOptions = options ?? ({} as TOptions);
+    return AccountingEngineClient.createConcrete<TClient, TOptions>(
+      this,
+      normalizedOptions,
+    );
   }
 
   private static async createConcrete<
@@ -475,7 +542,9 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
   public subscribe(listener: AccountingEngineClientListener): () => void {
     if (this.snapshot.status === "disposed") return () => undefined;
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   /** Register a typed event listener. Listener failures are isolated from engine operations. */
@@ -495,7 +564,8 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
     }
     const previous = wrappers.get(listener);
     if (previous !== undefined) listeners.delete(previous);
-    const wrapped: EventListener = (payload: unknown) => listener(payload as AccountingEngineClientEventMap[TKey]);
+    const wrapped: EventListener = (payload: unknown) =>
+      listener(payload as AccountingEngineClientEventMap[TKey]);
     wrappers.set(listener, wrapped);
     listeners.add(wrapped);
     return this;
@@ -525,7 +595,10 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
     return this;
   }
 
-  private readonly listenerWrappers = new Map<keyof AccountingEngineClientEventMap, Map<unknown, EventListener>>();
+  private readonly listenerWrappers = new Map<
+    keyof AccountingEngineClientEventMap,
+    Map<unknown, EventListener>
+  >();
 
   /** Remove every typed event listener and release event subscriptions. */
   public offAll(): this {
@@ -569,19 +642,26 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
       this.eventListeners.clear();
       this.listenerWrappers.clear();
       if (failures.length > 0) {
-        throw new AccountingEngineClientLifecycleError("Client disposal was incomplete.", failures);
+        throw new AccountingEngineClientLifecycleError(
+          "Client disposal was incomplete.",
+          failures,
+        );
       }
     });
     return this.disposal;
   }
 
   /** Hook for subclasses to initialize their composed services after the store and extensions are ready. */
-  protected async onInitialize(_context: AccountingEngineExtensionContext): Promise<void> {
+  protected async onInitialize(
+    _context: AccountingEngineExtensionContext,
+  ): Promise<void> {
     // Subclasses override this to initialize injected services and API clients.
   }
 
   /** Hook for subclasses to release their composed services before extensions and owned persistence. */
-  protected async onDispose(_context: AccountingEngineExtensionContext): Promise<void> {
+  protected async onDispose(
+    _context: AccountingEngineExtensionContext,
+  ): Promise<void> {
     // Subclasses override this to dispose resources acquired by onInitialize.
   }
 
@@ -596,60 +676,120 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
   }
 
   /** Emit the lifecycle of an application-composed endpoint service. */
-  protected emitApiServiceLifecycle(serviceId: string, status: "initialized" | "disposed"): void {
+  protected emitApiServiceLifecycle(
+    serviceId: string,
+    status: "initialized" | "disposed",
+  ): void {
     this.emit("api-service.lifecycle", { serviceId, status });
   }
 
-  private async initializeInternal(options: AccountingEngineClientOptions): Promise<void> {
-    if (options === null || typeof options !== "object" || Array.isArray(options)) {
-      throw new AccountingEngineClientError("invalid-options", "Client options must be an object.");
+  private async initializeInternal(
+    options: AccountingEngineClientOptions,
+  ): Promise<void> {
+    if (
+      options === null ||
+      typeof options !== "object" ||
+      Array.isArray(options)
+    ) {
+      throw new AccountingEngineClientError(
+        "invalid-options",
+        "Client options must be an object.",
+      );
     }
     const persistence = options.persistence;
-    if (persistence !== undefined &&
-        (persistence === null || typeof persistence !== "object" ||
-         persistence.adapter === undefined ||
-         (persistence.ownership !== "client" && persistence.ownership !== "caller"))) {
-      throw new AccountingEngineClientError("invalid-options", "A supplied adapter requires explicit client or caller ownership.");
+    if (
+      persistence !== undefined &&
+      (persistence === null ||
+        typeof persistence !== "object" ||
+        persistence.adapter === undefined ||
+        (persistence.ownership !== "client" &&
+          persistence.ownership !== "caller"))
+    ) {
+      throw new AccountingEngineClientError(
+        "invalid-options",
+        "A supplied adapter requires explicit client or caller ownership.",
+      );
     }
     const adapter = persistence?.adapter ?? new InMemoryAdapter();
-    this.ownsAdapter = persistence === undefined || persistence.ownership === "client";
+    this.ownsAdapter =
+      persistence === undefined || persistence.ownership === "client";
     this.adapterValue = adapter;
 
     const extensions = options.extensions ?? [];
-    if (options.extensions !== undefined && !Array.isArray(options.extensions)) {
-      throw new AccountingEngineClientError("invalid-options", "Extensions must be an array.");
+    if (
+      options.extensions !== undefined &&
+      !Array.isArray(options.extensions)
+    ) {
+      throw new AccountingEngineClientError(
+        "invalid-options",
+        "Extensions must be an array.",
+      );
     }
     const extensionIds = new Set<string>();
     for (const extension of extensions) {
-      if (extension === null || typeof extension !== "object" ||
-          typeof extension.id !== "string" || extension.id.length === 0 || extension.id.length > 128 ||
-          typeof extension.version !== "string" || extension.version.length === 0 || extension.version.length > 64 ||
-          typeof extension.initialize !== "function") {
-        throw new AccountingEngineClientError("invalid-options", "Each extension requires a bounded ID, version and initialize function.");
+      if (
+        extension === null ||
+        typeof extension !== "object" ||
+        typeof extension.id !== "string" ||
+        extension.id.length === 0 ||
+        extension.id.length > 128 ||
+        typeof extension.version !== "string" ||
+        extension.version.length === 0 ||
+        extension.version.length > 64 ||
+        typeof extension.initialize !== "function"
+      ) {
+        throw new AccountingEngineClientError(
+          "invalid-options",
+          "Each extension requires a bounded ID, version and initialize function.",
+        );
       }
       if (extensionIds.has(extension.id)) {
-        throw new AccountingEngineClientError("duplicate-extension", `Duplicate extension: ${extension.id}`);
+        throw new AccountingEngineClientError(
+          "duplicate-extension",
+          `Duplicate extension: ${extension.id}`,
+        );
       }
       extensionIds.add(extension.id);
     }
     if (options.taxAssessmentSource !== undefined) {
       const source = options.taxAssessmentSource;
-      if (source === null || typeof source !== "object" ||
-          typeof source.id !== "string" || source.id.length === 0 || source.id.length > 256 ||
-          typeof source.version !== "string" || source.version.length === 0 || source.version.length > 64 ||
-          typeof source.getEvidence !== "function") {
-        throw new AccountingEngineClientError("invalid-options", "Tax evidence source requires a bounded identity, version and getEvidence function.");
+      if (
+        source === null ||
+        typeof source !== "object" ||
+        typeof source.id !== "string" ||
+        source.id.length === 0 ||
+        source.id.length > 256 ||
+        typeof source.version !== "string" ||
+        source.version.length === 0 ||
+        source.version.length > 64 ||
+        typeof source.getEvidence !== "function"
+      ) {
+        throw new AccountingEngineClientError(
+          "invalid-options",
+          "Tax evidence source requires a bounded identity, version and getEvidence function.",
+        );
       }
     }
-    if (options.overlays !== undefined &&
-        (options.overlays === null || typeof options.overlays !== "object" ||
-         !Array.isArray(options.overlays.definitions) || options.overlays.query === undefined)) {
-      throw new AccountingEngineClientError("invalid-options", "Overlay definitions and an exact query are both required.");
+    if (
+      options.overlays !== undefined &&
+      (options.overlays === null ||
+        typeof options.overlays !== "object" ||
+        !Array.isArray(options.overlays.definitions) ||
+        options.overlays.query === undefined)
+    ) {
+      throw new AccountingEngineClientError(
+        "invalid-options",
+        "Overlay definitions and an exact query are both required.",
+      );
     }
 
-    this.overlayCompositionValue = options.overlays === undefined
-      ? undefined
-      : composeAccountingOverlays(options.overlays.definitions, options.overlays.query);
+    this.overlayCompositionValue =
+      options.overlays === undefined
+        ? undefined
+        : composeAccountingOverlays(
+            options.overlays.definitions,
+            options.overlays.query,
+          );
     this.taxAssessmentSourceValue = options.taxAssessmentSource;
 
     const initialized: AccountingEngineExtension[] = [];
@@ -699,7 +839,10 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
       this.workspaceValue = undefined;
       this.publish("disposed");
       if (failures.length > 1) {
-        throw new AccountingEngineClientLifecycleError("Client initialization failed and cleanup was incomplete.", failures);
+        throw new AccountingEngineClientLifecycleError(
+          "Client initialization failed and cleanup was incomplete.",
+          failures,
+        );
       }
       throw error;
     }
@@ -707,15 +850,27 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
 
   private setWorkspace(workspace: AccountingEngineWorkspace): void {
     this.assertReady();
-    if (workspace === null || typeof workspace !== "object" ||
-        workspace.context === null || typeof workspace.context !== "object" ||
-        workspace.chart === null || typeof workspace.chart !== "object" ||
-        typeof workspace.context.entity?.id !== "string" || workspace.context.entity.id.length === 0 ||
-        typeof workspace.context.ledgerBook?.id !== "string" || workspace.context.ledgerBook.id.length === 0 ||
-        typeof workspace.context.accountingBasis?.id !== "string" || workspace.context.accountingBasis.id.length === 0 ||
-        typeof workspace.context.accountingPeriod?.id !== "string" || workspace.context.accountingPeriod.id.length === 0 ||
-        workspace.chart.bookId !== workspace.context.ledgerBook.id) {
-      throw new AccountingEngineClientError("invalid-options", "A workspace requires an accounting context and chart definition.");
+    if (
+      workspace === null ||
+      typeof workspace !== "object" ||
+      workspace.context === null ||
+      typeof workspace.context !== "object" ||
+      workspace.chart === null ||
+      typeof workspace.chart !== "object" ||
+      typeof workspace.context.entity?.id !== "string" ||
+      workspace.context.entity.id.length === 0 ||
+      typeof workspace.context.ledgerBook?.id !== "string" ||
+      workspace.context.ledgerBook.id.length === 0 ||
+      typeof workspace.context.accountingBasis?.id !== "string" ||
+      workspace.context.accountingBasis.id.length === 0 ||
+      typeof workspace.context.accountingPeriod?.id !== "string" ||
+      workspace.context.accountingPeriod.id.length === 0 ||
+      workspace.chart.bookId !== workspace.context.ledgerBook.id
+    ) {
+      throw new AccountingEngineClientError(
+        "invalid-options",
+        "A workspace requires an accounting context and chart definition.",
+      );
     }
     this.workspaceValue = cloneAndFreeze(workspace);
     this.publish("ready");
@@ -733,7 +888,10 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
   private requireWorkspace(): AccountingEngineWorkspace {
     this.assertReady();
     if (this.workspaceValue === undefined) {
-      throw new AccountingEngineClientError("workspace-required", "Select an accounting workspace or provide an explicit operation context.");
+      throw new AccountingEngineClientError(
+        "workspace-required",
+        "Select an accounting workspace or provide an explicit operation context.",
+      );
     }
     return this.workspaceValue;
   }
@@ -743,8 +901,10 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
       store: this.store,
       beginOperation: () => this.beginOperation(),
       requireWorkspace: () => this.requireWorkspace(),
-      operationCompleted: (operation: string) => this.emitOperationCompleted(operation),
-      operationFailed: (operation: string, error: unknown) => this.emitOperationError(operation, error),
+      operationCompleted: (operation: string) =>
+        this.emitOperationCompleted(operation),
+      operationFailed: (operation: string, error: unknown) =>
+        this.emitOperationError(operation, error),
     });
   }
 
@@ -765,17 +925,26 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
 
   private waitForActiveOperations(): Promise<void> {
     if (this.activeOperations === 0) return Promise.resolve();
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       this.operationDrainResolvers.add(resolve);
     });
   }
 
   private assertReady(): void {
-    if (this.snapshot.status === "disposed" || this.snapshot.status === "disposing") {
-      throw new AccountingEngineClientError("disposed", "The accounting client has been disposed.");
+    if (
+      this.snapshot.status === "disposed" ||
+      this.snapshot.status === "disposing"
+    ) {
+      throw new AccountingEngineClientError(
+        "disposed",
+        "The accounting client has been disposed.",
+      );
     }
     if (this.snapshot.status !== "ready") {
-      throw new AccountingEngineClientError("not-initialized", "The accounting client has not completed initialization.");
+      throw new AccountingEngineClientError(
+        "not-initialized",
+        "The accounting client has not completed initialization.",
+      );
     }
   }
 
@@ -808,7 +977,9 @@ export class AccountingEngineClient implements AccountingEngineClientContract {
     this.snapshot = Object.freeze({
       status,
       revision: this.snapshot.revision + 1,
-      extensionIds: Object.freeze(this.extensions.map(extension => extension.id)),
+      extensionIds: Object.freeze(
+        this.extensions.map((extension) => extension.id),
+      ),
       ...(workspace === undefined ? {} : { workspace }),
     });
     for (const listener of this.listeners) {
