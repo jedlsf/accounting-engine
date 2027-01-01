@@ -44,4 +44,4 @@ This index is the navigation entrypoint for maintained documentation. Use the ro
 
 ## Historical design records
 
-The accepted designs and implementation plans under [`superpowers/specs/`](superpowers/specs/) and [`superpowers/plans/`](superpowers/plans/) document how earlier slices were reasoned about and delivered. They are historical references, not current status reports. For the authoritative current state, use [ROADMAP.md](../ROADMAP.md) and [CHECKLIST.md](../CHECKLIST.md).
+The accepted designs and implementation plans are retained under [Historical Design and Implementation Records](superpowers/README.md). They document how earlier slices were reasoned about and delivered; they are not current status reports. For the authoritative current state, use [ROADMAP.md](../ROADMAP.md) and [CHECKLIST.md](../CHECKLIST.md).

@@ -1,6 +1,6 @@
 # Accounting Engine Architecture
 
-> Status: Waves A–C and the PR #30 Wave B/F framework-jurisdiction overlay extension are merged. PRs #31–#38 deliver bounded public Wave D specialist domains and Fund Accounting lifecycle additions; full FX/lease and consolidation lifecycles, authoritative sources, integrations and qualified review remain open. Wave E delivers Notes and Disclosures, Audit Support, Accounting Actuals, MIS, unified Reconciliation, first-party normalizers, report-artifact manifests and versioned reporting snapshots. Wave F delivers jurisdiction/pack metadata, exact-version applicability foundations and the Accounting Actuals consumer contract. Waves G–H deliver the persistence framework, package verification, first-party SQLite/IndexedDB/PostgreSQL providers, shared conformance and controlled migration/restore recovery tests. **Wave I is implemented and merged in PR #40:** domains are grouped under `src/core/domains/`, and `./domains`, `./utils`, and `./client` are public entrypoints alongside the root and opt-in persistence/provider entrypoints. **Wave J is in progress in PR #41** and adds manual verification/support documentation, fail-closed local real-provider test requirements, actual-browser/worker IndexedDB coverage and packed-consumer verification. Wave J does not add or modify hosted build/test CI; the existing CodeQL workflow remains unchanged. Provider deployment certification, unexpected-crash recovery, failover/PITR, source-owner review and professional accounting review remain separate evidence gates.
+> Status: Waves A–M are merged in main. Waves A–C provide the core accounting system, reporting and subledger foundations; Wave D delivers bounded specialist domains, with Wave K adding lifecycle workflows for FX, leases, intercompany and consolidation. Waves E/F provide reporting, reconciliation, jurisdiction, source-governance and actuals contracts; Wave M adds baseline PDF/XLSX/CSV rendering, storage-provider contracts and verification of actual stored bytes. Waves G/H provide the BaseAdapter framework and first-party SQLite, IndexedDB and PostgreSQL providers. Waves I/J consolidate the SDK layout and add verification tooling. Wave L adds Philippine authority-source review governance and metadata profiles. Final-main package verification, real-provider/deployment evidence, authoritative source revalidation and qualified professional review remain separate open gates.
 > Package: @thezelijah/accounting-engine
 > Upstream calculation foundation: @thezelijah/quanti-fi
 > Money foundation: @thezelijah/majik-money
@@ -228,7 +228,7 @@ The release gate must include typecheck, Vitest, build, architecture checks, pac
 
 ## 15. Delivery strategy
 
-Build general-ledger foundations first, then deliver independently testable vertical slices. Each phase adds its own domain documentation, tests, curated exports, and migration/compatibility notes. The complete sequence is in IMPLEMENTATION_ROADMAP.md.
+Build general-ledger foundations first, then deliver independently testable vertical slices. Each phase adds its own domain documentation, tests, curated exports, and migration/compatibility notes. Use [ROADMAP.md](../../ROADMAP.md) for sequencing and [CHECKLIST.md](../../CHECKLIST.md) for acceptance gates.
 
 ## 16. Sources and design lineage
 
