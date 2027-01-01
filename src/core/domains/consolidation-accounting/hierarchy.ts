@@ -5,6 +5,8 @@ import { resolveAccountingPolicyReference } from "../financial-accounting/factor
 import type { AccountingDate } from "../common/types.js";
 import type { AccountingEntityId, AccountingBasisId, LedgerBookId } from "../accounting-foundations/types.js";
 import type { AccountingPolicyReference } from "../financial-accounting/types.js";
+import { createConsolidationScopeSnapshot } from "./factory.js";
+import type { ConsolidationScopeInput, ConsolidationScopeSnapshot, ConsolidationScopeMethod } from "./types.js";
 import type { SubledgerProvenance } from "../subledger-accounting/types.js";
 import { ConsolidationAccountingValidationError } from "./errors.js";
 
@@ -399,4 +401,89 @@ export function calculateNonControllingInterest(input: NonControllingInterestInp
     provenance: input.provenance,
     policy: input.hierarchy.policy,
   });
+}
+
+/** Ledger book assignment supplied by the caller for each hierarchy member. */
+export interface ConsolidationMemberBookAssignment {
+  readonly entityId: AccountingEntityId;
+  readonly bookId: LedgerBookId;
+  readonly accountingBasisId: AccountingBasisId;
+}
+
+/** Build the existing flat consolidation scope contract from a resolved nested hierarchy. */
+export function createConsolidationScopeFromHierarchy(input: {
+  readonly hierarchy: ConsolidationHierarchySnapshot;
+  readonly scopeId: string;
+  readonly periodStartDateInclusive: AccountingDate;
+  readonly periodEndDateExclusive: AccountingDate;
+  readonly memberBooks: readonly ConsolidationMemberBookAssignment[];
+}): ConsolidationScopeSnapshot {
+  const hierarchy = input.hierarchy;
+  validateConsolidationHierarchy(hierarchy);
+  if (!input.scopeId || input.scopeId.length > 256 ||
+      !isValidAccountingDate(input.periodStartDateInclusive) ||
+      !isValidAccountingDate(input.periodEndDateExclusive) ||
+      input.periodStartDateInclusive >= input.periodEndDateExclusive ||
+      hierarchy.asOfDate < input.periodStartDateInclusive ||
+      hierarchy.asOfDate >= input.periodEndDateExclusive) {
+    throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: "scopeId", message: "A bounded scope ID and valid reporting period containing the hierarchy cut-off are required." }]);
+  }
+  const assignments = new Map(input.memberBooks.map((assignment) => [assignment.entityId, assignment]));
+  const effective = resolveConsolidationOwnership(hierarchy);
+  const entities: ConsolidationScopeInput["entities"][number][] = [{
+    entityId: hierarchy.parentEntityId,
+    bookId: hierarchy.consolidationBookId,
+    accountingBasisId: hierarchy.accountingBasisId,
+    method: "full",
+    ownershipPercentageBasisPoints: 10_000,
+    effectiveFrom: input.periodStartDateInclusive,
+    sourceReference: hierarchy.provenance,
+  }];
+  for (const member of effective) {
+    if (member.method === "excluded") continue;
+    const assignment = assignments.get(member.entityId);
+    if (!assignment || assignment.accountingBasisId !== hierarchy.accountingBasisId) {
+      throw new ConsolidationAccountingValidationError([{ code: "not-found", path: "memberBooks." + member.entityId, message: "Every included subsidiary requires a caller-supplied ledger book using the group's accounting basis." }]);
+    }
+    const method = member.method as ConsolidationScopeMethod;
+    const relationship = hierarchy.relationships.find((candidate) => candidate.id === member.relationshipIds[member.relationshipIds.length - 1]);
+    if (!relationship) {
+      throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "relationships", message: "Resolved ownership path lost its final relationship source." }]);
+    }
+    const pathRelationships = member.relationshipIds.map((id) => hierarchy.relationships.find((candidate) => candidate.id === id));
+    if (pathRelationships.some((candidate) => candidate === undefined)) {
+      throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "relationships", message: "Resolved ownership path contains a missing relationship." }]);
+    }
+    const starts = pathRelationships.map((candidate) => candidate!.effectiveFrom).sort();
+    const endDates = pathRelationships.flatMap((candidate) => candidate!.effectiveToExclusive === undefined ? [] : [candidate!.effectiveToExclusive]).sort();
+    const effectiveFrom = starts[starts.length - 1];
+    const effectiveToExclusive = endDates[0];
+    if (effectiveToExclusive !== undefined && hierarchy.asOfDate >= effectiveToExclusive) {
+      throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "memberBooks." + member.entityId, message: "A nested membership is not effective at the hierarchy reporting cut-off." }]);
+    }
+    entities.push({
+      entityId: member.entityId,
+      bookId: assignment.bookId,
+      accountingBasisId: assignment.accountingBasisId,
+      method,
+      ownershipPercentageBasisPoints: Math.max(1, Math.min(10_000, member.effectiveOwnershipBasisPoints)),
+      effectiveFrom,
+      ...(effectiveToExclusive === undefined ? {} : { effectiveToExclusive }),
+      sourceReference: relationship.provenance,
+    });
+  }
+  const scopeInput: ConsolidationScopeInput = {
+    id: input.scopeId,
+    parentEntityId: hierarchy.parentEntityId,
+    consolidationBookId: hierarchy.consolidationBookId,
+    consolidationBasisId: hierarchy.accountingBasisId,
+    reportingCurrencyCode: hierarchy.reportingCurrencyCode as ConsolidationScopeInput["reportingCurrencyCode"],
+    periodStartDateInclusive: input.periodStartDateInclusive,
+    periodEndDateExclusive: input.periodEndDateExclusive,
+    asOfDate: hierarchy.asOfDate,
+    entities,
+    policy: hierarchy.policy,
+    provenance: hierarchy.provenance,
+  };
+  return createConsolidationScopeSnapshot(scopeInput);
 }
