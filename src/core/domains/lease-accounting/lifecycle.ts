@@ -396,6 +396,8 @@ export function createLeaseInitialRecognitionProposal(input: {
 export function generateLeaseEffectiveInterestSchedule(input: {
   readonly lease: LeaseAccountingRecord;
   readonly asOfDate: AccountingDate;
+  /** Latest liability carrying amount at the schedule start, defaulting to commencement measurement. */
+  readonly openingLiability?: MajikMoney;
   readonly periods: readonly LeaseEffectiveInterestPeriodInput[];
   readonly accounts: LeaseInterestAccounts;
 }): LeaseEffectiveInterestSchedule {
@@ -406,7 +408,11 @@ export function generateLeaseEffectiveInterestSchedule(input: {
   if (!Array.isArray(input.periods) || input.periods.length === 0 || input.periods.length > 1_200) {
     throw new LeaseAccountingValidationError([{ code: "resource-limit", path: "periods", message: "A schedule requires between 1 and 1,200 periods." }]);
   }
-  let opening = lease.initialMeasurement.leaseLiabilityInitialAmount.toMinorBigInt();
+  const openingAmount = input.openingLiability ?? lease.initialMeasurement.leaseLiabilityInitialAmount;
+  if (!(openingAmount instanceof MajikMoney) || openingAmount.currency.code !== lease.functionalCurrencyCode || openingAmount.toMinorBigInt() < 0n) {
+    throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "openingLiability", message: "Opening liability must be non-negative MajikMoney in the lease functional currency." }]);
+  }
+  let opening = openingAmount.toMinorBigInt();
   const currency = lease.functionalCurrencyCode;
   const seenIds = new Set<string>();
   const seenPayments = new Set<string>();
@@ -430,9 +436,18 @@ export function generateLeaseEffectiveInterestSchedule(input: {
     if (!Array.isArray(period.paymentIds) || period.paymentIds.some((id) => !lease.payments.some((payment) => payment.id === id))) {
       throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "periods[" + index + "].paymentIds", message: "Payment references must point to selected lease payments." }]);
     }
+    let selectedCash = 0n;
     for (const paymentId of period.paymentIds) {
       if (seenPayments.has(paymentId)) throw new LeaseAccountingValidationError([{ code: "duplicate", path: "periods[" + index + "].paymentIds", message: "A selected lease payment may be allocated only once." }]);
       seenPayments.add(paymentId);
+      const payment = lease.payments.find((candidate) => candidate.id === paymentId);
+      if (payment === undefined || payment.paymentDate !== period.accountingDate) {
+        throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "periods[" + index + "].paymentIds", message: "A scheduled cash flow must be allocated on its source payment date." }]);
+      }
+      selectedCash += payment.amount.toMinorBigInt();
+    }
+    if (selectedCash !== period.cashPayment.toMinorBigInt()) {
+      throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "periods[" + index + "].cashPayment", message: "Period cash payment must equal the exact total of its selected source payments." }]);
     }
     const interestMinor = divideRounded(
       opening * BigInt(period.effectiveRateNumerator),
@@ -465,7 +480,7 @@ export function generateLeaseEffectiveInterestSchedule(input: {
     const journalProposal = effects.length === 0
       ? undefined
       : proposalContext(lease, lease.id + ":effective-interest:" + period.id, period.accountingDate, period.provenance, effects);
-    return cloneAndFreeze({
+    const result = cloneAndFreeze({
       id: period.id,
       accountingDate: period.accountingDate,
       openingLiability: openingMoney,
@@ -515,6 +530,9 @@ export function generateLeaseDepreciationSchedule(input: LeaseDepreciationSchedu
   const units = input.method === "units-of-production"
     ? input.periods.reduce((total, period) => total + BigInt(period.unitsOfUse ?? "0"), 0n)
     : 0n;
+  if (input.method === "units-of-production" && !/^[1-9]\\d*$/.test(input.totalExpectedUnits ?? "")) {
+    throw new LeaseAccountingValidationError([{ code: "invalid-format", path: "totalExpectedUnits", message: "Expected total units must be a positive integer string." }]);
+  }
   const totalExpected = input.totalExpectedUnits === undefined ? 0n : BigInt(input.totalExpectedUnits);
   if (input.method === "units-of-production" && (totalExpected <= 0n || units > totalExpected ||
       input.periods.some((period) => !/^[1-9]\d*$/.test(period.unitsOfUse ?? "")))) {
