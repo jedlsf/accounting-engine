@@ -35,6 +35,8 @@ export interface ConsolidationJournalProposal {
   readonly accountingBasisId: ConsolidationScopeSnapshot["consolidationBasisId"];
   readonly reportingCurrencyCode: string;
   readonly accountingDate: AccountingDate;
+  /** Approved group policy governing this elimination. */
+  readonly policy: ConsolidationScopeSnapshot["policy"];
   readonly sourceEntityIds: readonly ConsolidationScopeSnapshot["entities"][number]["entityId"][];
   readonly sourceReferences: readonly SubledgerProvenance[];
   readonly decisionReason: string;
@@ -131,6 +133,7 @@ export function createConsolidationEliminationProposal(input: {
     accountingBasisId: scope.consolidationBasisId,
     reportingCurrencyCode: scope.reportingCurrencyCode,
     accountingDate: input.accountingDate,
+    policy: scope.policy,
     sourceEntityIds: input.sourceEntityIds,
     sourceReferences: input.sourceReferences,
     decisionReason: input.decisionReason,
@@ -149,6 +152,10 @@ export function createIntercompanyEliminationProposal(
   const match = matchIntercompanyBalances(left, right);
   if (match.status !== "matched") {
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "intercompanyBalances", message: "Only exactly matched reciprocal intercompany balances can be auto-proposed for elimination; inspect the retained reconciliation exceptions first." }]);
+  }
+  if (input.confirmationDecision !== "require-confirmed" &&
+      input.confirmationDecision !== "accept-with-documented-exception") {
+    throw new ConsolidationAccountingValidationError([{ code: "unsupported-value", path: "confirmationDecision", message: "A supported confirmation or documented-exception decision is required." }]);
   }
   if (match.confirmationStatus !== "confirmed" && input.confirmationDecision !== "accept-with-documented-exception") {
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "confirmationDecision", message: "Mutual counterparty confirmation is required unless the caller records an explicit documented exception." }]);
@@ -199,7 +206,9 @@ export function recordConsolidationEliminationLineage(
   if (proposal.parentEntityId !== scope.parentEntityId ||
       proposal.consolidationBookId !== scope.consolidationBookId ||
       proposal.accountingBasisId !== scope.consolidationBasisId ||
-      proposal.reportingCurrencyCode !== scope.reportingCurrencyCode) {
+      proposal.reportingCurrencyCode !== scope.reportingCurrencyCode ||
+      proposal.policy.id !== scope.policy.id ||
+      proposal.policy.version !== scope.policy.version) {
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "proposal", message: "Elimination proposal must match the exact parent consolidation book, basis and reporting currency." }]);
   }
   const firstLink = journalLinks[0];
