@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes bounded Wave D domains and Fund Accounting lifecycle work (PRs #31–#38), plus the Wave I SDK architecture consolidation (PR #40). Software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
+> **Baseline:** `main` includes bounded Wave D domains and Fund Accounting lifecycle work (PRs #31–#38), Wave I SDK architecture consolidation (PR #40), and Wave J verification/release foundations (PR #41). Wave K implementation is drafted on `feat/wave-k-advanced-accounting-lifecycle`; it is not yet merged or fully verified. Software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
 
 ## 1. Current progress snapshot
 
@@ -14,10 +14,11 @@
 - [x] **Wave F — source-backed SDK foundations (PR #19 merged):** exact-version authority registry, fail-closed applicability, fixture conformance, 17 metadata-only Philippine pack blueprints, Wave F snapshot persistence and downstream Accounting Actuals consumer contract.
 - [x] **Shared jurisdiction overlay architecture (PR #30):** abstract root, country/subnational/dependent-territory extensions, exact-version graph composition, explicit framework-family basis mapping, and independently selectable Philippines PFRS, SEC, BSP, IC, CDA, COA and BIR overlays.
 - [x] **Wave I — SDK architecture simplification (PR #40):** implemented `src/core/domains/`, curated `./domains`, `./utils`, and `./client` entrypoints, preserved root and persistence/provider entrypoints, and documented the breaking import migration.
+- [x] **Wave J — verification and release foundations (PR #41):** reconciled Wave I documentation, added a manual verification/support matrix, fail-closed local SQLite/PostgreSQL requirements, real-browser/worker IndexedDB harness, and isolated packed-consumer verification. Final manual runtime evidence remains a separate gate.
 
 ### Remaining delivery
 
-- [ ] Complete remaining Wave D accounting workflows and obtain source-owner/qualified professional review. The bounded public modules include FX, Lease, Intercompany, Consolidation, Fund, Government, Tax Accounting evidence recording, and Specialized Industry caller-valued measurements (PRs #31–#38). Remaining FX/lease lifecycles, comprehensive group consolidation, authoritative budget-source integrations, COA/PAG treatments, nonprofit/cooperative workflows, and sector-specific treatments remain incomplete; financial instruments are explicitly deferred from the supported package scope.
+- [ ] Complete Wave K final verification and obtain qualified source-owner/accounting review. The branch drafts FX recognition/remeasurement/settlement/translation, lease effective-interest/depreciation/modification/reassessment/impairment/termination/disclosure, intercompany reconciliation runs, and nested consolidation/ownership changes/NCI/elimination/statement workflows. Authoritative budget-source integrations, COA/PAG treatments, nonprofit/cooperative workflows and sector-specific treatments remain separate; financial instruments are deferred.
 - [x] Deliver Wave E SDK foundations: unified source-versioned Reconciliation; built-in normalizers for existing accounting domains; a caller-maintained disclosure coverage assessment; versioned reporting snapshots with an in-memory default and first-party provider storage; and immutable report-artifact manifests.
 - [ ] Complete Wave E external integrations, authoritative requirement catalogues, full reporting-snapshot provider conformance, file rendering/storage, and professional review before making framework/assurance claims.
 - [x] Add source registry, exact source versions, official-host validation, explicit date posture, amendment/supersession links, currentness assertions, reviewer evidence, and limitations.
@@ -30,7 +31,7 @@
 - [ ] Revalidate sources and obtain qualified source-owner/professional approval for any rule set before making a definitive legal/accounting applicability claim.
 - [ ] Implement and test any actual Accounting Actuals bridge in Budget Engine or consuming-application composition; do not add it to this repository.
 - [x] Deliver first-party SQLite, IndexedDB, and PostgreSQL providers for Journal, General Ledger, Period, and Wave E/F immutable snapshots, with opt-in package subpaths, checksummed migrations, and logical namespace backup/restore (Wave H PRs #22–#28).
-- [ ] Complete real-runtime provider conformance and deployment recovery evidence. Wave J manual verification is tracked in PR #41; no hosted build/test CI is being added by maintainer request.
+- [ ] Complete real-runtime provider conformance and deployment recovery evidence. Wave J implementation merged in PR #41; its manual verification instructions remain separate. No hosted build/test CI is being added by maintainer request.
 
 ## 2. Cross-cutting invariants
 
@@ -102,11 +103,13 @@
 - [x] **PR #32 merged:** Lease initial measurement uses QuantiFi dated XNPV over caller-selected, source-backed payments; explicit discount-rate evidence and effective window; approved policy binding; prepaid/direct/restoration/incentive ROU adjustments; complete payment allocation; and posted journal-link checks for subsequent recognition.
 - [x] **PR #37:** extract Tax Accounting as a bounded evidence-recording module for externally assessed tax results, with scope/date/currency validation, balanced already-posted journal evidence, immutable snapshots, typed errors and a dedicated package subpath. Tax calculation, legal interpretation, tax rates/classification, returns and filing remain owned by Tax Engine or an authorized process.
 - [x] Split FX into a domain-owned module with quote source/convention/type, observed/effective dates, policy context, explicit functional-currency position, exact conversion, and remeasurement evidence (merged PR #31).
-- [ ] Complete settlement, initial recognition, foreign-operation translation, rate-source selection controls, and workflow/journal lineage; obtain qualified PAS 21/IAS 21 review.
-- [ ] Complete additional stale/conflicting source-selection, large-value, rounding-boundary, and replay/conformance tests; the current domain tests are authored but have not been run on this branch. Obtain qualified PAS 21/IAS 21 review.
+- [x] **Wave K branch:** add initial recognition, open-item remeasurement/settlement, foreign-operation translation proposals, source evidence and posted journal lineage. CTA remains a caller-supplied trial-balance worksheet residual until completeness and treatment receive qualified PAS 21/IAS 21 review.
+- [ ] Execute the FX lifecycle tests, validate translation component completeness/rate-basis semantics, and obtain qualified PAS 21/IAS 21 review.
+- [ ] Run additional stale/conflicting quote, large-value, rounding-boundary, liability/asset and replay/conformance tests on the final branch head. Authored Wave K tests have not been executed.
 - [x] Add an explicit caller-selected rate method, decimal annual effective rate, day-count convention, effective window and source provenance; explicit selected payment categories and dates; and separately represented prepayments, incentives, direct costs and restoration present value (merged PR #32).
 - [ ] Complete supported payment-inclusion judgments and rate-source suitability controls; add independent rate-source evidence review.
-- [ ] Generate/reconcile subsequent effective-interest and ROU-depreciation schedules, initial-recognition journal workflow, modifications, reassessment, index/rate resets, impairment, termination, sale-and-leaseback, and disclosures; obtain qualified PFRS 16 / IFRS 16 review.
+- [x] **Wave K branch:** add commencement recognition proposal, rolling effective-interest schedule, straight-line/units-of-production ROU depreciation, modification/reassessment/index-reset calculation, caller-valued impairment, termination and maturity disclosure snapshot.
+- [ ] Execute the lifecycle tests, validate irregular/partial-period and discount-rate calculations, assess sale-and-leaseback and other excluded lease events, and obtain qualified PFRS 16 / IFRS 16 review.
 - [x] **Scope decision — financial instruments deferred:** no financial-instrument accounting domain or IFRS 9/PFRS financial-instrument compliance claim is included in the supported package scope. Revisit only as a separately scoped module with authoritative classification/measurement, fair value, ECL, derecognition and hedge-accounting sources, test fixtures and qualified review.
 - [ ] Keep tax law, classification/rate selection, tax calculation, returns, and filing in Tax Engine or an authorized process. Accounting consumes versioned results and validates scope and journal evidence.
 
@@ -120,13 +123,15 @@
 - [x] Move intercompany matching, the consolidation perimeter/projection prototype, and the fund definition/balance prototype out of `specialized-accounting/foundations.ts` into their respective domain-owned modules (merged PRs #33–#35).
 - [x] **PR #36 merged:** move government budget-control snapshots, budget-availability calculations and posted-effect validation out of `specialized-accounting/foundations.ts` into `src/core/government-accounting`.
 - [ ] Record a fresh `npm run check` and packed-consumer result for merged PR #33 if a clean final-head verification record is required. The earlier maintainer run exposed three TypeScript errors and two test failures; fixes were committed later, but a rerun on the final merged head was not reported. Obtain qualified intercompany accounting review.
-- [ ] Keep legal control, consolidation method, ownership, and NCI decisions externally resolved and evidenced.
+- [x] **Wave K branch:** add an effective-dated nested hierarchy with exact ownership roll-up, caller-recorded control/method decisions, immutable ownership changes and NCI calculation; the SDK does not determine control.
+- [ ] Validate period-weighted membership, nested proportionate/equity methods, ownership transitions and NCI against qualified accounting review.
 - [x] **PR #34 merged:** extract Consolidation Accounting into `src/core/consolidation-accounting` with effective-dated group scope, approved policy/provenance, one complete date-pinned component set per member, one common accounting basis, explicit caller-applied method evidence, closing FX quote recomputation through the shared FX API, elimination-date perimeter validation, exact posted journal evidence, immutable projections, curated root/package exports, and focused adversarial tests.
 - [x] **PR #34 merged:** preserve source entity books and require exactly one complete snapshot for every in-scope member at the same cut-off; reject duplicates, missing components, cross-scope evidence and reused elimination journal lines.
 - [ ] PR #34's first maintainer `npm run check` reported 10 TypeScript errors across four files and two failing tests. Fixes were committed before merge, but a successful rerun on the final merged head was not reported; do not infer verification from merge status.
 - [ ] Record a clean `npm run check` and packed-consumer result for the final merged PR #34 baseline if a verified baseline is required; obtain qualified consolidation-accounting and policy review.
 - [ ] Keep legal control, consolidation method, ownership and NCI determinations externally resolved, source-backed and professionally reviewed. This module records caller-supplied membership/method decisions; it does not determine them.
-- [ ] Add nested groups, ownership changes, period-weighted memberships, acquisition/disposal workflows, generation/reversal of elimination journals, comprehensive translation/CTA schedules, NCI calculations, and consolidated statement/disclosure projection as separately reviewed follow-on slices.
+- [x] **Wave K branch:** add deterministic intercompany reconciliation runs, balanced consolidation elimination proposals and reversals with original posted-line references, NCI attribution classifications, and consolidated position/P&L/OCI/equity/cash-flow projections with explicit balance sheet and cash-flow reconciliation outcomes.
+- [ ] Execute the group workflows against complete source trial balances; add qualified review for acquisition/disposal accounting, goodwill, unrealized profit, tax effects, comprehensive CTA, disclosures and statutory statements.
 
 ### Milestone 12 — Philippine frameworks and regulatory overlays
 
@@ -344,9 +349,9 @@ The items above are intentionally not all blockers for publishing a narrowly sco
 
 ### Priority 7 — verification and release foundations (Wave J)
 
-**Status: In progress in consolidated PR #41. Verification is maintainer-run; no hosted build/test CI is in scope.**
+**Status: Implementation merged in PR #41. Manual verification remains maintainer-run; no hosted build/test CI is in scope.**
 
-- [ ] Reconcile every roadmap, architecture and developer-facing document with the Wave I implementation merged in PR #40.
+- [x] Reconcile roadmap, architecture and developer-facing documents with Wave I implementation merged in PR #40.
 - [ ] Add a verification/support matrix that lists only Node, PostgreSQL, browser and provider configurations actually tested.
 - [ ] Add fail-closed local test guards for required real SQLite and PostgreSQL runs; missing runtimes, clients or connection strings must fail when requirement flags are enabled.
 - [ ] Manually run `npm ci` and `npm run check` on Node.js 22.12.0, 24.x and 26.x; enable `--experimental-sqlite` where Node 22.12 requires it.
@@ -355,8 +360,25 @@ The items above are intentionally not all blockers for publishing a narrowly sco
 - [ ] Add and manually execute real Chromium IndexedDB tests using separate browser contexts and a dedicated module worker; retain `fake-indexeddb` only as fast unit coverage.
 - [ ] Verify all eight public package entrypoints from the packed tarball and prove core/non-PostgreSQL imports work without optional `pg`.
 - [ ] Record exact commands, runtime/server/browser versions, executed test groups, failures, skips and known limitations in the support matrix and PR #41.
-- [ ] Keep CodeQL unchanged. Do not introduce or modify GitHub Actions build/test workflows.
+- [x] Keep CodeQL unchanged. Do not introduce or modify GitHub Actions build/test workflows.
 - [ ] Keep provider capabilities and production-readiness statements conservative; software checks do not prove deployment recovery, failover/PITR, browser eviction resistance or accounting compliance.
+
+### Priority 8 — advanced accounting lifecycle completion (Wave K)
+
+**Status: Implementation drafted in `feat/wave-k-advanced-accounting-lifecycle`. One consolidated pull request covers FX, leases, intercompany and consolidation.**
+
+- [x] Add FX initial recognition, open-item remeasurement and settlement roll-forward, explicit P&L/OCI classification, foreign-operation translation to a presentation book, and exact journal lineage.
+- [x] Add lease commencement proposal, rolling effective-interest and ROU depreciation schedules, caller-decided modification/reassessment/index reset, impairment, termination and source-backed maturity disclosure data.
+- [x] Add date-pinned intercompany reconciliation runs that preserve unmatched, duplicate, ambiguous, disputed, pending and variance exceptions.
+- [x] Add nested ownership/control decision snapshots, exact effective ownership, immutable ownership-change history, NCI by attribution class, elimination proposals/reversals and consolidated financial-statement projections.
+- [x] Retain caller-provided policy versions, quote/discount evidence, classifications, account/statement mappings, control/ownership conclusions, rounding choices, source provenance and decision reasons.
+- [ ] Run `npm run check` and packed-consumer verification on the final PR head. The newly authored lifecycle tests have not yet been run.
+- [ ] Perform adversarial tests for partial/full FX settlements, remeasurement replay, rate/rounding boundaries, liability-side differences, lease zero/negative-rate and partial-period cases, nested membership changes, NCI, reconciliation exceptions, elimination reversal and report equation failures.
+- [ ] Obtain qualified review of applicable PAS/PFRS/IAS/IFRS treatments before standards-compliance or statutory-reporting claims. CTA from the translation worksheet is not authoritative without qualified completeness/treatment review.
+- [ ] Keep all generated journals as proposals; the consuming application owns authorization, posting, persistence, period close and access control.
+- [ ] Leave CodeQL, Dependabot and hosted CI workflows unchanged.
+
+See [Wave K implementation plan](docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md).
 
 ## 12. Per-PR completion checklist template
 
