@@ -298,6 +298,14 @@ describe("Fund Accounting lifecycle workflows", () => {
         approvedBy: { id: "fund-lifecycle-requester", kind: "user" },
       }],
     })).toThrow();
+
+    expect(() => recordFundRestrictionRelease(restrictedFund, unrestrictedFund, {
+      ...input,
+      terms: {
+        ...input.terms,
+        requiredConditionIds: null as never,
+      },
+    })).toThrow();
   });
 
   it("rejects unequal movements, restricted-to-unrestricted bypasses, and insufficient source funds", () => {
@@ -359,6 +367,7 @@ describe("Fund Accounting lifecycle workflows", () => {
     const { context, restrictedFund } = fixture();
     const projection = projectFundBalance(restrictedFund, [], context.accountingDate);
     const matching = reconcileFundBalanceToGeneralLedger(projection, {
+      fundId: restrictedFund.id,
       entityId: restrictedFund.entityId,
       bookId: restrictedFund.bookId,
       accountingBasisId: restrictedFund.accountingBasisId,
@@ -373,6 +382,7 @@ describe("Fund Accounting lifecycle workflows", () => {
     expect(matching.variance.toMinorString()).toBe("0");
 
     const outOfBalance = reconcileFundBalanceToGeneralLedger(projection, {
+      fundId: restrictedFund.id,
       entityId: restrictedFund.entityId,
       bookId: restrictedFund.bookId,
       accountingBasisId: restrictedFund.accountingBasisId,
@@ -385,5 +395,18 @@ describe("Fund Accounting lifecycle workflows", () => {
     });
     expect(outOfBalance.status).toBe("out-of-balance");
     expect(outOfBalance.variance.toMinorString()).toBe("-1");
+    expect(() => reconcileFundBalanceToGeneralLedger(projection, {
+      ...matching.generalLedgerBalance,
+      fundId: "fund:another-fund",
+    })).toThrow();
+
+    const alteredProjection = {
+      ...projection,
+      closingBalance: MajikMoney.fromMinor("10001", "PHP"),
+    };
+    expect(() => reconcileFundBalanceToGeneralLedger(
+      alteredProjection,
+      matching.generalLedgerBalance,
+    )).toThrow();
   });
 });

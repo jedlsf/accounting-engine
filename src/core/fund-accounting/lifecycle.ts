@@ -1,5 +1,6 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { cloneAndFreeze } from "../common/immutable.js";
+import { isAccountingIdentifier } from "../common/identifiers.js";
 import { isNonEmptyString, isValidAccountingDate, isValidAccountingInstant } from "../common/validation.js";
 import type { AccountingDate, AccountingValidationIssue } from "../common/types.js";
 import { cloneSubledgerMoney, validateProvenance } from "../subledger-accounting/factory.js";
@@ -11,6 +12,7 @@ import {
   projectFundBalance,
   validateFundDefinition,
 } from "./factory.js";
+import { FUND_ACCOUNTING_LIMITS } from "./types.js";
 import type {
   FundBalanceProjection,
   FundDefinition,
@@ -150,6 +152,8 @@ export interface FundRestrictionReleaseRecord {
 
 /** Normalized fund-equivalent amount from a verified, exact General Ledger snapshot. */
 export interface FundGeneralLedgerControlBalance {
+  /** Exact fund or fund-dimension scope represented by the supplied ledger balance. */
+  readonly fundId: string;
   readonly entityId: FundDefinition["entityId"];
   readonly bookId: FundDefinition["bookId"];
   readonly accountingBasisId: FundDefinition["accountingBasisId"];
@@ -249,11 +253,11 @@ function recordFundMovementPair(
       addIssue(issues, "inconsistent", path + ".amount", "Both posted movements must exactly equal the transfer amount and currency.");
     }
   }
-  if (Array.isArray(input.sourcePriorMovements) && input.sourcePriorMovements.length > MAX_TRANSFER_HISTORY) {
-    addIssue(issues, "resource-limit", "sourcePriorMovements", "Source movement history exceeds the configured transfer limit.");
+  if (Array.isArray(input.sourcePriorMovements) && input.sourcePriorMovements.length + 1 > MAX_TRANSFER_HISTORY) {
+    addIssue(issues, "resource-limit", "sourcePriorMovements", "Source movement history plus the transfer event exceeds the configured 100,000 movement limit.");
   }
-  if (Array.isArray(input.destinationPriorMovements) && input.destinationPriorMovements.length > MAX_TRANSFER_HISTORY) {
-    addIssue(issues, "resource-limit", "destinationPriorMovements", "Destination movement history exceeds the configured transfer limit.");
+  if (Array.isArray(input.destinationPriorMovements) && input.destinationPriorMovements.length + 1 > MAX_TRANSFER_HISTORY) {
+    addIssue(issues, "resource-limit", "destinationPriorMovements", "Destination movement history plus the transfer event exceeds the configured 100,000 movement limit.");
   }
   if (isValidAccountingDate(input.accountingDate)) {
     for (const [historyPath, history] of [
@@ -490,7 +494,52 @@ export function validateFundGeneralLedgerControlBalance(
   if (input === null || typeof input !== "object") {
     return Object.freeze([{ code: "required", path: "generalLedgerBalance", message: "General Ledger control balance is required." }]);
   }
-  if (input.entityId !== projection.entityId ||
+  if (!isNonEmptyString(projection.fundId, 256) ||
+      !isAccountingIdentifier(projection.entityId) ||
+      !isAccountingIdentifier(projection.bookId) ||
+      !isAccountingIdentifier(projection.accountingBasisId) ||
+      !isAccountingIdentifier(projection.controlAccountId)) {
+    addIssue(issues, "invalid-value", "projection", "Fund projection identity and accounting scope must be complete and valid.");
+  }
+  if (!isValidAccountingDate(projection.asOfDate)) {
+    addIssue(issues, "invalid-format", "projection.asOfDate", "Fund projection cut-off must be a valid accounting date.");
+  }
+  if (typeof projection.currencyCode !== "string" || !/^[A-Z]{3}$/.test(projection.currencyCode)) {
+    addIssue(issues, "invalid-format", "projection.currencyCode", "Fund projection currency must be a three-letter code.");
+  }
+  const projectionAmounts = [
+    ["openingBalance", projection.openingBalance],
+    ["increases", projection.increases],
+    ["decreases", projection.decreases],
+    ["closingBalance", projection.closingBalance],
+  ] as const;
+  let validProjectionAmounts = true;
+  for (const [path, amount] of projectionAmounts) {
+    if (!(amount instanceof MajikMoney)) {
+      addIssue(issues, "invalid-value", "projection." + path, "Fund projection amount must be a MajikMoney value.");
+      validProjectionAmounts = false;
+    } else if (amount.currency.code !== projection.currencyCode) {
+      addIssue(issues, "inconsistent", "projection." + path, "Fund projection amounts must share its functional currency.");
+      validProjectionAmounts = false;
+    } else if (amount.toMinorBigInt() < 0n) {
+      addIssue(issues, "out-of-range", "projection." + path, "Fund projection balances and movement totals cannot be negative.");
+      validProjectionAmounts = false;
+    }
+  }
+  if (validProjectionAmounts &&
+      projection.openingBalance.toMinorBigInt() +
+        projection.increases.toMinorBigInt() -
+        projection.decreases.toMinorBigInt() !== projection.closingBalance.toMinorBigInt()) {
+    addIssue(issues, "inconsistent", "projection.closingBalance", "Fund projection closing balance must equal opening balance plus increases less decreases.");
+  }
+  if (!Array.isArray(projection.movements) ||
+      projection.movements.length > FUND_ACCOUNTING_LIMITS.maxMovementsPerProjection ||
+      !Number.isSafeInteger(projection.movementCount) ||
+      projection.movementCount !== projection.movements.length) {
+    addIssue(issues, "inconsistent", "projection.movements", "Fund projection movement history and movement count must be complete and consistent.");
+  }
+  if (input.fundId !== projection.fundId ||
+      input.entityId !== projection.entityId ||
       input.bookId !== projection.bookId ||
       input.accountingBasisId !== projection.accountingBasisId ||
       input.controlAccountId !== projection.controlAccountId ||
