@@ -158,6 +158,7 @@ describe("AccountingEngineClient first-party services", () => {
       persistence: { adapter, ownership: "client" },
     });
     const { context, chart } = phase3Fixture();
+    client.workspace.set({ context, chart });
     const draft = await client.journals.createDraft(
       phase3JournalInput({ id: "journal:projection-failure", context, chart }),
       { context, chart },
@@ -195,6 +196,7 @@ describe("AccountingEngineClient first-party services", () => {
   it("can reproject an already committed batch without committing journals again", async () => {
     const client = await AccountingEngineClient.create();
     const { context, chart } = phase3Fixture();
+    client.workspace.set({ context, chart });
     const draft = await client.journals.createDraft(
       phase3JournalInput({ id: "journal:projection-replay", context, chart }),
       { context, chart },
