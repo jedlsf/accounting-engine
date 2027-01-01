@@ -88,6 +88,15 @@ export interface ConsolidatedCashFlowSection {
   readonly sourceReferences: readonly SubledgerProvenance[];
 }
 
+/** Consolidated statement of cash flows with its opening-to-closing cash reconciliation. */
+export interface ConsolidatedCashFlowStatement {
+  readonly sections: readonly ConsolidatedCashFlowSection[];
+  readonly openingCash: MajikMoney;
+  readonly netCashMovement: MajikMoney;
+  readonly closingCash: MajikMoney;
+  readonly reconciled: boolean;
+}
+
 /** Four-statement consolidated reporting output and exact reconciliation evidence. */
 export interface ConsolidatedFinancialStatements {
   readonly scopeId: string;
@@ -97,6 +106,7 @@ export interface ConsolidatedFinancialStatements {
   readonly statementOfProfitOrLoss: ConsolidatedStatementProjection;
   readonly otherComprehensiveIncome: ConsolidatedStatementProjection;
   readonly statementOfChangesInEquity: ConsolidatedStatementProjection;
+  readonly statementOfCashFlows: ConsolidatedCashFlowStatement;
   readonly cashFlowSections: readonly ConsolidatedCashFlowSection[];
   readonly openingCash: MajikMoney;
   readonly netCashMovement: MajikMoney;
@@ -214,8 +224,9 @@ export function projectConsolidatedFinancialStatements(input: {
     for (const source of component.componentSources) bucket.sources.push(source.sourceReference);
     for (const elimination of component.eliminationSources) bucket.sources.push(elimination.sourceReference);
   }
+  const activityIds = new Set<string>();
   for (const [index, activity] of input.periodActivity.entries()) {
-    if (!activity.id || !isValidAccountingDate(activity.accountingDate) ||
+    if (!activity.id || activityIds.has(activity.id) || !isValidAccountingDate(activity.accountingDate) ||
         activity.accountingDate < scope.periodStartDateInclusive || activity.accountingDate >= scope.periodEndDateExclusive ||
         !(activity.amount instanceof MajikMoney) || activity.amount.toMinorBigInt() <= 0n ||
         activity.amount.currency.code !== currency ||
@@ -229,6 +240,7 @@ export function projectConsolidatedFinancialStatements(input: {
         activity.sourceEntityIds.some((entityId) => !scope.entities.some((member) => member.entityId === entityId))) {
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "periodActivity[" + index + "].sourceEntityIds", message: "Period activity source entities must be non-empty members of the selected group." }]);
     }
+    activityIds.add(activity.id);
     const mapping = accountMappings.get(activity.consolidationAccountId);
     const expectedType = activity.activityKind === "income" || activity.activityKind === "expense"
       ? "statement-of-profit-or-loss"
@@ -280,15 +292,32 @@ export function projectConsolidatedFinancialStatements(input: {
   const assets = position.lines.filter((line) => line.category === "asset").reduce((sum, line) => sum + BigInt(line.signedMinorUnits), 0n);
   const liabilities = position.lines.filter((line) => line.category === "liability").reduce((sum, line) => sum + BigInt(line.signedMinorUnits), 0n);
   const parentEquity = position.lines.filter((line) => line.category === "equity").reduce((sum, line) => sum + BigInt(line.signedMinorUnits), 0n);
+  const nciSubsidiaries = new Set<string>();
   const nci = input.nonControllingInterests.reduce((sum, item) => {
-    if (item.measurementDate !== scope.asOfDate || item.nonControllingInterestAmount.currency.code !== currency) {
+    if (nciSubsidiaries.has(item.subsidiaryEntityId) ||
+        !scope.entities.some((member) => member.entityId === item.subsidiaryEntityId && member.method === "full") ||
+        item.measurementDate !== scope.asOfDate || item.nonControllingInterestAmount.currency.code !== currency) {
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "nonControllingInterests", message: "NCI results must match the group's exact reporting cut-off and reporting currency." }]);
     }
+    nciSubsidiaries.add(item.subsidiaryEntityId);
     sourceRefs.push(item.provenance);
     return sum + item.nonControllingInterestAmount.toMinorBigInt();
   }, 0n);
   const equityIncludingNci = parentEquity + nci;
   const difference = assets - liabilities - equityIncludingNci;
+  const positionWithNci = nci === 0n ? position : cloneAndFreeze({
+    ...position,
+    lines: [...position.lines, {
+      lineCode: "non-controlling-interests",
+      label: "Non-controlling interests",
+      category: "equity" as const,
+      signedMinorUnits: nci.toString(),
+      amount: money(nci, currency),
+      sourceAccountIds: [] as AccountingIdentifier<"account">[],
+      sourceReferences: input.nonControllingInterests.map((item) => item.provenance),
+    }],
+    totalMinorUnits: (BigInt(position.totalMinorUnits) + nci).toString(),
+  });
   const profitStatement = statements.get("statement-of-profit-or-loss")!;
   const profitMinor = profitStatement.lines.reduce((sum, line) =>
     sum + (line.category === "income" ? BigInt(line.signedMinorUnits) : line.category === "expense" ? -BigInt(line.signedMinorUnits) : 0n), 0n);
@@ -332,10 +361,17 @@ export function projectConsolidatedFinancialStatements(input: {
     scopeId: scope.id,
     asOfDate: scope.asOfDate,
     reportingCurrencyCode: currency,
-    statementOfFinancialPosition: position,
+    statementOfFinancialPosition: positionWithNci,
     statementOfProfitOrLoss: profitStatement,
     otherComprehensiveIncome: ociStatement,
     statementOfChangesInEquity: statements.get("statement-of-changes-in-equity")!,
+    statementOfCashFlows: {
+      sections: cashFlowSections,
+      openingCash: input.openingCash,
+      netCashMovement: money(netCash, currency),
+      closingCash: input.closingCash,
+      reconciled: cashFlowReconciled,
+    },
     cashFlowSections,
     openingCash: input.openingCash,
     netCashMovement: money(netCash, currency),
