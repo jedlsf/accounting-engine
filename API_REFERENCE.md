@@ -27,7 +27,9 @@ Supported subpaths:
 | `@thezelijah/accounting-engine/intercompany-accounting` | Scoped reciprocal balances, posted journal evidence, counterparty confirmations, partial settlements, replay-safe source ingestion, and exception-preserving matching (merged PR #33) |
 | `@thezelijah/accounting-engine/consolidation-accounting` | Effective-dated group scope, complete date-pinned entity snapshots, caller-applied method evidence, recomputed FX translation, posted elimination evidence, and immutable balance projection (merged PR #34) |
 | `@thezelijah/accounting-engine/fund-accounting` | Immutable fund definitions, explicit restriction classifications, approved policy/provenance, exact posted movements, and deterministic as-of balance projections (merged PR #35) |
-| `@thezelijah/accounting-engine/government-accounting` | Source-linked government accounting effects, approved policy/provenance, caller-supplied budget-control snapshots, and exact budget-availability calculations (proposed PR #36) |
+| `@thezelijah/accounting-engine/government-accounting` | Source-linked government accounting effects, approved policy/provenance, caller-supplied budget-control snapshots, and exact budget-availability calculations (merged PR #36) |
+| `@thezelijah/accounting-engine/tax-accounting` | External tax-assessment facts and balanced already-posted journal evidence; no tax calculation, legal interpretation, return or filing (PR #37) |
+| `@thezelijah/accounting-engine/specialized-industry-accounting` | Caller-valued source-linked industry measurement snapshots and exact minor-unit aggregation; no sector-specific accounting treatment (PR #37) |
 | `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
 | `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
 | `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdictions, exact-version pack manifests, authority source registries, applicability rules/assessments, conformance suites, and Philippine metadata catalogue |
@@ -985,7 +987,7 @@ This bounded module does not interpret grant/donor/statutory terms, decide when 
 
 ## Government Accounting
 
-Import from the government-accounting subpath or the curated package root after proposed PR #36 is merged and verified.
+Import from `@thezelijah/accounting-engine/government-accounting` or the curated package root (merged PR #36).
 
 ### Public contracts
 
@@ -1007,4 +1009,47 @@ Budget-control snapshots record caller-supplied appropriation, allotment, obliga
 
 The source snapshot is not authenticated or independently reconciled by the SDK; callers remain responsible for source completeness and authority. The effect category and amount/direction are caller-supplied, and are not inferred from debit/credit side. The module does not generate or post journals.
 
-This bounded module does not implement budget authority/planning/execution, authoritative government budget-source integrations, agency/account-code mappings, budget adjustments/reversions workflows, procurement, allotment control, obligation tracking, disbursement management, COA Chart of Accounts, IPSAS/PAG accounting treatments, government statements or regulator schedules/filing. PR #36 is proposed; typecheck, full tests, build, packed-consumer verification and qualified government-accounting review remain pending.
+This bounded module does not implement budget authority/planning/execution, authoritative government budget-source integrations, agency/account-code mappings, budget adjustments/reversions workflows, procurement, allotment control, obligation tracking, disbursement management, COA Chart of Accounts, IPSAS/PAG accounting treatments, government statements or regulator schedules/filing. PR #36 is merged; final-head software verification, authoritative source-owner review and qualified government-accounting review remain separate gates.
+
+## Tax Accounting
+
+Import from `@thezelijah/accounting-engine/tax-accounting` or the curated package root (PR #37).
+
+### Public contracts
+
+- `TaxAssessmentKind` and `TaxAssessmentResult`
+- `TaxAssessmentEvent` and `RecordedTaxAssessmentResult`
+- `TaxAccountingValidationError`
+
+### Public functions
+
+- `validateTaxAssessmentResult(assessment, event, recordedAt)`
+- `recordTaxAssessmentResult(assessment, event, recordedAt)`
+
+The result is supplied by an external Tax Engine, authorized provider or qualified adviser. The contract records jurisdiction and tax category, assessment period, accounting date, entity/book/basis, positive tax-expense MajikMoney amount, result fingerprint and source provenance. Recording requires between one and 50 posted journal links in the same tax-accounting scope, matching date and currency, source event provenance, unique journal-line identity, valid posting evidence, and debit/credit totals that balance exactly to the supplied assessed expense. The returned result is detached and immutable.
+
+This module does not interpret tax law or entity eligibility; determine rates, classifications, elections, allowances or uncertain tax positions; calculate current/deferred tax, withholding, VAT or income tax; generate/post/reverse journals; prepare returns; or file with a tax authority. The Tax Engine remains the owner of assessment and tax rules. This module validates and records the accounting evidence only. Software verification does not certify the tax result or treatment.
+
+## Specialized Industry Accounting
+
+Import from `@thezelijah/accounting-engine/specialized-industry-accounting` or the curated package root (PR #37).
+
+### Public contracts
+
+- `SpecializedIndustrySector` and `SpecializedIndustryFactKind`
+- `SpecializedIndustryMeasurement` and `SpecializedIndustryMeasurementSummary`
+- `SpecializedIndustryAccountingValidationError`
+
+### Public functions
+
+- `validateSpecializedIndustryMeasurement(input)`
+- `createSpecializedIndustryMeasurement(input)`
+- `summarizeSpecializedIndustryMeasurements(items)`
+
+The module accepts caller-valued source-linked measurements for broad caller-selected sector labels and fact categories. It validates the entity, category, date, MajikMoney amount and provenance, creates detached immutable snapshots, and groups at most 100,000 unique input records by entity, sector, fact category and currency with exact BigInt minor-unit arithmetic. Signed amounts are preserved; no valuation or sign semantics are inferred.
+
+This is a measurement-evidence foundation only. It does not implement financial-instrument classification/measurement, fair value, ECL, derecognition or hedge accounting; nor does it implement insurance, banking, biological-asset, extractive, utilities or other sector recognition/measurement, regulatory-capital, actuarial or reporting rules. Those scopes require separately identified authoritative sources, representative fixtures and qualified review.
+
+## Deferred scope — financial instruments
+
+Financial-instrument accounting is explicitly deferred from the supported package scope. No module in this package claims to implement IFRS 9/PFRS financial-instrument classification/measurement, fair value, expected credit losses, derecognition, hedge accounting or related disclosures. Reconsider this scope only through a separately bounded proposal with authoritative standards/adoption sources, policy ownership, valuation/risk model boundaries, adversarial fixtures and qualified review.
