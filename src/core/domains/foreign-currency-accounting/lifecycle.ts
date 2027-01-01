@@ -263,14 +263,22 @@ export interface ForeignCurrencyOperationTranslationInput {
   readonly functionalCurrencyCode: string;
   /** Presentation currency selected by the reporting owner. */
   readonly presentationCurrencyCode: string;
+  /** Entity that owns the presentation/consolidation journal book. */
+  readonly presentationEntityId: AccountingEntityId;
+  /** Presentation/consolidation journal book, distinct from the foreign source book. */
+  readonly presentationBookId: LedgerBookId;
+  /** Accounting basis of the presentation/consolidation book. */
+  readonly presentationAccountingBasisId: AccountingBasisId;
   /** Translation cut-off. */
   readonly asOfDate: AccountingDate;
   /** Complete source trial-balance components, including opening/period facts as required by the caller. */
   readonly components: readonly ForeignCurrencyOperationComponentInput[];
   /** Caller-selected translation reserve account. */
   readonly translationReserveAccountId: AccountingIdentifier<"account">;
-  /** Approved policy reference for the translation event. */
+  /** Approved FX translation policy for the foreign operation's source book. */
   readonly policy: AccountingPolicyReference;
+  /** Approved FX translation policy for the presentation/consolidation book. */
+  readonly presentationPolicy: AccountingPolicyReference;
   /** Complete-source snapshot provenance. */
   readonly provenance: SubledgerProvenance;
 }
@@ -290,6 +298,9 @@ export interface ForeignCurrencyOperationTranslation {
   /** Source and presentation currencies. */
   readonly functionalCurrencyCode: string;
   readonly presentationCurrencyCode: string;
+  readonly presentationEntityId: AccountingEntityId;
+  readonly presentationBookId: LedgerBookId;
+  readonly presentationAccountingBasisId: AccountingBasisId;
   /** Translation cut-off. */
   readonly asOfDate: AccountingDate;
   /** Independently translated component balances. */
@@ -487,7 +498,7 @@ export function recordForeignCurrencyRemeasurement(
     throw new ForeignCurrencyAccountingValidationError([{ code: "duplicate", path: "id", message: "Remeasurement IDs and source event IDs must be unique within the open item." }]);
   }
   if (snapshot.outstandingForeignAmount.toMinorBigInt() <= 0n ||
-      !isAccountingDate(input.asOfDate) || input.asOfDate <= snapshot.lastMeasurementDate) {
+      !isValidAccountingDate(input.asOfDate) || input.asOfDate <= snapshot.lastMeasurementDate) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "asOfDate", message: "Remeasurement requires a positive open foreign balance and a later valid accounting date." }]);
   }
   const position = createForeignCurrencyPosition({
@@ -762,6 +773,11 @@ export function translateForeignOperation(
     throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "presentationCurrencyCode", message: "Foreign-operation translation requires distinct functional and presentation currencies." }]);
   }
   assertFxPolicy(input.policy, input, "measurement", input.asOfDate);
+  assertFxPolicy(input.presentationPolicy, {
+    entityId: input.presentationEntityId,
+    bookId: input.presentationBookId,
+    accountingBasisId: input.presentationAccountingBasisId,
+  }, "measurement", input.asOfDate, "presentationPolicy");
   const componentIds = new Set<string>();
   let sourceDebits = 0n;
   let sourceCredits = 0n;
@@ -821,9 +837,9 @@ export function translateForeignOperation(
   }
   const journalProposal = createJournalProposal({
     id: input.id + ":translation",
-    entityId: input.entityId,
-    bookId: input.bookId,
-    accountingBasisId: input.accountingBasisId,
+    entityId: input.presentationEntityId,
+    bookId: input.presentationBookId,
+    accountingBasisId: input.presentationAccountingBasisId,
     accountingDate: input.asOfDate,
     currencyCode: input.presentationCurrencyCode,
     provenance: cloneAndFreeze(input.provenance),
@@ -833,12 +849,16 @@ export function translateForeignOperation(
     id: input.id,
     functionalCurrencyCode: input.functionalCurrencyCode,
     presentationCurrencyCode: input.presentationCurrencyCode,
+    presentationEntityId: input.presentationEntityId,
+    presentationBookId: input.presentationBookId,
+    presentationAccountingBasisId: input.presentationAccountingBasisId,
     asOfDate: input.asOfDate,
     components: translated,
     cumulativeTranslationAdjustment: cta,
     ...(reserveSide === undefined ? {} : { translationReserveSide: reserveSide }),
     journalProposal,
     policy: input.policy,
+    presentationPolicy: input.presentationPolicy,
     provenance: input.provenance,
   });
 }
