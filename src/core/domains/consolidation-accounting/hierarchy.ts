@@ -1,6 +1,7 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { cloneAndFreeze } from "../common/immutable.js";
 import { isValidAccountingDate } from "../common/validation.js";
+import { resolveAccountingPolicyReference } from "../financial-accounting/factory.js";
 import type { AccountingDate } from "../common/types.js";
 import type { AccountingEntityId, AccountingBasisId, LedgerBookId } from "../accounting-foundations/types.js";
 import type { AccountingPolicyReference } from "../financial-accounting/types.js";
@@ -41,6 +42,7 @@ export interface ConsolidationHierarchySnapshot {
   readonly parentEntityId: AccountingEntityId;
   readonly consolidationBookId: LedgerBookId;
   readonly accountingBasisId: AccountingBasisId;
+  readonly reportingCurrencyCode: string;
   readonly asOfDate: AccountingDate;
   readonly relationships: readonly ConsolidationOwnershipRelationship[];
   readonly policy: AccountingPolicyReference;
@@ -164,6 +166,10 @@ function validateRelationship(
   if (!relationship.decisionReason || relationship.decisionReason.length > 4_000 || !relationship.provenance) {
     throw new ConsolidationAccountingValidationError([{ code: "required", path + ".decisionReason", message: "The caller's control/method decision reason and source provenance are required." }]);
   }
+  if (!["controlled", "joint-control", "significant-influence", "no-control"].includes(relationship.controlConclusion) ||
+      !["full", "proportionate", "equity", "excluded"].includes(relationship.method)) {
+    throw new ConsolidationAccountingValidationError([{ code: "unsupported-value", path, message: "Control conclusion or consolidation method is unsupported." }]);
+  }
   if (relationship.controlConclusion === "controlled" && relationship.method !== "full") {
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path + ".method", message: "A controlled subsidiary requires the caller to explicitly select the full-consolidation method for this workflow." }]);
   }
@@ -186,8 +192,22 @@ export function validateConsolidationHierarchy(snapshot: ConsolidationHierarchyI
       snapshot.relationships.length > MAX_RELATIONSHIPS) {
     throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: "hierarchy", message: "A bounded, dated consolidation hierarchy with a parent entity is required." }]);
   }
+  if (!/^[A-Z]{3}$/.test(snapshot.reportingCurrencyCode)) {
+    throw new ConsolidationAccountingValidationError([{ code: "invalid-format", path: "reportingCurrencyCode", message: "A three-letter reporting currency code is required." }]);
+  }
+  try {
+    resolveAccountingPolicyReference([snapshot.policy], {
+      entityId: snapshot.parentEntityId,
+      bookId: snapshot.consolidationBookId,
+      accountingBasisId: snapshot.accountingBasisId,
+      kind: snapshot.policy.kind,
+      subjectCode: "consolidation-accounting",
+      asOfDate: snapshot.asOfDate,
+    });
+  } catch {
+    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "policy", message: "The hierarchy policy must be approved, effective and scoped to the root consolidation book/basis." }]);
+  }
   const relationshipIds = new Set<string>();
-  const parents = new Map<string, string>();
   const children = new Map<string, ConsolidationOwnershipRelationship[]>();
   for (const [index, relationship] of snapshot.relationships.entries()) {
     validateRelationship(relationship, snapshot.asOfDate, "relationships[" + index + "]");
@@ -282,7 +302,9 @@ export function resolveConsolidationOwnership(
         relationshipIds: currentRelationshipIds,
         sourceReferences: currentSources,
       }));
-      walk(relationship.subsidiaryEntityId, effective, currentPath, currentRelationshipIds, currentSources, depth + 1);
+      if (relationship.method === "full" || relationship.method === "proportionate") {
+        walk(relationship.subsidiaryEntityId, effective, currentPath, currentRelationshipIds, currentSources, depth + 1);
+      }
     }
   };
   walk(hierarchy.parentEntityId, { numerator: 1n, denominator: 1n }, [hierarchy.parentEntityId], [], [], 0);
@@ -304,10 +326,6 @@ export function recordConsolidationOwnershipChange(
     throw new ConsolidationAccountingValidationError([{ code: "not-found", path: "relationshipId", message: "The relationship being changed does not exist in the prior hierarchy snapshot." }]);
   }
   const replacementId = input.relationshipId + ":v" + (snapshot.version + 1);
-  const closedPrevious = {
-    ...previous,
-    effectiveToExclusive: input.effectiveDate,
-  };
   const nextRelationship: ConsolidationOwnershipRelationship = {
     ...previous,
     id: replacementId,
@@ -320,9 +338,10 @@ export function recordConsolidationOwnershipChange(
     decisionReason: input.decisionReason,
     provenance: input.provenance,
   };
-  const relationships = snapshot.relationships.map((relationship) =>
-    relationship.id === previous.id ? closedPrevious : relationship
-  ).concat(nextRelationship);
+  if (previous.effectiveToExclusive !== undefined && input.effectiveDate >= previous.effectiveToExclusive) {
+    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "effectiveDate", message: "Ownership change must occur before the current relationship's previously declared end date." }]);
+  }
+  const relationships = snapshot.relationships.filter((relationship) => relationship.id !== previous.id).concat(nextRelationship);
   const event: ConsolidationOwnershipChangeEvent = cloneAndFreeze({
     ...input,
     previousOwnershipNumerator: previous.ownershipNumerator,
@@ -346,11 +365,9 @@ export function recordConsolidationOwnershipChange(
 
 /** Calculate NCI from the caller-selected attribution base and exact effective group ownership. */
 export function calculateNonControllingInterest(input: NonControllingInterestInput): NonControllingInterestResult {
-  if (input.attributableAmount.currency.code !== input.hierarchy.policy && false) {
-    throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: "attributableAmount", message: "NCI attribution base is invalid." }]);
-  }
   if (!isValidAccountingDate(input.measurementDate) || input.measurementDate !== input.hierarchy.asOfDate ||
-      !(input.attributableAmount instanceof MajikMoney)) {
+      !(input.attributableAmount instanceof MajikMoney) ||
+      input.attributableAmount.currency.code !== input.hierarchy.reportingCurrencyCode) {
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "measurementDate", message: "NCI calculation must use the exact hierarchy cut-off and a MajikMoney attribution base." }]);
   }
   const ownership = resolveConsolidationOwnership(input.hierarchy).find((entry) => entry.entityId === input.subsidiaryEntityId);
