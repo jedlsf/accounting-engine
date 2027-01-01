@@ -358,6 +358,18 @@ function proposalContext(
   provenance: SubledgerProvenance,
   effects: readonly LeaseJournalEffect[],
 ): LeaseJournalProposal {
+  try {
+    resolveAccountingPolicyReference([lease.policy], {
+      entityId: lease.entityId,
+      bookId: lease.bookId,
+      accountingBasisId: lease.accountingBasisId,
+      kind: "measurement",
+      subjectCode: "lease-accounting",
+      asOfDate: date,
+    });
+  } catch {
+    throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "lease.policy", message: "The approved lease measurement policy must be effective on each journal proposal date." }]);
+  }
   return createJournalProposal({
     id,
     entityId: lease.entityId,
