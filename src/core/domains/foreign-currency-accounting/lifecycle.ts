@@ -150,8 +150,29 @@ export interface ForeignCurrencySettlement {
   readonly settlementDate: AccountingDate;
   /** Balanced, unposted journal proposal. */
   readonly journalProposal: ForeignCurrencyJournalProposal;
+  /** Caller-selected accounts and rounding decisions are retained for replay comparison. */
+  readonly accounts: ForeignCurrencySettlementAccounts;
+  readonly roundingMode: ForeignCurrencyRoundingMode;
+  readonly carryingAllocationRoundingMode: ForeignCurrencyRoundingMode;
   /** Source settlement event. */
   readonly provenance: SubledgerProvenance;
+}
+
+/** Immutable, source-linked remeasurement event applied to an open FX position. */
+export interface ForeignCurrencyRecordedRemeasurement {
+  readonly id: string;
+  readonly idempotencyKey: string;
+  readonly remeasurement: ForeignCurrencyRemeasurement;
+  readonly journalProposal?: ForeignCurrencyJournalProposal;
+  readonly roundingMode: ForeignCurrencyRoundingMode;
+  readonly recognitionClassification: ForeignCurrencyRemeasurement["recognitionClassification"];
+  readonly accounts: {
+    readonly positionAccountId: AccountingIdentifier<"account">;
+    readonly profitOrLossGainAccountId: AccountingIdentifier<"account">;
+    readonly profitOrLossLossAccountId: AccountingIdentifier<"account">;
+    readonly otherComprehensiveIncomeGainAccountId: AccountingIdentifier<"account">;
+    readonly otherComprehensiveIncomeLossAccountId: AccountingIdentifier<"account">;
+  };
 }
 
 /** Immutable roll-forward of one initially recognized foreign-currency item. */
@@ -162,6 +183,10 @@ export interface ForeignCurrencyOpenItemSnapshot {
   readonly outstandingForeignAmount: MajikMoney;
   /** Remaining functional-currency carrying amount after derecognition allocations. */
   readonly outstandingFunctionalCarryingAmount: MajikMoney;
+  /** Date of the latest settlement or remeasurement included in the carrying amount. */
+  readonly lastMeasurementDate: AccountingDate;
+  /** Append-only remeasurement events applied to the remaining open item. */
+  readonly remeasurements: readonly ForeignCurrencyRecordedRemeasurement[];
   /** Append-only settlement events. */
   readonly settlements: readonly ForeignCurrencySettlement[];
   /** Monotonic snapshot version. */
@@ -407,8 +432,99 @@ export function createForeignCurrencyOpenItemSnapshot(
     position: recognition.position,
     outstandingForeignAmount: recognition.position.foreignAmount,
     outstandingFunctionalCarryingAmount: recognition.position.functionalCarryingAmount,
+    lastMeasurementDate: recognition.position.measurementDate,
+    remeasurements: [],
     settlements: [],
     version: 1,
+  });
+}
+
+/** Input for recording a source-backed remeasurement against the remaining open position. */
+export interface ForeignCurrencyOpenItemRemeasurementInput {
+  readonly id: string;
+  readonly idempotencyKey: string;
+  readonly quote: ForeignCurrencyExchangeRateQuote;
+  readonly roundingMode: ForeignCurrencyRoundingMode;
+  readonly recognitionClassification: ForeignCurrencyRemeasurement["recognitionClassification"];
+  readonly asOfDate: AccountingDate;
+  readonly accounts: {
+    readonly positionAccountId: AccountingIdentifier<"account">;
+    readonly profitOrLossGainAccountId: AccountingIdentifier<"account">;
+    readonly profitOrLossLossAccountId: AccountingIdentifier<"account">;
+    readonly otherComprehensiveIncomeGainAccountId: AccountingIdentifier<"account">;
+    readonly otherComprehensiveIncomeLossAccountId: AccountingIdentifier<"account">;
+  };
+  readonly provenance: SubledgerProvenance;
+}
+
+/** Apply an idempotent carrying-value remeasurement before the next settlement. */
+export function recordForeignCurrencyRemeasurement(
+  snapshot: ForeignCurrencyOpenItemSnapshot,
+  input: ForeignCurrencyOpenItemRemeasurementInput,
+): ForeignCurrencyOpenItemSnapshot {
+  if (!snapshot || !Number.isSafeInteger(snapshot.version) || snapshot.version < 1 ||
+      !input.id || input.id.length > 256 || !input.idempotencyKey || input.idempotencyKey.length > 256) {
+    throw new ForeignCurrencyAccountingValidationError([{ code: "invalid-value", path: "snapshot", message: "A versioned open item and bounded remeasurement identifiers are required." }]);
+  }
+  const replay = snapshot.remeasurements.find((item) => item.idempotencyKey === input.idempotencyKey);
+  if (replay) {
+    const sameAccounts = replay.accounts.positionAccountId === input.accounts.positionAccountId &&
+      replay.accounts.profitOrLossGainAccountId === input.accounts.profitOrLossGainAccountId &&
+      replay.accounts.profitOrLossLossAccountId === input.accounts.profitOrLossLossAccountId &&
+      replay.accounts.otherComprehensiveIncomeGainAccountId === input.accounts.otherComprehensiveIncomeGainAccountId &&
+      replay.accounts.otherComprehensiveIncomeLossAccountId === input.accounts.otherComprehensiveIncomeLossAccountId;
+    if (replay.id === input.id && replay.remeasurement.asOfDate === input.asOfDate &&
+        replay.remeasurement.quote.id === input.quote.id &&
+        replay.roundingMode === input.roundingMode &&
+        replay.recognitionClassification === input.recognitionClassification &&
+        replay.remeasurement.provenance.eventId === input.provenance.eventId &&
+        sameAccounts) return snapshot;
+    throw new ForeignCurrencyAccountingValidationError([{ code: "duplicate", path: "idempotencyKey", message: "An FX remeasurement key was reused with different event content." }]);
+  }
+  if (snapshot.remeasurements.some((event) => event.id === input.id) ||
+      snapshot.settlements.some((event) => event.id === input.id || event.provenance.eventId === input.provenance.eventId) ||
+      snapshot.remeasurements.some((event) => event.remeasurement.provenance.eventId === input.provenance.eventId)) {
+    throw new ForeignCurrencyAccountingValidationError([{ code: "duplicate", path: "id", message: "Remeasurement IDs and source event IDs must be unique within the open item." }]);
+  }
+  if (snapshot.outstandingForeignAmount.toMinorBigInt() <= 0n ||
+      !isAccountingDate(input.asOfDate) || input.asOfDate <= snapshot.lastMeasurementDate) {
+    throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "asOfDate", message: "Remeasurement requires a positive open foreign balance and a later valid accounting date." }]);
+  }
+  const position = createForeignCurrencyPosition({
+    id: snapshot.position.id,
+    entityId: snapshot.position.entityId,
+    bookId: snapshot.position.bookId,
+    accountingBasisId: snapshot.position.accountingBasisId,
+    foreignAmount: snapshot.outstandingForeignAmount,
+    functionalCarryingAmount: snapshot.outstandingFunctionalCarryingAmount,
+    measurementDate: snapshot.lastMeasurementDate,
+    itemSide: snapshot.position.itemSide,
+    sourceReference: snapshot.position.sourceReference,
+  });
+  const result = calculateForeignCurrencyRemeasurementProposal({
+    position,
+    quote: input.quote,
+    roundingMode: input.roundingMode,
+    recognitionClassification: input.recognitionClassification,
+    asOfDate: input.asOfDate,
+    accounts: input.accounts,
+    provenance: input.provenance,
+  });
+  const event: ForeignCurrencyRecordedRemeasurement = cloneAndFreeze({
+    id: input.id,
+    idempotencyKey: input.idempotencyKey,
+    remeasurement: result.remeasurement,
+    ...(result.journalProposal === undefined ? {} : { journalProposal: result.journalProposal }),
+    roundingMode: input.roundingMode,
+    recognitionClassification: input.recognitionClassification,
+    accounts: input.accounts,
+  });
+  return cloneAndFreeze({
+    ...snapshot,
+    outstandingFunctionalCarryingAmount: result.remeasurement.newTranslatedAmount,
+    lastMeasurementDate: input.asOfDate,
+    remeasurements: [...snapshot.remeasurements, event],
+    version: snapshot.version + 1,
   });
 }
 
@@ -425,10 +541,18 @@ export function recordForeignCurrencySettlement(
   }
   const existing = snapshot.settlements.find((item) => item.idempotencyKey === input.idempotencyKey);
   if (existing) {
+    const sameAccounts =
+      existing.accounts.positionAccountId === input.accounts.positionAccountId &&
+      existing.accounts.cashAccountId === input.accounts.cashAccountId &&
+      existing.accounts.exchangeGainAccountId === input.accounts.exchangeGainAccountId &&
+      existing.accounts.exchangeLossAccountId === input.accounts.exchangeLossAccountId;
     if (existing.id === input.id && existing.foreignAmount.currency.code === input.foreignAmount.currency.code &&
         existing.foreignAmount.toMinorBigInt() === input.foreignAmount.toMinorBigInt() &&
         existing.settlementDate === input.settlementDate &&
         existing.quote.id === input.quote.id &&
+        existing.roundingMode === input.roundingMode &&
+        existing.carryingAllocationRoundingMode === input.carryingAllocationRoundingMode &&
+        sameAccounts &&
         existing.provenance.eventId === input.provenance.eventId) return snapshot;
     throw new ForeignCurrencyAccountingValidationError([{ code: "duplicate", path: "idempotencyKey", message: "An FX settlement idempotency key was reused with different event content." }]);
   }
@@ -440,7 +564,7 @@ export function recordForeignCurrencySettlement(
       input.foreignAmount.toMinorBigInt() > snapshot.outstandingForeignAmount.toMinorBigInt()) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "out-of-range", path: "foreignAmount", message: "Settlement must be a positive amount in the item's currency and cannot exceed the outstanding foreign balance." }]);
   }
-  if (input.settlementDate < snapshot.position.measurementDate ||
+  if (input.settlementDate < snapshot.lastMeasurementDate ||
       input.quote.kind !== "spot" ||
       input.quote.sourceCurrencyCode !== snapshot.position.foreignAmount.currency.code ||
       input.quote.targetCurrencyCode !== snapshot.position.functionalCarryingAmount.currency.code) {
@@ -504,6 +628,9 @@ export function recordForeignCurrencySettlement(
     quote: input.quote,
     settlementDate: input.settlementDate,
     journalProposal,
+    accounts: input.accounts,
+    roundingMode: input.roundingMode,
+    carryingAllocationRoundingMode: input.carryingAllocationRoundingMode,
     provenance: input.provenance,
   });
   const remainingForeign = outstandingForeign - settledForeign;
@@ -512,6 +639,7 @@ export function recordForeignCurrencySettlement(
     ...snapshot,
     outstandingForeignAmount: MajikMoney.fromMinor(remainingForeign.toString(), snapshot.position.foreignAmount.currency.code),
     outstandingFunctionalCarryingAmount: MajikMoney.fromMinor(remainingCarrying.toString(), currencyCode),
+    lastMeasurementDate: input.settlementDate,
     settlements: [...snapshot.settlements, settlement],
     version: snapshot.version + 1,
   });
