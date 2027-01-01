@@ -449,11 +449,18 @@ export function recordFundRestrictionRelease(
       if (approvalIds.has(approval.id)) addIssue(issues, "duplicate", "approvals[" + index + "].id", "Approval identifiers must be unique.");
       approvalIds.add(approval.id);
       if (!isValidAccountingInstant(approval.approvedAt)) addIssue(issues, "invalid-format", "approvals[" + index + "].approvedAt", "Approval timestamp must include a valid timezone.");
-      if (!isNonEmptyString(approval.approvedBy?.id, 128)) addIssue(issues, "required", "approvals[" + index + "].approvedBy.id", "Approver identity is required.");
-      if (!["user", "system", "service", "integration"].includes(approval.approvedBy?.kind)) addIssue(issues, "unsupported-value", "approvals[" + index + "].approvedBy.kind", "Approver kind is unsupported.");
-      if (approverIds.has(approval.approvedBy?.id)) addIssue(issues, "duplicate", "approvals[" + index + "].approvedBy.id", "Each approval must have a distinct approver.");
-      approverIds.add(approval.approvedBy?.id ?? "");
-      if (approval.approvedBy?.id === input.provenance?.capturedBy?.id) {
+      const approver = approval.approvedBy;
+      if (approver === null || typeof approver !== "object") {
+        addIssue(issues, "required", "approvals[" + index + "].approvedBy", "Approver identity and actor kind are required.");
+        if (!isNonEmptyString(approval.reason, 2_000)) addIssue(issues, "required", "approvals[" + index + "].reason", "Approval reason is required.");
+        provenanceIssues(approval.provenance, "approvals[" + index + "].provenance", issues);
+        continue;
+      }
+      if (!isNonEmptyString(approver.id, 128)) addIssue(issues, "required", "approvals[" + index + "].approvedBy.id", "Approver identity is required.");
+      if (!["user", "system", "service", "integration"].includes(approver.kind)) addIssue(issues, "unsupported-value", "approvals[" + index + "].approvedBy.kind", "Approver kind is unsupported.");
+      if (approverIds.has(approver.id)) addIssue(issues, "duplicate", "approvals[" + index + "].approvedBy.id", "Each approval must have a distinct approver.");
+      approverIds.add(approver.id);
+      if (approver.id === input.provenance?.capturedBy?.id) {
         addIssue(issues, "inconsistent", "approvals[" + index + "].approvedBy", "Release requester cannot approve their own release.");
       }
       if (!isNonEmptyString(approval.reason, 2_000)) addIssue(issues, "required", "approvals[" + index + "].reason", "Approval reason is required.");
