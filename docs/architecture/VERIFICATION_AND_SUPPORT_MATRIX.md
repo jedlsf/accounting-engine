@@ -1,10 +1,10 @@
 # Verification and Support Matrix
 
-> **Status as of 2 January 2027:** The verification protocol and harnesses are implemented. The Wave M merge commit has a successful CodeQL run, but no final-main `npm run check`, full runtime matrix or complete real-provider execution record has been established in this documentation. No runtime/version combination is marked verified until the maintainer records an actual passing run against the identified commit. A version appearing in the expected matrix is not evidence that it has passed.
+> **Current baseline: 2 January 2027 — `main` commit `662fb03c041a7f78d930ee251dc259d032f7d28c19977203827511a69a8ee42f`.** The Accounting Engine client implementation and service namespaces are merged. The commit has a successful CodeQL run, but no final-commit Node.js typecheck, test, build, or packed-package verification is recorded. No Node.js version, real database, or browser combination is marked verified unless a run is recorded below with its exact commit and environment.
 
 ## Verification policy
 
-Verification remains maintainer-run. Waves K–M are merged, so all final-main verification must target the current `main` commit rather than historical feature-branch commits. It does not introduce or modify GitHub Actions build/test workflows. The existing CodeQL workflow and Dependabot configuration remain unchanged.
+Verification remains maintainer-run. Phases K–M are merged, so all final-main verification must target the current `main` commit rather than historical feature-branch commits. It does not introduce or modify GitHub Actions build/test workflows. The existing CodeQL workflow and Dependabot configuration remain unchanged.
 
 Record the commit SHA tested, command, runtime/service/browser version, whether the test group executed or skipped, result, and any environment-specific limitations. Do not mark a skipped or partially configured suite as passed.
 
@@ -71,7 +71,7 @@ The required guard must fail when `pg`, the primary URL, or the separate restore
 
 `fake-indexeddb` is fast unit-test infrastructure; it is not real-browser/worker evidence.
 
-Wave J adds a dependency-free Node.js runner (`npm run test:browser`) that builds the package, serves the built IndexedDB modules, and launches an installed Chrome/Chromium executable with a disposable profile. Set `CHROME_BIN` when automatic browser discovery does not find it. The browser fixture exercises the public IndexedDB adapter lifecycle, real accounting journal workflow snapshots, concurrent same-batch posting and replay across independent adapters, changed-idempotency conflict, General Ledger projection and stale-cursor invalidation, exact MajikMoney snapshot serialization, namespace backup/restore, blocked/version-change upgrades, and a dedicated module worker. Record:
+Phase J adds a dependency-free Node.js runner (`npm run test:browser`) that builds the package, serves the built IndexedDB modules, and launches an installed Chrome/Chromium executable with a disposable profile. Set `CHROME_BIN` when automatic browser discovery does not find it. The browser fixture exercises the public IndexedDB adapter lifecycle, real accounting journal workflow snapshots, concurrent same-batch posting and replay across independent adapters, changed-idempotency conflict, General Ledger projection and stale-cursor invalidation, exact MajikMoney snapshot serialization, namespace backup/restore, blocked/version-change upgrades, and a dedicated module worker. Record:
 
 - Chromium version and Node.js/npm versions.
 - Operating system and browser launch mode.

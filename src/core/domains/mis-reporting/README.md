@@ -6,7 +6,7 @@
 
 MIS Reporting composes one complete, revision-pinned Accounting Actuals snapshot with caller-supplied operational KPI, budget, commitment, forecast, and scenario series. It preserves their different source categories and report period without recalculating or reclassifying values.
 
-Import from the package root or `@thezelijah/accounting-engine/mis-reporting`.
+Import from the package root or `@thezelijah/accounting-engine/domains`. Individual domain package subpaths are not exported.
 
 ## Public API
 

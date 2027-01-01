@@ -1,6 +1,6 @@
 # Accounting Engine → Budget Engine Integration Boundary
 
-> **Status:** The public `accounting-actuals` read contract and Wave M versioned JSON-safe consumer envelope are implemented. Budget-side mapping/import, durable-provider conformance and application-composition evidence remain downstream work.
+> **Status:** The public `accounting-actuals` read contract and Phase M versioned JSON-safe consumer envelope are implemented. Budget-side mapping/import, durable-provider conformance and application-composition evidence remain downstream work.
 
 ## Dependency direction
 
@@ -67,9 +67,9 @@ Conceptual flow:
 
 The arrows describe data consumption, not a runtime callback from Accounting Engine into Budget Engine.
 
-## Outbound actuals contract (Wave M)
+## Outbound actuals contract (Phase M)
 
-The data flow is Accounting Engine actuals **outward** to Budget Engine; the package dependency remains Budget Engine importing Accounting Engine. Wave M adds `createAccountingActualsConsumerEnvelope(snapshot)`, a versioned JSON-safe export envelope for a complete, reconciled, unfiltered snapshot. MajikMoney values become exact minor-unit strings; the envelope retains entity/book/basis/period/as-of/stage, chart version, functional currency, Trial Balance rows, posting identifiers, reversals, dimensions, batch references, source fingerprints, and source/projection revisions.
+The data flow is Accounting Engine actuals **outward** to Budget Engine; the package dependency remains Budget Engine importing Accounting Engine. Phase M adds `createAccountingActualsConsumerEnvelope(snapshot)`, a versioned JSON-safe export envelope for a complete, reconciled, unfiltered snapshot. MajikMoney values become exact minor-unit strings; the envelope retains entity/book/basis/period/as-of/stage, chart version, functional currency, Trial Balance rows, posting identifiers, reversals, dimensions, batch references, source fingerprints, and source/projection revisions.
 
 This is an export contract, not a Budget Engine integration runtime. The Accounting Engine does not import the Budget Engine package, accept its types/callbacks, map accounts to budget categories, persist budget imports, or calculate commitments, forecasts or budget variances. A versioned account/dimension mapping, replay/idempotency logic and budget-side import adapter belong in Budget Engine or an application bridge that depends on both packages.
 
@@ -91,4 +91,4 @@ This is an export contract, not a Budget Engine integration runtime. The Account
 - Partial, filtered or inconsistent data is explicitly identified or rejected.
 - No Budget Engine package or type appears in Accounting Engine runtime dependencies, imports, public APIs or tests.
 
-The current reader enforces completeness by reading all journal and ledger pages under stable revisions, rebuilding the expected General Ledger from posted journal snapshots, and comparing every persisted source line before returning the snapshot. The Wave M envelope converts that verified snapshot into a stable JSON-safe payload; it retains a source-history fingerprint as provenance, not as a cryptographic digest. See [Accounting Actuals Consumer Contract](../integrations/ACCOUNTING_ACTUALS_CONSUMER_CONTRACT.md) for scope, mapping, failure behavior and downstream acceptance tests. The consumer-side adapter remains downstream-owned; this package does not implement a Budget Engine bridge.
+The current reader enforces completeness by reading all journal and ledger pages under stable revisions, rebuilding the expected General Ledger from posted journal snapshots, and comparing every persisted source line before returning the snapshot. The Phase M envelope converts that verified snapshot into a stable JSON-safe payload; it retains a source-history fingerprint as provenance, not as a cryptographic digest. See [Accounting Actuals Consumer Contract](../integrations/ACCOUNTING_ACTUALS_CONSUMER_CONTRACT.md) for scope, mapping, failure behavior and downstream acceptance tests. The consumer-side adapter remains downstream-owned; this package does not implement a Budget Engine bridge.

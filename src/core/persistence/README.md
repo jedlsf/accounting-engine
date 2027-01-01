@@ -1,19 +1,19 @@
 # Persistence Adapter
 
-> Status: Provider-neutral repositories and the default in-memory adapter are implemented. Opt-in SQLite, IndexedDB, and PostgreSQL AccountingPersistenceAdapters implement Journal, General Ledger, Period, and Wave E/F snapshot persistence and checksummed namespace-scoped logical backup/atomic restore. Complete independent-connection, recovery, and provider-conformance evidence remains outstanding.
+> Status: Provider-neutral repositories and the default in-memory adapter are implemented. Opt-in SQLite, IndexedDB, and PostgreSQL AccountingPersistenceAdapters implement Journal, General Ledger, Period, and Phase E/F snapshot persistence and checksummed namespace-scoped logical backup/atomic restore. Complete independent-connection, recovery, and provider-conformance evidence remains outstanding.
 > Package subpath: `@thezelijah/accounting-engine/persistence`
 
 ## Purpose and ownership
 
 Persistence defines provider-neutral storage ports for Accounting Engine records and read models. First-party provider adapters are maintained in this repository/package as opt-in subpaths; no separate official first-party adapter packages are intended by default. Consumer-owned custom adapters remain supported. The package does not bundle a mandatory database client. First-party SQLite and IndexedDB implementations use their runtime-native database APIs; PostgreSQL accepts an application-injected pool and keeps the `pg` client optional.
 
-The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable database. First-party SQLite, IndexedDB, and PostgreSQL adapters are available through opt-in provider subpaths. Each implements the required Journal, General Ledger, and Period repositories plus Wave E/F snapshot repositories, with namespace-scoped logical backup and checksum-verified atomic restore. None is certified by the complete durable-provider conformance suite.
+The package includes a default in-memory adapter. It is intentionally process-local and instance-scoped; it is not a durable database. First-party SQLite, IndexedDB, and PostgreSQL adapters are available through opt-in provider subpaths. Each implements the required Journal, General Ledger, and Period repositories plus Phase E/F snapshot repositories, with namespace-scoped logical backup and checksum-verified atomic restore. None is certified by the complete durable-provider conformance suite.
 
 ## Current coverage and expansion target
 
-The public `AccountingPersistenceAdapter` requires `journals`, `generalLedger`, and `periods`, and may optionally provide `reporting` and `jurisdictionPacks` adapters. `createAccountingStore` always exposes `store.reporting` and `store.jurisdictionPacks`; when a custom composite adapter omits either optional property, the store creates an isolated process-local in-memory fallback. Those fallbacks are not backed by the custom provider and are not durable. Custom providers that need durable Wave E/Wave F retention must implement the relevant optional repositories.
+The public `AccountingPersistenceAdapter` requires `journals`, `generalLedger`, and `periods`, and may optionally provide `reporting` and `jurisdictionPacks` adapters. `createAccountingStore` always exposes `store.reporting` and `store.jurisdictionPacks`; when a custom composite adapter omits either optional property, the store creates an isolated process-local in-memory fallback. Those fallbacks are not backed by the custom provider and are not durable. Custom providers that need durable Phase E/Phase F retention must implement the relevant optional repositories.
 
-The Wave E reporting repositories cover immutable versions of reconciliation runs, disclosure assemblies, disclosure coverage assessments, audit evidence registers, MIS reports, and report-artifact manifests. The Wave F `jurisdictionPacks` adapter adds separate repositories for jurisdiction-registry snapshots, pack manifests, authority-source registries, applicability rule sets/assessments, and conformance suites/assessments. The default repositories use the same exact ID/version, immutable create-only, sequential append, identical replay and conflict-rejection semantics. Both adapters are isolated in-memory fallbacks, not durable database implementations.
+The Phase E reporting repositories cover immutable versions of reconciliation runs, disclosure assemblies, disclosure coverage assessments, audit evidence registers, MIS reports, and report-artifact manifests. The Phase F `jurisdictionPacks` adapter adds separate repositories for jurisdiction-registry snapshots, pack manifests, authority-source registries, applicability rule sets/assessments, and conformance suites/assessments. The default repositories use the same exact ID/version, immutable create-only, sequential append, identical replay and conflict-rejection semantics. Both adapters are isolated in-memory fallbacks, not durable database implementations.
 
 ## Public surface
 
@@ -48,7 +48,7 @@ const store = createAccountingStore({
 });
 ```
 
-The custom object implements `AccountingPersistenceAdapter`, which requires `journals`, `generalLedger`, and `periods`. It may implement `reporting` for Wave E and `jurisdictionPacks` for Wave F. If either is omitted, `createAccountingStore` creates a process-local in-memory fallback for that store; those records are not durable in the custom database. The public interfaces return Promises.
+The custom object implements `AccountingPersistenceAdapter`, which requires `journals`, `generalLedger`, and `periods`. It may implement `reporting` for Phase E and `jurisdictionPacks` for Phase F. If either is omitted, `createAccountingStore` creates a process-local in-memory fallback for that store; those records are not durable in the custom database. The public interfaces return Promises.
 
 Class-based providers may extend `AbstractAccountingPersistenceAdapter` and provide the required repositories plus optional `reporting` and `jurisdictionPacks` implementations. The base class adds no persistence behavior or transaction guarantees.
 
@@ -56,7 +56,7 @@ First-party provider adapters belong in this repository/package and should be ex
 
 ## Provider adapter conformance
 
-The core's repository tests exercise the in-memory implementation only. The shared test contract in `tests/conformance/persistence-provider-conformance.ts` is registered in `tests/unit/persistence-provider-conformance.test.ts` against separate provider instances sharing one backing store. It runs against IndexedDB through `fake-indexeddb`, SQLite when Node's `node:sqlite` is available, and PostgreSQL when `ACCOUNTING_ENGINE_POSTGRES_URL` and an application-installed `pg` client are supplied. It verifies initialization/migration and health lifecycle, capability defaults, cross-connection idempotent posting, exact MajikMoney values, changed-request conflict, stale cursors, source-history-guarded ledger rebuilds, atomic reversal and original-journal status updates, exact reversal ledger rows, Wave E snapshot replay/conflict/versioning, and period-close policy enforcement.
+The core's repository tests exercise the in-memory implementation only. The shared test contract in `tests/conformance/persistence-provider-conformance.ts` is registered in `tests/unit/persistence-provider-conformance.test.ts` against separate provider instances sharing one backing store. It runs against IndexedDB through `fake-indexeddb`, SQLite when Node's `node:sqlite` is available, and PostgreSQL when `ACCOUNTING_ENGINE_POSTGRES_URL` and an application-installed `pg` client are supplied. It verifies initialization/migration and health lifecycle, capability defaults, cross-connection idempotent posting, exact MajikMoney values, changed-request conflict, stale cursors, source-history-guarded ledger rebuilds, atomic reversal and original-journal status updates, exact reversal ledger rows, Phase E snapshot replay/conflict/versioning, and period-close policy enforcement.
 
 Provider-specific recovery tests inject a mid-restore failure into IndexedDB and PostgreSQL; SQLite has an existing trigger-based restore rollback test. The current test set also exercises controlled interrupted-migration rollback and retry for SQLite and PostgreSQL, including reopening the database/pool before applying the corrected migration plan. These tests establish rollback/retry for the tested path, not full crash/restart or failover recovery. `fake-indexeddb` is not real-browser/worker evidence, and an environment-gated PostgreSQL suite that is skipped is not passing evidence.
 
@@ -68,7 +68,7 @@ Every durable provider implementation—whether first-party and shipped as an op
 - Bounded cursor pagination with stable filter/revision checks.
 - Idempotent General Ledger projection, conflict detection, and revision-guarded rebuild/recovery.
 - Schema migration behavior and recovery after interrupted operations.
-- Reporting snapshot version sequencing, exact replay, conflicting replay, process restart retention, and concurrent create behavior for every durable Wave E and Wave F repository.
+- Reporting snapshot version sequencing, exact replay, conflicting replay, process restart retention, and concurrent create behavior for every durable Phase E and Phase F repository.
 
 Passing the in-memory tests, implementing the TypeScript interfaces, or advertising support for a database does not prove a provider's durability or production readiness. Provider implementations own database-specific transaction, uniqueness, locking, schema migration, credentials, authentication, and authorization behavior.
 
@@ -134,7 +134,7 @@ A user-facing `set`, generic `put`, or `delete` method would imply that a posted
 - Ledger projection append is unique by ledger book + source journal posting batch.
 - Whole-book rebuild uses journal-history and General Ledger revisions to reject stale work.
 
-The in-memory adapter checks period state and referenced authorizations/checklists before its first journal/reversal map mutation; no await occurs inside that mutation boundary. The Wave E and Wave F in-memory snapshot repositories enforce sequential versions, immutable detached snapshots, identical replay, and conflicting-version rejection within one process. They lose all data when the process/store is discarded. Custom durable adapters must provide equivalent transactionality, uniqueness, concurrency protection, replay/conflict handling, isolation, migration, backup, and recovery. Merely implementing the TypeScript interface does not demonstrate those database-level guarantees.
+The in-memory adapter checks period state and referenced authorizations/checklists before its first journal/reversal map mutation; no await occurs inside that mutation boundary. The Phase E and Phase F in-memory snapshot repositories enforce sequential versions, immutable detached snapshots, identical replay, and conflicting-version rejection within one process. They lose all data when the process/store is discarded. Custom durable adapters must provide equivalent transactionality, uniqueness, concurrency protection, replay/conflict handling, isolation, migration, backup, and recovery. Merely implementing the TypeScript interface does not demonstrate those database-level guarantees.
 
 ## In-memory lifecycle
 
@@ -167,11 +167,11 @@ Use it for tests, examples, prototypes, and ephemeral workflows. Use a durable c
 - [Accounting Foundations](../accounting-foundations/README.md) supplies entity/book/immutable period context.
 - [Accounting Periods and Close](../accounting-periods-and-close/README.md) owns period-control state and close workflows.
 
-## SQLite provider (Wave H)
+## SQLite provider (Phase H)
 
 The opt-in `@thezelijah/accounting-engine/persistence/sqlite` subpath exports:
 
-- `SQLiteAdapter extends BaseAdapter`, composing the Journal, General Ledger, and Period repositories with the shared Wave E/F snapshot driver.
+- `SQLiteAdapter extends BaseAdapter`, composing the Journal, General Ledger, and Period repositories with the shared Phase E/F snapshot driver.
 - `SQLiteJournalRepository`, including atomic posting/reversal commits, idempotency, period-policy enforcement, and revision-bound queries.
 - `SQLiteGeneralLedgerRepository`, including idempotent projection append, indexed account/date/period/dimension queries, and revision-guarded rebuilds.
 - `SQLiteAccountingPeriodRepository`, including versioned controls, close checklists, adjustment authorizations, and recurring schedules.
@@ -180,11 +180,11 @@ The opt-in `@thezelijah/accounting-engine/persistence/sqlite` subpath exports:
 
 The generic `/persistence` entrypoint does not import the Node SQLite module. File-backed durability and cross-process locking are declared explicitly in `SQLiteAdapterOptions`; their values must reflect the actual database location and transaction implementation. Logical namespace backup and validated restore are available through `BaseAdapter.createBackup()` and `restoreBackup()`. Full provider-conformance evidence remains open, so do not treat this implementation as production-readiness certification. See [SQLite provider](providers/sqlite/README.md).
 
-## IndexedDB provider (Wave H)
+## IndexedDB provider (Phase H)
 
 The opt-in `@thezelijah/accounting-engine/persistence/indexeddb` subpath exports:
 
-- `IndexedDBAdapter extends BaseAdapter`, composing Journal, General Ledger, Period, and shared Wave E/F snapshot repositories.
+- `IndexedDBAdapter extends BaseAdapter`, composing Journal, General Ledger, Period, and shared Phase E/F snapshot repositories.
 - `openIndexedDBDatabase` / `closeIndexedDBDatabase`, with ordered schema creation, checksummed migration metadata, blocked-upgrade callback, and version-change connection handling.
 - Native readwrite transaction boundaries for journal posting/reversal and period-policy checks, ledger append/rebuild, immutable period workflows, and snapshot writes.
 - Bounded, deterministic Journal and General Ledger queries with revision/filter-bound cursors.
@@ -195,11 +195,11 @@ IndexedDB's database and schema are created with `openIndexedDBDatabase(name)`; 
 
 
 
-## PostgreSQL provider (Wave H)
+## PostgreSQL provider (Phase H)
 
 The opt-in `@thezelijah/accounting-engine/persistence/postgresql` subpath exports:
 
-- `PostgreSQLAdapter extends BaseAdapter`, composing Journal, General Ledger, Period, and shared Wave E/F snapshot repositories.
+- `PostgreSQLAdapter extends BaseAdapter`, composing Journal, General Ledger, Period, and shared Phase E/F snapshot repositories.
 - `PostgreSQLDatabase`, `PostgreSQLPool`, `PostgreSQLClient`, and transaction contracts for an application-injected pool; the `pg` package is an optional peer, not a bundled runtime dependency.
 - Serializable accounting write transactions, repeatable-read read-only snapshots, transaction-scoped connection pinning, bounded retries for serialization/deadlock/unique-key races, and advisory-locked schema migrations.
 - Ordered checksummed v1/v2 migrations, exact MajikMoney minor-unit serialization, bounded deterministic queries, revision-bound cursors, and namespace-scoped logical backup/atomic restore.
@@ -219,11 +219,11 @@ The package root and generic `/persistence` entrypoint do not import PostgreSQL 
 Use Persistence when constructing an Accounting Store, injecting a database provider, implementing a storage adapter, or reasoning about storage concurrency, idempotency, cursor pagination, and rebuild operations. Do not put database client code inside General Ledger or Trial Balance. Keep first-party provider implementations under `src/core/persistence/providers/`, isolate optional client integrations behind their own opt-in subpaths, and implement the stable persistence contracts.
 
 
-## Wave G — extensible provider adapter framework
+## Phase G — extensible provider adapter framework
 
 `BaseAdapter` is the primary extension point for new providers. It standardizes a safe adapter descriptor, protected provider configuration, declared capability metadata, lifecycle hooks, health checks, schema-migration hooks, and backup/restore hooks. It does not replace the accounting-specific Journal, General Ledger, and Period repository contracts.
 
-A provider subclass supplies those repositories and may supply a `PersistenceSnapshotStorageDriver`. The driver exposes atomic transactions with `read`, `readLatest`, and `insert` primitives. `BaseSnapshotRepository` uses the driver to implement shared Wave E reporting and Wave F jurisdiction/pack immutable snapshot repositories, including sequential versions, exact replay, conflict detection, cloning, and freezing.
+A provider subclass supplies those repositories and may supply a `PersistenceSnapshotStorageDriver`. The driver exposes atomic transactions with `read`, `readLatest`, and `insert` primitives. `BaseSnapshotRepository` uses the driver to implement shared Phase E reporting and Phase F jurisdiction/pack immutable snapshot repositories, including sequential versions, exact replay, conflict detection, cloning, and freezing.
 
 Example provider shape (repository factory functions are supplied by the provider implementation):
 

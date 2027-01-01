@@ -8,7 +8,7 @@ import type {
   PackConformanceAssessment,
   PackConformanceAssessmentInput,
   PackConformanceSuite,
-} from "./wave-f-types.js";
+} from "./framework-governance-types.js";
 
 /** Bounds for fixture suites and observed conformance evidence. */
 export const PACK_CONFORMANCE_LIMITS = Object.freeze({

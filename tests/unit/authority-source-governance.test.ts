@@ -11,13 +11,13 @@ import {
   PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS,
 } from "../../src/index.js";
 import { ACCOUNTING_FRAMEWORK_PROFILE_CATALOG } from "../../src/core/domains/framework-support/catalog.js";
-import type { AuthoritySourceRecord, AuthoritySourceRegistry } from "../../src/core/domains/jurisdiction-and-packs/wave-f-types.js";
+import type { AuthoritySourceRecord, AuthoritySourceRegistry } from "../../src/core/domains/jurisdiction-and-packs/framework-governance-types.js";
 
 const actor = { id: "source-reviewer", kind: "user" as const };
 const date = (value: string) => parseAccountingDate(value);
 const instant = (value: string) => parseAccountingInstant(value);
 const reference = (identifier: string) => ({
-  system: "wave-l-test",
+  system: "authority-source-test",
   type: "source-evidence",
   identifier,
   version: "1",
@@ -33,7 +33,7 @@ function audit(identifier: string, createdAt = "2026-12-31T10:00:00+08:00") {
 
 function sourceRecord(): AuthoritySourceRecord {
   return {
-    id: createAccountingIdentifier("authority-source-record", "authority-source:wave-l:test"),
+    id: createAccountingIdentifier("authority-source-record", "authority-source:authority-source:test"),
     version: 1,
     authorityCode: "TEST",
     authorityName: "Test Authority",
@@ -59,7 +59,7 @@ function sourceRecord(): AuthoritySourceRecord {
 
 function registry(): AuthoritySourceRegistry {
   return createAuthoritySourceRegistry({
-    id: createAccountingIdentifier("authority-source-registry", "authority-registry:wave-l:test"),
+    id: createAccountingIdentifier("authority-source-registry", "authority-registry:authority-source:test"),
     version: 1,
     reviewedAt: date("2026-12-31"),
     records: [sourceRecord()],
@@ -67,14 +67,14 @@ function registry(): AuthoritySourceRegistry {
   });
 }
 
-describe("Wave L authority-source governance", () => {
+describe("Authority-source governance", () => {
   it("appends a professionally reviewed version without mutating the prior source record", () => {
     const original = registry();
     const subject = original.records[0];
     if (subject === undefined) throw new Error("Test source record is missing.");
 
     const result = createAuthoritySourceReview({
-      id: createAccountingIdentifier("authority-source-review", "authority-review:wave-l:test"),
+      id: createAccountingIdentifier("authority-source-review", "authority-review:authority-source:test"),
       version: 1,
       subject: { id: subject.id, version: subject.version },
       disposition: "confirmed-current",
@@ -102,7 +102,7 @@ describe("Wave L authority-source governance", () => {
     if (subject === undefined) throw new Error("Test source record is missing.");
 
     expect(() => createAuthoritySourceReview({
-      id: createAccountingIdentifier("authority-source-review", "authority-review:wave-l:unqualified"),
+      id: createAccountingIdentifier("authority-source-review", "authority-review:authority-source:unqualified"),
       version: 1,
       subject: { id: subject.id, version: subject.version },
       disposition: "confirmed-current",

@@ -1,6 +1,6 @@
 # Accounting Periods and Close
 
-> Status: Phase 4 implementation merged in PR #5; package verification evidence pending. See the [implementation roadmap](../../../docs/architecture/IMPLEMENTATION_ROADMAP.md) and the [Phase 4 design](../../../docs/superpowers/specs/2026-12-30-accounting-periods-adjustments-close-design.md).
+> Status: Period controls, adjustment approvals, close checklists, and recurring schedule foundations are implemented. Final-main and provider verification are tracked in the [Verification and Support Matrix](../../../../docs/architecture/VERIFICATION_AND_SUPPORT_MATRIX.md).
 
 ## Ownership
 
@@ -39,7 +39,7 @@ The provider-neutral `AccountingPeriodRepository` stores immutable versioned con
 
 ## Public API
 
-Import from `@thezelijah/accounting-engine/accounting-periods-and-close` or the package root. Main contracts include `AccountingPeriodControl`, `PeriodAdjustmentAuthorization`, `PeriodCloseChecklist`, `RecurringJournalSchedule`, lifecycle/approval functions, recurrence generation, and `assertJournalPostingAllowed`.
+Import from the package root or `@thezelijah/accounting-engine/domains`. Individual domain package subpaths are not exported. Main contracts include `AccountingPeriodControl`, `PeriodAdjustmentAuthorization`, `PeriodCloseChecklist`, `RecurringJournalSchedule`, lifecycle/approval functions, recurrence generation, and `assertJournalPostingAllowed`.
 
 ## Limits and non-goals
 

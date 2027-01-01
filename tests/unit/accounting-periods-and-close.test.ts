@@ -19,18 +19,18 @@ import {
   softCloseAccountingPeriod,
   submitPeriodCloseChecklist,
 } from "../../src/index.js";
-import { phase3Audit, phase3CreateApproved, phase3Fixture } from "./phase3-fixtures.js";
+import { createAccountingTestAuditMetadata, createApprovedAccountingTestJournal, createAccountingTestContext } from "./accounting-test-fixtures.js";
 
 const actor = { id: "close-accountant", kind: "user" as const };
 const commandTime = parseAccountingInstant("2026-12-30T12:00:00+08:00");
 
 describe("Accounting periods, adjustments, and close", () => {
   it("uses immutable period control transitions and requires a checklist for hard close", () => {
-    const { context } = phase3Fixture();
+    const { context } = createAccountingTestContext();
     const control = createAccountingPeriodControl({
       id: createAccountingIdentifier("period-control", "period-control:2026-12"),
       period: context.accountingPeriod,
-      audit: phase3Audit("period-control"),
+      audit: createAccountingTestAuditMetadata("period-control"),
     });
     const softClosed = softCloseAccountingPeriod(control, {
       actor,
@@ -53,7 +53,7 @@ describe("Accounting periods, adjustments, and close", () => {
       periodId: context.accountingPeriod.id,
       minimumApprovals: 1,
       items: [{ id: "reconcile-bank", description: "Reconcile all bank accounts.", required: true }],
-      audit: phase3Audit("checklist"),
+      audit: createAccountingTestAuditMetadata("checklist"),
     });
     const completed = completePeriodCloseChecklistItem(
       checklist,
@@ -88,7 +88,7 @@ describe("Accounting periods, adjustments, and close", () => {
   });
 
   it("approves a period-scoped authorization for only its named journals", () => {
-    const { context } = phase3Fixture();
+    const { context } = createAccountingTestContext();
     const authorization = createPeriodAdjustmentAuthorization({
       id: createAccountingIdentifier("period-authorization", "authorization:adjustment-1"),
       bookId: context.ledgerBook.id,
@@ -99,7 +99,7 @@ describe("Accounting periods, adjustments, and close", () => {
       sourceAccountingDate: context.accountingDate,
       sourcePeriodId: context.accountingPeriod.id,
       evidence: [{ system: "documents", type: "invoice", identifier: "invoice-1" }],
-      audit: phase3Audit("adjustment"),
+      audit: createAccountingTestAuditMetadata("adjustment"),
     });
     const approved = approvePeriodAdjustmentAuthorization(
       authorization,
@@ -125,7 +125,7 @@ describe("Accounting periods, adjustments, and close", () => {
       startDate: parseAccountingDate("2026-01-31"),
       endDateExclusive: parseAccountingDate("2026-05-01"),
       monthEndPolicy: "clamp-to-last-day",
-      audit: phase3Audit("recurring"),
+      audit: createAccountingTestAuditMetadata("recurring"),
     });
     const occurrences = listRecurringJournalOccurrences(schedule, {
       fromDateInclusive: "2026-01-01",
@@ -142,14 +142,14 @@ describe("Accounting periods, adjustments, and close", () => {
   });
 
   it("requires distinct approvers and supports a multi-approval close threshold", () => {
-    const { context } = phase3Fixture();
+    const { context } = createAccountingTestContext();
     const checklist = createPeriodCloseChecklist({
       id: createAccountingIdentifier("period-checklist", "checklist:two-approvals"),
       bookId: context.ledgerBook.id,
       periodId: context.accountingPeriod.id,
       minimumApprovals: 2,
       items: [{ id: "optional-review", description: "Optional management review.", required: false }],
-      audit: phase3Audit("checklist-two-approvals"),
+      audit: createAccountingTestAuditMetadata("checklist-two-approvals"),
     });
     const submitted = submitPeriodCloseChecklist(checklist, {
       actor,
@@ -179,7 +179,7 @@ describe("Accounting periods, adjustments, and close", () => {
       startDate: parseAccountingDate("2026-01-31"),
       endDateExclusive: parseAccountingDate("2026-06-01"),
       monthEndPolicy: "skip",
-      audit: phase3Audit("recurring-skip"),
+      audit: createAccountingTestAuditMetadata("recurring-skip"),
     });
     const occurrences = listRecurringJournalOccurrences(schedule, {
       fromDateInclusive: "2026-01-01",
@@ -194,7 +194,7 @@ describe("Accounting periods, adjustments, and close", () => {
 
   it("enforces soft-close and cutoff policy atomically while allowing a named approved adjustment", async () => {
     const store = createAccountingStore();
-    const { context, chart } = phase3Fixture();
+    const { context, chart } = createAccountingTestContext();
     const control = createAccountingPeriodControl({
       id: createAccountingIdentifier("period-control", "period-control:adjustment-window"),
       period: context.accountingPeriod,
@@ -202,7 +202,7 @@ describe("Accounting periods, adjustments, and close", () => {
         normalPostingCutoffAt: parseAccountingInstant("2026-12-30T11:30:00+08:00"),
         adjustmentCutoffAt: parseAccountingInstant("2026-12-30T15:00:00+08:00"),
       },
-      audit: phase3Audit("period-control-adjustment-window"),
+      audit: createAccountingTestAuditMetadata("period-control-adjustment-window"),
     });
     await store.periods.createControl(control);
     const softClosed = softCloseAccountingPeriod(control, {
@@ -212,7 +212,7 @@ describe("Accounting periods, adjustments, and close", () => {
     });
     await store.periods.appendControl(softClosed, control.version);
 
-    const ordinary = await phase3CreateApproved(store, {
+    const ordinary = await createApprovedAccountingTestJournal(store, {
       id: "journal:blocked-during-soft-close",
       context,
       chart,
@@ -223,13 +223,13 @@ describe("Accounting periods, adjustments, and close", () => {
       idempotencyKey: "ordinary-soft-close",
       occurredAt: parseAccountingInstant("2026-12-30T12:05:00+08:00"),
       actor,
-      source: { system: "phase4-tests", type: "journal", identifier: "ordinary-soft-close" },
+      source: { system: "accounting-period-tests", type: "journal", identifier: "ordinary-soft-close" },
       items: [{ journal: ordinary, context, chart }],
     });
     await expect(store.journals.commitBatch(ordinaryBatch)).rejects.toBeInstanceOf(AccountingPeriodPostingError);
     expect((await store.journals.getJournal(context.ledgerBook.id, ordinary.id))?.status).toBe("approved");
 
-    const adjustment = await phase3CreateApproved(store, {
+    const adjustment = await createApprovedAccountingTestJournal(store, {
       id: "journal:authorized-adjustment",
       context,
       chart,
@@ -243,7 +243,7 @@ describe("Accounting periods, adjustments, and close", () => {
       journalIds: [adjustment.id],
       reason: "Controller-approved period adjustment.",
       evidence: [{ system: "close", type: "adjustment-support", identifier: "support-1" }],
-      audit: phase3Audit("soft-close-adjustment"),
+      audit: createAccountingTestAuditMetadata("soft-close-adjustment"),
     });
     await store.periods.createAdjustmentAuthorization(authorization);
     const authorized = approvePeriodAdjustmentAuthorization(authorization, {
@@ -257,7 +257,7 @@ describe("Accounting periods, adjustments, and close", () => {
       idempotencyKey: "authorized-adjustment",
       occurredAt: parseAccountingInstant("2026-12-30T12:10:00+08:00"),
       actor,
-      source: { system: "phase4-tests", type: "journal", identifier: "authorized-adjustment" },
+      source: { system: "accounting-period-tests", type: "journal", identifier: "authorized-adjustment" },
       items: [{
         journal: adjustment,
         context,
@@ -271,14 +271,14 @@ describe("Accounting periods, adjustments, and close", () => {
 
   it("rejects a hard-closed period posting without partially committing the approved journal", async () => {
     const store = createAccountingStore();
-    const { context, chart } = phase3Fixture();
+    const { context, chart } = createAccountingTestContext();
     const control = createAccountingPeriodControl({
       id: createAccountingIdentifier("period-control", "period-control:closed-posting"),
       period: context.accountingPeriod,
-      audit: phase3Audit("period-control"),
+      audit: createAccountingTestAuditMetadata("period-control"),
     });
     await store.periods.createControl(control);
-    const approved = await phase3CreateApproved(store, {
+    const approved = await createApprovedAccountingTestJournal(store, {
       id: "journal:closed-posting",
       context,
       chart,
@@ -296,7 +296,7 @@ describe("Accounting periods, adjustments, and close", () => {
       periodId: context.accountingPeriod.id,
       minimumApprovals: 1,
       items: [{ id: "review", description: "Complete close review.", required: true }],
-      audit: phase3Audit("checklist-closed"),
+      audit: createAccountingTestAuditMetadata("checklist-closed"),
     });
     await store.periods.createChecklist(checklist);
     const complete = completePeriodCloseChecklistItem(
@@ -329,7 +329,7 @@ describe("Accounting periods, adjustments, and close", () => {
       idempotencyKey: "closed-period-posting",
       occurredAt: parseAccountingInstant("2026-12-30T12:05:00+08:00"),
       actor,
-      source: { system: "phase4-tests", type: "journal", identifier: "closed-period-posting" },
+      source: { system: "accounting-period-tests", type: "journal", identifier: "closed-period-posting" },
       items: [{ journal: approved, context, chart }],
     });
 

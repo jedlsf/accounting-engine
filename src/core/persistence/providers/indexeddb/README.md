@@ -1,6 +1,6 @@
 # IndexedDB persistence provider
 
-> Status: First-party IndexedDB repositories are implemented for Journal, General Ledger, Accounting Period, and Wave E/F snapshots. The provider includes checksummed namespace backup and atomic restore using native IndexedDB transactions. Independent-tab conformance and quota/eviction recovery are not yet certified; the provider is not production-readiness certified.
+> Status: First-party IndexedDB repositories are implemented for Journal, General Ledger, Accounting Period, and Phase E/F snapshots. The provider includes checksummed namespace backup and atomic restore using native IndexedDB transactions. Independent-tab conformance and quota/eviction recovery are not yet certified; the provider is not production-readiness certified.
 
 ## Import boundary
 
@@ -43,7 +43,7 @@ The adapter extends \`BaseAdapter\` and provides:
 - **Journal:** version-one drafts, immutable workflow snapshots with optimistic versions, bounded deterministic queries, book revisions, atomic posting/reversal commits, in-transaction period authorization checks, and book-scoped idempotent replay/conflict detection.
 - **General Ledger:** immutable journal-line postings, idempotent append, bounded indexed activity queries, filter/revision-bound cursors, and atomic full-book projection replacement guarded by source-history and projection revisions.
 - **Accounting periods:** versioned controls, close checklists, adjustment authorizations, and recurring journal schedules with optimistic version protection.
-- **Wave E/F snapshots:** shared \`BaseSnapshotRepository\` implementations backed by a single IndexedDB readwrite transaction for sequential append, replay/conflict handling, and detached immutable reads.
+- **Phase E/F snapshots:** shared \`BaseSnapshotRepository\` implementations backed by a single IndexedDB readwrite transaction for sequential append, replay/conflict handling, and detached immutable reads.
 
 Journal posting uses one native transaction spanning journal history, heads, batch records, revisions, and the period snapshots read by the policy gate. General Ledger append/rebuild operations likewise keep posting rows, batch identity, and projection revisions in one transaction. No process-local lock substitutes for the browser database transaction.
 
@@ -55,7 +55,7 @@ Snapshots use a bounded JSON representation that explicitly encodes \`MajikMoney
 
 ## Shared provider conformance tests
 
-The shared provider contract is registered from `tests/unit/persistence-provider-conformance.test.ts`. It opens two independent IndexedDB connections to the same fake database and checks cross-connection idempotent posting, exact MajikMoney values, changed-request conflicts, stale ledger cursors, source-history-guarded rebuilds, atomic reversal commits (including the original journal's reversed state), reversal ledger rows, immutable Wave E snapshot replay/conflicts, and period-close policy enforcement.
+The shared provider contract is registered from `tests/unit/persistence-provider-conformance.test.ts`. It opens two independent IndexedDB connections to the same fake database and checks cross-connection idempotent posting, exact MajikMoney values, changed-request conflicts, stale ledger cursors, source-history-guarded rebuilds, atomic reversal commits (including the original journal's reversed state), reversal ledger rows, immutable Phase E snapshot replay/conflicts, and period-close policy enforcement.
 
 A separate failure-injection test forces an object-store write to fail after namespace deletion and earlier restore writes have started. It verifies that IndexedDB aborts the transaction and preserves the target namespace's pre-restore records. The shared suite also exercises atomic reversal and rejects a stale General Ledger rebuild after journal history changes between rebuild preparation and projection replacement. These tests use `fake-indexeddb`; they do not replace real-browser/worker multi-tab, quota, eviction, or crash/restart testing. The `crossProcessConcurrency` capability therefore remains false.
 

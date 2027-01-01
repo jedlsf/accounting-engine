@@ -1,7 +1,7 @@
 # General Ledger
 
 > Status: Implemented in Phase 3; full package verification is pending.
-> Package subpath: `@thezelijah/accounting-engine/general-ledger`
+> Package import: use the root package or `@thezelijah/accounting-engine/domains`. This domain is not a separate package subpath.
 
 ## Purpose and ownership
 

@@ -41,7 +41,7 @@ The reader captures:
 
 ## 2.1 Export a versioned consumer envelope
 
-Wave M adds a JSON-safe envelope for transport or durable storage outside the Accounting Engine:
+Phase M adds a JSON-safe envelope for transport or durable storage outside the Accounting Engine:
 
 ```ts
 import {

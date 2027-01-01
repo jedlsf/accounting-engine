@@ -1,167 +1,162 @@
 # Installation Guide
 
-## Install
+This guide shows how to install Accounting Engine, create a store, and start using it from a TypeScript or JavaScript application.
 
-After publication:
+## 1. Requirements
 
-```bash
+- Node.js `^22.12.0`, `^24.0.0`, or `>=26.0.0`.
+- npm.
+- An application using JavaScript modules (ES modules). TypeScript projects should use NodeNext module resolution.
+
+Node.js 22.5 through 22.12 requires the `--experimental-sqlite` flag when using the built-in SQLite provider. Node.js 22.13 and later supported releases do not require that flag.
+
+## 2. Install the package
+
+After Accounting Engine 0.1.0 is published:
+
+~~~bash
 npm install @thezelijah/accounting-engine
-```
+~~~
 
-The package declares QuantiFi and MajikMoney as direct dependencies. Consumers do not need to install or wire those packages separately unless they use their APIs directly.
+QuantiFi and MajikMoney are installed automatically as required dependencies. You do not need to install them separately just to use Accounting Engine.
 
-## Requirements
+## 3. Create your first Accounting Store
 
-- Node.js versions supported by `package.json`.
-- TypeScript projects should use NodeNext module resolution for ESM declarations.
+An Accounting Store brings together the accounting records and storage used by your application. The easiest way to start is with the in-memory store.
 
-**Current package layout:** Use `/domains` for accounting domains, `/utils` for focused developer helpers, and `/client` for application orchestration. Individual domain subpaths are no longer published. Root named imports and persistence/provider subpaths remain available.
+Create a file such as `accounting-demo.mjs`:
 
-## Public entrypoints
-
-The package exposes the following entrypoints:
-
-| Import | Purpose |
-|---|---|
-| `@thezelijah/accounting-engine` | Curated package API |
-| `@thezelijah/accounting-engine/domains` | Implemented accounting domain contracts and shared domain primitives |
-| `@thezelijah/accounting-engine/utils` | Exact-minor-unit MajikMoney serialization and supported utilities |
-| `@thezelijah/accounting-engine/client` | Framework-neutral AccountingEngineClient and typed lifecycle contracts |
-| `@thezelijah/accounting-engine/persistence` | Provider-neutral persistence contracts and Accounting Store |
-
-## Financial accounting and reporting
-
-The financial-accounting domain stores explicit policy references; it does not decide or calculate the accounting treatment. The financial-reporting domain consumes complete Trial Balance snapshots and explicit account/statement mappings.
-
-Import the APIs from the package root or use the `@thezelijah/accounting-engine/domains`.
-
-A cash-flow projection additionally requires caller-supplied, source-referenced operating/investing/financing cash movements. Cash-flow classification is not inferred from Trial Balance account totals. Each Financial Reporting period also requires an explicit Framework Support selection so the output retains the chosen framework-profile version and accounting-basis version. The initial profiles are metadata-only and do not implement or certify standards compliance.
-
-## Audit Support
-
-Audit preparation workflows can use the `audit-support` subpath for caller-supplied requests, schedules, working-paper references, findings, proposed-adjustment evidence, management responses, and external auditor opinion references. These records are not authenticated; the module always reports assurance as not assessed.
-
-## MIS Reporting
-
-Use `createMISReport()` from the package root or `@thezelijah/accounting-engine/domains` to compose a complete Accounting Actuals snapshot with externally sourced operational KPIs, budgets, commitments, forecasts, and scenarios. Each series preserves its owner, source revision, and source references. Money metrics must use MajikMoney in the actuals functional currency; quantity metrics require an explicit unit. The module performs no budget or forecast calculations and does not replace external source systems.
-
-## Create an Accounting Store
-
-When no adapter is supplied, `createAccountingStore()` creates a fresh, isolated in-memory adapter:
-
-```ts
+~~~ts
 import { createAccountingStore } from "@thezelijah/accounting-engine";
 
 const store = createAccountingStore();
 
-// Journal history is queried through the book-scoped repository.
-const journalPage = await store.journals.queryJournals({
-  bookId,
-  limit: 100,
+console.log("Accounting Store is ready:", Boolean(store));
+~~~
+
+Run it:
+
+~~~bash
+node accounting-demo.mjs
+~~~
+
+Each call to `createAccountingStore()` creates a new, separate in-memory store. Its records exist only while the application keeps that store in memory. Use it for learning, tests, prototypes, and temporary work. It is not persistent storage.
+
+## 4. Use the application-facing client
+
+The client creates and manages the Accounting Store and exposes related services in one place. It also provides a clear shutdown step.
+
+~~~ts
+import { AccountingEngineClient } from "@thezelijah/accounting-engine/client";
+
+const accounting = await AccountingEngineClient.create();
+
+try {
+  console.log("Client status:", accounting.state.status);
+
+  // Service groups include:
+  // accounting.journals
+  // accounting.ledger
+  // accounting.periods
+  // accounting.reporting
+  // accounting.actuals
+  // accounting.reconciliation
+  // accounting.disclosures
+  // accounting.audit
+  // accounting.mis
+  // accounting.artifacts
+  // accounting.packs
+} finally {
+  await accounting.dispose();
+}
+~~~
+
+Always call `dispose()` when the application is finished with the client. The client shuts down extensions and resources it owns. A caller-owned storage adapter is left open for the caller to manage.
+
+## 5. Keep records in a SQLite database
+
+SQLite stores data in a local database file. The package includes an optional Node.js helper and adapter. These are imported only from the SQLite package entrypoint.
+
+~~~ts
+import { AccountingEngineClient } from "@thezelijah/accounting-engine/client";
+import {
+  openNodeSQLiteDatabase,
+  SQLiteAdapter,
+} from "@thezelijah/accounting-engine/persistence/sqlite";
+
+const database = await openNodeSQLiteDatabase("./accounting.sqlite");
+const adapter = new SQLiteAdapter(database, {
+  closeDatabaseOnClose: true,
 });
 
-// General Ledger activity is queried from the derived ledger projection.
-const activityPage = await store.generalLedger.queryPostings({
-  bookId,
-  accountingPeriodId,
-  accountIds: [cashAccountId],
-  limit: 100,
+const accounting = await AccountingEngineClient.create({
+  persistence: {
+    adapter,
+    ownership: "client",
+  },
 });
 
-// Account balance over one selected accounting period.
-const balance = await store.getAccountBalance({
-  context,
-  accountId: cashAccountId,
-  accountingPeriodId: context.accountingPeriod.id,
-});
+try {
+  console.log("SQLite-backed Accounting Engine is ready.");
+  // Use accounting.journals, accounting.ledger, accounting.periods, and other services.
+} finally {
+  await accounting.dispose();
+}
+~~~
 
-```
+The `ownership: "client"` setting means the client initializes and closes the adapter. Use `ownership: "caller"` when your application will initialize and close the adapter itself.
 
-The store instance does not share its in-memory records with another call to `createAccountingStore()`. Memory contents are lost when the store/process is discarded. Use this default for tests, examples, prototypes, and ephemeral workflows—not as durable production storage.
+The example uses the default conservative provider capability settings. Do not declare a provider durable or safe for cross-process concurrency unless those guarantees have been tested for the actual database configuration and deployment.
 
-## First-party adapter packaging
+## 6. Understand money amounts
 
-The package provides the default in-memory adapter and three first-party provider implementations through opt-in subpaths: SQLite (`/persistence/sqlite`), IndexedDB (`/persistence/indexeddb`), and PostgreSQL (`/persistence/postgresql`). They live in this repository/package rather than separate official adapter packages. The package root and provider-neutral `/persistence` entrypoint do not eagerly load provider-specific runtimes or client SDKs. PostgreSQL accepts an application-injected pool and keeps `pg` optional. Consumer-owned custom adapters remain supported.
+Currency values use MajikMoney, which keeps amounts in exact minor units rather than binary floating-point numbers. Minor units are the smallest pieces of a currency; for PHP, 12,500 minor units represent ₱125.00.
 
-## Attach a custom persistence provider
+When your application imports MajikMoney directly, add it as a dependency of that application:
 
-A provider implements the public `AccountingPersistenceAdapter` contract and is injected into the factory:
+~~~bash
+npm install @thezelijah/majik-money
+~~~
 
-```ts
-import { createAccountingStore } from "@thezelijah/accounting-engine";
-import type { AccountingPersistenceAdapter } from "@thezelijah/accounting-engine/persistence";
+~~~ts
+import { MajikMoney } from "@thezelijah/majik-money";
 
-declare const myProviderAdapter: AccountingPersistenceAdapter;
+const amount = MajikMoney.fromMinor("12500", "PHP");
 
-const store = createAccountingStore({
-  adapter: myProviderAdapter,
-});
-```
+console.log(amount.toMinorBigInt().toString()); // "12500"
+~~~
 
-A provider can be backed by the shipped IndexedDB, SQLite, or PostgreSQL adapter, or by a consumer-owned Supabase, MongoDB, another database, or custom storage service. First-party providers are exported through optional package subpaths; provider SDKs and database connection code are not bundled into the package root. One store uses one composite adapter, and cross-provider distributed transactions are not implied.
+For a currency with two decimal places, 12500 minor units represents PHP 125.00. Use the currency library's methods for monetary operations; do not convert posted amounts to JavaScript `number` values.
 
-The adapter must honor the same accounting contract regardless of provider:
-- journal workflow snapshots use optimistic version checks;
-- posting batches and reversal updates are atomic;
-- ledger projection append is idempotent by source journal batch;
-- queries use bounded pages and reject stale/filter-mismatched cursors;
-- whole-book ledger rebuilds check source journal and projection revisions;
-- posted journals and individual General Ledger postings cannot be overwritten or deleted.
+## 7. Choose the right package entrypoint
 
-For downstream actuals, `readAccountingActuals(store, query)` checks that complete journal history and the General Ledger projection agree at stable source/projection revisions. A durable provider must still demonstrate its own transaction, concurrency, recovery, and migration guarantees; the core does not claim that an adapter is production-ready merely because it implements the TypeScript interface.
+| Import path | Use it for |
+|---|---|
+| `@thezelijah/accounting-engine` | Main API and convenient exports |
+| `@thezelijah/accounting-engine/domains` | Accounting domain functions and types |
+| `@thezelijah/accounting-engine/utils` | Developer utilities |
+| `@thezelijah/accounting-engine/client` | Managed application client and transport-neutral API contracts |
+| `@thezelijah/accounting-engine/persistence` | Storage contracts and Accounting Store |
+| `@thezelijah/accounting-engine/persistence/sqlite` | SQLite storage in Node.js |
+| `@thezelijah/accounting-engine/persistence/indexeddb` | Browser IndexedDB storage |
+| `@thezelijah/accounting-engine/persistence/postgresql` | PostgreSQL storage using an application-provided pool |
 
-## Project committed journal batches into General Ledger
+Do not import individual domain folders by deep file path. Use the package root, `/domains`, or the documented persistence/client entrypoints.
 
-After a journal batch has been committed through the configured journal repository, pass the returned result to the store projection operation:
+## 8. Where to go next
 
-```ts
-import { commitJournalPostingBatch } from "@thezelijah/accounting-engine";
+Accounting records need a clear entity, ledger book, accounting basis, accounting period, chart of accounts, and source information. The exact information depends on the operation. The domain guides explain what each operation needs and show its input types:
 
-// preparedBatch was created with prepareJournalPostingBatch(...).
-const committed = await commitJournalPostingBatch(preparedBatch, store.journals);
-const projection = await store.projectJournalBatch(committed);
-```
+- [Accounting Foundations](src/core/domains/accounting-foundations/README.md)
+- [Chart of Accounts](src/core/domains/chart-of-accounts/README.md)
+- [Journal Accounting](src/core/domains/journal-accounting/README.md)
+- [General Ledger](src/core/domains/general-ledger/README.md)
+- [Trial Balance](src/core/domains/trial-balance/README.md)
+- [Accounting Engine Client](src/core/engine/README.md)
+- [Persistence Providers](src/core/persistence/README.md)
 
-The projection writes a separate, rebuildable General Ledger read model. Journal history remains the authoritative accounting record. A projection failure can be retried, and a book's ledger projection can be rebuilt from complete committed journal history:
+The [API Reference](API_REFERENCE.md) links to the remaining domain guides and describes the public service groups.
 
-```ts
-const rebuild = await store.rebuildGeneralLedger(bookId);
-```
+## 9. Important limitations
 
-The rebuild replaces only derived ledger rows. It never mutates journal history.
-
-## Calculate a Trial Balance
-
-Supply the resolved accounting context and chart version appropriate for the reporting query:
-
-```ts
-const trialBalance = await store.queryTrialBalance({
-  context,
-  chart,
-  asOfDate,
-  stage: "unadjusted", // "adjusted" or "post-closing" are also supported
-});
-```
-
-The store reads the ledger history through the configured provider. Opening balances are derived from posted activity before the selected period start; current-period activity is included through the as-of date. Trial Balance totals use MajikMoney and exact minor-unit arithmetic.
-
-## Development setup
-
-```bash
-npm install
-npm run typecheck
-npm test
-npm run build
-npm run check
-```
-
-See `API_REFERENCE.md`, `AGENTS.md`, and `CONTRIBUTING.md` for the complete API and development conventions.
-
-
-## Unified domain imports
-
-Replace an individual domain import such as `@thezelijah/accounting-engine/domains` with `@thezelijah/accounting-engine/domains`. Existing named imports from the package root remain supported. Persistence imports do not change.
-
-## AccountingEngineClient
-
-`AccountingEngineClient.init()` is asynchronous. A supplied adapter requires explicit `ownership: "client"` or `ownership: "caller"`; the client initializes and closes only client-owned adapters. Omitting an adapter creates an isolated in-memory store owned by the client. Extensions initialize in supplied order and are disposed in reverse order.
+Accounting Engine is a software library. It does not provide a complete bookkeeping application, ERP interface, bank connection, tax filing service, or accounting professional's approval. It does not authenticate your users or set permissions for you. Financial statement presentation, framework selection, rates, policy decisions, source completeness, and legal applicability must be supplied and reviewed by the responsible application and qualified professionals.

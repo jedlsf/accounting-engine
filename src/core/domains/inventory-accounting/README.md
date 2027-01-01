@@ -1,6 +1,6 @@
 # Inventory Accounting
 
-> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/inventory-accounting`.
+> Status: Implemented foundation. Import this domain from the package root or the /domains entrypoint; individual domain package subpaths are not exported.
 
 ## Purpose and ownership
 

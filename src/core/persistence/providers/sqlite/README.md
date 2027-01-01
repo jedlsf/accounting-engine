@@ -1,6 +1,6 @@
 # SQLite persistence provider
 
-> Status: SQLite now has a first-party SQLiteAdapter for Journal, General Ledger, and Accounting Period repositories, plus Wave E/F snapshot repositories. It includes namespace-scoped logical backup and checksum-verified atomic restore. Full independent-connection and provider-conformance evidence remains outstanding; this is not a production-readiness certification.
+> Status: SQLite now has a first-party SQLiteAdapter for Journal, General Ledger, and Accounting Period repositories, plus Phase E/F snapshot repositories. It includes namespace-scoped logical backup and checksum-verified atomic restore. Full independent-connection and provider-conformance evidence remains outstanding; this is not a production-readiness certification.
 
 ## Design and import boundary
 
@@ -62,7 +62,7 @@ SQLiteAdapter extends BaseAdapter and supplies:
 - journals: immutable journal snapshots, optimistic workflow appends, revision-bound bounded queries, atomic posting batches, book-scoped idempotency, reversal updates, and period-policy checks in the posting transaction.
 - generalLedger: immutable source-line postings, idempotent projection batches, account/period/date/dimension filters, revision-bound cursors, and atomic whole-book projection replacement guarded by source and projection revisions.
 - periods: versioned period controls, close checklists, adjustment authorizations, and recurring schedule snapshots with validation and optimistic version protection.
-- reporting and jurisdictionPacks: reusable Wave E/F snapshot repositories backed by the shared SQLite snapshot driver.
+- reporting and jurisdictionPacks: reusable Phase E/F snapshot repositories backed by the shared SQLite snapshot driver.
 
 Journal history and General Ledger projection remain separate transactions by design. The projection can be retried or rebuilt from committed journal history; the adapter does not create a distributed transaction across the two operations.
 
@@ -70,7 +70,7 @@ Journal history and General Ledger projection remain separate transactions by de
 
 Migrations are ordered, checksummed, and recorded in accounting_engine_schema_migrations. The current schema versions are:
 
-- v1: namespace-scoped immutable Wave E/F snapshot storage.
+- v1: namespace-scoped immutable Phase E/F snapshot storage.
 - v2: accounting domain snapshots, revisions, idempotency records, General Ledger postings, and dimension indexes.
 
 An existing version with a different migration ID or checksum fails closed. Each migration is applied under a native IMMEDIATE transaction.
@@ -99,7 +99,7 @@ Restore currently requires the backup schema version to exactly match the instal
 
 ## Shared provider conformance tests
 
-The shared contract in `tests/conformance/persistence-provider-conformance.ts` is registered against two independent SQLite connections to the same temporary file-backed database. It checks cross-connection idempotent posting, exact MajikMoney values, changed-request conflicts, stale ledger cursors, source-history-guarded rebuilds, atomic reversal commits (including the original journal's reversed state), reversal ledger rows, immutable Wave E snapshot replay/conflicts, and period-close policy enforcement.
+The shared contract in `tests/conformance/persistence-provider-conformance.ts` is registered against two independent SQLite connections to the same temporary file-backed database. It checks cross-connection idempotent posting, exact MajikMoney values, changed-request conflicts, stale ledger cursors, source-history-guarded rebuilds, atomic reversal commits (including the original journal's reversed state), reversal ledger rows, immutable Phase E snapshot replay/conflicts, and period-close policy enforcement.
 
 The SQLite backup/restore test already injects a database trigger failure after namespace replacement begins and verifies rollback. The integration suite also injects a failure after the first statement of a later migration, verifies that migration version rolls back, closes and reopens the file-backed database, and applies the corrected same-version migration idempotently. This verifies controlled migration-error recovery, not recovery from an unexpected process or machine crash. Multi-process contention and deployment-specific durability remain unproven.
 

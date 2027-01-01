@@ -17,7 +17,7 @@ import type {
   AuthoritySourceRecord,
   AuthoritySourceRegistry,
   AuthoritySourceVersionReference,
-} from "./wave-f-types.js";
+} from "./framework-governance-types.js";
 
 /** Stable identity for one append-only source-governance review event. */
 export type AuthoritySourceReviewId = AccountingIdentifier<"authority-source-review">;

@@ -17,11 +17,11 @@ import {
   recordRevenueRecognition,
 } from "../../src/index.js";
 import type { AccountingSubledgerDomain, GeneralLedgerPosting, SubledgerJournalLink, SubledgerProvenance } from "../../src/index.js";
-import { phase3Fixture } from "./phase3-fixtures.js";
+import { createAccountingTestContext } from "./accounting-test-fixtures.js";
 
 function source(id: string): SubledgerProvenance {
   return {
-    source: { system: "wave-c-tests", type: "record", identifier: id, version: "1" },
+    source: { system: "subledger-accounting-tests", type: "record", identifier: id, version: "1" },
     recordId: id,
     recordVersion: 1,
     eventId: id,
@@ -32,7 +32,7 @@ function source(id: string): SubledgerProvenance {
 }
 
 function link(
-  context: ReturnType<typeof phase3Fixture>["context"],
+  context: ReturnType<typeof createAccountingTestContext>["context"],
   domain: AccountingSubledgerDomain,
   accountId: GeneralLedgerPosting["accountId"],
   side: "debit" | "credit",
@@ -64,7 +64,7 @@ function link(
 }
 
 function statementPosting(
-  context: ReturnType<typeof phase3Fixture>["context"],
+  context: ReturnType<typeof createAccountingTestContext>["context"],
   accountId: ReturnType<typeof createAccountingIdentifier<"account">>,
 ): GeneralLedgerPosting {
   const journalId = createAccountingIdentifier("journal", "journal:bank-line");
@@ -94,9 +94,9 @@ function statementPosting(
   };
 }
 
-describe("Wave C — cash, asset, inventory, revenue, and expense domains", () => {
+describe("Cash, asset, inventory, revenue, and expense domains", () => {
   it("imports immutable bank lines and matches only an exact caller-selected GL posting", () => {
-    const { context, chart } = phase3Fixture();
+    const { context, chart } = createAccountingTestContext();
     const cash = chart.accounts.find((account) => account.code === "1010");
     if (cash === undefined) throw new Error("Expected fixture cash account.");
     const statement = prepareBankStatementImport({
@@ -130,7 +130,7 @@ describe("Wave C — cash, asset, inventory, revenue, and expense domains", () =
   });
 
   it("creates caller-calculated depreciation schedules and records posted recognition", () => {
-    const { context, chart } = phase3Fixture();
+    const { context, chart } = createAccountingTestContext();
     const cash = chart.accounts.find((account) => account.code === "1010");
     const capital = chart.accounts.find((account) => account.code === "3000");
     if (cash === undefined || capital === undefined) throw new Error("Expected fixture accounts.");
@@ -170,7 +170,7 @@ describe("Wave C — cash, asset, inventory, revenue, and expense domains", () =
   });
 
   it("accepts inventory issues only with explicit valuation and balanced journal evidence", () => {
-    const { context, chart } = phase3Fixture();
+    const { context, chart } = createAccountingTestContext();
     const inventory = chart.accounts.find((account) => account.code === "1010");
     const capital = chart.accounts.find((account) => account.code === "3000");
     if (inventory === undefined || capital === undefined) throw new Error("Expected fixture accounts.");
@@ -212,7 +212,7 @@ describe("Wave C — cash, asset, inventory, revenue, and expense domains", () =
   });
 
   it("records revenue and expense only against explicit schedules and posted journal links", () => {
-    const { context, chart } = phase3Fixture();
+    const { context, chart } = createAccountingTestContext();
     const cash = chart.accounts.find((account) => account.code === "1010");
     const capital = chart.accounts.find((account) => account.code === "3000");
     if (cash === undefined || capital === undefined) throw new Error("Expected fixture accounts.");

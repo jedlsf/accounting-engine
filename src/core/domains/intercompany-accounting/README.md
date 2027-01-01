@@ -1,10 +1,10 @@
 # Intercompany Accounting
 
-> **Status:** Existing bounded Wave D balance, settlement and confirmation contracts are extended in the Wave K implementation branch with batch reconciliation workflows. Final typecheck, tests, build, packed-consumer verification and qualified review remain pending.
+> **Status:** Bounded reciprocal-balance, confirmation, settlement, and date-pinned reconciliation workflows are implemented. Final-main verification and qualified review remain separate assurance gates.
 
 ## Purpose
 
-Intercompany Accounting records each legal entity's own reciprocal balance, source evidence, posted journal links, confirmations and settlement history. Wave K adds a date-pinned reconciliation run over a caller-supplied balance population without silently correcting either entity's books.
+Intercompany Accounting records each legal entity's own reciprocal balance, source evidence, posted journal links, confirmations and settlement history. Phase K adds a date-pinned reconciliation run over a caller-supplied balance population without silently correcting either entity's books.
 
 The public API is exposed through `@thezelijah/accounting-engine/domains` and the root facade. Source lives in `src/core/domains/intercompany-accounting/`.
 
@@ -12,7 +12,7 @@ The public API is exposed through `@thezelijah/accounting-engine/domains` and th
 
 The existing contracts include `IntercompanyBalanceSnapshot`, `IntercompanyLedgerSnapshot`, `IntercompanySettlementInput`, `IntercompanyConfirmationInput`, `IntercompanyBalanceMatch` and `IntercompanyReconciliationException`.
 
-Wave K adds:
+The reconciliation workflow adds:
 
 - `IntercompanyReconciliationRun` — exact cut-off, source and paired-balance counts, reciprocal match records, exceptions, source references, completion status and version.
 - `reconcileIntercompanyBalances(input)` — deterministic reconciliation across supplied entity balances, retaining missing/ambiguous counterparties, invalid/duplicate snapshots, unmatched amounts, disputed/pending confirmations and exact variances.
@@ -50,4 +50,3 @@ This module does not determine legal control, ownership, transfer pricing, elimi
 - [Lease Accounting](../lease-accounting/README.md)
 - [Subledger Accounting](../subledger-accounting/README.md)
 - [Reconciliation](../reconciliation/README.md)
-- [Wave K plan](../../../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md)

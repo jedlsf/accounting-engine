@@ -1,6 +1,6 @@
 # Foreign Currency Accounting
 
-> **Status:** Wave K lifecycle implementation drafted in `feat/wave-k-advanced-accounting-lifecycle`. The APIs are implemented in the source branch, but final typecheck, tests, build, packed-consumer verification and qualified PAS 21 / IAS 21 review remain pending. No standards-compliance claim is made.
+> **Status:** FX recognition, remeasurement, settlement, and foreign-operation translation foundations are implemented. Final-main verification and qualified PAS 21 / IAS 21 review remain separate assurance gates; no standards-compliance claim is made.
 
 ## Purpose and public entrypoints
 
@@ -44,6 +44,3 @@ This module does not determine functional currency, authenticate rate providers,
 - [Lease Accounting](../lease-accounting/README.md)
 - [Intercompany Accounting](../intercompany-accounting/README.md)
 - [Consolidation Accounting](../consolidation-accounting/README.md)
-- [Implementation roadmap](../../../../docs/architecture/IMPLEMENTATION_ROADMAP.md)
-- [Wave K plan](../../../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md)
-- [Progress checklist](../../../../CHECKLIST.md)

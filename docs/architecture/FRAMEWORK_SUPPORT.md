@@ -70,7 +70,7 @@ The former freeform optional framework label on the statement mapping set is rem
 
 Each ledger book remains bound to one accounting basis. Separate books or controlled adjustment layers are required for different accounting bases. A source transaction may produce postings to more than one book only when a documented mapping and explicit posting instruction are supplied. Differences must be traceable adjustment journals, not hidden transformations.
 
-This Wave B milestone identifies and preserves the basis/profile used by each report column. It does not implement dual-book posting, automatic conversion, transition adjustments, or a multi-basis consolidation report.
+This Phase B milestone identifies and preserves the basis/profile used by each report column. It does not implement dual-book posting, automatic conversion, transition adjustments, or a multi-basis consolidation report.
 
 ## 8. Reporting and disclosure outputs
 
@@ -91,9 +91,9 @@ Keep the following outside the universal framework core:
 
 Each overlay has its own source authority, version, effective period, implementation status, and exclusions.
 
-## 10. Wave D source and pack composition contract
+## 10. Phase D source and pack composition contract
 
-Wave D specialized framework profiles and regulator overlays are source records, not executable accounting treatments. A catalogue entry documents the authority/source and limitations; it does not mean that the rules, schedules, mappings, or filing behavior are implemented.
+Phase D specialized framework profiles and regulator overlays are source records, not executable accounting treatments. A catalogue entry documents the authority/source and limitations; it does not mean that the rules, schedules, mappings, or filing behavior are implemented.
 
 Every source-backed profile/overlay must retain:
 - Issuing authority and instrument/standard identifier.
@@ -111,9 +111,9 @@ A pack must fail closed where authority, applicable edition, entity scope, effec
 
 Professional review is scoped to the claim: metadata-catalogue review is not equivalent to review of an accounting recognition/measurement treatment, statutory statement, prudential schedule or regulator submission.
 
-## 11. Wave F source-backed applicability and conformance
+## 11. Phase F source-backed applicability and conformance
 
-Wave F adds reusable contracts around the existing jurisdiction registry and exact-version pack manifests:
+Phase F adds reusable contracts around the existing jurisdiction registry and exact-version pack manifests:
 
 - The authority-source registry stores exact source record IDs/versions, authority/instrument identity, official HTTPS URL and expected host, issue/publication/effective/source-as-of date posture, instrument-specific key dates, amendments/supersession/clarification relationships, currentness assertions, review level, reviewer evidence, and explicit limitations.
 - The applicability rule-set binds one exact pack ID/version, jurisdiction ID/version, entity class and effective window to a declarative set of typed fact requirements and predicates. It does not rely on legal form, locale, address, currency, or entity labels as inferred facts.
@@ -131,7 +131,7 @@ Date semantics are retained rather than normalized into a false universal window
 
 Before an application activates a pack, the source owner must revalidate the signed instrument and all amendments, source currentness, effective/transition dates, entity class and explicit exclusions. A qualified reviewer must approve the actual executable rule set and its version. A URL, registry record, successful unit test, or metadata-only blueprint is not legal evidence by itself.
 
-Wave F persistence adds process-local repositories for jurisdiction snapshots, pack manifests, authority registries, applicability rule sets/assessments, and conformance suites/assessments. Durable provider transactionality, isolation, replay, migrations, backup and recovery remain separate Wave G acceptance work.
+Phase F persistence adds process-local repositories for jurisdiction snapshots, pack manifests, authority registries, applicability rule sets/assessments, and conformance suites/assessments. Durable provider transactionality, isolation, replay, migrations, backup and recovery remain separate Phase G acceptance work.
 
 ## 12. Copyright and provenance
 
@@ -151,11 +151,11 @@ The metadata-selection foundation is accepted only when:
 
 Full standards implementation, transition calculations, dual-book posting, and statutory reporting require separate implementation and professional review.
 
-Wave F evidence lineage is explicit. A source marked `reviewed-current` requires a separate professional-review record and evidence reference. Applicability assessments retain the authority registry snapshot ID/version/review date and the exact source record versions used to decide currentness. The selected pack manifest itself must declare the assessed jurisdiction and entity class, and its effective window must cover the full reporting period. Conformance suites pin an authority registry snapshot ID/version; observed fixture timestamps and evidence survive into the result. These checks validate supplied records and do not authenticate the reviewer or certify legal compliance.
+Phase F evidence lineage is explicit. A source marked `reviewed-current` requires a separate professional-review record and evidence reference. Applicability assessments retain the authority registry snapshot ID/version/review date and the exact source record versions used to decide currentness. The selected pack manifest itself must declare the assessed jurisdiction and entity class, and its effective window must cover the full reporting period. Conformance suites pin an authority registry snapshot ID/version; observed fixture timestamps and evidence survive into the result. These checks validate supplied records and do not authenticate the reviewer or certify legal compliance.
 
 
-## 8. Wave L source governance and activation boundary
+## 8. Phase L source governance and activation boundary
 
 The bundled authority source registry snapshot is refreshed to 1 January 2027. Existing and newly added entries remain `revalidation-required` until a source owner or qualified reviewer records an exact-version review event. The new source-governance API appends a source record version and registry snapshot; it does not overwrite historical source versions. A source can be marked `reviewed-current` only with a separately recorded professional-review level and qualification evidence.
 
-The Wave F applicability evaluator remains the executable, declarative applicability layer. It requires exact pack/source versions, verified effective-dated facts, a professionally reviewed rule set, and an approved case-specific decision review. Wave L does not bundle professionally approved Philippine eligibility or accounting-treatment rules. Profile presence remains metadata, not compliance implementation.
+The Phase F applicability evaluator remains the executable, declarative applicability layer. It requires exact pack/source versions, verified effective-dated facts, a professionally reviewed rule set, and an approved case-specific decision review. Phase L does not bundle professionally approved Philippine eligibility or accounting-treatment rules. Profile presence remains metadata, not compliance implementation.

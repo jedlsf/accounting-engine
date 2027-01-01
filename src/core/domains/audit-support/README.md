@@ -6,7 +6,7 @@
 
 Audit Support organizes caller-supplied audit requests, working-paper references, findings and exceptions, proposed adjustment references, management responses, and external auditor opinion/sign-off references. It preserves scope, source lineage, workflow labels, and creation provenance in a detached immutable snapshot.
 
-Import from the package root or `@thezelijah/accounting-engine/audit-support`.
+Import from the package root or `@thezelijah/accounting-engine/domains`. Individual domain package subpaths are not exported.
 
 ## Public API
 
@@ -35,4 +35,4 @@ This module does not perform audit procedures, calculate materiality, assess con
 
 - Financial Reporting supplies statement projections and report references.
 - Notes and Disclosures supplies structured disclosure assemblies.
-- The Wave E reporting repository stores immutable audit-register versions in memory by default. Durable provider persistence remains open.
+- The Phase E reporting repository stores immutable audit-register versions in memory by default. Durable provider persistence remains open.

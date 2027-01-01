@@ -1,6 +1,6 @@
 # Reporting, Audit Support and Reconciliation Architecture
 
-> **Status:** Waves E and M reporting foundations are merged. The package includes mapped statements, Notes and Disclosures assembly/coverage assessment, Audit Support, revision-pinned actuals, MIS, Reconciliation, immutable snapshots/artifact manifests, baseline PDF/XLSX/CSV rendering, and provider contracts for byte-integrity delivery. Authoritative disclosure catalogues, concrete external connectors/storage implementations, real-provider conformance and qualified review remain separate requirements.
+> **Status:** Phases E and M reporting foundations are merged. The package includes mapped statements, Notes and Disclosures assembly/coverage assessment, Audit Support, revision-pinned actuals, MIS, Reconciliation, immutable snapshots/artifact manifests, baseline PDF/XLSX/CSV rendering, and provider contracts for byte-integrity delivery. Authoritative disclosure catalogues, concrete external connectors/storage implementations, real-provider conformance and qualified review remain separate requirements.
 
 ## Reporting capability matrix
 
@@ -14,7 +14,7 @@
 | Statement of Changes in Equity | Financial Reporting | Implemented as a generic mapped statement using explicit opening, movement and ending account mappings. The SDK does not synthesize equity journals or infer owner/reserve/OCI events. |
 | Notes to Accounts | Structured assembly + explicit coverage assessment | Notes and Disclosures assembles caller-supplied sections and can assess them against an exact, reviewed, caller-maintained requirement set. This is coverage against that set, not an authoritative or legally certified completeness determination. |
 | Budget Report | Budget Engine + consuming application | Budget Engine owns budget records, calculations, commitments, forecasts and budget-versus-actual. Accounting Engine supplies posted actuals and accounting context only. |
-| MIS Report | MIS Reporting + Accounting Actuals | Implemented composition of one complete, revision-pinned actuals snapshot with explicitly sourced external series. Operational source adapters/calculations and budget/forecast ownership remain external. Immutable compositions can be stored through the Wave E reporting snapshot repository. |
+| MIS Report | MIS Reporting + Accounting Actuals | Implemented composition of one complete, revision-pinned actuals snapshot with explicitly sourced external series. Operational source adapters/calculations and budget/forecast ownership remain external. Immutable compositions can be stored through the Phase E reporting snapshot repository. |
 | Reconciliation Statement | Unified Reconciliation | Implemented foundation compares normalized source positions/movements with verified Accounting Actuals, retaining exact variances, optional explicit line matches, exceptions, and source revisions. Built-in normalizers cover Bank/Cash, AR/AP, subledger controls, fixed assets, inventory and Trial Balance; external payroll/tax/intercompany/provider integrations remain separate. |
 
 ## Financial reporting
@@ -83,7 +83,7 @@ Budget data and budget-versus-actual calculations are consumed from Budget Engin
 
 ## Report artifact rendering, storage and integrity
 
-The existing `report-artifacts` domain provides immutable manifests; Wave M adds a focused `reporting-adapters` runtime layer without moving physical storage ownership into the accounting core.
+The existing `report-artifacts` domain provides immutable manifests; Phase M adds a focused `reporting-adapters` runtime layer without moving physical storage ownership into the accounting core.
 
 The provider-neutral `ReportDocument` is a bounded renderer input. First-party opt-in renderers currently produce:
 - **CSV:** UTF-8 delimited output with quoting and a basic spreadsheet-formula neutralization rule for text cells.

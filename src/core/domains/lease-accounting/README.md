@@ -1,6 +1,6 @@
 # Lease Accounting
 
-> **Status:** Wave K subsequent-lifecycle implementation drafted in `feat/wave-k-advanced-accounting-lifecycle`. Final typecheck, tests, build, packed-consumer verification and qualified PFRS 16 / IFRS 16 review remain pending. The APIs do not certify standards compliance.
+> **Status:** Lease commencement, subsequent measurement, event workflows, impairment, termination, and disclosure foundations are implemented. Final-main verification and qualified PFRS 16 / IFRS 16 review remain separate assurance gates; no standards-compliance claim is made.
 
 ## Purpose and public entrypoints
 
@@ -41,6 +41,3 @@ This is not a complete PFRS 16 / IFRS 16 implementation or statutory disclosure 
 - [Foreign Currency Accounting](../foreign-currency-accounting/README.md)
 - [Intercompany Accounting](../intercompany-accounting/README.md)
 - [Consolidation Accounting](../consolidation-accounting/README.md)
-- [Implementation roadmap](../../../../docs/architecture/IMPLEMENTATION_ROADMAP.md)
-- [Wave K plan](../../../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md)
-- [Progress checklist](../../../../CHECKLIST.md)

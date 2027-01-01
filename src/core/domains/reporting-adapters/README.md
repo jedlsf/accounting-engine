@@ -1,6 +1,6 @@
 # Reporting Adapters
 
-> **Status:** Wave M foundational runtime implementation. PDF, XLSX and CSV rendering, external source contracts, report artifact delivery/readback verification and provider conformance helpers are implemented. Provider-specific production integrations and independent conformance evidence remain external review gates.
+> **Status:** Baseline PDF, XLSX, and CSV rendering, external-source contracts, report-artifact delivery/readback verification, and provider conformance helpers are implemented. Provider-specific production integrations and independent conformance evidence remain separate review gates.
 
 ## Purpose and ownership
 

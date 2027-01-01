@@ -1,6 +1,6 @@
 # Framework Support
 
-> Status: Wave B framework-selection foundation implemented in this branch. Initial profiles are metadata-only. No profile implements or certifies recognition, measurement, presentation, disclosure, or filing requirements.
+> Status: Framework selection and metadata profile foundations are implemented. Initial profiles are metadata-only; they do not implement or certify recognition, measurement, presentation, disclosure, or filing requirements.
 
 ## Ownership
 
@@ -67,6 +67,6 @@ The catalogue now identifies cooperative reporting and IPSAS/PAG as separate met
 
 Use Framework Support to locate or resolve a framework profile and retain the exact selection for reporting. Use Financial Reporting for statement mapping and projections; it requires an explicit selection for each comparative period. Use Financial Accounting for approved effective-dated policy references. Route regulator-specific schedules and recordkeeping to separate overlays/adapters.
 
-## Wave L profile refresh
+## Phase L profile refresh
 
 The framework catalogue is refreshed through 1 January 2027. The 2027 IFRS edition is an international reference; it is not a Philippine adoption profile. The IPSAS/PAG and CDA cooperative profiles identify separate Philippine frameworks but remain metadata-only. No recognition, measurement, presentation, disclosure, eligibility or regulator-schedule rule is activated by adding a profile. The authority-source registry and rule-set governance gates are documented in [Jurisdiction and Accounting Packs](../jurisdiction-and-packs/README.md).

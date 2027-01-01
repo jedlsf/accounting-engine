@@ -6,7 +6,7 @@ This module stores immutable, source-backed jurisdiction definitions, dated subj
 
 ## Public API
 
-Import from the package root or `@thezelijah/accounting-engine/jurisdiction-and-packs`.
+Import from the package root or `@thezelijah/accounting-engine/domains`. Individual domain package subpaths are not exported.
 
 - `JurisdictionDefinition`, `JurisdictionRelationship`, and `JurisdictionRegistry`
 - `AccountingPackManifest`, `AccountingPackKind`, and `AccountingPackSelection`
@@ -34,7 +34,7 @@ Pack manifests distinguish base accounting frameworks/local adoption from pruden
 
 The existing versioned jurisdiction hierarchy remains the source of truth for country, subnational, territory and local nodes. Country/framework/regulator requirements are contributed through the separate [Accounting Overlays](../accounting-overlays/README.md) module. Its composer does not infer applicability or select every regulator in a country.
 
-## Wave F source and applicability contracts
+## Phase F source and applicability contracts
 
 `AuthoritySourceRecord` preserves the exact authority/instrument, official HTTPS URL and expected host, source date posture, issue/publication/effective/source-as-of dates, instrument-specific key dates, amendments/supersession relationships, source-review level, currentness assertion, reviewer, and limitations. Registry relationships must resolve to an exact source ID/version. URL host validation restricts sources to the declared authority host or a subdomain. `currentness` is still an explicit source-register assertion; the SDK does not fetch the URL, authenticate the issuing authority, or establish that an instrument remains current.
 
@@ -56,7 +56,7 @@ A source record can be used by the definitive applicability evaluator only when 
 A conformance suite also pins its authority registry ID/version. Its assessment references the exact suite ID/version and preserves each observation's execution time and evidence reference. A passed suite is limited to those observed fixtures, not complete standard/regulator coverage.
 
 
-## Wave L source-governance extension
+## Phase L source-governance extension
 
 `createAuthoritySourceReview(input, registry)` validates a review against an exact source ID/version and returns a new registry snapshot, review event and incremented source record version. Prior source versions remain in the new registry unchanged. An amended or superseded disposition must identify an exact successor source already present in the supplied registry. A `confirmed-current` disposition is rejected unless `reviewLevel` is `professional-review-recorded` and qualification evidence is supplied.
 

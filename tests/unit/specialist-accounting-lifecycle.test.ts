@@ -22,28 +22,28 @@ import type {
   ForeignCurrencyExchangeRateQuote,
   SubledgerProvenance,
 } from "../../src/index.js";
-import { phase3Fixture } from "./phase3-fixtures.js";
+import { createAccountingTestContext } from "./accounting-test-fixtures.js";
 
 function source(id: string): SubledgerProvenance {
   return createSubledgerProvenance({
-    source: { system: "wave-k-tests", type: "accounting-source", identifier: id, version: "1" },
+    source: { system: "specialist-accounting-tests", type: "accounting-source", identifier: id, version: "1" },
     recordId: id,
     recordVersion: 1,
     eventId: id,
     sourceFingerprint: "sha256:" + id,
     capturedAt: parseAccountingInstant("2026-12-30T10:00:00+08:00"),
-    capturedBy: { id: "wave-k-test", kind: "user" },
+    capturedBy: { id: "specialist-accounting-test", kind: "user" },
   });
 }
 
 function policy(
-  context: ReturnType<typeof phase3Fixture>["context"],
+  context: ReturnType<typeof createAccountingTestContext>["context"],
   id: string,
   subjectCode: "foreign-currency-accounting" | "consolidation-accounting",
   kind: "recognition" | "measurement" = "measurement",
 ): AccountingPolicyReference {
   const policySource = {
-    system: "wave-k-tests",
+    system: "specialist-accounting-tests",
     type: "policy-decision",
     identifier: "policy:" + id,
     version: "1",
@@ -55,26 +55,26 @@ function policy(
     accountingBasisId: context.accountingBasis.id,
     kind,
     subjectCode,
-    title: "Wave K approved " + subjectCode + " policy",
+    title: "Approved " + subjectCode + " policy",
     policySource,
     frameworkReferences: [],
     effectiveFrom: parseAccountingDate("2020-01-01"),
     effectiveToExclusive: parseAccountingDate("2030-01-01"),
     audit: {
       createdAt: parseAccountingInstant("2026-12-30T10:30:00+08:00"),
-      createdBy: { id: "wave-k-policy-creator", kind: "user" },
+      createdBy: { id: "specialist-policy-creator", kind: "user" },
       source: policySource,
     },
   });
   return approveAccountingPolicyReference(draft, {
     approvedAt: parseAccountingInstant("2026-12-30T10:31:00+08:00"),
-    approvedBy: { id: "wave-k-policy-reviewer", kind: "user" },
+    approvedBy: { id: "specialist-policy-reviewer", kind: "user" },
     reason: "Approved test-only policy decision.",
   });
 }
 
 function fxQuote(
-  context: ReturnType<typeof phase3Fixture>["context"],
+  context: ReturnType<typeof createAccountingTestContext>["context"],
   id: string,
   rateDate: string,
   numerator: string,
@@ -99,9 +99,9 @@ function fxQuote(
   });
 }
 
-describe("Wave K advanced accounting lifecycles", () => {
+describe("Specialist accounting lifecycles", () => {
   it("remeasures an open FX item before settlement and preserves exact carrying-value lineage", () => {
-    const { context } = phase3Fixture();
+    const { context } = createAccountingTestContext();
     const positionAccountId = createAccountingIdentifier("account", "account:fx-position");
     const offsetAccountId = createAccountingIdentifier("account", "account:fx-offset");
     const cashAccountId = createAccountingIdentifier("account", "account:fx-cash");
@@ -176,11 +176,11 @@ describe("Wave K advanced accounting lifecycles", () => {
   });
 
   it("resolves exact nested ownership, calculates NCI and retains prior ownership decisions", () => {
-    const { context } = phase3Fixture();
-    const subsidiaryA = createAccountingIdentifier("entity", "entity:wave-k-a");
-    const subsidiaryB = createAccountingIdentifier("entity", "entity:wave-k-b");
+    const { context } = createAccountingTestContext();
+    const subsidiaryA = createAccountingIdentifier("entity", "entity:specialist-a");
+    const subsidiaryB = createAccountingIdentifier("entity", "entity:specialist-b");
     const hierarchy = createConsolidationHierarchySnapshot({
-      id: "group-wave-k",
+      id: "group-specialist",
       parentEntityId: context.entity.id,
       consolidationBookId: context.ledgerBook.id,
       accountingBasisId: context.accountingBasis.id,

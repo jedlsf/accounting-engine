@@ -1,121 +1,93 @@
 # Accounting Engine
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/tests-Vitest-6E9F18)](https://vitest.dev/)
+**Accounting Engine** is a TypeScript toolkit for building accounting features into business applications. It provides accounting records, journals, posting controls, ledgers, subledgers, financial reporting, evidence records, and storage adapters.
 
-**Accounting Engine** is an independently consumable TypeScript SDK for accounting records, posting controls, ledgers, subledgers, accounting workflows, and financial reporting. It is part of the Majikah Finance Engine ecosystem.
+It is published as `@thezelijah/accounting-engine` when the 0.1.0 release is complete. It is designed to work on its own and does not require the wider Majikah Finance Engine suite.
 
-| Property | Value |
-|---|---|
-| Package | `@thezelijah/accounting-engine` |
-| Language / modules | TypeScript / ESM |
-| Calculation foundation | [QuantiFi](https://github.com/jedlsf/quanti-fi) |
-| Currency representation | [MajikMoney](https://github.com/jedlsf/majik-money) |
-| Tests | Vitest; optional native SQLite, PostgreSQL and browser/worker suites |
-| License | Apache-2.0 |
+## What it helps you build
 
-## Project status
+- A chart of accounts, journals, double-entry posting, a General Ledger, and Trial Balance.
+- Period controls, adjustment approvals, close checklists, and recurring schedule dates.
+- Receivable, payable, cash, asset, inventory, revenue, expense, cost, and project accounting records.
+- Financial statement projections, notes and disclosures, audit-support evidence, reconciliation, and management information.
+- Versioned framework and jurisdiction records with explicit source and review status.
+- Applications using in-memory, SQLite, IndexedDB, or PostgreSQL persistence.
 
-Waves A–M have been merged into `main`. This means their scoped implementation is present; it does **not** mean every feature has passed final-main verification, received qualified accounting review, or been certified for a production deployment.
-
-The immediate project focus is **Wave N — final verification, documentation reconciliation and release readiness**. Specialist accounting coverage, authoritative framework activation, provider certification and downstream integrations continue as separately scoped workstreams.
-
-- [Roadmap](ROADMAP.md) — milestone and wave status.
-- [Completion checklist](CHECKLIST.md) — actionable remaining work and evidence gates.
-- [Masterplan](MASTERPLAN.md) — product scope, architecture principles and ownership.
-- [Documentation index](docs/README.md) — architecture, integration and domain documentation.
-- [Verification and support matrix](docs/architecture/VERIFICATION_AND_SUPPORT_MATRIX.md) — runtime/provider test protocol and recorded evidence.
-
-## What the SDK provides
-
-### Accounting system of record
-
-- Entity, ledger book, accounting basis, fiscal calendar, periods, dimensions and chart of accounts.
-- Journal lifecycle, double-entry validation, approvals, idempotent posting and reversals.
-- Append-only General Ledger projections, Trial Balance, period controls, adjustments and close workflows.
-
-### Subledger and management accounting
-
-- Accounts receivable and payable, allocations, aging and control balances.
-- Cash and bank statement import/matching contracts.
-- Fixed assets, inventory, revenue recognition and expense/accrual schedules.
-- Management, cost and project actuals derived from posted ledger history.
-
-### Financial reporting and assurance support
-
-- Mapped statements of financial position, profit or loss, cash flows and changes in equity.
-- Comparative reporting, Notes and Disclosures assembly, Audit Support evidence registers, MIS composition and source-based Reconciliation.
-- Immutable reporting snapshots and report-artifact manifests.
-- Baseline PDF, XLSX and CSV rendering, with SHA-256 and byte-length verification against bytes read back from a storage provider.
-
-These capabilities preserve source lineage and explicit limitations. They do not create an independent audit opinion or certify that a report is compliant.
-
-### Specialist and framework foundations
-
-- Foreign currency, lease, intercompany, consolidation, fund, government, tax-evidence and specialized-industry measurement domains.
-- Versioned jurisdiction and framework metadata, authority-source governance and fail-closed applicability/conformance contracts.
-- A versioned JSON-safe Accounting Actuals consumer envelope for downstream systems.
-
-The specialist domains are bounded accounting capabilities, not blanket implementations of every requirement in PFRS, IFRS, IPSAS, COA or sector-specific standards. Philippine source records remain subject to revalidation and qualified review before authoritative applicability claims.
-
-## Architecture and ownership
-
-- **QuantiFi calculates.** Reuse its public mathematical and financial APIs.
-- **MajikMoney represents money.** Currency-bearing values use MajikMoney and exact minor units.
-- **Accounting Engine owns accounting.** It owns accounting facts, journal/posting invariants, ledgers, accounting controls and accounting reporting projections.
-- **Framework packs provide explicit context.** Frameworks, editions, jurisdictions, authorities and effective dates are separately versioned.
-- **Applications compose infrastructure.** Authentication, authorization, tenancy, network clients, physical storage, retention enforcement, deployment and user experience belong to consuming applications or adapters.
-- **Peer engines remain independent.** Budget Engine consumes Accounting Actuals; Accounting Engine has no Budget Engine dependency or budget calculation workflow. Tax law, tax calculations, returns and filing remain outside this package.
-
-See [Architecture](docs/architecture/ARCHITECTURE.md), [Accounting Domain Map](docs/architecture/ACCOUNTING_DOMAIN_MAP.md), [Architecture Decisions](docs/architecture/DECISIONS.md), [Reporting and Assurance](docs/architecture/REPORTING_AND_ASSURANCE.md), and the [Accounting Engine Client Guide](src/core/engine/README.md).
-
-## Public package entrypoints
-
-| Import | Purpose |
-|---|---|
-| `@thezelijah/accounting-engine` | Curated root API |
-| `@thezelijah/accounting-engine/domains` | Implemented accounting domain contracts |
-| `@thezelijah/accounting-engine/utils` | Focused pure developer utilities |
-| `@thezelijah/accounting-engine/client` | Framework-neutral `AccountingEngineClient` |
-| `@thezelijah/accounting-engine/persistence` | Provider-neutral persistence contracts and store |
-| `@thezelijah/accounting-engine/persistence/sqlite` | Optional SQLite provider |
-| `@thezelijah/accounting-engine/persistence/indexeddb` | Optional IndexedDB provider |
-| `@thezelijah/accounting-engine/persistence/postgresql` | Optional PostgreSQL provider |
-
-Domain implementations live under `src/core/domains/`; the shared kernel, persistence, utilities and application client remain separate layers. First-party providers are opt-in subpaths. PostgreSQL's `pg` dependency is optional and must not be eagerly loaded by the package root or generic persistence entrypoint.
+The specialist and framework-related modules have carefully stated boundaries. The presence of a data model or calculation does not mean that every requirement in PFRS, IFRS, IPSAS, COA, or a sector-specific standard has been implemented or professionally approved.
 
 ## Install
 
-The package has not yet completed its public npm release. Once published:
+After the public 0.1.0 package is published:
 
-```bash
+~~~bash
 npm install @thezelijah/accounting-engine
-```
+~~~
 
-QuantiFi and MajikMoney are direct package dependencies and are installed automatically.
+Supported Node.js versions are listed in [package.json](package.json). For a practical setup with copy-and-paste examples, read the [Installation Guide](INSTALLATION_GUIDE.md).
 
-For installation and examples, see the [Installation Guide](INSTALLATION_GUIDE.md). For API details, see [API Reference](API_REFERENCE.md).
+## Quick start
 
-## Development
+Create an isolated in-memory Accounting Store:
 
-```bash
-npm ci
-npm run typecheck
-npm test
-npm run build
-npm run check
-```
+~~~ts
+import { createAccountingStore } from "@thezelijah/accounting-engine";
 
-The full local check includes typechecking, Vitest, build and packed-package verification. Real-browser IndexedDB and environment-gated database suites are separate evidence gates; consult the [Verification and Support Matrix](docs/architecture/VERIFICATION_AND_SUPPORT_MATRIX.md).
+const store = createAccountingStore();
 
-Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before making changes.
+// The store is ready to receive accounting records.
+// A new call creates a separate, empty in-memory store.
+console.log("Accounting Store created:", Boolean(store));
+~~~
 
-## Scope and assurance notice
+For application code, the higher-level client provides managed initialization and disposal:
 
-Accounting Engine is a software SDK, not an ERP, tax engine, payroll system, banking/payment platform, regulator-filing service or independent audit provider. It does not authenticate external reviewer identities or source-owner assertions by itself. Framework profiles, calculations, reconciliations and rendered reports do not independently establish legal applicability, accounting compliance, audit assurance or regulator acceptance. Applicable source instruments, effective dates, entity eligibility and professional judgments must be validated for the intended entity and reporting period.
+~~~ts
+import { AccountingEngineClient } from "@thezelijah/accounting-engine/client";
 
-## Ecosystem
+const accounting = await AccountingEngineClient.create();
 
-- [QuantiFi](https://github.com/jedlsf/quanti-fi) — mathematical and financial calculation foundation.
-- [MajikMoney](https://github.com/jedlsf/majik-money) — currency and exact-money representation.
-- [Majikah Finance Engine ecosystem architecture](https://github.com/jedlsf/quanti-fi/blob/main/docs/architecture/MAJIKAH_FINANCE_ENGINE_ECOSYSTEM.md).
+try {
+  console.log("Accounting Engine status:", accounting.state.status);
+  // Use accounting.journals, accounting.ledger, accounting.periods,
+  // accounting.reporting, accounting.actuals, and the other service groups.
+} finally {
+  await accounting.dispose();
+}
+~~~
+
+## Public package entrypoints
+
+| Import | What it contains |
+|---|---|
+| `@thezelijah/accounting-engine` | Curated main API and convenient exports |
+| `@thezelijah/accounting-engine/domains` | Accounting domain contracts and functions |
+| `@thezelijah/accounting-engine/utils` | Developer utilities |
+| `@thezelijah/accounting-engine/client` | AccountingEngineClient and transport-neutral API contracts |
+| `@thezelijah/accounting-engine/persistence` | Persistence contracts and Accounting Store |
+| `@thezelijah/accounting-engine/persistence/sqlite` | SQLite adapter and Node.js connection helper |
+| `@thezelijah/accounting-engine/persistence/indexeddb` | Browser IndexedDB adapter |
+| `@thezelijah/accounting-engine/persistence/postgresql` | Pool-injected PostgreSQL adapter |
+
+Individual accounting domains are imported through the root API or `/domains`; they are not published as separate package subpaths.
+
+## Important boundaries
+
+- QuantiFi provides supported mathematical and financial calculations.
+- MajikMoney represents currency amounts using exact minor units.
+- Accounting Engine owns accounting records, journal and ledger rules, accounting controls, and accounting reporting projections.
+- Applications and persistence providers own authentication, access control, user identity, tenant isolation, credentials, network configuration, and physical file/object storage.
+- Tax law interpretation, tax calculations, tax returns, and filing are outside this package.
+- Framework metadata and conformance fixtures are not a compliance certificate or an audit opinion.
+
+## Documentation
+
+- [Installation Guide](INSTALLATION_GUIDE.md) — installation and complete starter examples.
+- [API Reference](API_REFERENCE.md) — public entrypoints, services, and domain navigation.
+- [Project Overview](docs/PROJECT_OVERVIEW.md) — product scope, delivery phases, and release status.
+- [Documentation Index](docs/README.md) — architecture, domain, integration, and provider documentation.
+- [Security Policy](SECURITY.md) — vulnerability reporting and application security responsibilities.
+- [Contributing](CONTRIBUTING.md) and [Agent Instructions](AGENTS.md) — repository development guidance.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
