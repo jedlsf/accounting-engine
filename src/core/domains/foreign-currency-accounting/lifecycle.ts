@@ -511,7 +511,8 @@ export function recordForeignCurrencyRemeasurement(
     throw new ForeignCurrencyAccountingValidationError([{ code: "duplicate", path: "id", message: "Remeasurement IDs and source event IDs must be unique within the open item." }]);
   }
   if (snapshot.outstandingForeignAmount.toMinorBigInt() <= 0n ||
-      !isValidAccountingDate(input.asOfDate) || input.asOfDate <= snapshot.lastMeasurementDate) {
+      !isValidAccountingDate(input.asOfDate) || input.asOfDate <= snapshot.lastMeasurementDate ||
+      input.quote.kind !== "closing" || input.quote.rateDate !== input.asOfDate) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "asOfDate", message: "Remeasurement requires a positive open foreign balance and a later valid accounting date." }]);
   }
   const position = createForeignCurrencyPosition({
@@ -751,6 +752,9 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
   /** Source of the remeasurement request. */
   readonly provenance: SubledgerProvenance;
 }): { readonly remeasurement: ForeignCurrencyRemeasurement; readonly journalProposal?: ForeignCurrencyJournalProposal } {
+  if (input.quote.kind !== "closing" || input.quote.rateDate !== input.asOfDate) {
+    throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "quote", message: "Open-item remeasurement requires a caller-selected closing quote dated exactly at the remeasurement cut-off." }]);
+  }
   const conversion = convertForeignCurrencyAmount(input.position.foreignAmount, input.quote, input.roundingMode, input.asOfDate);
   const remeasurement = calculateForeignCurrencyRemeasurement(
     input.position,
