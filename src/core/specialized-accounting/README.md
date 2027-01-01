@@ -1,44 +1,42 @@
 # Specialized Accounting Foundations
 
-> **Status:** Internal experimental prototypes. This directory and its barrel are not a supported public API and are not exported from the package root or export map.
+> **Status:** Internal shared evidence foundations only. This directory and its barrel are not a supported public API and are not exported from the package root or export map.
 
 ## Purpose
 
-This directory retains small shared foundations for specialist accounting domains that have not yet earned their own public module. It must not become a catch-all home for sector-specific accounting rules.
+This directory retains shared, cross-domain metadata and report-artifact evidence helpers that do not belong to one accounting workflow. It must not become a catch-all home for unfinished specialist accounting contracts or sector-specific rules.
 
-## Prototype capabilities still owned here
+## Capabilities still owned here
 
 - Metadata-only specialized framework and regulatory-overlay catalogues with exact-ID lookup.
 - Report-artifact evidence manifest creation; consumer-submitted status is not regulator acceptance.
-- Tax-assessment journal recorder for an externally determined tax result with balanced posted-journal evidence.
-- Caller-valued sector measurement aggregation by entity, sector, fact category and currency.
+- Shared source-register metadata for the specialized framework/overlay catalogue.
 
-These are metadata and evidence helpers only. The tax recorder does not calculate tax, and the sector helper does not implement any sector accounting treatment.
+The module does not own tax assessment recording or industry measurement contracts. Those runtime prototypes have been moved into separately owned public domains.
 
 ## Extracted public domains
 
-- Foreign Currency Accounting moved to ../foreign-currency-accounting in PR #31.
-- Lease Accounting moved to ../lease-accounting in PR #32.
-- Intercompany Accounting moved to ../intercompany-accounting in PR #33.
-- Consolidation Accounting moved to ../consolidation-accounting in PR #34.
-- Fund Accounting moved to ../fund-accounting in PR #35.
-- Government Accounting is being extracted to ../government-accounting in proposed PR #36.
+- Foreign Currency Accounting — `../foreign-currency-accounting` (PR #31).
+- Lease Accounting — `../lease-accounting` (PR #32).
+- Intercompany Accounting — `../intercompany-accounting` (PR #33).
+- Consolidation Accounting — `../consolidation-accounting` (PR #34).
+- Fund Accounting — `../fund-accounting` (PR #35).
+- Government Accounting — `../government-accounting` (merged PR #36).
+- Tax Accounting — `../tax-accounting` (PR #37); externally determined assessment facts and balanced posted-journal evidence only.
+- Specialized Industry Accounting — `../specialized-industry-accounting` (PR #37); caller-valued source-linked measurements and exact grouping only.
 
-The shared specialized file no longer owns the contracts or factories for those domains.
+## Outstanding work
 
-## Outstanding integration work
-
-- Keep the tax recorder separate from Tax Engine: it consumes an externally determined assessment and validates accounting journal evidence only.
-- Extract the remaining tax recorder into a domain-owned accounting-side contract only after its authority, effective-date, policy, source and journal boundaries are explicitly scoped.
-- Replace caller-valued sector measurements only when a specific industry treatment has authoritative sources, exact-version policy inputs, representative adversarial fixtures and qualified review.
-- Revalidate framework and regulatory metadata against current primary sources; metadata does not imply implementation or compliance.
-- Keep root/package exports limited to implemented, documented and verified domain modules.
+- Revalidate framework/regulatory metadata against current primary authority instruments, amendments, entity scope and effective dates; metadata does not imply implementation or compliance.
+- Keep tax law, calculation, assessment decisions, returns and filing with Tax Engine or an authorized source owner.
+- Add sector-specific behavior only when one sector has a bounded public contract, authoritative source versions, representative adversarial fixtures and qualified professional review.
+- Keep root/package exports limited to implemented and documented domain APIs; keep shared metadata/report-manifest helpers internal.
 
 ## Ownership and non-goals
 
-QuantiFi owns matching mathematical and financial calculations; MajikMoney owns monetary representation. Accounting Engine owns accounting records, policy references, provenance and posted-journal evidence. Tax calculation, legal interpretation, government budget authority, regulator portal submission, market/rate sources, valuation/risk models and operational source systems remain external.
+QuantiFi owns matching mathematical and financial calculations; MajikMoney owns monetary representation. Accounting Engine owns accounting records, policy references, provenance and posted-journal evidence. Tax calculation and legal interpretation, government budget authority, regulator portal submission, market/rate sources, valuation/risk models and operational source systems remain externally owned.
 
-Framework and overlay metadata must retain exact authority, edition, publication/issue date, effective date, jurisdiction/entity scope, supersession, source URL, source-review date and limitations. A metadata record does not imply implementation or compliance.
+The shared catalogue must retain exact authority, edition, publication/issue date, effective date, jurisdiction/entity scope, supersession, source URL, source-review date and limitations. A metadata record does not imply implementation or compliance.
 
 ## Related documentation
 

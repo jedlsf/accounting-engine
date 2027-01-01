@@ -380,3 +380,15 @@ This file records the decisions that govern the Accounting Engine architecture. 
 - `InMemoryAdapter` is a reference adapter for tests and short-lived processes only. It is not durable or cross-process.
 - Provider-specific IndexedDB, SQLite, PostgreSQL, Supabase, AWS, GCP, Firebase and MongoDB implementations are not supported until complete repositories and provider-specific tests are shipped.
 - Vendor credentials and SDK clients remain private to the provider adapter. Optional SDKs must not enter mandatory dependencies or be loaded by the package root.
+
+## ADR-056 — Tax evidence and industry measurement are bounded public domains; financial instruments are deferred
+
+**Decision:** Move the externally assessed tax-result recorder into a dedicated `tax-accounting` module and the caller-valued, source-linked industry measurement aggregator into a dedicated `specialized-industry-accounting` module. Each module owns its contracts, validators/factories, typed errors, JSDoc, README, focused/adversarial tests, root export and package subpath. Keep the shared `specialized-accounting` directory limited to metadata-only framework/regulatory catalogues and report-artifact manifest evidence helpers. Explicitly defer financial-instrument accounting from the supported package scope until a separate scope proposal has authoritative classification/measurement, fair-value, ECL, derecognition and hedge-accounting sources, representative conformance fixtures, and qualified review.
+
+**Reason:** Domain ownership should be explicit even when a module intentionally offers only a narrow evidence boundary. Tax calculations and tax-law decisions belong to Tax Engine or an authorized tax owner; sector valuation and accounting policy belong to authoritative specialist sources and qualified reviewers. Publishing a thin, caller-valued aggregation helper must not imply sector treatment or a complete financial-instrument accounting implementation.
+
+**Constraints:**
+- Tax Accounting records externally determined result facts and validates already-posted journal evidence only. It does not calculate tax, classify tax positions, determine legal applicability, generate journals, prepare returns or file.
+- Specialized Industry Accounting validates and groups caller-valued monetary facts only. It does not implement recognition, measurement, valuation, actuarial, prudential, impairment, regulatory-capital or disclosure rules for any industry.
+- Financial instruments are not a supported accounting domain and must not be advertised as implemented or compliant.
+- Qualified source-owner and professional review remain separate from software validation and merge status.
