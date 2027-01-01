@@ -1,4 +1,4 @@
-import { cloneAndFreeze } from "../common/immutable.js";
+import { cloneAndFreezeWithMoney } from "../common/immutable.js";
 import { isValidAccountingDate } from "../common/validation.js";
 import type { AccountingDate } from "../common/types.js";
 import type { SubledgerProvenance } from "../subledger-accounting/types.js";
@@ -138,7 +138,7 @@ export function reconcileIntercompanyBalances(input: {
     consumed.add(right.id);
     const match = matchIntercompanyBalances(left, right);
     const ids = [left.id, right.id].sort();
-    pairs.push(cloneAndFreeze({
+    pairs.push(cloneAndFreezeWithMoney({
       id: ids.join(":"),
       leftBalanceId: left.id,
       rightBalanceId: right.id,
@@ -153,7 +153,7 @@ export function reconcileIntercompanyBalances(input: {
   const completed = exceptions.length === 0 &&
     pairs.length > 0 &&
     pairs.every((pair) => pair.match.status === "matched" && pair.match.confirmationStatus === "confirmed");
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     id: input.id,
     asOfDate: input.asOfDate,
     sourceBalanceCount: input.balances.length,
