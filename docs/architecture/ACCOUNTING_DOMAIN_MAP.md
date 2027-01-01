@@ -59,9 +59,9 @@ The package publishes a curated root API and the `/domains`, `/utils`, `/client`
 | Government Accounting | Appropriation, allotment, obligation, disbursement, public-fund, government account-code, and government report mappings where supported by a selected public-sector profile. | National agencies, local government, and public institutions. | Start here for public-sector accounting. Use a public-sector framework and COA-specific overlays where applicable. |
 | Specialized Industry Accounting | Caller-valued source-linked monetary measurement facts grouped by entity, sector, fact category and currency. | Specialist data providers, valuation inputs and sector discovery foundations. | Start here only to preserve and aggregate supplied measurement facts. No sector-specific treatment is implemented; financial instruments are deferred from supported scope. |
 
-## Wave C implementation scope
+## Phase C implementation scope
 
-Wave C Milestones 7–9 were merged in PR #10 and add these bounded accounting-side capabilities:
+Phase C Milestones 7–9 were merged in PR #10 and add these bounded accounting-side capabilities:
 
 | Milestone | Implemented domains | Runtime contracts | Explicitly outside the current scope |
 |---|---|---|---|
@@ -77,9 +77,9 @@ Receivable and payable modules derive control balances from open items. Other su
 
 Management, cost, and project outputs use explicit account classifications, positive-side conventions, dates, and dimensions. They do not infer semantics from account names, account types, or normal balances. Every included actual line preserves its source journal, line, posting batch, date, side, amount, and source fingerprint.
 
-## Wave K — Advanced Accounting Lifecycle Completion
+## Phase K — Advanced Accounting Lifecycle Completion
 
-**Status:** Lifecycle extensions merged in PR #42. Final-main execution, adversarial coverage and qualified accounting review remain separate evidence gates. See [CHECKLIST.md](../../CHECKLIST.md).
+**Status:** Lifecycle extensions merged in PR #42. Final-main execution, adversarial coverage and qualified accounting review remain separate evidence gates. See [CHECKLIST.md](../PROJECT_OVERVIEW.md).
 
 - **Foreign Currency Accounting:** initial recognition; remeasurement and settlement roll-forward; exact realized differences; caller-selected P&L/OCI classification; foreign-operation translation to an explicit presentation book; CTA worksheet residual; exact posted journal lineage.
 - **Lease Accounting:** commencement recognition proposal; rolling effective-interest and ROU depreciation schedules; modification/reassessment/index-reset calculations; impairment from caller-provided recoverable values; termination; maturity data and disclosure coverage.
@@ -91,18 +91,18 @@ Management, cost, and project outputs use explicit account classifications, posi
 **Important limits:** the CTA value is the arithmetic residual of the supplied translation worksheet, not a completeness determination; disclosure outputs are data snapshots, not statutory notes; consolidated statements require complete translated/method-applied balances, elimination/tax/acquisition decisions and qualified review. No standards-compliance claim is made. Final typecheck/tests/build/packed-consumer verification and qualified accounting review remain pending.
 
 
-## Wave D implementation status and domain boundaries
+## Phase D implementation status and domain boundaries
 
-Wave D was introduced in PR #11 as shared internal prototypes in `src/core/domains/specialized-accounting/foundations.ts`. PRs #31–#36 merged `src/core/domains/foreign-currency-accounting`, `src/core/domains/lease-accounting`, `src/core/domains/intercompany-accounting`, `src/core/domains/consolidation-accounting`, `src/core/domains/fund-accounting` and `src/core/domains/government-accounting` into the curated root and package export map. PR #37 extracts the tax-assessment evidence recorder and caller-valued industry measurement helper into `src/core/domains/tax-accounting` and `src/core/domains/specialized-industry-accounting`. None of these bounded modules claims a complete standards treatment.
+Phase D was introduced in PR #11 as shared internal prototypes in `src/core/domains/specialized-accounting/foundations.ts`. PRs #31–#36 merged `src/core/domains/foreign-currency-accounting`, `src/core/domains/lease-accounting`, `src/core/domains/intercompany-accounting`, `src/core/domains/consolidation-accounting`, `src/core/domains/fund-accounting` and `src/core/domains/government-accounting` into the curated root and package export map. PR #37 extracts the tax-assessment evidence recorder and caller-valued industry measurement helper into `src/core/domains/tax-accounting` and `src/core/domains/specialized-industry-accounting`. None of these bounded modules claims a complete standards treatment.
 
 | Milestone | Domain | Current bounded module/prototype scope | Not yet implemented / ownership boundary |
 |---|---|---|---|
-| 10 | Foreign currency | PR #31 adds source-backed quotes, exact conversion and remeasurement evidence; Wave K / PR #42 adds initial recognition, open-item remeasurement and settlement, foreign-operation translation proposals and posted journal lineage. | No automatic rate feed/selection or complete PAS 21/IAS 21 interpretation; final-main test execution and qualified review remain open. |
-| 10 | Lease | PR #32 provides XNPV commencement measurement and posted-link validation; Wave K / PR #42 adds effective-interest and ROU depreciation schedules, modifications/reassessments, impairment, termination and maturity disclosure data. | Payment eligibility, rate suitability and event judgments remain explicit caller decisions; full PFRS 16 / IFRS 16 treatment, final-main tests and qualified review remain open. |
+| 10 | Foreign currency | PR #31 adds source-backed quotes, exact conversion and remeasurement evidence; Phase K / PR #42 adds initial recognition, open-item remeasurement and settlement, foreign-operation translation proposals and posted journal lineage. | No automatic rate feed/selection or complete PAS 21/IAS 21 interpretation; final-main test execution and qualified review remain open. |
+| 10 | Lease | PR #32 provides XNPV commencement measurement and posted-link validation; Phase K / PR #42 adds effective-interest and ROU depreciation schedules, modifications/reassessments, impairment, termination and maturity disclosure data. | Payment eligibility, rate suitability and event judgments remain explicit caller decisions; full PFRS 16 / IFRS 16 treatment, final-main tests and qualified review remain open. |
 | 10 | Financial instruments | None | Classification/measurement, ECL, fair value, derecognition, hedge accounting and disclosures; valuation/risk models remain external or separately reviewed. |
 | 10 | Tax accounting | Public PR #37 domain records externally determined assessment facts and balanced posted-journal evidence with scoped validation and immutable snapshots | No tax law, calculation, assessment decision, rate/classification choice, return or filing. Tax Engine remains owner; qualified tax review remains separate. |
-| 11 | Intercompany | PR #33 provides scoped reciprocal balances, confirmations, disputes, partial settlement and source-idempotent ingestion; Wave K / PR #42 adds date-pinned reconciliation runs and exception preservation. | Source completeness, group-control decisions, multi-period roll-forward and qualified review remain open; consolidation/elimination ownership stays in its separate domain. |
-| 11 | Consolidation | PR #34 provides effective-dated perimeter and member snapshots; Wave K / PR #42 adds nested ownership snapshots, exact ownership roll-up, NCI attribution, elimination proposals/reversals, posted lineage and five-statement projections. | Legal control, consolidation method, source completeness, acquisition/tax/disclosure judgments and qualified review remain caller/professional decisions; subsidiary books remain immutable. |
+| 11 | Intercompany | PR #33 provides scoped reciprocal balances, confirmations, disputes, partial settlement and source-idempotent ingestion; Phase K / PR #42 adds date-pinned reconciliation runs and exception preservation. | Source completeness, group-control decisions, multi-period roll-forward and qualified review remain open; consolidation/elimination ownership stays in its separate domain. |
+| 11 | Consolidation | PR #34 provides effective-dated perimeter and member snapshots; Phase K / PR #42 adds nested ownership snapshots, exact ownership roll-up, NCI attribution, elimination proposals/reversals, posted lineage and five-statement projections. | Legal control, consolidation method, source completeness, acquisition/tax/disclosure judgments and qualified review remain caller/professional decisions; subsidiary books remain immutable. |
 | 12 | Framework metadata | Metadata-only CDA/COA/IPSASB/US GAAP/IFRS source profiles | No recognition/measurement rules or full government/cooperative framework implementation. CDA MC 2022-25 is currently marked amended by CDA. |
 | 12 | Regulatory overlays | Metadata-only SEC/BSP/IC/BIR overlay entries | No schedule generation, regulator portal, statutory filing, e-invoice issuance, PTI acquisition or regulator acceptance. |
 | 12 | Government accounting | Merged PR #36 public module adds source-linked posted effects, approved effective-dated policy/provenance, exact posted journal matching, caller-supplied appropriation/allotment/obligation/disbursement snapshots and MajikMoney availability calculations | No authoritative budget-source integration, budget execution engine, agency/account mapping, COA/PAG rules, government statements or regulator filing. Budget authority/planning ownership remains with source systems. |
@@ -110,11 +110,11 @@ Wave D was introduced in PR #11 as shared internal prototypes in `src/core/domai
 | 13 | Specialist industry | PR #37 public module validates and snapshots caller-valued source-linked facts and groups them by entity/sector/fact/currency using exact minor units | No sector accounting treatment for insurance, banking, agriculture, extractives, utilities or other industries. Financial-instrument accounting is deferred from supported scope. |
 | 13 | Nonprofit/cooperative/global | Framework source catalogue metadata only | No nonprofit/cooperative accounting rules, additional local adoption engines or industry-specific standards implementation. |
 
-Do not interpret this table as API documentation or a statement that every runtime/provider configuration is verified. The authoritative module ownership is described here and in each domain README; current delivery status is in [ROADMAP.md](../../ROADMAP.md), and acceptance gates are in [CHECKLIST.md](../../CHECKLIST.md).
+Do not interpret this table as API documentation or a statement that every runtime/provider configuration is verified. The authoritative module ownership is described here and in each domain README; current delivery status is in [ROADMAP.md](../PROJECT_OVERVIEW.md), and acceptance gates are in [CHECKLIST.md](../PROJECT_OVERVIEW.md).
 
-## Wave E and Wave F implementation status
+## Phase E and Phase F implementation status
 
-### Wave E — reporting, audit, reconciliation and MIS
+### Phase E — reporting, audit, reconciliation and MIS
 
 - **Notes and Disclosures:** structured assembly is implemented. A separate coverage assessor evaluates an exact, reviewed, caller-maintained requirement set with authority source/version, jurisdiction, entity-class, basis/profile version and effective date. It does not authenticate that source or certify the catalogue as legally exhaustive.
 - **Audit Support:** immutable evidence-register snapshots are implemented. Evidence authenticity, auditor identity/independence, audit procedures, and assurance remain external and unverified.
@@ -122,10 +122,10 @@ Do not interpret this table as API documentation or a statement that every runti
 - **MIS Reporting:** composes a complete actuals snapshot with caller-supplied external series. It does not calculate operational KPIs, budgets, commitments, forecasts, or scenarios.
 - **Unified Reconciliation:** compares normalized source positions/movements with verified Accounting Actuals. It preserves exact account/currency variances, explicit matching outcomes, unmatched/ambiguous/mismatched exceptions and source revisions.
 - **First-party normalizers:** Bank/Cash statements, AR/AP open items, subledger control balances, Inventory valuation, Fixed Asset snapshots, Trial Balance positions, and account-backed Financial Reporting line comparisons.
-- **Report Artifacts:** immutable manifests bind a renderer/version and external file reference/digest to exact source snapshots. Wave M adds baseline PDF/XLSX/CSV renderers and a provider-driven delivery workflow that verifies SHA-256 and byte length against bytes read back from storage. Physical storage and provider enforcement remain external.
+- **Report Artifacts:** immutable manifests bind a renderer/version and external file reference/digest to exact source snapshots. Phase M adds baseline PDF/XLSX/CSV renderers and a provider-driven delivery workflow that verifies SHA-256 and byte length against bytes read back from storage. Physical storage and provider enforcement remain external.
 - **Persistence:** `store.reporting` exposes versioned repositories. The default implementation is process-local memory; durable-provider conformance is not implied.
 
-### Wave F — jurisdiction, packs and downstream actuals
+### Phase F — jurisdiction, packs and downstream actuals
 
 - **Jurisdiction and Accounting Packs:** runtime contracts resolve exact effective-dated jurisdiction paths and multiple active subject relationships; pack manifests are exact-version metadata selections.
 - **Applicability and accounting behavior:** not inferred or implemented by metadata selection alone. Every claim requires authoritative sources, entity scope, effective dates, conformance tests, and qualified review.
