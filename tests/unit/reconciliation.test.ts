@@ -144,6 +144,19 @@ describe("Unified Reconciliation", () => {
     expect(run.exceptions.some((exception) => exception.code === "ledger-without-source-match")).toBe(true);
   });
 
+  it("retains external adapter identity and version on the immutable reconciliation source snapshot", async () => {
+    const input = reconciliationInput(await verifiedActuals());
+    const adapter = {
+      id: "payables-connector",
+      version: "2.0.0",
+    };
+    const run = createReconciliationRun({
+      ...input,
+      sourceSnapshot: { ...input.sourceSnapshot, adapter },
+    });
+    expect(run.sourceSnapshot.adapter).toEqual(adapter);
+  });
+
   it("marks a source extraction incomplete even when its known balances reconcile", async () => {
     const input = reconciliationInput(await verifiedActuals());
     const run = createReconciliationRun({

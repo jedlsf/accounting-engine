@@ -39,6 +39,31 @@ The reader captures:
 - Journal history revision, projection revision and canonical source-history payload.
 - Reconciliation status and completeness declaration established by rebuilding expected postings from journal history and matching the persisted ledger projection.
 
+## 2.1 Export a versioned consumer envelope
+
+Wave M adds a JSON-safe envelope for transport or durable storage outside the Accounting Engine:
+
+```ts
+import {
+  createAccountingActualsConsumerEnvelope,
+  readAccountingActuals,
+} from "@thezelijah/accounting-engine";
+
+const actuals = await readAccountingActuals(accountingStore, {
+  context: resolvedAccountingContext,
+  chart: exactChartOfAccountsVersion,
+  asOfDate: reportingAsOfDate,
+  stage: "unadjusted",
+});
+
+const payload = createAccountingActualsConsumerEnvelope(actuals);
+// Serialize or pass payload to a downstream Budget Engine-owned adapter.
+```
+
+The envelope contract is `majikah.accounting-actuals` version `1`. Monetary values are exact signed minor-unit strings; no JavaScript floating-point currency conversion occurs. The payload retains chart ID/version, accounting scope, Trial Balance rows, journal/line/batch references, reversal lineage, dimension assignments, source fingerprints and both source-history and projection revisions. The source-history fingerprint remains a canonical payload fingerprint, not a cryptographic hash or signature.
+
+The envelope contains no Budget Engine types, categories, import commands, budget amounts, commitments, forecasts or variance calculations. Consumer-owned account/dimension mapping and idempotent import remain downstream.
+
 ## 3. Consumer-side acceptance checks
 
 A downstream adapter must reject or quarantine an actuals snapshot when any of these conditions fail:

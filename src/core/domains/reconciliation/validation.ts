@@ -63,6 +63,14 @@ export function validateReconciliationRunInput(input: ReconciliationRunInput): r
   } else {
     if (!isNonEmptyString(sourceSnapshot.id, 256)) add(issues, "required", "sourceSnapshot.id", "Source snapshot ID is required.");
     if (!SOURCE_DOMAINS.includes(sourceSnapshot.domain)) add(issues, "unsupported-value", "sourceSnapshot.domain", "Source domain is unsupported.");
+    if (sourceSnapshot.adapter !== undefined && (
+      sourceSnapshot.adapter === null ||
+      typeof sourceSnapshot.adapter !== "object" ||
+      !isNonEmptyString(sourceSnapshot.adapter.id, 128) ||
+      !isNonEmptyString(sourceSnapshot.adapter.version, 128)
+    )) {
+      add(issues, "invalid-value", "sourceSnapshot.adapter", "External adapter ID and version must be present and bounded when supplied.");
+    }
     validateSourceReference(sourceSnapshot.source, "sourceSnapshot.source", issues);
     if (!isNonEmptyString(sourceSnapshot.sourceRevision, 128)) add(issues, "required", "sourceSnapshot.sourceRevision", "Source revision is required.");
     if (!isNonEmptyString(sourceSnapshot.sourceFingerprint, 256)) add(issues, "required", "sourceSnapshot.sourceFingerprint", "Source fingerprint is required.");

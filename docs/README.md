@@ -91,3 +91,11 @@ Wave K is drafted in `feat/wave-k-advanced-accounting-lifecycle`. The module imp
 - [Installation Guide](../INSTALLATION_GUIDE.md)
 - [Security](../SECURITY.md)
 - [Contributing](../CONTRIBUTING.md)
+
+
+## Reporting delivery and ecosystem integration (Wave M)
+
+- [Wave M implementation plan](superpowers/plans/2027-01-01-wave-m-reporting-ecosystem-integration.md) — report rendering, byte integrity/storage, external source adapters, provider conformance and one-way Accounting Actuals export.
+- [Reporting Adapters](../src/core/domains/reporting-adapters/README.md) — renderer, artifact-store and external-source contract boundaries.
+
+Wave M adds baseline PDF/XLSX/CSV output and storage readback verification, while production-provider security/durability evidence and downstream Budget Engine mapping/import remain explicit review gates.
