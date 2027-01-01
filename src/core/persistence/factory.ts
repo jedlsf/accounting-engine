@@ -4,9 +4,9 @@ import {
   prepareGeneralLedgerRebuild,
   commitGeneralLedgerProjectionBatch,
   calculateAccountBalance,
-} from "../general-ledger/projection.js";
-import { GeneralLedgerValidationError } from "../general-ledger/errors.js";
-import { calculateTrialBalance } from "../trial-balance/calculation.js";
+} from "../domains/general-ledger/projection.js";
+import { GeneralLedgerValidationError } from "../domains/general-ledger/errors.js";
+import { calculateTrialBalance } from "../domains/trial-balance/calculation.js";
 import { AccountingPersistenceConflictError, AccountingPersistenceValidationError } from "./errors.js";
 import { InMemoryAdapter } from "./in-memory-adapter.js";
 import { createInMemoryReportingPersistenceAdapter } from "./reporting-snapshots.js";
@@ -19,10 +19,10 @@ import type {
   GeneralLedgerQueryFilter,
   GeneralLedgerAccountBalanceQuery,
 } from "./types.js";
-import type { JournalEntry, JournalPostingCommitResult } from "../journal-accounting/types.js";
-import type { GeneralLedgerPosting, GeneralLedgerProjectionCommitResult, GeneralLedgerRebuildResult, LedgerAccountBalance } from "../general-ledger/types.js";
-import type { TrialBalance, TrialBalanceQuery } from "../trial-balance/types.js";
-import type { LedgerBookId } from "../accounting-foundations/types.js";
+import type { JournalEntry, JournalPostingCommitResult } from "../domains/journal-accounting/types.js";
+import type { GeneralLedgerPosting, GeneralLedgerProjectionCommitResult, GeneralLedgerRebuildResult, LedgerAccountBalance } from "../domains/general-ledger/types.js";
+import type { TrialBalance, TrialBalanceQuery } from "../domains/trial-balance/types.js";
+import type { LedgerBookId } from "../domains/accounting-foundations/types.js";
 
 const STORE_PAGE_SIZE = 500;
 const MAX_STORE_JOURNAL_HISTORY = 500_000;

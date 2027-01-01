@@ -2,16 +2,16 @@ import { describe, expect, it } from "vitest";
 import { createAccountingIdentifier } from "../../src/core/common/identifiers.js";
 import { parseAccountingDate } from "../../src/core/common/dates.js";
 import { parseAccountingInstant } from "../../src/core/common/audit.js";
-import { DisclosureValidationError } from "../../src/core/notes-and-disclosures/errors.js";
+import { DisclosureValidationError } from "../../src/core/domains/notes-and-disclosures/errors.js";
 import {
   assessDisclosureCoverage,
   validateDisclosureCoverageAssessmentInput,
-} from "../../src/core/notes-and-disclosures/requirements.js";
+} from "../../src/core/domains/notes-and-disclosures/requirements.js";
 import type {
   DisclosureAssembly,
   DisclosureCoverageAssessmentInput,
   DisclosureRequirementSet,
-} from "../../src/core/notes-and-disclosures/index.js";
+} from "../../src/core/domains/notes-and-disclosures/index.js";
 
 const profileId = createAccountingIdentifier("framework-profile", "profile:pfrs:full");
 const basisId = createAccountingIdentifier("basis", "basis:pfrs:v1");

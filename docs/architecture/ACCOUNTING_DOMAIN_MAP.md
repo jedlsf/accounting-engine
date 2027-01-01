@@ -6,7 +6,7 @@ The map is both a domain-routing index and a status-aware architecture reference
 
 ## SDK source layout and package entrypoints
 
-The current `main` source tree still places domain directories directly under `src/core/`; `common` and `persistence` are separate shared layers. The accepted Wave I target moves all domain folders under `src/core/domains/`, adds `src/core/utils/` and `src/core/engine/`, and keeps `common` and `persistence` outside `domains`. Implemented domains will be exposed through one curated `./domains` package entrypoint, with `./utils` and `./client` as separate entrypoints. Individual domain package subpaths are planned for removal without compatibility aliases; the package root and persistence/provider entrypoints remain. These are future targets, not current import paths, until the Wave I implementation PR merges.
+On the Wave I implementation branch, domain folders are grouped under `src/core/domains/`; `common` and `persistence` remain separate. The source also has `src/core/utils/` and `src/core/engine/`. The branch publishes one curated `./domains` entrypoint plus `./utils` and `./client`, removes individual domain package subpaths without compatibility aliases, and preserves the root facade and persistence/provider paths. This architecture is implemented on the feature branch and remains subject to local typecheck, unit-test, build, and packed-consumer verification before merge.
 
 See the [SDK simplification design](../superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md) and its [implementation plans](../README.md#sdk-architecture-simplification-wave-i).
 
@@ -79,7 +79,7 @@ Management, cost, and project outputs use explicit account classifications, posi
 
 ## Wave D implementation status and domain boundaries
 
-Wave D was introduced in PR #11 as shared internal prototypes in `src/core/specialized-accounting/foundations.ts`. PRs #31–#36 merged `src/core/foreign-currency-accounting`, `src/core/lease-accounting`, `src/core/intercompany-accounting`, `src/core/consolidation-accounting`, `src/core/fund-accounting` and `src/core/government-accounting` into the curated root and package export map. PR #37 extracts the tax-assessment evidence recorder and caller-valued industry measurement helper into `src/core/tax-accounting` and `src/core/specialized-industry-accounting`. None of these bounded modules claims a complete standards treatment.
+Wave D was introduced in PR #11 as shared internal prototypes in `src/core/domains/specialized-accounting/foundations.ts`. PRs #31–#36 merged `src/core/domains/foreign-currency-accounting`, `src/core/domains/lease-accounting`, `src/core/domains/intercompany-accounting`, `src/core/domains/consolidation-accounting`, `src/core/domains/fund-accounting` and `src/core/domains/government-accounting` into the curated root and package export map. PR #37 extracts the tax-assessment evidence recorder and caller-valued industry measurement helper into `src/core/domains/tax-accounting` and `src/core/domains/specialized-industry-accounting`. None of these bounded modules claims a complete standards treatment.
 
 | Milestone | Domain | Current bounded module/prototype scope | Not yet implemented / ownership boundary |
 |---|---|---|---|

@@ -4,18 +4,18 @@ import { createAccountingIdentifier } from "../../src/core/common/identifiers.js
 import { parseAccountingDate } from "../../src/core/common/dates.js";
 import { parseAccountingInstant } from "../../src/core/common/audit.js";
 import type { AccountingSourceReference } from "../../src/core/common/audit.js";
-import type { AccountingPolicyReference } from "../../src/core/financial-accounting/types.js";
-import type { FinancialStatementProjection, FinancialStatementProjectionColumn } from "../../src/core/financial-reporting/types.js";
+import type { AccountingPolicyReference } from "../../src/core/domains/financial-accounting/types.js";
+import type { FinancialStatementProjection, FinancialStatementProjectionColumn } from "../../src/core/domains/financial-reporting/types.js";
 import {
   createDisclosureAssembly,
   validateDisclosureAssemblyInput,
-} from "../../src/core/notes-and-disclosures/index.js";
+} from "../../src/core/domains/notes-and-disclosures/index.js";
 import type {
   CalculatedDisclosureSection,
   DisclosureAssemblyInput,
   DisclosureSection,
   DisclosureSectionId,
-} from "../../src/core/notes-and-disclosures/types.js";
+} from "../../src/core/domains/notes-and-disclosures/types.js";
 
 const entityId = createAccountingIdentifier("entity", "entity:sample");
 const bookId = createAccountingIdentifier("book", "book:sample");

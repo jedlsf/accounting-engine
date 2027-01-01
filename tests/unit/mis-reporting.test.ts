@@ -8,9 +8,9 @@ import {
   createMISReport,
   MISReportingValidationError,
   validateMISReportInput,
-} from "../../src/core/mis-reporting/index.js";
-import type { MISReportInput } from "../../src/core/mis-reporting/types.js";
-import type { AccountingActualsSnapshot } from "../../src/core/accounting-actuals/types.js";
+} from "../../src/core/domains/mis-reporting/index.js";
+import type { MISReportInput } from "../../src/core/domains/mis-reporting/types.js";
+import type { AccountingActualsSnapshot } from "../../src/core/domains/accounting-actuals/types.js";
 
 const entityId = createAccountingIdentifier("entity", "entity:mis");
 const bookId = createAccountingIdentifier("book", "book:mis");

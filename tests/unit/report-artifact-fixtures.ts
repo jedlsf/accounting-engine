@@ -1,7 +1,7 @@
 import { createAccountingIdentifier } from "../../src/core/common/identifiers.js";
 import { parseAccountingDate } from "../../src/core/common/dates.js";
 import { parseAccountingInstant } from "../../src/core/common/audit.js";
-import type { ReportArtifactInput } from "../../src/core/report-artifacts/types.js";
+import type { ReportArtifactInput } from "../../src/core/domains/report-artifacts/types.js";
 
 export function reportArtifactInput(version = 1): ReportArtifactInput {
   const source = {

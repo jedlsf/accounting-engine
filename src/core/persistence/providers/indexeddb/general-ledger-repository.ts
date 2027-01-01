@@ -1,14 +1,14 @@
 import { MajikMoney } from "@thezelijah/majik-money";
-import { createGeneralLedgerProjectionFingerprint } from "../../../general-ledger/projection.js";
-import { GeneralLedgerProjectionConflictError } from "../../../general-ledger/errors.js";
+import { createGeneralLedgerProjectionFingerprint } from "../../../domains/general-ledger/projection.js";
+import { GeneralLedgerProjectionConflictError } from "../../../domains/general-ledger/errors.js";
 import type {
   GeneralLedgerPosting,
   GeneralLedgerProjectionCommitResult,
   GeneralLedgerRebuildResult,
   LedgerPostingId,
   PreparedGeneralLedgerProjectionBatch,
-} from "../../../general-ledger/types.js";
-import type { LedgerBookId } from "../../../accounting-foundations/types.js";
+} from "../../../domains/general-ledger/types.js";
+import type { LedgerBookId } from "../../../domains/accounting-foundations/types.js";
 import type {
   AccountingPage,
   GeneralLedgerQueryFilter,

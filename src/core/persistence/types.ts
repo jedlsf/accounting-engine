@@ -1,5 +1,5 @@
-import type { JournalPostingPort } from "../journal-accounting/interfaces.js";
-import type { JournalEntry, JournalEntryId, JournalStatus } from "../journal-accounting/types.js";
+import type { JournalPostingPort } from "../domains/journal-accounting/interfaces.js";
+import type { JournalEntry, JournalEntryId, JournalStatus } from "../domains/journal-accounting/types.js";
 import type {
   GeneralLedgerPosting,
   LedgerAccountBalance,
@@ -8,7 +8,7 @@ import type {
   GeneralLedgerRebuildResult,
   LedgerPostingId,
   PreparedGeneralLedgerRebuild,
-} from "../general-ledger/types.js";
+} from "../domains/general-ledger/types.js";
 import type {
   AccountingDate,
   AccountingValidationIssue,
@@ -18,23 +18,31 @@ import type {
   AccountingDimensionDefinition,
   AccountingPeriodId,
   LedgerBookId,
-} from "../accounting-foundations/types.js";
-import type { AccountDefinition } from "../chart-of-accounts/types.js";
-import type { TrialBalance, TrialBalanceQuery } from "../trial-balance/types.js";
-import type { AccountingContext } from "../accounting-foundations/types.js";
-import type { ReconciliationRun } from "../reconciliation/types.js";
-import type { DisclosureAssembly } from "../notes-and-disclosures/types.js";
-import type { DisclosureCoverageAssessment } from "../notes-and-disclosures/requirements.js";
-import type { AuditEvidenceRegister } from "../audit-support/types.js";
-import type { MISReport } from "../mis-reporting/types.js";
-import type { ReportArtifact } from "../report-artifacts/types.js";
-import type { JurisdictionPackPersistenceAdapter } from "../jurisdiction-and-packs/wave-f-types.js";
+} from "../domains/accounting-foundations/types.js";
+import type { AccountDefinition } from "../domains/chart-of-accounts/types.js";
+import type { TrialBalance, TrialBalanceQuery } from "../domains/trial-balance/types.js";
+import type { AccountingContext } from "../domains/accounting-foundations/types.js";
+import type { ReconciliationRun } from "../domains/reconciliation/types.js";
+import type { DisclosureAssembly } from "../domains/notes-and-disclosures/types.js";
+import type { DisclosureCoverageAssessment } from "../domains/notes-and-disclosures/requirements.js";
+import type { AuditEvidenceRegister } from "../domains/audit-support/types.js";
+import type { MISReport } from "../domains/mis-reporting/types.js";
+import type { ReportArtifact } from "../domains/report-artifacts/types.js";
+import type { AccountingPackManifest } from "../domains/jurisdiction-and-packs/types.js";
+import type {
+  AuthoritySourceRegistry,
+  JurisdictionRegistrySnapshot,
+  PackApplicabilityAssessment,
+  PackApplicabilityRuleSet,
+  PackConformanceAssessment,
+  PackConformanceSuite,
+} from "../domains/jurisdiction-and-packs/wave-f-types.js";
 import type {
   AccountingPeriodControl,
   PeriodAdjustmentAuthorization,
   PeriodCloseChecklist,
   RecurringJournalSchedule,
-} from "../accounting-periods-and-close/types.js";
+} from "../domains/accounting-periods-and-close/types.js";
 
 /** Opaque cursor and bounded page size shared by accounting repositories. */
 export interface AccountingPageRequest {
@@ -186,6 +194,25 @@ export interface ReportingSnapshotRepository<T extends ImmutableReportingSnapsho
   getLatest(id: string): Promise<T | undefined>;
 }
 
+
+/** Persistence boundary for immutable jurisdiction, source and conformance snapshots. */
+export interface JurisdictionPackPersistenceAdapter {
+  /** Immutable jurisdiction-registry snapshots. */
+  readonly jurisdictionRegistries: ReportingSnapshotRepository<JurisdictionRegistrySnapshot>;
+  /** Effective-dated accounting-pack manifests. */
+  readonly accountingPackManifests: ReportingSnapshotRepository<AccountingPackManifest>;
+  /** Authority-source registry snapshots. */
+  readonly authoritySourceRegistries: ReportingSnapshotRepository<AuthoritySourceRegistry>;
+  /** Reviewed applicability rule sets. */
+  readonly applicabilityRuleSets: ReportingSnapshotRepository<PackApplicabilityRuleSet>;
+  /** Applicability assessment snapshots. */
+  readonly applicabilityAssessments: ReportingSnapshotRepository<PackApplicabilityAssessment>;
+  /** Pack conformance suite definitions. */
+  readonly conformanceSuites: ReportingSnapshotRepository<PackConformanceSuite>;
+  /** Pack conformance assessment snapshots. */
+  readonly conformanceAssessments: ReportingSnapshotRepository<PackConformanceAssessment>;
+}
+
 /** Provider boundary for Wave E reporting, reconciliation, evidence, and artifact snapshots. */
 export interface ReportingPersistenceAdapter {
   /** Unified reconciliation run snapshots. */
@@ -333,7 +360,7 @@ export interface AccountingStore {
   /** Jurisdiction/pack evidence repositories; process-local when the provider omits them. */
   readonly jurisdictionPacks: JurisdictionPackPersistenceAdapter;
   /** Projects one committed journal batch and atomically appends its ledger rows. */
-  projectJournalBatch(result: import("../journal-accounting/types.js").JournalPostingCommitResult): Promise<GeneralLedgerProjectionCommitResult>;
+  projectJournalBatch(result: import("../domains/journal-accounting/types.js").JournalPostingCommitResult): Promise<GeneralLedgerProjectionCommitResult>;
   /** Rebuilds one book's ledger read model from complete stored posted journal history. */
   rebuildGeneralLedger(bookId: LedgerBookId): Promise<GeneralLedgerRebuildResult>;
   /** Queries account activity and calculates exact debit/credit/net balances. */

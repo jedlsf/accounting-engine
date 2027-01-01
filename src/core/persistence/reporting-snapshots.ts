@@ -5,12 +5,12 @@ import type {
   ReportingPersistenceAdapter,
   ReportingSnapshotRepository,
 } from "./types.js";
-import type { ReconciliationRun } from "../reconciliation/types.js";
-import type { DisclosureAssembly } from "../notes-and-disclosures/types.js";
-import type { DisclosureCoverageAssessment } from "../notes-and-disclosures/requirements.js";
-import type { AuditEvidenceRegister } from "../audit-support/types.js";
-import type { MISReport } from "../mis-reporting/types.js";
-import type { ReportArtifact } from "../report-artifacts/types.js";
+import type { ReconciliationRun } from "../domains/reconciliation/types.js";
+import type { DisclosureAssembly } from "../domains/notes-and-disclosures/types.js";
+import type { DisclosureCoverageAssessment } from "../domains/notes-and-disclosures/requirements.js";
+import type { AuditEvidenceRegister } from "../domains/audit-support/types.js";
+import type { MISReport } from "../domains/mis-reporting/types.js";
+import type { ReportArtifact } from "../domains/report-artifacts/types.js";
 
 /**
  * Creates isolated, process-local repositories for immutable Wave E snapshots.

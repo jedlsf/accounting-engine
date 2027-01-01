@@ -275,7 +275,7 @@ Exit criteria:
 
 ## Phase 10 — Advanced accounting: foreign currency, leases, financial instruments, and tax
 
-> **Status:** PR #31 merged the dedicated public `src/core/foreign-currency-accounting` module with root/package exports, source/effective-date validation, exact BigInt conversion, and remeasurement verification. PR #32 adds `src/core/lease-accounting` with explicit rate/payment evidence, QuantiFi XNPV commencement measurement, ROU adjustments, and subsequent schedule/journal-link validation. PR #37 extracts `src/core/tax-accounting` for externally assessed tax-result evidence only. Full FX/lease workflows remain incomplete; tax calculations remain external; financial-instrument accounting is explicitly deferred from supported package scope. No fresh verification or qualified professional review is inferred from merge.
+> **Status:** PR #31 merged the dedicated public `src/core/domains/foreign-currency-accounting` module with root/package exports, source/effective-date validation, exact BigInt conversion, and remeasurement verification. PR #32 adds `src/core/domains/lease-accounting` with explicit rate/payment evidence, QuantiFi XNPV commencement measurement, ROU adjustments, and subsequent schedule/journal-link validation. PR #37 extracts `src/core/domains/tax-accounting` for externally assessed tax-result evidence only. Full FX/lease workflows remain incomplete; tax calculations remain external; financial-instrument accounting is explicitly deferred from supported package scope. No fresh verification or qualified professional review is inferred from merge.
 
 Deliver:
 - [x] Extract FX into a domain-owned public module with typed quote/position/conversion/remeasurement contracts, source provenance, explicit rate convention, observed/effective dates, approved measurement-policy context, exact BigInt minor-unit math, and rounding-remainder evidence (merged PR #31; no new verification or professional-review result inferred).
@@ -341,7 +341,7 @@ Exit criteria: each implemented pack passes source, applicability, test, documen
 
 ## Wave D cross-cutting implementation and release gates
 
-The shared `src/core/specialized-accounting/foundations.ts` now retains metadata-only framework/regulatory catalogues and report-artifact manifest helpers; its internal barrel is not a public API. Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33), Consolidation Accounting (PR #34), Fund Accounting (PR #35), Government Accounting (PR #36), Tax Accounting evidence recording and Specialized Industry caller-valued measurements (PR #37) are merged bounded public domains. PR #38 merged Fund Accounting release/transfer/reconciliation workflows. The Tax and Industry modules do not implement tax calculations or sector-specific accounting treatments.
+The shared `src/core/domains/specialized-accounting/foundations.ts` now retains metadata-only framework/regulatory catalogues and report-artifact manifest helpers; its internal barrel is not a public API. Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33), Consolidation Accounting (PR #34), Fund Accounting (PR #35), Government Accounting (PR #36), Tax Accounting evidence recording and Specialized Industry caller-valued measurements (PR #37) are merged bounded public domains. PR #38 merged Fund Accounting release/transfer/reconciliation workflows. The Tax and Industry modules do not implement tax calculations or sector-specific accounting treatments.
 
 - Continue splitting the remaining prototypes into domain-owned modules and focused contracts.
 - Reuse the approved/effective-dated Financial Accounting policy resolver and shared validation errors.
@@ -458,7 +458,7 @@ Exit criteria: all advertised provider subpaths build and import from a packed c
 
 ## Wave I — SDK architecture simplification and developer experience
 
-**Status:** Design and implementation plans prepared; implementation pending.
+**Status:** Implementation is present on `feat/wave-i-accounting-sdk-architecture`; local typecheck, unit tests, build, and packed-consumer verification remain pending before merge.
 
 ### Objective
 

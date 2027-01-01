@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createAccountingIdentifier } from "../../src/core/common/identifiers.js";
 import { parseAccountingDate } from "../../src/core/common/dates.js";
-import { ACCOUNTING_OVERLAY_CATALOG, PHILIPPINES_BSP_OVERLAY, PHILIPPINES_PFRS_OVERLAY } from "../../src/core/accounting-overlays/catalog.js";
-import { composeAccountingOverlays } from "../../src/core/accounting-overlays/composition.js";
-import { createAccountingOverlayDefinition } from "../../src/core/accounting-overlays/factory.js";
-import { AccountingOverlayValidationError } from "../../src/core/accounting-overlays/errors.js";
-import type { AccountingOverlayDefinition, AccountingOverlayReference } from "../../src/core/accounting-overlays/types.js";
+import { ACCOUNTING_OVERLAY_CATALOG, PHILIPPINES_BSP_OVERLAY, PHILIPPINES_PFRS_OVERLAY } from "../../src/core/domains/accounting-overlays/catalog.js";
+import { composeAccountingOverlays } from "../../src/core/domains/accounting-overlays/composition.js";
+import { createAccountingOverlayDefinition } from "../../src/core/domains/accounting-overlays/factory.js";
+import { AccountingOverlayValidationError } from "../../src/core/domains/accounting-overlays/errors.js";
+import type { AccountingOverlayDefinition, AccountingOverlayReference } from "../../src/core/domains/accounting-overlays/types.js";
 
 function makeOverlay(code:string,parents:readonly AccountingOverlayReference[]=[],window?:{readonly from?:string;readonly to?:string}):AccountingOverlayDefinition {
   return createAccountingOverlayDefinition({

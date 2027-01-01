@@ -15,7 +15,7 @@ import {
   FinancialStatementValidationError,
 } from "../../src/index.js";
 import { phase3Audit, phase3Fixture } from "./phase3-fixtures.js";
-import type { AccountId } from "../../src/core/chart-of-accounts/types.js";
+import type { AccountId } from "../../src/core/domains/chart-of-accounts/types.js";
 import type {
   AccountingContext,
   ChartOfAccountsDefinition,

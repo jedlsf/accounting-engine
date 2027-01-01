@@ -9,8 +9,8 @@ import {
   parseAccountingInstant,
 } from "../../src/index.js";
 import type { AccountingDate, GeneralLedgerPosting, SubledgerJournalLink } from "../../src/index.js";
-import { createFundDefinition, createFundMovement, projectFundBalance } from "../../src/core/fund-accounting/index.js";
-import type { FundMovement } from "../../src/core/fund-accounting/index.js";
+import { createFundDefinition, createFundMovement, projectFundBalance } from "../../src/core/domains/fund-accounting/index.js";
+import type { FundMovement } from "../../src/core/domains/fund-accounting/index.js";
 import { phase3Fixture } from "./phase3-fixtures.js";
 
 type TestContext = ReturnType<typeof phase3Fixture>["context"];

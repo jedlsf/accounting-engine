@@ -15,11 +15,11 @@ import {
   createGovernmentBudgetControlSnapshot,
   validateGovernmentAccountingEffect,
   validateGovernmentBudgetControlSnapshot,
-} from "../../src/core/government-accounting/index.js";
+} from "../../src/core/domains/government-accounting/index.js";
 import type {
   GovernmentAccountingEffect,
   GovernmentBudgetControlSnapshot,
-} from "../../src/core/government-accounting/index.js";
+} from "../../src/core/domains/government-accounting/index.js";
 import { phase3Fixture } from "./phase3-fixtures.js";
 
 type TestContext = ReturnType<typeof phase3Fixture>["context"];

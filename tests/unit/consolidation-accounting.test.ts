@@ -22,7 +22,7 @@ import {
   createConsolidationEliminationEvidence,
   createConsolidationScopeSnapshot,
   projectConsolidatedBalances,
-} from "../../src/core/consolidation-accounting/index.js";
+} from "../../src/core/domains/consolidation-accounting/index.js";
 import { phase3Fixture } from "./phase3-fixtures.js";
 
 type TestContext = ReturnType<typeof phase3Fixture>["context"];

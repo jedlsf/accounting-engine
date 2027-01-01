@@ -6,57 +6,26 @@ Package: `@thezelijah/accounting-engine`
 
 The package root re-exports the curated API from `src/accounting-engine.ts`. The facade exposes implemented domain contracts from `src/core/index.ts`.
 
-**Version note:** The table below describes the package export map currently present on `main`. The Wave I design proposes future `./domains`, `./utils`, and `./client` entrypoints and removes individual domain subpaths, but those paths are not available until the separate implementation PR is merged. See the [design](docs/superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md).
+**Current entrypoints:** Domain contracts are consolidated under `/domains`; developer utilities are under `/utils`; application orchestration is under `/client`. Individual domain package subpaths are no longer exported. Root named exports and all persistence/provider subpaths remain available.
 
 Supported subpaths:
 
 | Import path | Purpose |
 |---|---|
 | `@thezelijah/accounting-engine` | Curated package API |
-| `@thezelijah/accounting-engine/accounting-foundations` | Entity, accounting basis, fiscal calendar, period, dimensions, ledger book, and context |
-| `@thezelijah/accounting-engine/chart-of-accounts` | Versioned account definitions, hierarchy, mapping, and validation |
-| `@thezelijah/accounting-engine/journal-accounting` | Journal entries, balance validation, workflow, reversal, and posting-batch contracts |
-| `@thezelijah/accounting-engine/general-ledger` | Journal-derived append-only postings, account balances, projection and rebuild contracts |
-| `@thezelijah/accounting-engine/trial-balance` | Unadjusted, adjusted, and post-closing Trial Balance projections |
+| `@thezelijah/accounting-engine/domains` | Implemented domain APIs and shared domain primitives |
+| `@thezelijah/accounting-engine/utils` | Supported developer utilities, including exact-minor-unit MajikMoney serialization |
+| `@thezelijah/accounting-engine/client` | Framework-neutral client lifecycle and typed integration contracts |
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral journal, ledger, period, reporting, and jurisdiction/pack evidence repositories |
 | `@thezelijah/accounting-engine/persistence/indexeddb` | Opt-in browser/worker IndexedDB adapter, transactional repositories, and namespace backup/restore |
 | `@thezelijah/accounting-engine/persistence/sqlite` | Opt-in Node SQLite adapter, transactional repositories, and namespace backup/restore |
 | `@thezelijah/accounting-engine/persistence/postgresql` | Opt-in pool-injected PostgreSQL adapter, serializable repositories, advisory-locked migrations, and namespace backup/restore |
-| `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorizations, close checklists, recurring occurrence generation, and reopen workflows |
-| `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
-| `@thezelijah/accounting-engine/foreign-currency-accounting` | Source-backed exchange-rate quotes, exact minor-unit conversion, foreign-currency positions, and caller-classified remeasurement (merged PR #31) |
-| `@thezelijah/accounting-engine/lease-accounting` | Source-backed lease payment/rate evidence, QuantiFi XNPV commencement measurement, ROU cost composition, subsequent schedule snapshots, and posted journal-link recognition (merged PR #32) |
-| `@thezelijah/accounting-engine/intercompany-accounting` | Scoped reciprocal balances, posted journal evidence, counterparty confirmations, partial settlements, replay-safe source ingestion, and exception-preserving matching (merged PR #33) |
-| `@thezelijah/accounting-engine/consolidation-accounting` | Effective-dated group scope, complete date-pinned entity snapshots, caller-applied method evidence, recomputed FX translation, posted elimination evidence, and immutable balance projection (merged PR #34) |
-| `@thezelijah/accounting-engine/fund-accounting` | Immutable fund definitions, explicit restriction classifications, approved policy/provenance, exact posted movements, and deterministic as-of balance projections (merged PR #35) |
-| `@thezelijah/accounting-engine/government-accounting` | Source-linked government accounting effects, approved policy/provenance, caller-supplied budget-control snapshots, and exact budget-availability calculations (merged PR #36) |
-| `@thezelijah/accounting-engine/tax-accounting` | External tax-assessment facts and balanced already-posted journal evidence; no tax calculation, legal interpretation, return or filing (PR #37) |
-| `@thezelijah/accounting-engine/specialized-industry-accounting` | Caller-valued source-linked industry measurement snapshots and exact minor-unit aggregation; no sector-specific accounting treatment (PR #37) |
-| `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparatives, per-period framework/basis snapshots, notes metadata, and reconciliation |
-| `@thezelijah/accounting-engine/framework-support` | Versioned Philippine and global framework profile metadata, explicit selection, effective-date posture, and source attestations |
-| `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdictions, exact-version pack manifests, authority source registries, applicability rules/assessments, conformance suites, and Philippine metadata catalogue |
-| `@thezelijah/accounting-engine/accounting-actuals` | Revision-pinned complete posted actuals snapshots reconciled against authoritative journal history |
-| `@thezelijah/accounting-engine/audit-support` | Immutable audit-evidence registers, external working-paper/schedule references, findings, responses, proposed adjustments and auditor-opinion references |
-| `@thezelijah/accounting-engine/mis-reporting` | Immutable composition of revision-pinned Accounting Actuals with explicitly sourced operational KPI, budget, commitment, forecast and scenario series |
-| `@thezelijah/accounting-engine/reconciliation` | Verified-actuals-to-source reconciliation, exact account variances, explicit match references, first-party normalizers, and statement-column comparison |
-| `@thezelijah/accounting-engine/report-artifacts` | Immutable manifests for externally rendered reports, exact source versions, digests, renderer versions, and storage references |
-| `@thezelijah/accounting-engine/subledger-accounting` | Source provenance, open-item primitives, journal links, and subledger-to-GL reconciliation |
-| `@thezelijah/accounting-engine/accounts-receivable` | Receivable records, receipt allocations, aging, and control balances |
-| `@thezelijah/accounting-engine/accounts-payable` | Payable records, payment allocations, aging, and control balances |
-| `@thezelijah/accounting-engine/cash-and-bank-accounting` | Bank statement import and explicit GL matching |
-| `@thezelijah/accounting-engine/fixed-asset-accounting` | Asset snapshots, caller-valued depreciation schedules, and journal-linked recognition |
-| `@thezelijah/accounting-engine/inventory-accounting` | Inventory valuation snapshots and issue-to-COGS journal evidence |
-| `@thezelijah/accounting-engine/revenue-recognition` | Contract-referenced schedules and posted recognition events |
-| `@thezelijah/accounting-engine/expense-accounting` | Prepaid/accrual schedules and posted expense recognition |
-| `@thezelijah/accounting-engine/management-accounting` | Ledger-derived responsibility-center views with source provenance |
-| `@thezelijah/accounting-engine/cost-accounting` | Actual posted cost reporting and standard/actual variance |
-| `@thezelijah/accounting-engine/project-accounting` | Project actuals, WIP, contribution, and source-line lineage |
 
 The shared `common` kernel is re-exported through the root package only. Internal source files are not public import paths.
 
 ## Jurisdiction and Accounting Packs
 
-Import from the package root or `@thezelijah/accounting-engine/jurisdiction-and-packs`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 - `JurisdictionDefinition`, `JurisdictionRelationship`, and `JurisdictionRegistry`
 - `AccountingPackManifest`, `AccountingPackKind`, and `AccountingPackSelection`
@@ -72,7 +41,7 @@ Jurisdiction paths and relationships use exact definition versions and explicit 
 
 ## Accounting Actuals
 
-Import from the package root or `@thezelijah/accounting-engine/accounting-actuals`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 - `AccountingActualsQuery` and `AccountingActualsSnapshot`
 - `readAccountingActuals(store, query)`
@@ -82,7 +51,7 @@ The reader requires an explicit context, chart, as-of date, and Trial Balance st
 
 ## Audit Support
 
-Import from the package root or `@thezelijah/accounting-engine/audit-support`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 - `AuditEvidenceRegisterInput` and `AuditEvidenceRegister`
 - `AuditRequest`, `AuditScheduleReference`, `AuditWorkingPaperReference`, and `AuditFinding`
@@ -94,7 +63,7 @@ The register validates entity/period scope, source references, record bounds, wo
 
 ## MIS Reporting
 
-Import from the package root or `@thezelijah/accounting-engine/mis-reporting`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 - `MISReportInput`, `MISReport`, `MISExternalSeries`, and `MISMetric`
 - `createMISReport(input)` and `validateMISReportInput(input)`
@@ -104,7 +73,7 @@ MIS Reporting composes one complete, reconciled, unfiltered Accounting Actuals s
 
 ## Reconciliation
 
-Import from the package root or `@thezelijah/accounting-engine/reconciliation`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 - `ReconciliationScope`, `ReconciliationSourceSnapshot`, `ReconciliationSourceItem`, and `ReconciliationRunInput`
 - `ReconciliationRun`, `ReconciliationAccountResult`, `ReconciliationMatch`, and `ReconciliationException`
@@ -136,7 +105,7 @@ This assesses only a caller-maintained requirement set. The SDK does not fetch/a
 
 ## Report Artifacts
 
-Import from the package root or `@thezelijah/accounting-engine/report-artifacts`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 - `ReportArtifactInput`, `ReportArtifact`, `ReportArtifactSourceSnapshot`, and `ReportArtifactContent`
 - `createReportArtifact(input)` and `validateReportArtifactInput(input)`
@@ -178,7 +147,7 @@ Identifiers are caller-supplied stable references, not generated globally by the
 
 ## Accounting Foundations
 
-Import from the package root or `@thezelijah/accounting-engine/accounting-foundations`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 ### Public contracts
 
@@ -227,7 +196,7 @@ Dimension definitions can declare controlled values and an `isRequired` flag. Wh
 
 ## Chart of Accounts
 
-Import from the package root or `@thezelijah/accounting-engine/chart-of-accounts`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 ### Public contracts
 
@@ -259,7 +228,7 @@ Factories validate input, throw `ChartOfAccountsValidationError` when invalid, a
 
 ## Journal Accounting
 
-Import from the package root or `@thezelijah/accounting-engine/journal-accounting`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 ### Public contracts
 
@@ -329,7 +298,7 @@ Journal Accounting does not own operational period-control state or close workfl
 
 ## Accounting Periods and Close
 
-Import from the package root or `@thezelijah/accounting-engine/accounting-periods-and-close`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 ### Public contracts
 
@@ -550,7 +519,7 @@ Phases 1–4 supply accounting context, chart definitions, double-entry journals
 
 ## General Ledger
 
-Import from the package root or `@thezelijah/accounting-engine/general-ledger`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 ### Public contracts
 
@@ -580,7 +549,7 @@ A full-book rebuild uses the latest journal snapshot for each journal ID from co
 
 ## Trial Balance
 
-Import from the package root or `@thezelijah/accounting-engine/trial-balance`.
+Import from the package root or `@thezelijah/accounting-engine/domains`.
 
 ### Public contracts
 
@@ -828,7 +797,7 @@ PostgreSQL backup/restore is a logical namespace export, not a physical base bac
 
 ## Accounting Overlays
 
-Import from `@thezelijah/accounting-engine/accounting-overlays`. The API provides `BaseAccountingOverlay`, country/jurisdiction, subnational/territory, framework, authority, regulatory, recordkeeping, industry and reporting/export base classes, `createAccountingOverlayDefinition`, and `composeAccountingOverlays`.
+Import from `@thezelijah/accounting-engine/domains`. The API provides `BaseAccountingOverlay`, country/jurisdiction, subnational/territory, framework, authority, regulatory, recordkeeping, industry and reporting/export base classes, `createAccountingOverlayDefinition`, and `composeAccountingOverlays`.
 
 Composition resolves exact overlay ID/version parents for an explicit reporting period, validates country/effective-date scope and typed contributions, and fails closed on missing parent versions, cycles, conflicting component versions or unresolved exact authority-source references. It does not choose a framework or decide legal applicability.
 
@@ -837,7 +806,7 @@ The catalogue exports the shared root and separate Philippines country, PFRS, SE
 
 ## Foreign Currency Accounting
 
-Import from `@thezelijah/accounting-engine/foreign-currency-accounting` or the curated package root (merged PR #31).
+Import from `@thezelijah/accounting-engine/domains` or the curated package root (merged PR #31).
 
 ### Public contracts
 
@@ -865,7 +834,7 @@ The module does not fetch or select rates, determine functional currency, perfor
 
 ## Lease Accounting
 
-Import from `@thezelijah/accounting-engine/lease-accounting` or the curated package root (merged PR #32).
+Import from `@thezelijah/accounting-engine/domains` or the curated package root (merged PR #32).
 
 ### Public contracts
 
@@ -895,7 +864,7 @@ The bounded module does not decide whether a contract contains a lease, whether 
 
 ## Intercompany Accounting
 
-Import from `@thezelijah/accounting-engine/intercompany-accounting` or the curated package root. The domain is merged in PR #33; a fresh final-head verification result was not reported, so merge status is not a substitute for software or professional review.
+Import from `@thezelijah/accounting-engine/domains` or the curated package root. The domain is merged in PR #33; a fresh final-head verification result was not reported, so merge status is not a substitute for software or professional review.
 
 ### Public contracts
 
@@ -929,7 +898,7 @@ The module returns immutable snapshots for caller-owned persistence. It does not
 
 ## Consolidation Accounting
 
-Import from `@thezelijah/accounting-engine/consolidation-accounting` or the curated package root. Consolidation Accounting merged in PR #34; final-head verification and qualified review are separate gates.
+Import from `@thezelijah/accounting-engine/domains` or the curated package root. Consolidation Accounting merged in PR #34; final-head verification and qualified review are separate gates.
 
 ### Public contracts
 
@@ -964,7 +933,7 @@ This first slice is a point-in-time balance-sheet projection, not period activit
 
 ## Fund Accounting
 
-Import from `@thezelijah/accounting-engine/fund-accounting` or the curated package root (merged PR #35).
+Import from `@thezelijah/accounting-engine/domains` or the curated package root (merged PR #35).
 
 ### Public contracts
 
@@ -1001,7 +970,7 @@ This bounded module still does not allocate shared costs, prepare nonprofit stat
 
 ## Government Accounting
 
-Import from `@thezelijah/accounting-engine/government-accounting` or the curated package root (merged PR #36).
+Import from `@thezelijah/accounting-engine/domains` or the curated package root (merged PR #36).
 
 ### Public contracts
 
@@ -1027,7 +996,7 @@ This bounded module does not implement budget authority/planning/execution, auth
 
 ## Tax Accounting
 
-Import from `@thezelijah/accounting-engine/tax-accounting` or the curated package root (PR #37).
+Import from `@thezelijah/accounting-engine/domains` or the curated package root (PR #37).
 
 ### Public contracts
 
@@ -1046,7 +1015,7 @@ This module does not interpret tax law or entity eligibility; determine rates, c
 
 ## Specialized Industry Accounting
 
-Import from `@thezelijah/accounting-engine/specialized-industry-accounting` or the curated package root (PR #37).
+Import from `@thezelijah/accounting-engine/domains` or the curated package root (PR #37).
 
 ### Public contracts
 
@@ -1067,3 +1036,14 @@ This is a measurement-evidence foundation only. It does not implement financial-
 ## Deferred scope — financial instruments
 
 Financial-instrument accounting is explicitly deferred from the supported package scope. No module in this package claims to implement IFRS 9/PFRS financial-instrument classification/measurement, fair value, expected credit losses, derecognition, hedge accounting or related disclosures. Reconsider this scope only through a separately bounded proposal with authoritative standards/adoption sources, policy ownership, valuation/risk model boundaries, adversarial fixtures and qualified review.
+
+
+## Utilities
+
+`serializeMajikMoney()` and `deserializeMajikMoney()` are available from `@thezelijah/accounting-engine/utils`. The version-one representation preserves the currency code and exact integer minor units without converting through floating-point major units.
+
+## AccountingEngineClient
+
+`AccountingEngineClient.init()` asynchronously creates an Accounting Store over an isolated in-memory adapter or a caller-supplied adapter with explicit lifecycle ownership. It can compose exact-version overlays for an explicit reporting period, expose a caller-owned external tax-evidence source to typed extensions, publish immutable lifecycle snapshots, and dispose client-owned resources idempotently. It does not calculate tax or interpret tax law.
+
+See the [Wave I migration guide](docs/migrations/SDK_ARCHITECTURE_WAVE_I.md).
