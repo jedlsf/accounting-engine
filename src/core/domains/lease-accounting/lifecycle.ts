@@ -685,7 +685,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
     const difference = rouMinor - delta;
     const effects: LeaseJournalEffect[] = [];
     if (delta > 0n) effects.push({ accountId: input.accounts.leaseLiability, side: "credit", amount: MajikMoney.fromMinor(delta.toString(), lease.functionalCurrencyCode), role: "lease-liability" });
-    else effects.push({ accountId: input.accounts.leaseLiability, side: "debit", amount: MajikMoney.fromMinor((-delta).toString(), lease.functionalCurrencyCode), role: "lease-liability" });
+    else if (delta < 0n) effects.push({ accountId: input.accounts.leaseLiability, side: "debit", amount: MajikMoney.fromMinor((-delta).toString(), lease.functionalCurrencyCode), role: "lease-liability" });
     if (rouMinor > 0n) effects.push({ accountId: input.accounts.rightOfUseAsset, side: "debit", amount: MajikMoney.fromMinor(rouMinor.toString(), lease.functionalCurrencyCode), role: "right-of-use-asset" });
     else if (rouMinor < 0n) effects.push({ accountId: input.accounts.rightOfUseAsset, side: "credit", amount: MajikMoney.fromMinor((-rouMinor).toString(), lease.functionalCurrencyCode), role: "right-of-use-asset" });
     if (difference > 0n) effects.push({ accountId: input.accounts.gainAccount, side: "credit", amount: MajikMoney.fromMinor(difference.toString(), lease.functionalCurrencyCode), role: "modification-gain" });
@@ -871,6 +871,13 @@ export function recordLeaseJournalLineage(
 ): LeasePostedJournalLineage {
   if (!proposal || !Array.isArray(journalLinks) || journalLinks.length !== proposal.effects.length) {
     throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "journalLinks", message: "One exact posted journal link is required per lease journal effect." }]);
+  }
+  const firstLink = journalLinks[0];
+  if (firstLink === undefined || journalLinks.some((link) =>
+    link.journal.journalId !== firstLink.journal.journalId ||
+    link.journal.postingBatchId !== firstLink.journal.postingBatchId
+  )) {
+    throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "journalLinks", message: "Every lease proposal effect must belong to one posted journal and posting batch." }]);
   }
   const unmatched = [...journalLinks];
   for (const [index, effect] of proposal.effects.entries()) {
