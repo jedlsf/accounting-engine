@@ -6,7 +6,7 @@ Accounting Actuals exposes a stable read snapshot of committed posted journals a
 
 ## Public API
 
-Import from the package root or `@thezelijah/accounting-engine/accounting-actuals`.
+Import from the package root or `@thezelijah/accounting-engine/domains`. Individual domain package subpaths are not exported.
 
 - `AccountingActualsQuery` and `AccountingActualsSnapshot`
 - `readAccountingActuals(store, query)`

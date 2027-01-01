@@ -1,6 +1,6 @@
 # Reconciliation
 
-> **Status:** Wave E unified reconciliation foundation implemented. The module produces immutable, source-versioned reconciliation snapshots; it does not post adjustments or write to source systems.
+> **Status:** The unified reconciliation foundation is implemented. It produces immutable, source-versioned reconciliation snapshots; it does not post adjustments or write to source systems.
 
 ## Ownership
 

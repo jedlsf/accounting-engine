@@ -6,7 +6,7 @@ This module stores immutable, source-backed jurisdiction definitions, dated subj
 
 ## Public API
 
-Import from the package root or `@thezelijah/accounting-engine/jurisdiction-and-packs`.
+Import from the package root or `@thezelijah/accounting-engine/domains`. Individual domain package subpaths are not exported.
 
 - `JurisdictionDefinition`, `JurisdictionRelationship`, and `JurisdictionRegistry`
 - `AccountingPackManifest`, `AccountingPackKind`, and `AccountingPackSelection`

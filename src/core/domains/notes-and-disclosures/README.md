@@ -10,7 +10,7 @@ Financial Reporting remains the source of the four statement projections and not
 
 ## Public API
 
-Import from the package root or @thezelijah/accounting-engine/notes-and-disclosures.
+Import from the package root or `@thezelijah/accounting-engine/domains`. Individual domain package subpaths are not exported.
 
 - DisclosureAssemblyInput, DisclosureAssembly, DisclosureAssemblyId, DisclosureAssemblyStatus
 - DisclosureNoteInput, DisclosureNote

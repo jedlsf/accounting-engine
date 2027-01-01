@@ -39,7 +39,7 @@ The provider-neutral `AccountingPeriodRepository` stores immutable versioned con
 
 ## Public API
 
-Import from `@thezelijah/accounting-engine/accounting-periods-and-close` or the package root. Main contracts include `AccountingPeriodControl`, `PeriodAdjustmentAuthorization`, `PeriodCloseChecklist`, `RecurringJournalSchedule`, lifecycle/approval functions, recurrence generation, and `assertJournalPostingAllowed`.
+Import from the package root or `@thezelijah/accounting-engine/domains`. Individual domain package subpaths are not exported. Main contracts include `AccountingPeriodControl`, `PeriodAdjustmentAuthorization`, `PeriodCloseChecklist`, `RecurringJournalSchedule`, lifecycle/approval functions, recurrence generation, and `assertJournalPostingAllowed`.
 
 ## Limits and non-goals
 
