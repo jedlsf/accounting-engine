@@ -98,7 +98,7 @@ describe("Wave M reporting provider conformance", () => {
     };
     const result = await runReportArtifactStorageConformance(provider, {
       artifact: {
-        id: "artifact:conformance",
+        id: createAccountingIdentifier("report-artifact", "artifact:conformance"),
         version: 1,
         scope: {
           entityId: createAccountingIdentifier("entity", "entity:conformance"),

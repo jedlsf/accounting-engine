@@ -53,7 +53,8 @@ export function validateReportDocument(document: ReportDocument): ReportDocument
       add(issues, "required", `columns[${index}]`, "Report column must be an object.");
       continue;
     }
-    if (!isNonEmptyString(column.key, 128) || !isNonEmptyString(column.label, 256)) {
+    if (typeof column.key !== "string" || !isNonEmptyString(column.key, 128) ||
+        typeof column.label !== "string" || !isNonEmptyString(column.label, 256)) {
       add(issues, "required", `columns[${index}]`, "Report column key and label are required and bounded.");
     }
     if (typeof column.key === "string") {
@@ -182,7 +183,7 @@ export function validateExternalAccountingSourceCapture(
       add(issues, "required", path, "External source item must be an object.");
       continue;
     }
-    if (!isNonEmptyString(item.id, 256)) {
+    if (typeof item.id !== "string" || !isNonEmptyString(item.id, 256)) {
       add(issues, "required", path + ".id", "External source item ID is required.");
     } else {
       if (itemIds.has(item.id)) add(issues, "duplicate", path + ".id", "External source item IDs must be unique within a capture.");
@@ -198,7 +199,9 @@ export function validateExternalAccountingSourceCapture(
     if (typeof item.signedMinorUnits !== "string" || !/^(0|-?[1-9][0-9]*)$/.test(item.signedMinorUnits)) {
       add(issues, "invalid-format", path + ".signedMinorUnits", "Source amount must be a canonical signed integer in minor units.");
     }
-    if (!isNonEmptyString(item.sourceFingerprint, 256)) add(issues, "required", path + ".sourceFingerprint", "External item source fingerprint is required.");
+    if (typeof item.sourceFingerprint !== "string" || !isNonEmptyString(item.sourceFingerprint, 256)) {
+      add(issues, "required", path + ".sourceFingerprint", "External item source fingerprint is required.");
+    }
     if (!isRecord(item.source) || item.source.system !== descriptor.sourceSystem ||
         typeof item.source.type !== "string" || !isNonEmptyString(item.source.type, 128) ||
         typeof item.source.identifier !== "string" || !isNonEmptyString(item.source.identifier, 256) ||
