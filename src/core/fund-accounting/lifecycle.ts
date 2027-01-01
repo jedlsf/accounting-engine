@@ -59,6 +59,29 @@ function sameScope(left: FundDefinition, right: FundDefinition): boolean {
     left.openingBalance.currency.code === right.openingBalance.currency.code;
 }
 
+/** Creates a detached immutable copy of a validated fund projection. */
+function snapshotFundProjection(input: FundBalanceProjection): FundBalanceProjection {
+  return Object.freeze({
+    ...input,
+    openingBalance: cloneMoney(input.openingBalance),
+    increases: cloneMoney(input.increases),
+    decreases: cloneMoney(input.decreases),
+    closingBalance: cloneMoney(input.closingBalance),
+    movements: Object.freeze(input.movements.map((movement) => Object.freeze({
+      ...movement,
+      amount: cloneMoney(movement.amount),
+      journalLink: Object.freeze({
+        ...movement.journalLink,
+        amount: cloneMoney(movement.journalLink.amount),
+        journal: cloneAndFreeze(movement.journalLink.journal),
+        provenance: cloneAndFreeze(movement.journalLink.provenance),
+        postedBy: cloneAndFreeze(movement.journalLink.postedBy),
+      }),
+      sourceReference: cloneAndFreeze(movement.sourceReference),
+    }))),
+  });
+}
+
 /** Caller-supplied pair of already-posted movements for a transfer between funds. */
 export interface FundTransferInput {
   /** Stable source event identifier for the paired transfer. */
@@ -599,7 +622,7 @@ export function reconcileFundBalanceToGeneralLedger(
   Object.freeze(variance);
   return Object.freeze({
     status: varianceMinorUnits === 0n ? "matched" : "out-of-balance",
-    fundProjection: projection,
+    fundProjection: snapshotFundProjection(projection),
     generalLedgerBalance: Object.freeze({
       ...input,
       fundBalanceEquivalent: cloneMoney(input.fundBalanceEquivalent),

@@ -380,6 +380,10 @@ describe("Fund Accounting lifecycle workflows", () => {
     });
     expect(matching.status).toBe("matched");
     expect(matching.variance.toMinorString()).toBe("0");
+    expect(matching.fundProjection).not.toBe(projection);
+    expect(matching.fundProjection.closingBalance).not.toBe(projection.closingBalance);
+    expect(Object.isFrozen(matching.fundProjection)).toBe(true);
+    expect(Object.isFrozen(matching.fundProjection.movements)).toBe(true);
 
     const outOfBalance = reconcileFundBalanceToGeneralLedger(projection, {
       fundId: restrictedFund.id,
