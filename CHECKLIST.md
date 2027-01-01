@@ -1,7 +1,7 @@
 # Accounting Engine Completion Checklist
 
 > **Last reconciled:** 2 January 2027  
-> **Main baseline:** `2b3b230b23f9751c7ac0ea781bcbbb1663800911c064e580aa706255ec8b3e34` (Wave M merge commit).  
+> **Main baseline:** `330391945c0a63ca02abd39dda53b079f9d0e950e2cfc5b80c86653a059f8c34` (latest `main` after PR #46; approved client/API design and implementation plan merged, production source implementation still pending).  
 > **Authority:** This is the single actionable backlog. Strategic milestone status lives in [ROADMAP.md](ROADMAP.md); long-term scope lives in [MASTERPLAN.md](MASTERPLAN.md).
 
 ## How to read completion
@@ -34,14 +34,15 @@ These checkboxes record implementation delivery only. See the sections below for
 
 ### Main branch verification
 
-- [ ] On the current `main` commit, run `npm ci` and `npm run check`; record commit SHA, Node.js version, complete output and result.
+- [ ] On the current `main` commit, run `npm ci` and `npm run check`; record commit SHA, Node.js version, complete output and result. The supplied local run is recorded in the verification matrix but did not capture the commit/runtime identity or show `npm ci`.
+- [x] Complete an initial local `npm run check` gate: typecheck, standard Vitest suite, build and packed-package verification all completed successfully; see the matrix for counts and the missing commit/runtime identity. This does not close the pinned `npm ci`/exact-main gate above.
 - [ ] Run `npm ci` and `npm run check` on Node.js 22.12.x, 24.x and 26.x; note any required `--experimental-sqlite` flag for Node 22.
-- [ ] Confirm the standard test run executes the Wave K, L and M tests; record test counts and any skipped suites.
+- [x] Confirm the standard test run executes the Wave K, L and M tests: 49 test files passed, 1 skipped; 306 tests passed, 11 skipped. The 11 skipped tests remain separate provider-integration gaps; see the verification matrix.
 - [ ] Run `npm run test:browser` with a real Chromium/Chrome executable and record its version, browser contexts and worker result.
 - [ ] Execute the required native SQLite suite with `ACCOUNTING_ENGINE_REQUIRE_SQLITE=1`.
 - [ ] Execute PostgreSQL integration with `ACCOUNTING_ENGINE_REQUIRE_POSTGRES=1`, `ACCOUNTING_ENGINE_POSTGRES_URL` and `ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL`; record the server and pool versions/configuration.
-- [ ] Verify every `package.json#exports` entry from the packed tarball, including that core and non-PostgreSQL entrypoints do not eagerly load optional `pg`.
-- [ ] Perform a clean consumer installation and smoke test before publication.
+- [x] Verify every `package.json#exports` entry from the packed tarball, including that core and non-PostgreSQL entrypoints do not eagerly load optional `pg`; the local packed verifier passed all 8 declared public entrypoints.
+- [ ] Perform a separate clean consumer installation and smoke test before publication.
 
 ### Package publication
 

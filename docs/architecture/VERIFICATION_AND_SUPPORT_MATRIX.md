@@ -110,10 +110,11 @@ Keep `durable` and `crossProcessConcurrency` capability values conservative unle
 
 ## Manual run record
 
-Use one entry per environment and final PR head. Leave the status as **Not run** until the maintainer provides the result.
+Use one entry per environment and final PR head. Record provisional runs with missing commit/runtime identity explicitly; do not treat them as satisfying pinned matrix gates.
 
 | Date | Commit SHA | Runtime / service | Command and suite | Executed / skipped | Result / notes |
 | --- | --- | --- | --- | --- | --- |
+| 2027-01-02 | Not captured | Windows PowerShell; Node.js/npm versions not captured; Vitest 5.1.2 | `npm run check` | Typecheck; 49/50 test files; 306/317 tests; build; packed-package verifier (8/8 exports); 11 tests skipped | Passed on the supplied local working tree. Six tests in provider conformance and five PostgreSQL adapter tests were skipped. The run is not tied to an identified commit or pinned runtime, and does not replace `npm ci`, browser or real-provider checks. |
 | — | — | Node.js 22.12.0 | `npm ci && npm run check` | Not run | Not run |
 | — | — | Node.js 24.x | `npm ci && npm run check` | Not run | Not run |
 | — | — | Node.js 26.x | `npm ci && npm run check` | Not run | Not run |

@@ -1,6 +1,6 @@
 # Accounting Engine Roadmap
 
-> **Baseline:** `main` at `2b3b230b23f9751c7ac0ea781bcbbb1663800911c064e580aa706255ec8b3e34` (Wave M merged, 2 January 2027).
+> **Baseline:** `main` at `330391945c0a63ca02abd39dda53b079f9d0e950e2cfc5b80c86653a059f8c34` (2 January 2027; PR #46 merged the approved client/remote API design and implementation plan, not the production implementation).
 >
 > **Status convention:** “Implemented” means the scoped code is merged. It does not imply final-main test evidence, qualified professional approval, authoritative framework activation or production deployment certification.
 
@@ -18,6 +18,7 @@ This document is the strategic delivery overview. Use [CHECKLIST.md](CHECKLIST.m
 | F — 15 | Jurisdiction hierarchy, versioned packs, authority sources, applicability and conformance contracts | **Implemented foundation** | Source revalidation, professionally reviewed executable rules and country/sector coverage |
 | G–H — 16 | BaseAdapter and SQLite, IndexedDB and PostgreSQL providers | **Provider implementations merged** | Real-runtime, independent-connection, recovery and deployment evidence |
 | I | Unified domain layout, `/domains`, `/utils`, `/client` and persistence entrypoints | **Implemented** | Final package consumer verification |
+| Client API extension plan (PR #46) | Namespaced `AccountingEngineClient` services and transport-neutral, endpoint-specific remote API extensions | **Design and implementation plan approved; source implementation pending** | Implement the approved plan, tests, compatibility and packed exports; no concrete service integrations or remote provider are claimed |
 | J | Verification harness, fail-closed local provider test guards, browser runner and packed-consumer verification | **Harness implemented** | Maintainer-run matrix and evidence recording |
 | K | FX and lease lifecycles, intercompany reconciliation, nested consolidation, NCI and eliminations | **Implementation merged** | Final-main lifecycle/adversarial tests and qualified PAS/PFRS/IFRS review |
 | L | Philippine authority-source governance and 2027 framework metadata | **Implementation merged** | Sources remain revalidation-required; applicability rules, schedules and qualified review are not activated |
@@ -27,16 +28,16 @@ This document is the strategic delivery overview. Use [CHECKLIST.md](CHECKLIST.m
 
 ### Wave N — final verification, documentation and release readiness
 
-This is the next recommended repository milestone. It should close the difference between merged implementation and verified, publishable package behavior.
+This remains the next repository milestone. A local `npm run check` has now passed, but the supplied output did not capture the tested commit SHA or Node.js/npm versions and did not show `npm ci`; it is preliminary evidence rather than completion of the pinned main-branch/runtime matrix.
 
-1. Run `npm ci` and `npm run check` on the exact main commit and record the Node.js version and output.
+1. Re-run `npm ci` and `npm run check` on the exact main commit, recording its SHA, Node.js/npm versions and complete output; the initial local run is recorded in the verification matrix but is not pinned to a commit/runtime.
 2. Verify supported Node.js 22.12.x, 24.x and 26.x configurations.
-3. Execute Wave K–M tests and all environment-gated SQLite/PostgreSQL/browser suites; do not count skipped suites as passing.
-4. Verify the packed package and each declared export in a clean consumer.
+3. The supplied standard run passed 306 tests with 11 skipped and exercised Wave K–M coverage; execute the environment-gated SQLite/PostgreSQL/browser suites separately and do not count skipped suites as passing.
+4. The packed verifier passed all eight declared package entrypoints; still perform a separate clean external consumer installation and smoke test.
 5. Reconcile support statements, API documentation, changelog and examples with the shipped code.
 6. Decide the initial public package version, publish, install from the registry and run consumer smoke tests.
 
-Wave N is a proposed release-readiness workstream, not a claim that these checks have already run.
+Wave N remains open. The initial standard package gate and eight-entrypoint packed verification have local passing evidence; exact-main/runtime, real-provider, browser, professional-review and publication gates remain outstanding.
 
 ### Provider assurance
 
