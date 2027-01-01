@@ -161,33 +161,33 @@ function validateRelationship(
       relationship.ownershipNumerator.length > 80 ||
       relationship.ownershipDenominator.length > 80 ||
       BigInt(relationship.ownershipNumerator) > BigInt(relationship.ownershipDenominator)) {
-    throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path + ".ownershipNumerator", message: "Direct ownership must be a positive rational share no greater than 100%, with each integer bounded to 80 digits." }]);
+    throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: path + ".ownershipNumerator", message: "Direct ownership must be a positive rational share no greater than 100%, with each integer bounded to 80 digits." }]);
   }
   if (!isValidAccountingDate(relationship.effectiveFrom) ||
       (relationship.effectiveToExclusive !== undefined &&
         (!isValidAccountingDate(relationship.effectiveToExclusive) || relationship.effectiveToExclusive <= relationship.effectiveFrom)) ||
       relationship.effectiveFrom > asOfDate ||
       (relationship.effectiveToExclusive !== undefined && asOfDate >= relationship.effectiveToExclusive)) {
-    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path + ".effectiveFrom", message: "Each hierarchy relationship must be effective at the snapshot cut-off." }]);
+    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: path + ".effectiveFrom", message: "Each hierarchy relationship must be effective at the snapshot cut-off." }]);
   }
   if (!relationship.decisionReason || relationship.decisionReason.length > 4_000 || !relationship.provenance) {
-    throw new ConsolidationAccountingValidationError([{ code: "required", path + ".decisionReason", message: "The caller's control/method decision reason and source provenance are required." }]);
+    throw new ConsolidationAccountingValidationError([{ code: "required", path: path + ".decisionReason", message: "The caller's control/method decision reason and source provenance are required." }]);
   }
   if (!["controlled", "joint-control", "significant-influence", "no-control"].includes(relationship.controlConclusion) ||
       !["full", "proportionate", "equity", "excluded"].includes(relationship.method)) {
     throw new ConsolidationAccountingValidationError([{ code: "unsupported-value", path, message: "Control conclusion or consolidation method is unsupported." }]);
   }
   if (relationship.controlConclusion === "controlled" && relationship.method !== "full") {
-    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path + ".method", message: "A controlled subsidiary requires the caller to explicitly select the full-consolidation method for this workflow." }]);
+    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: path + ".method", message: "A controlled subsidiary requires the caller to explicitly select the full-consolidation method for this workflow." }]);
   }
   if (relationship.controlConclusion === "significant-influence" && relationship.method !== "equity") {
-    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path + ".method", message: "A significant-influence conclusion requires the caller-selected equity method in this hierarchy." }]);
+    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: path + ".method", message: "A significant-influence conclusion requires the caller-selected equity method in this hierarchy." }]);
   }
   if (relationship.controlConclusion === "no-control" && relationship.method !== "excluded") {
-    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path + ".method", message: "A no-control conclusion must be explicitly excluded from this group hierarchy." }]);
+    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: path + ".method", message: "A no-control conclusion must be explicitly excluded from this group hierarchy." }]);
   }
   if (relationship.controlConclusion === "joint-control" && relationship.method === "full") {
-    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path + ".method", message: "Joint-control relationships cannot be silently classified as full consolidation." }]);
+    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: path + ".method", message: "Joint-control relationships cannot be silently classified as full consolidation." }]);
   }
 }
 
