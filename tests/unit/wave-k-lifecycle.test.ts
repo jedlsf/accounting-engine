@@ -79,6 +79,7 @@ function fxQuote(
   rateDate: string,
   numerator: string,
   denominator: string,
+  kind: ForeignCurrencyExchangeRateQuote["kind"] = "spot",
 ): ForeignCurrencyExchangeRateQuote {
   const policyReference = policy(context, "fx:" + id, "foreign-currency-accounting");
   return createForeignCurrencyExchangeRateQuote({
@@ -89,7 +90,7 @@ function fxQuote(
     observedAt: parseAccountingInstant(rateDate + "T10:00:00+08:00"),
     effectiveFrom: parseAccountingDate("2020-01-01"),
     effectiveToExclusive: parseAccountingDate("2030-01-01"),
-    kind: "spot",
+    kind,
     rateConvention: "target-minor-units-per-source-minor-unit",
     targetMinorNumerator: numerator,
     sourceMinorDenominator: denominator,
@@ -131,7 +132,7 @@ describe("Wave K advanced accounting lifecycles", () => {
     const remeasured = recordForeignCurrencyRemeasurement(initialSnapshot, {
       id: "fx-remeasurement-1",
       idempotencyKey: "fx-remeasurement-key-1",
-      quote: fxQuote(context, "fx-closing-1", "2026-12-31", "3", "5"),
+      quote: fxQuote(context, "fx-closing-1", "2026-12-31", "3", "5", "closing"),
       roundingMode: "half-up",
       recognitionClassification: "profit-or-loss",
       asOfDate: parseAccountingDate("2026-12-31"),
