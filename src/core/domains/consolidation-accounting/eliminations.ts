@@ -220,6 +220,9 @@ export function recordConsolidationEliminationLineage(
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "journalLinks[" + index + "]", message: "Posted elimination line differs from the proposal's exact account, side, amount, date, group scope or source event." }]);
     }
     const link = unmatched[found];
+    if (link === undefined) {
+      throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "journalLinks[" + index + "]", message: "Posted elimination link lookup was inconsistent with the unmatched set." }]);
+    }
     unmatched.splice(found, 1);
     evidence.push(cloneAndFreeze({
       id: proposal.id + ":" + effect.id,
@@ -266,7 +269,10 @@ export function reverseConsolidationElimination(
     if (linkIndex < 0) {
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "original.journalLinks", message: "Original posted elimination lineage is incomplete or does not match its proposal." }]);
     }
-    const [link] = unmatched.splice(linkIndex, 1);
+    const link = unmatched.splice(linkIndex, 1)[0];
+    if (link === undefined) {
+      throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "original.journalLinks", message: "Original posted elimination journal link is missing." }]);
+    }
     return {
       id: input.reversalId + ":" + effect.id,
       accountId: effect.accountId,
