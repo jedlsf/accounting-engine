@@ -117,7 +117,7 @@ import { MajikMoney } from "@thezelijah/majik-money";
 
 const amount = MajikMoney.fromMinor("12500", "PHP");
 
-console.log(amount.toMinorString()); // "12500"
+console.log(amount.toMinorBigInt().toString()); // "12500"
 console.log(amount.currencyCode);   // "PHP"
 ~~~
 

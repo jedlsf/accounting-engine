@@ -40,7 +40,5 @@ The shared catalogue must retain exact authority, edition, publication/issue dat
 
 ## Related documentation
 
-- [Wave D implementation roadmap](../../../docs/architecture/IMPLEMENTATION_ROADMAP.md)
 - [Framework support and source contract](../../../docs/architecture/FRAMEWORK_SUPPORT.md)
 - [Philippine accounting source landscape](../../../docs/architecture/PHILIPPINES_ACCOUNTING_LANDSCAPE.md)
-- [Wave D development checklist](../../../CHECKLIST.md)

@@ -1,6 +1,6 @@
 # Revenue Recognition
 
-> Status: Implemented in Wave C. Public API: `@thezelijah/accounting-engine/revenue-recognition`.
+> Status: Implemented foundation. Import this domain from the package root or the /domains entrypoint; individual domain package subpaths are not exported.
 
 ## Purpose and ownership
 

@@ -22,7 +22,7 @@ The core source is organized into five layers. Each layer has one responsibility
 - [Persistence](persistence/README.md) — store creation, adapter contracts, and provider selection.
 - [Accounting Engine Client](engine/README.md) — application-facing client lifecycle and services.
 
-For the complete API entrypoint map, see the [API Reference](../API_REFERENCE.md). For domain ownership and current product scope, see the [Accounting Domain Map](../docs/architecture/ACCOUNTING_DOMAIN_MAP.md) and [Project Overview](../docs/PROJECT_OVERVIEW.md).
+For the complete API entrypoint map, see the [API Reference](../../API_REFERENCE.md). For domain ownership and current product scope, see the [Accounting Domain Map](../../docs/architecture/ACCOUNTING_DOMAIN_MAP.md) and [Project Overview](../../docs/PROJECT_OVERVIEW.md).
 
 ## Dependency direction
 
@@ -30,4 +30,4 @@ The shared kernel is the lowest-level layer. Accounting domains use the shared k
 
 ## Contribution rules
 
-Currency values use MajikMoney and exact minor units. Reuse QuantiFi for supported calculations. Keep posted journal history immutable, make source and policy inputs explicit, and document public APIs with JSDoc. See [Agent Instructions](../AGENTS.md) and [Contributing](../CONTRIBUTING.md).
+Currency values use MajikMoney and exact minor units. Reuse QuantiFi for supported calculations. Keep posted journal history immutable, make source and policy inputs explicit, and document public APIs with JSDoc. See [Agent Instructions](../../AGENTS.md) and [Contributing](../../CONTRIBUTING.md).
