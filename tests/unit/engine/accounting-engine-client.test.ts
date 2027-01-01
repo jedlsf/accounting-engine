@@ -139,7 +139,7 @@ describe("AccountingEngineClient", () => {
   });
 
   it("uses the inherited async factory for derived clients and preserves the concrete type", async () => {
-    const client = await DerivedClient.create({ serviceName: "payroll" });
+    const client = await DerivedClient.create<DerivedClient, DerivedClientOptions>({ serviceName: "payroll" });
     expect(client).toBeInstanceOf(DerivedClient);
     expect(client.serviceName).toBe("payroll");
     expect(client.store).toBeDefined();
@@ -183,7 +183,7 @@ describe("AccountingEngineClient", () => {
         return { status: 200, data: { ready: true } as TData };
       },
     };
-    const client = await PayrollClient.create({
+    const client = await PayrollClient.create<PayrollClient, ApiClientOptions>({
       endpoint: "https://payroll.example.test/api/",
       transport,
     });
@@ -198,7 +198,7 @@ describe("AccountingEngineClient", () => {
   });
 
   it("keeps init() as a derived-client compatibility alias", async () => {
-    const client = await DerivedClient.init({ serviceName: "ledger" });
+    const client = await DerivedClient.init<DerivedClient, DerivedClientOptions>({ serviceName: "ledger" });
     expect(client).toBeInstanceOf(DerivedClient);
     expect(client.serviceName).toBe("ledger");
     await client.dispose();
@@ -207,7 +207,7 @@ describe("AccountingEngineClient", () => {
   it("initializes extensions before the subclass hook and cleans up a failed subclass hook", async () => {
     const events: string[] = [];
     const adapter = new TrackingAdapter();
-    await expect(FailingDerivedClient.create({
+    await expect(FailingDerivedClient.create<FailingDerivedClient, DerivedClientOptions>({
       serviceName: "failure-case",
       persistence: { adapter, ownership: "client" },
       extensions: [{
@@ -231,7 +231,7 @@ describe("AccountingEngineClient", () => {
     }
     const events: string[] = [];
     const adapter = new TrackingAdapter();
-    const client = await CleanupFailingClient.create({
+    const client = await CleanupFailingClient.create<CleanupFailingClient, DerivedClientOptions>({
       serviceName: "cleanup-case",
       persistence: { adapter, ownership: "client" },
       extensions: [{
