@@ -34,7 +34,7 @@ This domain generates balanced proposals; the consuming application authorizes a
 
 ## Consolidated financial statements
 
-`projectConsolidatedFinancialStatements(input)` combines caller-supplied balance projections, posted period activity, cash-flow movements, caller-approved account mappings and NCI results. It returns statement projections for:
+`projectConsolidatedFinancialStatements(input)` first builds a validated consolidation balance projection from the complete caller-supplied `balanceComponentSets` and posted `eliminationEvidence`, then combines it with posted period activity, cash-flow movements, caller-approved account mappings and NCI results. The existing balance projection validator checks the entity population, scope, source links, method application, FX translations and elimination lineage before statement lines are assembled. It returns statement projections for:
 
 - Statement of Financial Position, including separately presented NCI in equity.
 - Profit or Loss, including profit attributable to NCI and owners of the parent.
