@@ -1,28 +1,33 @@
 # Specialized Industry Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 13.
+> **Status:** Supported bounded source-measurement foundation only. No sector-specific accounting treatment is implemented by this module.
 
 ## Purpose and ownership
 
-Bounded accounting extensions for financial instruments, insurance, biological assets, extractives, utilities, and other specialized sectors.
+This module accepts source-linked monetary measurements supplied by a specialist system, valuation provider or qualified adviser. It groups caller-valued facts by entity, caller-selected sector, broad fact category and currency.
 
-## Intended workflows
+The source owner and qualified accounting reviewer retain responsibility for measurement methodology, valuation, recognition, classification, assumptions and authoritative policy.
 
-Regulated or sector-specific organizations with a verified accounting treatment requirement.
+## Supported contract
 
-## Explicit non-goals
+- SpecializedIndustryMeasurement captures a stable measurement identity, entity, caller-selected sector/fact category, MajikMoney amount, measurement date and source provenance.
+- validateSpecializedIndustryMeasurement returns deterministic field-level validation findings.
+- createSpecializedIndustryMeasurement produces a detached immutable snapshot.
+- summarizeSpecializedIndustryMeasurements groups up to 100,000 unique measurement records with exact BigInt minor-unit arithmetic and retains immutable source lineage.
 
-A generic dumping ground; each extension needs an owner, source authority, framework version, and review evidence.
+## Explicit boundaries
 
-## Related modules and integrations
+This module does **not** implement banking, insurance, agriculture/biological assets, extractives, utilities or other sector-specific recognition/measurement rules; fair value or actuarial models; impairment; regulatory capital; prudential ratios; PFRS/IFRS/IPSAS/US GAAP decisions; chart-of-accounts mappings; journal generation; sector statements; or regulatory schedules.
 
-Framework Support, Financial Accounting, Financial Reporting, General Ledger, peer engines.
+It does not claim to support financial instruments. Financial-instrument accounting is deferred from the supported package scope until a bounded classification/measurement, fair-value, expected-credit-loss, derecognition and hedge-accounting scope has authoritative sources, executable fixtures and qualified review.
 
-## Agent routing guidance
+## Related modules
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
+- financial-accounting, financial-reporting and general-ledger — accounting records and reports.
+- fund-accounting, government-accounting, cooperative-accounting and nonprofit-accounting — separately owned domains with their own workflow gates.
+- QuantiFi — calculation primitives; MajikMoney — currency-aware amounts.
+- External specialist and valuation systems — source facts and methodology.
 
-## Implementation gate
+## Verification and assurance
 
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+Tests cover exact grouping, signed minor-unit totals, currency separation, duplicate identities, malformed input, provenance and immutability. A passing software check does not validate the source measurement or establish sector compliance.

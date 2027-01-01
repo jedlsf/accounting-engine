@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { MajikMoney } from "@thezelijah/majik-money";
 import {
   approveAccountingPolicyReference,
   createAccountingIdentifier,
@@ -9,17 +8,10 @@ import {
   parseAccountingInstant,
   resolveAccountingPolicyReference,
 } from "../../src/index.js";
-import type {
-  AccountingSubledgerDomain,
-  GeneralLedgerPosting,
-  SubledgerJournalLink,
-} from "../../src/index.js";
 import {
   createReportingArtifactManifest,
   findRegulatoryOverlayProfile,
   findSpecializedFrameworkProfile,
-  recordTaxAssessmentResult,
-  summarizeSpecializedIndustryMeasurements,
 } from "../../src/core/specialized-accounting/index.js";
 import { phase3Fixture } from "./phase3-fixtures.js";
 
@@ -67,38 +59,6 @@ function policy(context: TestContext, id: string, subjectCode: string) {
     approvedBy: { id: "specialized-accounting-reviewer", kind: "user" },
     reason: "Approved test fixture policy reference.",
   });
-}
-
-function link(
-  context: TestContext,
-  domain: AccountingSubledgerDomain,
-  accountId: GeneralLedgerPosting["accountId"],
-  side: "debit" | "credit",
-  minor: string,
-  eventId: string,
-): SubledgerJournalLink {
-  const journalId = createAccountingIdentifier("journal", "journal:" + eventId);
-  const journalLineId = createAccountingIdentifier("journal-line", "line:" + eventId);
-  return {
-    domain,
-    bookId: context.ledgerBook.id,
-    entityId: context.entity.id,
-    accountingBasisId: context.accountingBasis.id,
-    accountId,
-    side,
-    amount: MajikMoney.fromMinor(minor, "PHP"),
-    currencyCode: "PHP",
-    accountingDate: context.accountingDate,
-    journal: {
-      journalId,
-      journalLineId,
-      postingBatchId: createAccountingIdentifier("posting-batch", "batch:" + eventId + ":" + side),
-    },
-    provenance: source(eventId),
-    journalRequestFingerprint: "journal:" + eventId + ":" + side,
-    postedAt: parseAccountingInstant("2026-12-30T13:00:00+08:00"),
-    postedBy: { id: "posting-service", kind: "service" },
-  };
 }
 
 describe("Specialized accounting foundations", () => {
@@ -150,62 +110,5 @@ describe("Specialized accounting foundations", () => {
     expect(manifest.status).toBe("prepared");
   });
 
-  it("records external tax results and aggregates caller-valued specialist measurements", () => {
-    const { context, chart } = phase3Fixture();
-    const account = chart.accounts.find((candidate) => candidate.code === "1010");
-    if (!account) throw new Error("Fixture account missing.");
-    const taxEventId = "tax-event:1";
-    const taxExpense = MajikMoney.fromMinor("2500", "PHP");
-    const recorded = recordTaxAssessmentResult(
-      {
-        id: "assessment:1",
-        jurisdictionCode: "PH",
-        taxType: "current-income",
-        periodStartDateInclusive: parseAccountingDate("2026-01-01"),
-        periodEndDateExclusive: parseAccountingDate("2027-01-01"),
-        accountingDate: context.accountingDate,
-        entityId: context.entity.id,
-        bookId: context.ledgerBook.id,
-        accountingBasisId: context.accountingBasis.id,
-        taxExpense,
-        resultFingerprint: "sha256:external-assessment",
-        sourceReference: source("assessment:1"),
-      },
-      {
-        eventId: taxEventId,
-        journalLinks: [
-          link(context, "tax-accounting", account.id, "debit", "2500", taxEventId),
-          link(context, "tax-accounting", account.id, "credit", "2500", taxEventId),
-        ],
-      },
-      context.accountingDate,
-    );
-    expect(recorded.journalLinks).toHaveLength(2);
-    expect(recorded.assessment.taxExpense).toBeInstanceOf(MajikMoney);
 
-    const measurements = summarizeSpecializedIndustryMeasurements([
-      {
-        id: "industry:1",
-        entityId: context.entity.id,
-        sector: "agriculture",
-        factKind: "asset",
-        measuredAmount: MajikMoney.fromMinor("100", "PHP"),
-        measurementDate: context.accountingDate,
-        sourceReference: source("industry:1"),
-      },
-      {
-        id: "industry:2",
-        entityId: context.entity.id,
-        sector: "agriculture",
-        factKind: "asset",
-        measuredAmount: MajikMoney.fromMinor("200", "PHP"),
-        measurementDate: context.accountingDate,
-        sourceReference: source("industry:2"),
-      },
-    ]);
-    expect(measurements).toHaveLength(1);
-    expect(measurements[0]?.totalMinorUnits).toBe("300");
-    expect(measurements[0]?.sources).toHaveLength(2);
-    expect(measurements[0]?.sources[0]?.measuredAmount).toBeInstanceOf(MajikMoney);
-  });
 });

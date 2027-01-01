@@ -1,28 +1,31 @@
 # Tax Accounting
 
-> Status: Planned — this module currently has no runtime types, interfaces, functions, errors, or public exports.
-> Roadmap: Phase 10.
+> **Status:** Supported bounded evidence-recording domain. This is not a tax engine, tax-law resolver, tax-provision calculator, filing system, or professional opinion.
 
 ## Purpose and ownership
 
-Caller-supplied current/deferred tax results, tax reconciliations, tax-related journals, and financial-statement presentation.
+Tax Accounting records an externally determined tax assessment alongside accounting context and already-posted journal evidence. The assessment owner remains the Tax Engine, an authorized tax integration, or a qualified tax adviser.
 
-## Intended workflows
+## Supported contract
 
-Corporate financial statements, tax provision support, and audit reconciliation.
+- TaxAssessmentResult captures the external result identifier, jurisdiction/category, assessment period, accounting date, entity/book/basis, positive MajikMoney tax expense, source fingerprint and provenance.
+- TaxAssessmentEvent supplies a stable source event and the posted journal links supporting the accounting effect.
+- validateTaxAssessmentResult returns deterministic field-level validation findings.
+- recordTaxAssessmentResult returns detached immutable facts and journal evidence only when the posted links match the assessment context, date, currency and amount and balance exactly.
 
-## Explicit non-goals
+## Explicit boundaries
 
-Tax law, tax computation, filing obligations, returns, or replacement of Tax Engine.
+This module does **not** determine tax law or entity eligibility; calculate current/deferred tax, withholding, VAT, income tax or other taxes; decide tax classifications, rates, elections, allowances or uncertain tax positions; generate/post/reverse journals; prepare returns; file with a tax authority; or claim BIR/other jurisdiction compliance. Source completeness, source authenticity, tax treatment and professional conclusions remain with the assessment owner.
 
-## Related modules and integrations
+The package-level tax-accounting subpath is limited to recording and validating externally owned assessment evidence. It must not be represented as a replacement for Tax Engine.
 
-Tax Engine ports, Journal Accounting, Financial Reporting, Framework Support.
+## Related modules
 
-## Agent routing guidance
+- subledger-accounting — provenance and posted journal-link contracts.
+- journal-accounting and general-ledger — journal and ledger system of record.
+- Tax Engine / authorized tax provider — assessment calculation and tax-law ownership.
+- framework-support and jurisdiction overlays — metadata and source-backed applicability foundations, not tax advice.
 
-Use this module only when the workflow matches its accounting ownership. Reuse Accounting Foundations for context and Chart of Accounts for account definitions. QuantiFi remains the calculation layer and MajikMoney the currency layer. Route operational facts to their source-of-truth owner.
+## Verification and assurance
 
-## Implementation gate
-
-Before exposing APIs, read the architecture, domain map, ADRs, matching roadmap phase, and adjacent READMEs. Define context, policy inputs, bounds, failure behavior, provenance, immutability, tests, JSDoc, and non-goals. Add types, interfaces, errors, validation, factories, and curated exports only when this milestone is implemented.
+The unit suite covers valid recording, immutable snapshots, context/date/currency mismatch, malformed provenance, unbalanced evidence and invalid amounts. A passing software check does not certify the external assessment or its tax treatment.
