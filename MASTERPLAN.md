@@ -202,3 +202,8 @@ A mature capability is not complete merely because its calculation exists. It mu
 The architecture and ownership decisions are recorded in [DECISIONS.md](docs/architecture/DECISIONS.md). Changes to money handling, posting invariants, peer-engine boundaries, public contracts, or framework semantics require explicit design review and updates to the relevant documentation and tests.
 
 Framework and regulator sources must be checked for amendments and supersession before each implementation release. Standards content must not be reproduced beyond what licensing permits; retain authoritative links, metadata, and original implementation logic instead.
+
+
+## Wave M — reporting delivery and ecosystem integration
+
+Wave M extends existing reporting foundations with a renderer-neutral document contract, baseline PDF/XLSX/CSV byte renderers, storage access and retention provider contracts, SHA-256 verification of actual stored readback bytes, external source capture lineage, reporting/reconciliation/disclosure conformance helpers and a versioned JSON-safe Accounting Actuals envelope. It does not move physical bytes into the accounting store or claim provider durability based on capability declarations alone. Advanced PDF/XLSX styling, accessible/regulator-specific rendering and independent provider execution remain separate evidence gates. Actuals data flows from Accounting Engine to Budget Engine; package dependency direction is Budget Engine importing Accounting Engine. Budget-specific mappings, import workflows, commitment/forecast calculations and variance reports remain downstream-owned.

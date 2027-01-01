@@ -12,6 +12,7 @@ import {
   parseAccountingInstant,
   prepareJournalPostingBatch,
   readAccountingActuals,
+  createAccountingActualsConsumerEnvelope,
   submitJournalEntry,
 } from "../../src/index.js";
 import {
@@ -61,6 +62,19 @@ describe("Accounting Actuals", () => {
     });
     expect(actuals.trialBalance.totalDebitBalance.toMinorString()).toBe("10000");
     expect(actuals.trialBalance.totalCreditBalance.toMinorString()).toBe("10000");
+
+    const envelope = createAccountingActualsConsumerEnvelope(actuals);
+    expect(envelope.contractId).toBe("majikah.accounting-actuals");
+    expect(envelope.contractVersion).toBe(1);
+    expect(envelope.scope.chartOfAccountsVersion).toBe(fixture.chart.version);
+    expect(envelope.sourceHistory.fingerprint).toBe(actuals.sourceHistoryFingerprint);
+    expect(envelope.postings).toHaveLength(actuals.postings.length);
+    expect(envelope.postings.every((posting) => /^-?(0|[1-9][0-9]*)$/.test(posting.signedMinorUnits))).toBe(true);
+    expect(envelope).not.toHaveProperty("budget");
+    expect(() => createAccountingActualsConsumerEnvelope({
+      ...actuals,
+      complete: false as unknown as true,
+    })).toThrow();
   });
 
   it("rejects a posted journal history whose ledger projection has not been committed", async () => {

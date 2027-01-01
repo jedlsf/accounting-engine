@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes bounded Wave D domains and Fund Accounting lifecycle work (PRs #31–#38), Wave I (PR #40), Wave J (PR #41) and Wave K (PR #42). Wave L is in progress on `feat/wave-l-philippine-framework-activation`; its source-governance and profile additions have not yet received final-head software verification or qualified professional review. Software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
+> **Baseline:** `main` includes Waves I–L (PRs #40–#43), and Wave M is in progress on `feat/wave-m-reporting-ecosystem-integration`. Wave M adds baseline report renderers and actual-byte storage verification, source adapter contracts, provider conformance helpers and the Accounting Actuals consumer envelope. Final-head software verification, independent provider evidence and downstream integration evidence remain separate gates.
 
 ## Wave L — Philippine frameworks and accounting-pack activation
 
@@ -416,3 +416,21 @@ Use these items for each future implementation PR; they are not a claim that eve
 - [ ] Public API, exports, README, API Reference, domain map, roadmap, checklist, and architecture decisions agree.
 - [ ] No unsupported framework, regulatory, audit, or production-readiness claim is introduced.
 - [ ] Required professional review is recorded for standards-specific or regulator-specific treatment.
+
+
+## Wave M — reporting delivery and ecosystem integration
+
+- [x] Add a bounded renderer-neutral report document and baseline PDF/XLSX/CSV renderers.
+- [x] Compute SHA-256 and byte length from actual renderer output bytes.
+- [x] Add storage provider contracts for immutable versions, authorization, retention registration and byte readback; fail closed when required provider capabilities are not declared.
+- [x] Verify actual bytes retrieved from storage against the manifest digest/length before returning a verified artifact.
+- [x] Add external source capture contracts preserving exact revision, capture time, completeness, fingerprint, item versions and normalized signed minor-unit values.
+- [x] Add append-only reporting snapshot and artifact-storage conformance helpers.
+- [x] Add versioned JSON-safe Accounting Actuals consumer envelope; preserve exact minor units and accounting/source lineage without Budget Engine types or calculations.
+- [ ] Run final-head `npm run check`, including packed-consumer verification, and record exact Node.js version/output.
+- [ ] Run reporting snapshot conformance against each first-party SQLite/IndexedDB/PostgreSQL provider.
+- [ ] Run artifact storage conformance against production-like object stores with isolated tenant, authorization, retention/legal-hold and recovery tests.
+- [ ] Validate PDF/XLSX outputs with independent readers and add specialist accessible/regulator-template renderers only where required.
+- [ ] Implement Budget Engine-side account/dimension mapping, idempotent import, unmapped exceptions and import-run lineage in the downstream owner; do not add Budget Engine to Accounting Engine dependencies.
+- [ ] Record downstream end-to-end evidence for scope mismatch, currency mismatch, reversal visibility, remapping, replay and source revision changes.
+

@@ -46,6 +46,11 @@ export interface ReconciliationScope {
 export interface ReconciliationSourceSnapshot {
   readonly id: string;
   readonly domain: ReconciliationSourceDomain;
+  /** Optional external extraction adapter identity retained with the reconciliation run. */
+  readonly adapter?: {
+    readonly id: string;
+    readonly version: string;
+  };
   readonly source: AccountingSourceReference;
   readonly sourceRevision: string;
   readonly sourceFingerprint: string;

@@ -81,19 +81,32 @@ The composition supports financial actuals and external operational metrics, bud
 
 Budget data and budget-versus-actual calculations are consumed from Budget Engine; they are not implemented as Accounting Engine budget modules.
 
-## Report artifact and export requirements
+## Report artifact rendering, storage and integrity
 
-The Wave E `report-artifacts` module implements an immutable manifest for an externally rendered report. It binds:
-- entity/book/basis/period/as-of scope;
-- exact source snapshot kind, identity, version, fingerprint and source reference;
-- renderer name and version;
-- output format, MIME type, byte length and caller-supplied SHA-256 digest;
-- external storage record/version; and
-- generation actor/time and creation provenance.
+The existing `report-artifacts` domain provides immutable manifests; Wave M adds a focused `reporting-adapters` runtime layer without moving storage ownership into the accounting core.
 
-A caller must render the statement/disclosure/audit/MIS/reconciliation output and store the bytes in an external file/object store before creating the manifest. The SDK validates digest shape and metadata but does not read the file, compute/verify the digest, render PDF/XLSX/CSV/XBRL, upload bytes, manage credentials, implement retention/legal hold, or submit regulatory filings. Artifact manifests are stored through `store.reporting.reportArtifacts`; the default repository is in-memory and process-local.
+The provider-neutral `ReportDocument` is a bounded renderer input. First-party opt-in renderers currently produce:
+- **CSV:** UTF-8 delimited output with quoting and a basic spreadsheet-formula neutralization rule for text cells.
+- **PDF:** a basic single-font Helvetica text report with deterministic pages. Non-ASCII glyphs are replaced with a visible question mark; advanced layout, accessibility tagging and embedded fonts are not supported.
+- **XLSX:** an uncompressed OOXML workbook with one worksheet and inline strings. Advanced styling, formulas, charts and rich workbooks are not supported.
 
-The underlying report file and its source references require the same sensitivity controls as the accounting data. Durable object retention, access control, backup/restore and deletion restrictions remain consuming-organization/provider responsibilities.
+These are baseline renderers, not a replacement for a specialist document-generation/layout stack where advanced presentation, accessibility, locale or regulator templates are required. Monetary cell values should use exact text/minor-unit representations; binary floating-point values are not interpreted as currency.
+
+`renderAndStoreReportArtifact` hashes the actual rendered `Uint8Array` bytes with SHA-256, records their byte length, and then calls the caller's storage provider. The provider must declare durable storage, immutable versioning, access control, retention and readback capabilities. The workflow authorizes the write, stores exact bytes, requires a matching retention registration receipt, separately authorizes readback, retrieves the stored bytes, and recomputes SHA-256 and byte length. It returns the immutable artifact manifest only when the actual bytes read from storage match the bytes that were rendered. A manifest's digest is not itself proof of stored-byte integrity until this readback succeeds.
+
+Access and retention are opaque, caller/provider-interpreted policy references. The SDK does not authenticate users, evaluate tenancy, interpret policy semantics, encrypt object bytes, administer retention schedules or legal holds, or certify legal retention adequacy. Provider-declared capabilities are not independent conformance evidence. The caller stores the returned manifest through `store.reporting.reportArtifacts`; the current default repository is process-local in-memory and does not store the report bytes.
+
+## External source integration contracts
+
+`ExternalAccountingSourceAdapter` is a read-only caller-implemented boundary. A capture records adapter/source identity and version, exact source revision, capture timestamp, explicit completeness, source fingerprint and source locator. The adapter ID/version is retained on the immutable Reconciliation source snapshot and exposed separately in a lineage descriptor. Every normalized item retains its record version, fingerprint, accounting date, control account, currency and signed integer minor units.
+
+`captureExternalReconciliationSource` validates that evidence and converts it to the existing `ReconciliationSourceSnapshot` / `ReconciliationSourceItem` contracts accepted by `createReconciliationRun`. It does not contain a network client, authenticate to external systems, infer completeness, apply fuzzy matches, silently map accounts, convert currencies or post journals. External fingerprints are not assumed to be cryptographic.
+
+## Reporting and reconciliation provider conformance
+
+`runImmutableReportingSnapshotConformance` exercises append-only repository behavior: initial create, exact replay, immutable historical reads, sequential version append, latest-version lookup and conflicting-write rejection. `runReportingSnapshotProviderConformance` applies it to report artifacts, reconciliation runs, disclosure assemblies and disclosure assessments. `runReportArtifactStorageConformance` checks declared provider capabilities, authorized and denied actors, retention registration, and SHA-256/byte-length verification of actual readback bytes.
+
+Conformance helpers must be run against disposable, isolated provider namespaces with test-only identities and policy references. Passing a helper is not a security audit, a legal retention opinion, a production durability certification or a substitute for provider-specific independent-connection, concurrency, crash/recovery and deployment tests.
 
 ## Adapter packaging boundary
 

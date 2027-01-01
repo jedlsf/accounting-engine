@@ -5,6 +5,9 @@ All notable package changes are documented here. Unreleased entries describe the
 ## Unreleased
 
 ### Added
+- **Wave M — reporting delivery and ecosystem integration:** add a validated renderer-neutral report document, first-party baseline PDF/XLSX/CSV byte renderers, SHA-256 hashing of actual output bytes, storage authorization/retention contracts and readback verification before report-manifest return; add external accounting source capture contracts with revision/completeness/fingerprint lineage; add reporting snapshot and artifact-storage provider conformance helpers; and add a versioned JSON-safe Accounting Actuals consumer envelope. Budget category mapping, import workflows, forecasts and variance calculations remain downstream-owned; no Budget Engine dependency is introduced.
+
+### Added
 - **Wave L — Philippine source-governance foundation:** added append-only authority-source review events, exact source-version lineage, new registry snapshot versioning, and a professional-review gate before a source can be marked current.
 - **Wave L — Framework metadata:** added the international IFRS 2027 reference, IPSAS with Philippine Application Guidance, and CDA cooperative reporting framework profiles. Updated the authority-source register with 2027 FSRSC, IFRS, IPSASB, COA and SEC references. Profiles remain metadata-only and sources remain revalidation-required.
 - **Wave L scope boundary:** BIR references remain authority/recordkeeping provenance only. Tax preparation, eBIRForms integration, tax-return schemas/calculations and filing workflows are explicitly excluded.

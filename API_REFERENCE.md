@@ -1121,3 +1121,23 @@ The source-governance contracts are exported through `@thezelijah/accounting-eng
 `createAuthoritySourceReview` accepts an exact source ID/version and returns an immutable review event, a new source record version, and a new registry snapshot. Earlier source versions are retained unchanged. `amended` and `superseded` dispositions require an exact successor source ID/version already present in the supplied registry. A `confirmed-current` disposition requires `reviewLevel: "professional-review-recorded"` and qualification evidence. The SDK validates caller-supplied review evidence; it does not authenticate the source owner, reviewer, professional qualification, signed instrument or legal conclusion.
 
 The Wave L framework catalogue additionally identifies `GLOBAL-IFRS-AS-2027`, `PH-IPSAS-PAG` and `PH-CDA-COOP-FRF-2022`. These profiles remain metadata-only. No accounting treatment, legal applicability or regulatory schedule becomes executable by profile selection alone.
+
+
+## Reporting delivery and provider integration (Wave M)
+
+Import from the package root or `@thezelijah/accounting-engine/domains`.
+
+- `ReportDocument`, `ReportRenderer`, `createReportDocument`, `financialStatementProjectionToReportDocument`, and `validateReportDocument`.
+- `createCsvReportRenderer`, `createPdfReportRenderer`, `createXlsxReportRenderer`, and `renderReportDocument`.
+- `ReportArtifactStorageProvider`, `renderAndStoreReportArtifact`, `sha256Bytes`, and `verifyReportArtifactBytes`.
+- `ExternalAccountingSourceAdapter`, `captureExternalReconciliationSource`, and `validateExternalAccountingSourceCapture`.
+- `runImmutableReportingSnapshotConformance`, `runReportingSnapshotProviderConformance`, and `runReportArtifactStorageConformance`.
+
+Report delivery hashes actual renderer bytes and verifies actual storage readback bytes before returning an immutable artifact manifest. Storage providers own physical bytes, authorization evaluation, durability, immutability, retention enforcement and recovery. Capability declarations and conformance helpers do not certify production readiness. The baseline PDF and XLSX renderers intentionally support basic single-document outputs, not advanced styles, accessibility tagging, regulator templates or complex layout. See [Reporting Adapters](src/core/domains/reporting-adapters/README.md) and [Reporting, Audit Support and Reconciliation](docs/architecture/REPORTING_AND_ASSURANCE.md).
+
+## Accounting Actuals consumer envelope (Wave M)
+
+- `AccountingActualsConsumerEnvelope`
+- `createAccountingActualsConsumerEnvelope(snapshot)`
+
+The version-1 JSON-safe envelope preserves explicit entity/book/basis/period/as-of/stage/chart/currency scope, exact minor-unit strings, Trial Balance rows, posting and reversal lineage, dimensions and source/projection revisions. It contains no Budget Engine types or budget calculations. Budget Engine imports Accounting Engine to consume the data; a separate downstream bridge is responsible for mapping/import and idempotency.

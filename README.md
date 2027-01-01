@@ -129,3 +129,10 @@ The repository maintains three complementary planning documents:
 - [Checklist](https://github.com/jedlsf/accounting-engine/blob/main/CHECKLIST.md) — implementation, framework, testing, and release acceptance gates.
 
 The detailed technical phase plan remains in [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
+
+
+## Wave M — reporting delivery and ecosystem integration
+
+Wave M adds first-party baseline PDF/XLSX/CSV report rendering, external report storage contracts with access/retention policy references, SHA-256 and byte-length verification against bytes read back from storage, external source capture lineage, and reporting-provider conformance helpers. The storage provider owns physical bytes and enforcement; the SDK returns a report manifest only after readback verification. The baseline PDF renderer has limited text layout and ASCII glyph support; the baseline XLSX renderer creates a simple single-sheet OOXML workbook. They are not advanced or regulator-certified presentation engines.
+
+Accounting Actuals also gains a versioned JSON-safe consumer envelope. It exposes complete, reconciled accounting facts and source lineage as exact minor-unit strings for a downstream Budget Engine adapter. Accounting Engine has no Budget Engine dependency; category mapping, budgeting, forecasts, commitments and budget-versus-actual remain downstream-owned.

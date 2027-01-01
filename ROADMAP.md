@@ -1,7 +1,7 @@
 # Accounting Engine Roadmap
 
 > **Current baseline:** `main` includes Wave H PRs #22–#28, documentation close-out PR #29, framework/jurisdiction overlays PR #30, bounded Wave D domains PRs #31–#38, Wave I PR #40, Wave J PR #41 and Wave K PR #42.
-> **Status:** Waves A–C, the Wave B/F overlay foundation, Waves I–K and Wave J are merged. Wave D remains partial overall. Wave L is in progress on `feat/wave-l-philippine-framework-activation`: it adds append-only authority-source review governance and refreshed 2027 framework/source metadata. Executable Philippine rule sets, current regulatory schedules, nonprofit/cooperative runtime workflows and qualified source-owner/accounting review remain open. Wave H real-browser/worker, opt-in PostgreSQL, cross-process SQLite and deployment-recovery evidence remain manual verification and deployment gates.
+> **Status:** Waves A–C, the Wave B/F overlay foundation, Waves I–K, Wave J and Wave L are merged. Wave D remains partial overall. Wave M is in progress on `feat/wave-m-reporting-ecosystem-integration`: it adds baseline PDF/XLSX/CSV rendering, actual-byte report integrity delivery, external source lineage contracts, reporting-provider conformance helpers and a versioned Accounting Actuals consumer envelope. Production-provider evidence, advanced document layout, external connector implementations and downstream Budget Engine mapping/import remain open. Wave H real-browser/worker, opt-in PostgreSQL, cross-process SQLite and deployment-recovery evidence remain manual verification and deployment gates.
 > **Detailed source of truth:** [CHECKLIST.md](CHECKLIST.md) and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 This is a milestone roadmap, not a dated delivery commitment. Merge status, software verification, durable-provider conformance, and qualified professional review are separate states.
@@ -222,3 +222,15 @@ See the [Wave L plan](docs/superpowers/plans/2027-01-01-wave-l-philippine-framew
 - Do not modify hosted CI, CodeQL or Dependabot configuration as part of this wave.
 
 See [Wave K implementation plan](docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md) and [Progress Checklist](CHECKLIST.md).
+
+
+## Wave M — Reporting delivery and ecosystem integration
+
+| PR scope | Deliverable | Current status |
+|---|---|---|
+| #53 Report rendering, storage and byte-level integrity | Bounded report document, baseline PDF/XLSX/CSV renderers, SHA-256 over renderer bytes, storage authorization/retention contract and verified readback before artifact manifest return | Wave M implementation branch; final-head verification and real-provider evidence pending |
+| #54 External source integration contracts and adapters | Read-only capture contract preserving adapter/source version, exact revision, capture time, completeness, fingerprint and normalized reconciliation items | Foundational capture contract implemented; provider-specific connectors remain downstream/opt-in work |
+| #55 Reporting, reconciliation and disclosure provider conformance | Append-only snapshot conformance and actual-byte storage/access/retention conformance helpers | Helpers and focused tests drafted; provider-by-provider execution evidence pending |
+| #56 Accounting Actuals → Budget Engine | Versioned JSON-safe actuals envelope with exact minor-unit values, scope, source, posting, reversal and revision lineage | Accounting-side export implemented; Budget Engine mapping/import and variance workflows remain downstream-owned |
+
+Wave M does not add a Budget Engine dependency. Data flows outward from Accounting Engine; Budget Engine/application remains the importing consumer. Baseline PDF/XLSX renderers intentionally do not claim advanced styling, accessibility, regulator-template fidelity or production certification.
