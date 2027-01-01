@@ -8,7 +8,6 @@ import type { JournalEntry } from "../journal-accounting/types.js";
 import type { GeneralLedgerPosting } from "../general-ledger/types.js";
 import type { AccountingActualsQuery, AccountingActualsSnapshot } from "./types.js";
 import { ACCOUNTING_ACTUALS_LIMITS } from "./types.js";
-import { AccountingStore } from "../../persistence/index.js";
 
 
 /** Minimal paginated read contract consumed from the persistence/application boundary. */
@@ -144,7 +143,7 @@ export async function readAccountingActuals(
 }
 
 async function readJournalHistory(
-  store: AccountingStore,
+  store: AccountingActualsStore,
   bookId: AccountingActualsSnapshot["bookId"],
 ): Promise<readonly JournalEntry[]> {
   const items: JournalEntry[] = [];
@@ -169,7 +168,7 @@ async function readJournalHistory(
 }
 
 async function readLedgerHistory(
-  store: AccountingStore,
+  store: AccountingActualsStore,
   bookId: AccountingActualsSnapshot["bookId"],
 ): Promise<readonly GeneralLedgerPosting[]> {
   const items: GeneralLedgerPosting[] = [];
