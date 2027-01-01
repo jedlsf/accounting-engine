@@ -1,5 +1,5 @@
 import { MajikMoney } from "@thezelijah/majik-money";
-import { cloneAndFreeze } from "../common/immutable.js";
+import { cloneAndFreezeWithMoney } from "../common/immutable.js";
 import { isValidAccountingDate } from "../common/validation.js";
 import { resolveAccountingPolicyReference } from "../financial-accounting/factory.js";
 import type { AccountingDate } from "../common/types.js";
@@ -216,7 +216,8 @@ export function validateConsolidationHierarchy(snapshot: ConsolidationHierarchyI
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "policy", message: "The hierarchy policy must be approved, effective and scoped to the root consolidation book/basis." }]);
   }
   const relationshipIds = new Set<string>();
-  const children = new Map<string, ConsolidationOwnershipRelationship[]>();
+  const parents = new Map<AccountingEntityId, AccountingEntityId>();
+  const children = new Map<AccountingEntityId, ConsolidationOwnershipRelationship[]>();
   for (const [index, relationship] of snapshot.relationships.entries()) {
     validateRelationship(relationship, snapshot.asOfDate, "relationships[" + index + "]");
     if (relationshipIds.has(relationship.id)) {
@@ -234,9 +235,9 @@ export function validateConsolidationHierarchy(snapshot: ConsolidationHierarchyI
     siblings.push(relationship);
     children.set(relationship.parentEntityId, siblings);
   }
-  const visited = new Set<string>([snapshot.parentEntityId]);
-  const active = new Set<string>();
-  const walk = (entityId: string, depth: number): void => {
+  const visited = new Set<AccountingEntityId>([snapshot.parentEntityId]);
+  const active = new Set<AccountingEntityId>();
+  const walk = (entityId: AccountingEntityId, depth: number): void => {
     if (depth > MAX_HIERARCHY_DEPTH) {
       throw new ConsolidationAccountingValidationError([{ code: "resource-limit", path: "relationships", message: "Nested consolidation hierarchy exceeds the supported depth of 64." }]);
     }
@@ -262,7 +263,7 @@ export function validateConsolidationHierarchy(snapshot: ConsolidationHierarchyI
 /** Create a detached hierarchy snapshot after validating caller-provided ownership and control decisions. */
 export function createConsolidationHierarchySnapshot(input: ConsolidationHierarchyInput): ConsolidationHierarchySnapshot {
   validateConsolidationHierarchy(input);
-  return cloneAndFreeze({ ...input, relationships: [...input.relationships], version: 1, ownershipChanges: [] });
+  return cloneAndFreezeWithMoney({ ...input, relationships: [...input.relationships], version: 1, ownershipChanges: [] });
 }
 
 /** Resolve exact direct and indirect group ownership by multiplying caller-supplied rational interests. */
@@ -270,7 +271,7 @@ export function resolveConsolidationOwnership(
   hierarchy: ConsolidationHierarchySnapshot,
 ): readonly ConsolidationEffectiveOwnership[] {
   validateConsolidationHierarchy(hierarchy);
-  const children = new Map<string, ConsolidationOwnershipRelationship[]>();
+  const children = new Map<AccountingEntityId, ConsolidationOwnershipRelationship[]>();
   for (const relationship of hierarchy.relationships) {
     const values = children.get(relationship.parentEntityId) ?? [];
     values.push(relationship);
@@ -278,9 +279,9 @@ export function resolveConsolidationOwnership(
   }
   const resolved: ConsolidationEffectiveOwnership[] = [];
   const walk = (
-    parentId: string,
+    parentId: AccountingEntityId,
     parentRatio: { numerator: bigint; denominator: bigint },
-    path: readonly string[],
+    path: readonly AccountingEntityId[],
     relationshipIds: readonly string[],
     sources: readonly SubledgerProvenance[],
     depth: number,
@@ -300,11 +301,11 @@ export function resolveConsolidationOwnership(
         inheritedMethod === "proportionate" || relationship.method === "proportionate"
           ? "proportionate"
           : relationship.method;
-      const currentPath = [...path, relationship.subsidiaryEntityId];
+      const currentPath: AccountingEntityId[] = [...path, relationship.subsidiaryEntityId];
       const currentRelationshipIds = [...relationshipIds, relationship.id];
       const currentSources = [...sources, relationship.provenance];
       const basisPoints = Number((effective.numerator * 10_000n * 2n + effective.denominator) / (2n * effective.denominator));
-      resolved.push(cloneAndFreeze({
+      resolved.push(cloneAndFreezeWithMoney({
         entityId: relationship.subsidiaryEntityId,
         pathEntityIds: currentPath,
         ownershipNumerator: effective.numerator.toString(),
@@ -337,7 +338,7 @@ export function recordConsolidationOwnershipChange(
   }
   const previous = snapshot.relationships.find((relationship) => relationship.id === input.relationshipId);
   if (!previous) {
-    throw new ConsolidationAccountingValidationError([{ code: "not-found", path: "relationshipId", message: "The relationship being changed does not exist in the prior hierarchy snapshot." }]);
+    throw new ConsolidationAccountingValidationError([{ code: "missing-reference", path: "relationshipId", message: "The relationship being changed does not exist in the prior hierarchy snapshot." }]);
   }
   const replacementId = input.relationshipId + ":v" + (snapshot.version + 1);
   const nextRelationship: ConsolidationOwnershipRelationship = {
@@ -356,7 +357,7 @@ export function recordConsolidationOwnershipChange(
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "effectiveDate", message: "Ownership change must occur before the current relationship's previously declared end date." }]);
   }
   const relationships = snapshot.relationships.filter((relationship) => relationship.id !== previous.id).concat(nextRelationship);
-  const event: ConsolidationOwnershipChangeEvent = cloneAndFreeze({
+  const event: ConsolidationOwnershipChangeEvent = cloneAndFreezeWithMoney({
     ...input,
     previousOwnershipNumerator: previous.ownershipNumerator,
     previousOwnershipDenominator: previous.ownershipDenominator,
@@ -367,7 +368,7 @@ export function recordConsolidationOwnershipChange(
     replacementRelationshipId: replacementId,
     version: snapshot.ownershipChanges.length + 1,
   });
-  const next = cloneAndFreeze({
+  const next = cloneAndFreezeWithMoney({
     ...snapshot,
     asOfDate: input.effectiveDate,
     relationships,
@@ -399,7 +400,7 @@ export function calculateNonControllingInterest(input: NonControllingInterestInp
   const roundUp = input.roundingMode === "up" ? remainder > 0n :
     input.roundingMode === "half-up" ? remainder * 2n >= ownershipDenominator : false;
   const rounded = (roundUp ? quotient + 1n : quotient) * (amount < 0n ? -1n : 1n);
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     subsidiaryEntityId: input.subsidiaryEntityId,
     attributionKind: input.attributionKind,
     measurementDate: input.measurementDate,
@@ -445,7 +446,7 @@ export function createConsolidationScopeFromHierarchy(input: {
   if (!Array.isArray(input.memberBooks) || input.memberBooks.length > MAX_RELATIONSHIPS) {
     throw new ConsolidationAccountingValidationError([{ code: "resource-limit", path: "memberBooks", message: "Member-book assignments must be a bounded array." }]);
   }
-  const assignments = new Map<string, ConsolidationMemberBookAssignment>();
+  const assignments = new Map<AccountingEntityId, ConsolidationMemberBookAssignment>();
   for (const [index, assignment] of input.memberBooks.entries()) {
     if (!assignment || !assignment.entityId || !assignment.bookId || !assignment.accountingBasisId ||
         assignments.has(assignment.entityId)) {
@@ -454,7 +455,7 @@ export function createConsolidationScopeFromHierarchy(input: {
     assignments.set(assignment.entityId, assignment);
   }
   const effective = resolveConsolidationOwnership(hierarchy);
-  const includedEntityIds = new Set(effective.filter((member) => member.method !== "excluded").map((member) => member.entityId));
+  const includedEntityIds = new Set<AccountingEntityId>(effective.filter((member) => member.method !== "excluded").map((member) => member.entityId));
   for (const assignedEntityId of assignments.keys()) {
     if (!includedEntityIds.has(assignedEntityId)) {
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "memberBooks." + assignedEntityId, message: "A book assignment was supplied for an entity excluded from the selected consolidation hierarchy." }]);
@@ -473,7 +474,7 @@ export function createConsolidationScopeFromHierarchy(input: {
     if (member.method === "excluded") continue;
     const assignment = assignments.get(member.entityId);
     if (!assignment || assignment.accountingBasisId !== hierarchy.accountingBasisId) {
-      throw new ConsolidationAccountingValidationError([{ code: "not-found", path: "memberBooks." + member.entityId, message: "Every included subsidiary requires a caller-supplied ledger book using the group's accounting basis." }]);
+      throw new ConsolidationAccountingValidationError([{ code: "missing-reference", path: "memberBooks." + member.entityId, message: "Every included subsidiary requires a caller-supplied ledger book using the group's accounting basis." }]);
     }
     const method = member.method as ConsolidationScopeMethod;
     const relationship = hierarchy.relationships.find((candidate) => candidate.id === member.relationshipIds[member.relationshipIds.length - 1]);
