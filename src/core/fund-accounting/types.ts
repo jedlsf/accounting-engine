@@ -7,7 +7,7 @@ import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-acc
 /** Restriction classification supplied by the fund owner or an approved accounting process. */
 export type FundRestrictionKind = "unrestricted" | "donor-restricted" | "statutory-restricted" | "board-designated";
 /** Broad description of a source-backed movement; it does not determine journal treatment. */
-export type FundMovementKind = "contribution" | "funded-expense" | "adjustment";
+export type FundMovementKind = "contribution" | "funded-expense" | "adjustment" | "transfer" | "release";
 /** Explicit fund-balance direction; never inferred from the linked journal debit/credit side. */
 export type FundMovementDirection = "increase" | "decrease";
 

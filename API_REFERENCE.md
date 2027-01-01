@@ -543,7 +543,7 @@ Validation issues expose a stable code, property path, and safe message. Common 
 
 ## Scope exclusions
 
-Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D now has merged bounded public domains for Foreign Currency, Lease, Intercompany, Consolidation and Fund Accounting (PRs #31–#35). PR #36 proposes Government Accounting with caller-supplied budget-control snapshots, source-linked posted effects, effective-dated policy checks and exact availability arithmetic. None of these bounded domains implies complete standards coverage. Framework interpretation, tax computation, full group consolidation, fund restriction-release decisions, authoritative budget integrations, COA/PAG treatments, regulator filing and unreviewed sector treatment remain outside the verified API.
+Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D has merged bounded public domains for Foreign Currency, Lease, Intercompany, Consolidation, Fund and Government Accounting (PRs #31–#36), plus Tax Accounting evidence recording and caller-valued Specialized Industry measurements (PR #37). Proposed PR #38 adds caller-evidenced fund restriction releases, paired transfers and normalized fund-to-GL reconciliation. None of these bounded domains implies complete standards coverage. Framework interpretation, tax computation, full group consolidation, authoritative budget integrations, COA/PAG treatments, regulator filing and unreviewed sector treatment remain outside the verified API.
 
 
 ## General Ledger
@@ -969,7 +969,10 @@ Import from `@thezelijah/accounting-engine/fund-accounting` or the curated packa
 - FundDefinition — entity/book/basis/control-account-scoped fund definition with an opening-balance date, restriction classification, optional source/designation reference, approved policy and provenance.
 - FundMovement — positive MajikMoney amount, explicit increase/decrease direction, accounting date, source provenance and exact posted journal link.
 - FundBalanceProjection — immutable opening/increase/decrease/closing totals plus included movement lineage at an explicit cut-off.
-- FundRestrictionKind, FundMovementKind, and FundMovementDirection.
+- FundRestrictionKind, FundMovementKind (including `transfer` and `release`), and FundMovementDirection.
+- FundTransferInput and FundTransferRecord.
+- FundRestrictionTerms, FundRestrictionConditionEvidence, FundRestrictionReleaseApproval, FundRestrictionReleaseInput and FundRestrictionReleaseRecord.
+- FundGeneralLedgerControlBalance and FundGeneralLedgerReconciliation.
 - FundAccountingValidationError and FUND_ACCOUNTING_LIMITS.
 
 ### Public functions
@@ -977,12 +980,21 @@ Import from `@thezelijah/accounting-engine/fund-accounting` or the curated packa
 - validateFundDefinition(input) and createFundDefinition(input)
 - validateFundMovement(fund, movement) and createFundMovement(fund, input)
 - projectFundBalance(fund, movements, asOfDate)
+- recordFundTransfer(sourceFund, destinationFund, input)
+- validateFundRestrictionTerms(fund, terms)
+- recordFundRestrictionRelease(sourceFund, destinationFund, input)
+- validateFundGeneralLedgerControlBalance(projection, input)
+- reconcileFundBalanceToGeneralLedger(projection, input)
 
 Each fund definition is bound to one entity, ledger book, accounting basis and control account. Non-unrestricted classifications require a source/designation reference. The fund-accounting policy must be approved and effective at the opening-balance date and at each movement date. Monetary values use MajikMoney, and the engine creates detached immutable snapshots.
 
 Each movement has an explicit increase or decrease direction. The direction is supplied by the caller; it is not inferred from the linked journal debit/credit side. Its journal link must match the exact entity, book, basis, control account, currency, accounting date, source event, amount and posted journal identity. Movement IDs and journal-line reuse are rejected within a projection. The projection includes only movements dated on or before its cut-off and uses exact BigInt minor-unit arithmetic.
 
-This bounded module does not interpret grant/donor/statutory terms, decide when restrictions are satisfied, approve releases, pair or balance inter-fund transfers, allocate shared costs, generate/post journals, reconcile a fund aggregate against a complete General Ledger history, prepare nonprofit statements, or implement jurisdiction-specific fund accounting standards. Source truth, restriction decisions and accounting judgments remain caller-owned and require appropriate professional review. PR #35 is merged; final-head software verification and qualified fund-accounting review remain separate acceptance gates.
+Transfer workflows require two source-linked, already-posted fund-control movements in the same entity/book/basis/currency/date scope. A restricted source cannot be transferred into an unrestricted destination through the generic transfer API; that path requires the explicit release workflow. Restriction releases bind caller-supplied effective-dated terms and required conditions to the exact fund-policy version, require evidence for each declared condition and distinct approval attestations, and transfer into an unrestricted fund. The SDK checks structural evidence and requester/approver separation but does not interpret donor/statutory terms, authenticate approvers, or determine legal satisfaction. Neither workflow generates journals.
+
+Fund-to-General-Ledger reconciliation compares a fund projection with a caller-verified, revision-pinned ledger control balance. The caller must normalize the account's natural side into a positive fund-equivalent amount and provide matching entity/book/basis/account/currency/date and provenance. The result preserves an exact signed variance; no adjustment is generated or posted. The SDK does not query or authenticate the ledger snapshot.
+
+This bounded module still does not allocate shared costs, prepare nonprofit statements, or implement jurisdiction-specific fund accounting standards. Source truth, restriction decisions and accounting judgments remain caller-owned and require appropriate professional review. PR #35 is merged; proposed PR #38 adds these software workflows, but final-head verification and qualified fund-accounting review remain separate acceptance gates.
 
 
 ## Government Accounting

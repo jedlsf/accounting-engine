@@ -1,4 +1,5 @@
-/** Public Fund Accounting contracts and deterministic balance projections. */
+/** Public Fund Accounting contracts, lifecycle workflows and deterministic projections. */
 export * from "./types.js";
 export * from "./errors.js";
 export * from "./factory.js";
+export * from "./lifecycle.js";

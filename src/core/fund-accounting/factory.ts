@@ -12,7 +12,7 @@ import type { FundBalanceProjection, FundDefinition, FundMovement } from "./type
 
 const MAX_MOVEMENTS = FUND_ACCOUNTING_LIMITS.maxMovementsPerProjection;
 const VALID_RESTRICTIONS = ["unrestricted", "donor-restricted", "statutory-restricted", "board-designated"] as const;
-const VALID_MOVEMENT_KINDS = ["contribution", "funded-expense", "adjustment"] as const;
+const VALID_MOVEMENT_KINDS = ["contribution", "funded-expense", "adjustment", "transfer", "release"] as const;
 const VALID_DIRECTIONS = ["increase", "decrease"] as const;
 
 function issue(issues: AccountingValidationIssue[], code: AccountingValidationIssue["code"], path: string, message: string): void {

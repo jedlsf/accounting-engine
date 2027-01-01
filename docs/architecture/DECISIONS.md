@@ -392,3 +392,18 @@ This file records the decisions that govern the Accounting Engine architecture. 
 - Specialized Industry Accounting validates and groups caller-valued monetary facts only. It does not implement recognition, measurement, valuation, actuarial, prudential, impairment, regulatory-capital or disclosure rules for any industry.
 - Financial instruments are not a supported accounting domain and must not be advertised as implemented or compliant.
 - Qualified source-owner and professional review remain separate from software validation and merge status.
+
+
+## ADR-057 — Fund release and transfer workflows require explicit source attestations and posted evidence
+
+**Decision:** Extend the Fund Accounting public domain with three bounded workflows: (1) equal-and-opposite inter-fund transfers backed by two already-posted fund-control movements, (2) restriction releases into an unrestricted fund using caller-supplied effective-dated terms, declared conditions, source-linked condition evidence and distinct approver attestations, and (3) exact reconciliation of a date-pinned fund projection against a caller-verified and normalized General Ledger control balance.
+
+**Reason:** The fund definition and balance projection foundation did not establish how a restricted balance could be released, how a transfer should appear across fund-level records, or how an aggregate should be compared with its General Ledger control account. These workflows need explicit evidence and must preserve source-system and posting ownership.
+
+**Constraints:**
+- The SDK does not interpret donor, grant, statutory or board terms; callers supply their meaning, effective window, required conditions and minimum approval count.
+- Condition satisfaction and approvals are caller attestations. The SDK checks structure, provenance, effective dates, policy-version binding and requester/approver separation; it does not authenticate identities or determine legal/contractual satisfaction.
+- Transfers and releases require exact already-posted journal-link evidence for both fund movements. The SDK never generates or posts journals and never mutates source fund or General Ledger records.
+- A generic transfer cannot move a restricted fund directly into an unrestricted fund. The explicit release workflow is required and the destination must be unrestricted.
+- General Ledger reconciliation consumes a caller-verified, revision-pinned snapshot. The caller must normalize the control account's natural side to a positive fund-equivalent amount. A variance is returned, never auto-adjusted.
+- Software validation does not replace qualified fund-accounting review, source-owner verification, authorization, internal controls or jurisdiction-specific accounting requirements.

@@ -6,6 +6,7 @@ All notable package changes are documented here. Unreleased entries describe the
 
 ### Added
 
+- **Proposed PR #38 — Fund Accounting lifecycle:** caller-supplied effective-dated restriction terms and condition evidence, distinct release-approval attestations, restricted-to-unrestricted release transfers, equal-and-opposite posted inter-fund transfers, and exact reconciliation to a caller-verified normalized General Ledger balance. The SDK does not interpret donor/statutory terms, authenticate approvers, generate journals or certify fund accounting treatment.
 - **PR #37:** Public Tax Accounting evidence-recording domain for externally determined tax results, with bounded contracts, typed validation, balanced already-posted journal-link evidence, immutable snapshots, focused adversarial tests, root export and `./tax-accounting` package subpath. Tax-law interpretation, tax computation, returns and filing remain outside this package.
 - **PR #37:** Public Specialized Industry measurement foundation for caller-valued, source-linked facts, exact BigInt minor-unit aggregation, immutable lineage, focused adversarial tests, root export and `./specialized-industry-accounting` package subpath. No banking, insurance, agriculture, extractives, utilities or other sector-specific accounting treatment is implemented.
 - **PR #37:** Remove the tax-assessment recorder and specialized-industry measurement helper from the shared internal prototype; explicitly defer financial-instrument accounting from supported scope until separately sourced and reviewed.
