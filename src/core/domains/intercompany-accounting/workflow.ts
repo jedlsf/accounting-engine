@@ -26,7 +26,11 @@ export interface IntercompanyReconciliationRunException {
     | "counterparty-not-found"
     | "ambiguous-counterparty"
     | "duplicate-balance"
-    | "balance-invalid";
+    | "balance-invalid"
+    | "counterparty-mismatch"
+    | "confirmation-pending"
+    | "confirmation-disputed"
+    | "confirmation-mismatch";
   readonly message: string;
   readonly balanceIds: readonly string[];
   readonly entityIds: readonly string[];
@@ -152,7 +156,15 @@ export function reconcileIntercompanyBalances(input: {
     exceptions: [
       ...exceptions,
       ...pairs.flatMap((pair) => pair.match.exceptions.map((exception: IntercompanyReconciliationException) => ({
-        code: "balance-invalid" as const,
+        code: pair.match.status !== "matched"
+          ? "counterparty-mismatch" as const
+          : pair.match.confirmationStatus === "pending"
+            ? "confirmation-pending" as const
+            : pair.match.confirmationStatus === "disputed"
+              ? "confirmation-disputed" as const
+              : pair.match.confirmationStatus === "mismatch"
+                ? "confirmation-mismatch" as const
+                : "counterparty-mismatch" as const,
         message: exception.message,
         balanceIds: [pair.leftBalanceId, pair.rightBalanceId],
         entityIds: [pair.match.left.entityId, pair.match.right.entityId],
