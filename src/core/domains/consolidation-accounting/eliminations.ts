@@ -202,6 +202,13 @@ export function recordConsolidationEliminationLineage(
       proposal.reportingCurrencyCode !== scope.reportingCurrencyCode) {
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "proposal", message: "Elimination proposal must match the exact parent consolidation book, basis and reporting currency." }]);
   }
+  const firstLink = journalLinks[0];
+  if (firstLink === undefined || journalLinks.some((link) =>
+    link.journal.journalId !== firstLink.journal.journalId ||
+    link.journal.postingBatchId !== firstLink.journal.postingBatchId
+  )) {
+    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "journalLinks", message: "Every elimination proposal effect must belong to one posted journal and posting batch." }]);
+  }
   const unmatched = [...journalLinks];
   const evidence: ConsolidationEliminationEvidence[] = [];
   for (const [index, effect] of proposal.effects.entries()) {
