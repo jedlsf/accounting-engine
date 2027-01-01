@@ -3,6 +3,7 @@ import { cloneAndFreeze } from "../common/immutable.js";
 import { resolveAccountingPolicyReference } from "../financial-accounting/factory.js";
 import type { AccountingPolicyReference } from "../financial-accounting/types.js";
 import type { AccountingDate, AccountingIdentifier } from "../common/types.js";
+import { isValidAccountingDate } from "../common/validation.js";
 import type { AccountingEntityId, AccountingBasisId, LedgerBookId } from "../accounting-foundations/types.js";
 import {
   calculateForeignCurrencyRemeasurement,
@@ -319,8 +320,9 @@ export interface ForeignCurrencyOperationTranslation {
   readonly translationReserveSide?: "debit" | "credit";
   /** Balanced journal proposal for the translation worksheet. */
   readonly journalProposal: ForeignCurrencyJournalProposal;
-  /** Approved policy and source provenance. */
+  /** Approved policy and source provenance for both source and presentation books. */
   readonly policy: AccountingPolicyReference;
+  readonly presentationPolicy: AccountingPolicyReference;
   readonly provenance: SubledgerProvenance;
 }
 
