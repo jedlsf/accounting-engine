@@ -118,7 +118,6 @@ import { MajikMoney } from "@thezelijah/majik-money";
 const amount = MajikMoney.fromMinor("12500", "PHP");
 
 console.log(amount.toMinorBigInt().toString()); // "12500"
-console.log(amount.currencyCode);   // "PHP"
 ~~~
 
 For a currency with two decimal places, 12500 minor units represents PHP 125.00. Use the currency library's methods for monetary operations; do not convert posted amounts to JavaScript `number` values.

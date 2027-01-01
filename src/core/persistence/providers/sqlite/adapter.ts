@@ -33,7 +33,7 @@ export interface SQLiteAdapterOptions {
  * First-party SQLite AccountingPersistenceAdapter.
  *
  * The adapter supplies SQLite-backed Journal, General Ledger, and Period
- * repositories plus the shared Wave E/F snapshot repositories. The database
+ * repositories plus the shared reporting and jurisdiction-pack snapshot repositories. The database
  * connection is supplied by the application, allowing node:sqlite or another
  * driver that implements the SQLiteDatabase transaction contract.
  */
