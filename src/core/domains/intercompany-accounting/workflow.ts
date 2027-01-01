@@ -16,8 +16,6 @@ export interface IntercompanyReconciliationPair {
   readonly leftBalanceId: string;
   readonly rightBalanceId: string;
   readonly match: IntercompanyBalanceMatch;
-  readonly acceptedByCaller: boolean;
-  readonly decisionReference?: string;
 }
 
 /** Exception that prevents a balance from silently disappearing from reconciliation. */
@@ -27,6 +25,10 @@ export interface IntercompanyReconciliationRunException {
     | "ambiguous-counterparty"
     | "duplicate-balance"
     | "balance-invalid"
+    | "context-mismatch"
+    | "currency-mismatch"
+    | "period-mismatch"
+    | "out-of-balance"
     | "counterparty-mismatch"
     | "confirmation-pending"
     | "confirmation-disputed"
@@ -141,12 +143,13 @@ export function reconcileIntercompanyBalances(input: {
       leftBalanceId: left.id,
       rightBalanceId: right.id,
       match,
-      acceptedByCaller: false,
     }));
   }
   const allPairedIds = new Set(pairs.flatMap((pair) => [pair.leftBalanceId, pair.rightBalanceId]));
   const pairedBalanceCount = allPairedIds.size;
-  const sourceReferences = candidates.map((balance) => balance.sourceReference);
+  const sourceReferences = input.balances.flatMap((balance) =>
+    balance && balance.sourceReference ? [balance.sourceReference] : []
+  );
   const completed = exceptions.length === 0 &&
     pairs.length > 0 &&
     pairs.every((pair) => pair.match.status === "matched" && pair.match.confirmationStatus === "confirmed");
@@ -159,19 +162,11 @@ export function reconcileIntercompanyBalances(input: {
     exceptions: [
       ...exceptions,
       ...pairs.flatMap((pair) => pair.match.exceptions.map((exception: IntercompanyReconciliationException) => ({
-        code: pair.match.status !== "matched"
-          ? "counterparty-mismatch" as const
-          : pair.match.confirmationStatus === "pending"
-            ? "confirmation-pending" as const
-            : pair.match.confirmationStatus === "disputed"
-              ? "confirmation-disputed" as const
-              : pair.match.confirmationStatus === "mismatch"
-                ? "confirmation-mismatch" as const
-                : "counterparty-mismatch" as const,
+        code: exception.code,
         message: exception.message,
         balanceIds: [pair.leftBalanceId, pair.rightBalanceId],
         entityIds: [pair.match.left.entityId, pair.match.right.entityId],
-      }))),
+      })))
     ],
     sourceReferences,
     completed,
