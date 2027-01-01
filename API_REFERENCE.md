@@ -1103,3 +1103,21 @@ The hierarchy preserves caller-decided control/method conclusions, ownership fra
 
 Generated journals are balanced, immutable proposals. The consuming application owns approval, posting, persistence, period controls, authorization and audit access. The modules do not fetch/select rates, determine functional currency, determine legal control, select lease assumptions or interpret accounting standards. The CTA residual, lease disclosures and consolidated statements must not be described as standards-compliant solely because the API returns a result. Qualified review of applicable PAS/PFRS/IAS/IFRS requirements and source completeness is required before making compliance claims or using outputs as statutory reporting.
 
+
+
+## Wave L — Authority source review APIs
+
+The source-governance contracts are exported through `@thezelijah/accounting-engine/domains` and the root package facade.
+
+- `AuthoritySourceReviewId`
+- `AuthoritySourceReviewDisposition`
+- `AuthoritySourceReviewInput`
+- `AuthoritySourceReview`
+- `AuthoritySourceReviewResult`
+- `AUTHORITY_SOURCE_REVIEW_LIMITS`
+- `validateAuthoritySourceReviewInput(input, registry)`
+- `createAuthoritySourceReview(input, registry)`
+
+`createAuthoritySourceReview` accepts an exact source ID/version and returns an immutable review event, a new source record version, and a new registry snapshot. Earlier source versions are retained unchanged. `amended` and `superseded` dispositions require an exact successor source ID/version already present in the supplied registry. A `confirmed-current` disposition requires `reviewLevel: "professional-review-recorded"` and qualification evidence. The SDK validates caller-supplied review evidence; it does not authenticate the source owner, reviewer, professional qualification, signed instrument or legal conclusion.
+
+The Wave L framework catalogue additionally identifies `GLOBAL-IFRS-AS-2027`, `PH-IPSAS-PAG` and `PH-CDA-COOP-FRF-2022`. These profiles remain metadata-only. No accounting treatment, legal applicability or regulatory schedule becomes executable by profile selection alone.

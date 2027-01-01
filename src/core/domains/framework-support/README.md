@@ -15,7 +15,10 @@ The exported ACCOUNTING_FRAMEWORK_PROFILE_CATALOG includes:
 | PH-PFRS-AS | PFRS Accounting Standards | PH | Standard-specific local adoption dates; requires source-backed date review for the reporting period |
 | PH-PFRS-SMES-3E | PFRS for SMEs, Third Edition | PH | Effective for annual periods beginning on or after 2027-01-01; early application is explicitly permitted |
 | PH-PFRS-SE | PFRS for Small Entities | PH | Initial adoption profile effective for annual periods beginning on or after 2019-01-01; requires current entity-eligibility evidence |
-| GLOBAL-IFRS-AS-2026 | IFRS Accounting Standards issued at 2026-01-01 | GLOBAL | International reference edition; individual standard-effective dates and local adoption require a recorded review |
+| GLOBAL-IFRS-AS-2026 | IFRS Accounting Standards issued at 2026-01-01 | GLOBAL | International reference edition; local adoption is separate |
+| GLOBAL-IFRS-AS-2027 | IFRS Accounting Standards required at 2027-01-01 | GLOBAL | International reference edition; IFRS 18/19 effective dates do not establish Philippine adoption |
+| PH-IPSAS-PAG | IPSAS with Philippine Application Guidance | PH | COA/PAG version and public-sector scope require exact review |
+| PH-CDA-COOP-FRF-2022 | CDA cooperative financial reporting framework | PH | MC 2022-25 as supplemented by MC 2023-13; cooperative class must be reviewed |
 
 The PFRS for SMEs and PFRS for SEs profiles are separate families. The global IFRS reference is not interchangeable with the Philippine locally adopted PFRS profile.
 
@@ -50,7 +53,7 @@ Financial Reporting requires this selection for every comparative period and val
 
 This milestone is a metadata and selection foundation only. It does not interpret standards, decide entity eligibility, calculate transition adjustments, convert between frameworks, create dual-book journals, determine statement mappings, generate disclosures, publish statutory reports, or implement SEC/BSP/Insurance Commission/COA/CDA/BIR overlays.
 
-Cooperative reporting, IPSAS with Philippine Application Guidance, US GAAP, and regulator/industry requirements remain separate profiles or overlays. The shared overlay layer does not implement underlying accounting treatments. Official source metadata is linked rather than copied; copyrighted standards text is not bundled. Any accounting or compliance claim requires current source validation and qualified professional review.
+The catalogue now identifies cooperative reporting and IPSAS/PAG as separate metadata profiles. US GAAP and additional local frameworks remain future profiles; regulator/industry schedules remain separate overlays. The shared overlay layer does not implement underlying accounting treatments. Official source metadata is linked rather than copied; copyrighted standards text is not bundled. Any accounting or compliance claim requires current source validation and qualified professional review.
 
 ## Source references
 
@@ -63,3 +66,7 @@ Cooperative reporting, IPSAS with Philippine Application Guidance, US GAAP, and 
 ## Agent routing
 
 Use Framework Support to locate or resolve a framework profile and retain the exact selection for reporting. Use Financial Reporting for statement mapping and projections; it requires an explicit selection for each comparative period. Use Financial Accounting for approved effective-dated policy references. Route regulator-specific schedules and recordkeeping to separate overlays/adapters.
+
+## Wave L profile refresh
+
+The framework catalogue is refreshed through 1 January 2027. The 2027 IFRS edition is an international reference; it is not a Philippine adoption profile. The IPSAS/PAG and CDA cooperative profiles identify separate Philippine frameworks but remain metadata-only. No recognition, measurement, presentation, disclosure, eligibility or regulator-schedule rule is activated by adding a profile. The authority-source registry and rule-set governance gates are documented in [Jurisdiction and Accounting Packs](../jurisdiction-and-packs/README.md).

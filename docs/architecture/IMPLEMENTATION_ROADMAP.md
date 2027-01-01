@@ -535,6 +535,10 @@ These flags fail closed; they do not provision services, run tests, or imply tha
 
 Every check is supported by final-branch evidence; the three Node versions have recorded `npm run check` results; real SQLite and PostgreSQL suites execute rather than skip; native Chromium and worker tests pass; all packed exports import; optional-provider isolation is proven; and all documentation accurately distinguishes implementation, software verification, source/professional review, and deployment certification.
 
+## Wave L — Philippine framework source governance and activation
+
+See [Wave L plan](../superpowers/plans/2027-01-01-wave-l-philippine-framework-activation.md). The in-progress branch adds append-only authority-source review events and refreshed 2027 framework metadata. Definitive applicability rules, regulator schedule catalogues, nonprofit/cooperative runtime workflows and qualified source-owner review remain explicit exit gates. BIR tax preparation and eBIRForms integration are out of scope.
+
 ## Wave K — advanced accounting lifecycle completion
 
 **Status:** Drafted in `feat/wave-k-advanced-accounting-lifecycle` as one consolidated implementation. Final typecheck, full tests, build, packed-consumer verification and qualified accounting review are pending.
