@@ -6,7 +6,16 @@ All notable package changes are documented here. Unreleased entries describe the
 
 ### Added
 - **Wave I SDK architecture consolidation (PR #40):** grouped accounting domains under `src/core/domains/`, introduced curated `./domains`, `./utils`, and `./client` package entrypoints, retained the root and opt-in persistence/provider entrypoints, and documented the breaking import-path migration.
-- **Wave J verification foundations (PR #41, in progress):** adds manual verification planning, fail-closed local requirements for real SQLite/PostgreSQL integration suites, and a verification/support matrix. Real-browser/worker IndexedDB, packed-consumer and full manual runtime evidence remain in progress; no hosted build/test CI is added and the existing CodeQL workflow remains unchanged.
+- **Wave J verification foundations (PR #41, merged):** adds manual verification planning, fail-closed local requirements for real SQLite/PostgreSQL integration suites, a verification/support matrix, real Chromium/worker IndexedDB coverage and isolated packed-consumer verification. Final manual runtime/provider/deployment evidence remains an operator-run gate; no hosted build/test CI is added and CodeQL/Dependabot remain unchanged.
+- **Wave K advanced accounting lifecycles (development branch):** drafts source-backed FX recognition, open-item remeasurement/settlement, foreign-operation translation and journal lineage; lease effective-interest/depreciation schedules, event-based remeasurement, impairment, termination and disclosure snapshots; intercompany reconciliation runs; nested consolidation ownership/NCI, elimination proposals/reversals and consolidated statement projections. Final typecheck, tests, build, packed-consumer verification and qualified accounting review are pending.
+
+### Added
+
+- **Wave K — Foreign Currency Accounting:** initial-recognition and settlement journal proposals; open-item remeasurement/settlement roll-forward with idempotency and explicit P&L/OCI destination; foreign-operation component translation with separate presentation-book policy; CTA worksheet residual and exact posted-journal lineage.
+- **Wave K — Lease Accounting:** rolling effective-interest schedules, straight-line/units-of-production ROU depreciation with exact allocation remainder, caller-decided modifications/reassessments/index resets, impairment from caller-supplied recoverable amounts, termination and source-backed maturity disclosure snapshots.
+- **Wave K — Intercompany Accounting:** deterministic date-pinned reconciliation runs with explicit unmatched/ambiguous/duplicate/confirmation/variance exceptions; no auto-netting or entity-book mutation.
+- **Wave K — Consolidation Accounting:** nested effective-dated ownership and control/method decision evidence, exact rational ownership roll-up, append-only ownership history, NCI attribution, balanced elimination proposals/reversals, exact posted-lineage checks and consolidated statement/cash-flow projections.
+- Wave K journal generators return balanced unposted proposals; they do not authorize or post journals. Policy, rates, judgments, mappings and source completeness remain caller-owned. No PFRS/IFRS compliance claim is made; qualified review is pending.
 
 ### Changed
 - Consolidated implemented accounting-domain package imports under `@thezelijah/accounting-engine/domains`; removed individual domain subpaths while retaining the root facade and persistence/provider entrypoints.
