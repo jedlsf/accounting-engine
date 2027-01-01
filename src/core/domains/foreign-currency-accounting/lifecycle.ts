@@ -23,6 +23,7 @@ import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-acc
 export type ForeignCurrencyJournalRole =
   | "foreign-currency-position"
   | "settlement-cash"
+  | "initial-recognition-offset"
   | "exchange-gain"
   | "exchange-loss"
   | "translation-reserve";
@@ -286,16 +287,13 @@ function createJournalProposal(input: Omit<ForeignCurrencyJournalProposal, "debi
   }
   let debits = 0n;
   let credits = 0n;
-  const seen = new Set<string>();
   for (const [index, effect] of input.effects.entries()) {
     if (!(effect.amount instanceof MajikMoney) || effect.amount.toMinorBigInt() <= 0n || effect.amount.currency.code !== input.currencyCode) {
       throw new ForeignCurrencyAccountingValidationError([{ code: "invalid-value", path: "effects[" + index + "].amount", message: "Every journal effect must be a positive MajikMoney amount in the proposal currency." }]);
     }
-    const key = effect.accountId + ":" + effect.side + ":" + effect.role;
-    if (!effect.accountId || seen.has(key)) {
-      throw new ForeignCurrencyAccountingValidationError([{ code: "duplicate", path: "effects[" + index + "]", message: "Journal effects require valid accounts and unique account/side/role combinations." }]);
+    if (!effect.accountId) {
+      throw new ForeignCurrencyAccountingValidationError([{ code: "required", path: "effects[" + index + "].accountId", message: "Every journal effect requires a caller-selected account." }]);
     }
-    seen.add(key);
     if (effect.side === "debit") debits += effect.amount.toMinorBigInt();
     else credits += effect.amount.toMinorBigInt();
   }
@@ -385,7 +383,7 @@ export function createForeignCurrencyInitialRecognition(
     provenance: cloneAndFreeze(input.provenance),
     effects: [
       { accountId: input.accounts.positionAccountId, side: positionSide, amount: conversion.targetAmount, role: "foreign-currency-position" },
-      { accountId: input.accounts.offsetAccountId, side: offsetSide, amount: conversion.targetAmount, role: "settlement-cash" },
+      { accountId: input.accounts.offsetAccountId, side: offsetSide, amount: conversion.targetAmount, role: "initial-recognition-offset" },
     ],
   });
   return cloneAndFreeze({
@@ -586,12 +584,10 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
   const differenceMinor = remeasurement.differenceAmount.toMinorBigInt();
   if (differenceMinor === 0n) return cloneAndFreeze({ remeasurement });
   const gain = remeasurement.outcome === "gain";
-  const classificationAccount = input.recognitionClassification === "other-comprehensive-income"
-    ? input.accounts.exchangeGainAccountId
-    : input.accounts.exchangeGainAccountId;
+  const classificationAccount = input.accounts.exchangeGainAccountId;
   const positionSide = input.position.itemSide === "asset"
     ? (gain ? "debit" : "credit")
-    : (gain ? "credit" : "debit");
+    : (gain ? "debit" : "credit");
   const exchangeSide = positionSide === "debit" ? "credit" : "debit";
   const journalProposal = createJournalProposal({
     id: input.position.id + ":remeasurement:" + input.asOfDate,
@@ -647,7 +643,10 @@ export function translateForeignOperation(
     const expectedKind = component.translationBasis;
     if (component.quote.kind !== expectedKind ||
         component.quote.sourceCurrencyCode !== input.functionalCurrencyCode ||
-        component.quote.targetCurrencyCode !== input.presentationCurrencyCode) {
+        component.quote.targetCurrencyCode !== input.presentationCurrencyCode ||
+        component.quote.policy.entityId !== input.entityId ||
+        component.quote.policy.bookId !== input.bookId ||
+        component.quote.policy.accountingBasisId !== input.accountingBasisId) {
       throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "components[" + index + "].quote", message: "Each component requires an explicitly selected quote with matching direction and translation-basis kind." }]);
     }
     const conversionDate = component.translationBasis === "closing" ? input.asOfDate : component.quote.rateDate;
