@@ -55,6 +55,8 @@ export interface ForeignCurrencyJournalProposal {
   readonly accountingBasisId: AccountingBasisId;
   /** Accounting date selected by the caller. */
   readonly accountingDate: AccountingDate;
+  /** Exact approved policy decision governing this proposal. */
+  readonly policy: AccountingPolicyReference;
   /** Currency in which all proposed effects are expressed. */
   readonly currencyCode: string;
   /** Source event retained by every posted journal link. */
@@ -425,6 +427,7 @@ export function createForeignCurrencyInitialRecognition(
     bookId: input.bookId,
     accountingBasisId: input.accountingBasisId,
     accountingDate: input.transactionDate,
+    policy: input.recognitionPolicy,
     currencyCode: input.functionalCurrencyCode,
     provenance: cloneAndFreeze(input.provenance),
     effects: [
@@ -643,6 +646,7 @@ export function recordForeignCurrencySettlement(
     bookId: snapshot.position.bookId,
     accountingBasisId: snapshot.position.accountingBasisId,
     accountingDate: input.settlementDate,
+    policy: input.quote.policy,
     currencyCode,
     provenance: cloneAndFreeze(input.provenance),
     effects,
@@ -684,6 +688,10 @@ export function recordForeignCurrencyJournalLineage(
   if (!proposal || !Array.isArray(journalLinks) || journalLinks.length !== proposal.effects.length) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "journalLinks", message: "One posted journal link is required for every proposed FX effect." }]);
   }
+  if (proposal.policy.kind !== "recognition" && proposal.policy.kind !== "measurement") {
+    throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "proposal.policy", message: "An approved FX recognition or measurement policy is required for posted journal lineage." }]);
+  }
+  assertFxPolicy(proposal.policy, proposal, proposal.policy.kind, proposal.accountingDate, "proposal.policy");
   const firstLink = journalLinks[0];
   if (firstLink === undefined || journalLinks.some((link) =>
     link.journal.journalId !== firstLink.journal.journalId ||
@@ -768,6 +776,7 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
     bookId: input.position.bookId,
     accountingBasisId: input.position.accountingBasisId,
     accountingDate: input.asOfDate,
+    policy: input.quote.policy,
     currencyCode: input.position.functionalCarryingAmount.currency.code,
     provenance: cloneAndFreeze(input.provenance),
     effects: [
@@ -870,6 +879,7 @@ export function translateForeignOperation(
     bookId: input.presentationBookId,
     accountingBasisId: input.presentationAccountingBasisId,
     accountingDate: input.asOfDate,
+    policy: input.presentationPolicy,
     currencyCode: input.presentationCurrencyCode,
     provenance: cloneAndFreeze(input.provenance),
     effects,
