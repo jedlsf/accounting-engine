@@ -22,7 +22,7 @@ The domain is exported through the consolidated `@thezelijah/accounting-engine/d
 - `createForeignCurrencyInitialRecognition(input)` creates a position and balanced initial-recognition proposal from the supplied transaction-date spot quote, recognition policy, accounts and provenance.
 - `createForeignCurrencyOpenItemSnapshot(recognition)` starts the open-item roll-forward.
 - `recordForeignCurrencyRemeasurement(snapshot, input)` applies a caller-selected closing quote dated exactly at the remeasurement cut-off to the remaining balance and updates the carrying amount used by subsequent settlements.
-- `recordForeignCurrencySettlement(snapshot, input)` records partial or full settlement, allocates the current carrying amount with explicit rounding, classifies the realized difference as P&L or OCI according to the caller's decision, and returns a balanced proposal.
+- `recordForeignCurrencySettlement(snapshot, input)` records partial or full settlement, allocates the current carrying amount with explicit rounding, classifies the realized difference as P&L or OCI according to the caller's decision, and returns a balanced proposal. A partial settlement does not advance the remaining balance's measurement date; a later remeasurement is required to do so.
 - `calculateForeignCurrencyRemeasurementProposal(input)` creates a standalone remeasurement result and journal proposal.
 - `translateForeignOperation(input)` translates caller-attested trial-balance components using explicit rate evidence and produces a presentation-book proposal.
 - `recordForeignCurrencyJournalLineage(proposal, links)` verifies exact posted line, date, account, amount, currency, source event, book/basis and single-journal/batch identity.
