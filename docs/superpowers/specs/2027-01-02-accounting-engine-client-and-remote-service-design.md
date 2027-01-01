@@ -133,14 +133,10 @@ Add typed `on()` / `off()` domain events, following the client references. Initi
 Expose a typed workspace controller:
 
 ```ts
-export interface AccountingEngineWorkspace {
-  readonly context: AccountingContext;
-  readonly chart: ChartOfAccountsDefinition;
-  readonly dimensionDefinitions?: readonly AccountingDimensionDefinition[];
-}
+export type AccountingEngineWorkspace = JournalValidationContext;
 ```
 
-The workspace controller supports `get()`, `set(workspace)`, and `clear()`. Its selected value is immutable and appears in the client snapshot only as a safe identity projection (entity, ledger book, accounting basis, and period IDs), not as an unbounded copy of definitions.
+The workspace reuses the existing `JournalValidationContext` contract rather than defining a parallel context shape. The workspace controller supports `get()`, `set(workspace)`, and `clear()`. Its selected value is immutable and appears in the client snapshot only as a safe identity projection (entity, ledger book, accounting basis, and period IDs), not as an unbounded copy of definitions.
 
 The workspace is runtime selection state. It is not silently persisted by the engine. Applications may persist their chosen workspace through their own settings or storage layer and restore it explicitly.
 
@@ -274,7 +270,7 @@ export interface AccountingApiClientOptions {
 }
 ```
 
-`AccountingApiClient` resolves relative endpoint paths, composes caller/default/authorized headers in a documented precedence order, delegates the request to the injected transport, and returns typed response data. API-specific subclasses own route names, DTO validation, response-envelope interpretation, service error mapping, retries (when appropriate), and caches.
+`AccountingApiClient` resolves relative endpoint paths, composes headers in this fixed precedence order — default headers, request headers, then authorizer headers (authorizer values win) — delegates the request to the injected transport, and returns typed response data. API-specific subclasses own route names, DTO validation, response-envelope interpretation, service error mapping, retries (when appropriate), and caches.
 
 The base API client must not perform implicit login, persist credentials, or assume bearer tokens. The authorizer is invoked for each request so it can resolve a current session or produce request signatures without storing secrets in the client. It can represent a bearer-token provider, API-key signer, request-signing bridge, or another caller-owned authorization mechanism.
 
