@@ -196,6 +196,8 @@ export interface LeaseRemeasurementResult {
   readonly remeasuredLiability: MajikMoney;
   readonly liabilityChange: MajikMoney;
   readonly rightOfUseAssetAdjustment: MajikMoney;
+  /** Signed ROU adjustment in exact minor units; positive increases the asset. */
+  readonly rightOfUseAssetAdjustmentMinorUnits: string;
   readonly journalProposal?: LeaseJournalProposal;
   readonly effectiveDiscountRate: LeaseDiscountRateEvidence;
   readonly provenance: SubledgerProvenance;
@@ -603,6 +605,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
       leaseId: lease.id, eventId: input.eventId, eventType: input.eventType, decision: input.decision,
       previousLiability: current, remeasuredLiability: current, liabilityChange: MajikMoney.fromMinor("0", lease.functionalCurrencyCode),
       rightOfUseAssetAdjustment: MajikMoney.fromMinor("0", lease.functionalCurrencyCode),
+      rightOfUseAssetAdjustmentMinorUnits: "0",
       effectiveDiscountRate: input.discountRate, provenance: input.provenance,
     });
   }
@@ -640,6 +643,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
       input.rightOfUseAssetAdjustmentMinorUnits.length > 80) {
     throw new LeaseAccountingValidationError([{ code: "invalid-format", path: "rightOfUseAssetAdjustmentMinorUnits", message: "ROU adjustment must be a bounded signed integer minor-unit string." }]);
   }
+  const adjustment = BigInt(input.rightOfUseAssetAdjustmentMinorUnits);
   let journalProposal: LeaseJournalProposal | undefined;
   if (input.decision === "remeasure-existing-lease" && delta !== 0n) {
       const rouMinor = adjustment;
@@ -659,6 +663,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
     remeasuredLiability: cloneMoney(measured),
     liabilityChange: MajikMoney.fromMinor((delta < 0n ? -delta : delta).toString(), lease.functionalCurrencyCode),
     rightOfUseAssetAdjustment: MajikMoney.fromMinor((adjustment < 0n ? -adjustment : adjustment).toString(), lease.functionalCurrencyCode),
+    rightOfUseAssetAdjustmentMinorUnits: adjustment.toString(),
     ...(journalProposal === undefined ? {} : { journalProposal }),
     effectiveDiscountRate: input.discountRate,
     provenance: input.provenance,
