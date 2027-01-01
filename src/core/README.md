@@ -24,6 +24,10 @@ This directory contains Accounting Engine's independently reusable accounting do
 | [Jurisdiction and Accounting Packs](domains/jurisdiction-and-packs/README.md) | Effective-dated jurisdiction versions, exact pack manifests, authority-source records, fail-closed applicability, conformance fixtures, and Philippine metadata-only overlay catalogue | Wave F SDK foundations implemented; all bundled Philippine sources require revalidation and no executable Philippine rule set is professionally approved |
 | [Accounting Actuals](domains/accounting-actuals/README.md) | Revision-pinned complete posted actuals snapshots reconciled to authoritative journal history | Wave F read contract and downstream consumer contract documented; actual consumer implementation remains downstream-owned and durable-provider conformance remains open |
 | [Shared Subledger Accounting](domains/subledger-accounting/README.md) | Provenance contracts, open-item primitives, and exact subledger-to-General-Ledger control-account reconciliation | Wave C implementation in this branch; runtime verification pending |
+| [Foreign Currency Accounting](domains/foreign-currency-accounting/README.md) | Quote and position evidence, initial recognition, FX remeasurement/settlement roll-forwards, foreign-operation translation, CTA worksheet residuals, and posted journal lineage | Bounded Wave D contracts merged; Wave K lifecycle implementation drafted; tests and qualified review pending |
+| [Lease Accounting](domains/lease-accounting/README.md) | Commencement recognition, effective-interest and ROU depreciation schedules, modifications/reassessments, impairment, termination and maturity disclosure snapshots | Bounded Wave D contracts merged; Wave K lifecycle implementation drafted; tests and qualified review pending |
+| [Intercompany Accounting](domains/intercompany-accounting/README.md) | Entity-scoped balances, confirmations, settlements, reciprocal matching and batch reconciliation runs | Bounded Wave D contracts merged; Wave K workflow implementation drafted; tests and qualified review pending |
+| [Consolidation Accounting](domains/consolidation-accounting/README.md) | Nested ownership hierarchy, effective group interest, NCI, elimination proposals/reversals, and consolidated statement projections | Bounded Wave D contracts merged; Wave K lifecycle implementation drafted; tests and qualified review pending |
 | [Accounts Receivable](domains/accounts-receivable/README.md) | Customer open items, receipt allocations, aging, and receivable control balances | Wave C implementation in this branch; runtime verification pending |
 | [Accounts Payable](domains/accounts-payable/README.md) | Supplier open items, payment allocations, aging, and payable control balances | Wave C implementation in this branch; runtime verification pending |
 | [Cash and Bank Accounting](domains/cash-and-bank-accounting/README.md) | Immutable bank statement imports and explicit matching to cash/bank GL postings | Wave C implementation in this branch; runtime verification pending |
@@ -40,9 +44,7 @@ This directory contains Accounting Engine's independently reusable accounting do
 
 Phases 0–6 are merged, including Wave B framework selection in PR #9. Wave C Milestones 7–9 are merged in PR #10 and add shared subledger-to-GL reconciliation, receivable/payable open items, cash statement matching, asset/inventory/revenue/expense schedules, and provenance-preserving management/cost/project views. These are bounded accounting-side APIs, not complete operational systems; caller-supplied policy and source records remain explicit.
 
-Wave D Milestones 10–13 were merged in PR #11. `specialized-accounting/foundations.ts` contains bounded prototypes for selected FX, lease, intercompany, fund, external tax-assessment posting, government-effect evidence, generic industry measurement aggregation, metadata catalogues and a limited consolidation projection. Its internal barrel reuses the approved/effective-dated Financial Accounting policy resolver and specialized validation error. The barrel is deliberately not re-exported from `src/core/index.ts` and no package subpath is published. These are not stable public accounting treatments or consumer-importable APIs. PR #11 did not record final typecheck/test/build or packed-consumer verification; professional review remains open. See the [Wave D checklist](../../CHECKLIST.md).
-
-Other Wave D domain folders remain planned README-only scopes unless explicitly identified as prototypes above. Full typecheck/test/build, packed-consumer verification, provider guarantees and professional review remain separate gates.
+Wave D Milestones 10–13 began with bounded public specialist domains in PRs #31–#38. Wave I consolidated the source and public entrypoints in PR #40. The Wave K implementation branch extends four of those domains with source-backed lifecycle APIs: FX recognition/settlement/translation, lease subsequent measurement and disclosures, intercompany batch reconciliation, and nested consolidation/NCI/elimination/statement workflows. The implementation is drafted, not yet verified: final typecheck, tests, build, packed-consumer verification and qualified accounting review remain separate acceptance gates. No module independently selects accounting policy, obtains external source data, authorizes/posts journals, or certifies standards compliance. See the [Wave K implementation plan](../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md) and [progress checklist](../../CHECKLIST.md).
 
 ## Wave E status and remaining boundaries
 
@@ -52,15 +54,11 @@ The remaining boundaries are explicit: authoritative framework/industry requirem
 
 ## Planned domain scaffolds
 
-The remaining folders below are intentional README-only ownership boundaries. They are not runtime implementations, are not exported, and must remain that way until their roadmap phase is implemented.
+The remaining folders below are intentional README-only ownership boundaries. They are not runtime implementations or exported. The four Wave K domains above are implemented source modules; the remaining folders below stay planned until their own roadmap phases are implemented.
 
 | Folder | Domain | Planned scope |
 |---|---|---|
-| `foreign-currency-accounting` | Foreign Currency Accounting | Remeasurement, exchange differences, and translation |
-| `lease-accounting` | Lease Accounting | Right-of-use asset/liability schedules and lease accounting |
 | `tax-accounting` | Tax Accounting | Evidence recording for externally assessed tax results and balanced posted journals only |
-| `intercompany-accounting` | Intercompany Accounting | Related-entity balances, confirmation, and settlement matching |
-| `consolidation-accounting` | Consolidation Accounting | Consolidation scope, eliminations, and group views |
 | `fund-accounting` | Fund Accounting | Restricted funds, source/use, and fund statements |
 | `nonprofit-accounting` | Nonprofit Accounting | Donation/grant accounting and restricted/unrestricted presentation |
 | `cooperative-accounting` | Cooperative Accounting | Member capital, patronage/surplus, and cooperative reporting |
