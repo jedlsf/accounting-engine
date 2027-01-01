@@ -8,6 +8,7 @@ import type { JournalEntry } from "../journal-accounting/types.js";
 import type { GeneralLedgerPosting } from "../general-ledger/types.js";
 import type { AccountingActualsQuery, AccountingActualsSnapshot } from "./types.js";
 import { ACCOUNTING_ACTUALS_LIMITS } from "./types.js";
+import { AccountingStore } from "../../persistence/index.js";
 
 
 /** Minimal paginated read contract consumed from the persistence/application boundary. */
