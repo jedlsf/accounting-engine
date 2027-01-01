@@ -3,10 +3,10 @@ import { cloneAndFreeze } from "../common/immutable.js";
 import { isValidAccountingDate } from "../common/validation.js";
 import type { AccountingDate, AccountingIdentifier } from "../common/types.js";
 import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-accounting/types.js";
-import type { ConsolidatedBalanceProjection, ConsolidationScopeSnapshot } from "./types.js";
+import type { ConsolidationBalanceComponentSet, ConsolidationEliminationEvidence, ConsolidationScopeSnapshot } from "./types.js";
 import type { NonControllingInterestResult } from "./hierarchy.js";
 import { ConsolidationAccountingValidationError } from "./errors.js";
-import { validateConsolidationScopeSnapshot } from "./factory.js";
+import { projectConsolidatedBalances, validateConsolidationScopeSnapshot } from "./factory.js";
 
 /** Statement destinations supported by the consolidated reporting projection. */
 export type ConsolidatedStatementType =
@@ -139,7 +139,10 @@ export function projectConsolidatedFinancialStatements(input: {
   readonly scope: ConsolidationScopeSnapshot;
   readonly mappingSetVersion: number;
   readonly mappings: readonly ConsolidatedStatementAccountMapping[];
-  readonly balanceProjection: readonly ConsolidatedBalanceProjection[];
+  /** Complete, date-pinned entity snapshots. Every in-scope member is required. */
+  readonly balanceComponentSets: readonly ConsolidationBalanceComponentSet[];
+  /** Posted elimination evidence already authorized and posted in the consolidation book. */
+  readonly eliminationEvidence: readonly ConsolidationEliminationEvidence[];
   readonly periodActivity: readonly ConsolidatedPeriodActivityInput[];
   readonly cashFlowMovements: readonly ConsolidatedCashFlowMovementInput[];
   readonly openingCash: MajikMoney;
@@ -152,7 +155,8 @@ export function projectConsolidatedFinancialStatements(input: {
   const currency = scope.reportingCurrencyCode;
   if (!Number.isSafeInteger(input.mappingSetVersion) || input.mappingSetVersion < 1 ||
       !Array.isArray(input.mappings) || input.mappings.length === 0 || input.mappings.length > 20_000 ||
-      !Array.isArray(input.balanceProjection) || input.balanceProjection.length > 100_000 ||
+      !Array.isArray(input.balanceComponentSets) || input.balanceComponentSets.length > 10_000 ||
+      !Array.isArray(input.eliminationEvidence) || input.eliminationEvidence.length > 100_000 ||
       !Array.isArray(input.periodActivity) || input.periodActivity.length > 100_000 ||
       !Array.isArray(input.cashFlowMovements) || input.cashFlowMovements.length > 100_000) {
     throw new ConsolidationAccountingValidationError([{ code: "resource-limit", path: "mappings", message: "Statement mappings and source arrays must be present and within supported bounds." }]);
@@ -161,6 +165,7 @@ export function projectConsolidatedFinancialStatements(input: {
       input.openingCash.currency.code !== currency || input.closingCash.currency.code !== currency) {
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "openingCash", message: "Opening and closing cash must use the consolidation reporting currency." }]);
   }
+  const balanceProjection = projectConsolidatedBalances(scope, input.balanceComponentSets, input.eliminationEvidence);
   const accountMappings = new Map<string, ConsolidatedStatementAccountMapping>();
   const lineBuckets = new Map<string, {
     type: ConsolidatedStatementType;
@@ -205,7 +210,7 @@ export function projectConsolidatedFinancialStatements(input: {
   };
   const sourceRefs: SubledgerProvenance[] = [scope.provenance];
   const seenBalanceAccounts = new Set<string>();
-  for (const [index, component] of input.balanceProjection.entries()) {
+  for (const [index, component] of balanceProjection.entries()) {
     if (!(component.balance instanceof MajikMoney) || component.balance.currency.code !== currency) {
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "balanceProjection[" + index + "]", message: "Balance projection amounts must use the group reporting currency." }]);
     }
