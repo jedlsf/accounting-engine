@@ -4,6 +4,10 @@ All notable package changes are documented here. Unreleased entries describe the
 
 ## Unreleased
 
+### Added
+- **Wave I SDK architecture consolidation (PR #40):** grouped accounting domains under `src/core/domains/`, introduced curated `./domains`, `./utils`, and `./client` package entrypoints, retained the root and opt-in persistence/provider entrypoints, and documented the breaking import-path migration.
+- **Wave J verification foundations (PR #41, in progress):** adds manual verification planning, fail-closed local requirements for real SQLite/PostgreSQL integration suites, and a verification/support matrix. Real-browser/worker IndexedDB, packed-consumer and full manual runtime evidence remain in progress; no hosted build/test CI is added and the existing CodeQL workflow remains unchanged.
+
 ### Changed
 - Consolidated implemented accounting-domain package imports under `@thezelijah/accounting-engine/domains`; removed individual domain subpaths while retaining the root facade and persistence/provider entrypoints.
 - Physically grouped accounting-domain source folders under `src/core/domains/`, keeping the shared kernel and persistence independent.

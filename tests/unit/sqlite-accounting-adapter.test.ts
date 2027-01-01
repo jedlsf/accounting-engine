@@ -34,11 +34,20 @@ import { phase3Audit, phase3CreateApproved, phase3Fixture, phase3PostJournal } f
 import { reportArtifactInput } from "./report-artifact-fixtures.js";
 
 let nodeSQLiteAvailable = false;
+let nodeSQLiteLoadError: unknown;
 try {
   await import("node:sqlite");
   nodeSQLiteAvailable = true;
-} catch {
-  // Node 22.12 needs --experimental-sqlite; the real-provider tests are skipped otherwise.
+} catch (error) {
+  nodeSQLiteLoadError = error;
+}
+
+if (process.env.ACCOUNTING_ENGINE_REQUIRE_SQLITE === "1" && !nodeSQLiteAvailable) {
+  throw new Error(
+    "ACCOUNTING_ENGINE_REQUIRE_SQLITE=1 but node:sqlite is unavailable. " +
+    "Use a supported Node.js runtime and enable --experimental-sqlite where required.",
+    { cause: nodeSQLiteLoadError },
+  );
 }
 
 describe.skipIf(!nodeSQLiteAvailable)("SQLite AccountingPersistenceAdapter (real SQLite)", () => {

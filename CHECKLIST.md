@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes the bounded Wave D domains through Tax Accounting and Specialized Industry measurements and the Fund Accounting lifecycle extension (PRs #31–#38). PR #38 is merged; software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates. Software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
+> **Baseline:** `main` includes bounded Wave D domains and Fund Accounting lifecycle work (PRs #31–#38), plus the Wave I SDK architecture consolidation (PR #40). Software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
 
 ## 1. Current progress snapshot
 
@@ -13,6 +13,7 @@
 - [x] **Wave E — initial reporting foundations:** Notes and Disclosures assembly (PR #13), Audit Support evidence registers, Accounting Actuals read model, and MIS composition of actuals with explicitly sourced external series.
 - [x] **Wave F — source-backed SDK foundations (PR #19 merged):** exact-version authority registry, fail-closed applicability, fixture conformance, 17 metadata-only Philippine pack blueprints, Wave F snapshot persistence and downstream Accounting Actuals consumer contract.
 - [x] **Shared jurisdiction overlay architecture (PR #30):** abstract root, country/subnational/dependent-territory extensions, exact-version graph composition, explicit framework-family basis mapping, and independently selectable Philippines PFRS, SEC, BSP, IC, CDA, COA and BIR overlays.
+- [x] **Wave I — SDK architecture simplification (PR #40):** implemented `src/core/domains/`, curated `./domains`, `./utils`, and `./client` entrypoints, preserved root and persistence/provider entrypoints, and documented the breaking import migration.
 
 ### Remaining delivery
 
@@ -29,12 +30,12 @@
 - [ ] Revalidate sources and obtain qualified source-owner/professional approval for any rule set before making a definitive legal/accounting applicability claim.
 - [ ] Implement and test any actual Accounting Actuals bridge in Budget Engine or consuming-application composition; do not add it to this repository.
 - [x] Deliver first-party SQLite, IndexedDB, and PostgreSQL providers for Journal, General Ledger, Period, and Wave E/F immutable snapshots, with opt-in package subpaths, checksummed migrations, and logical namespace backup/restore (Wave H PRs #22–#28).
-- [ ] Complete real-runtime provider conformance and deployment recovery evidence; add a conventional build/test CI workflow if repeatable hosted checks are required (the repository currently has CodeQL analysis, but no general test/build workflow).
+- [ ] Complete real-runtime provider conformance and deployment recovery evidence. Wave J manual verification is tracked in PR #41; no hosted build/test CI is being added by maintainer request.
 
 ## 2. Cross-cutting invariants
 
 - [x] Keep accounting domain implementation under `src/core`; keep root facades small and curated.
-- [ ] For Wave I, group domain implementations under `src/core/domains/` while keeping `common`, `persistence`, `utils`, and `engine` as separate layers; preserve the current tree until the physical-move implementation PR lands.
+- [x] Group implemented domain implementations under `src/core/domains/` while keeping `common`, `persistence`, `utils`, and `engine` as separate layers (Wave I, PR #40).
 - [x] Use QuantiFi public APIs for matching calculations/date operations and MajikMoney for all currency-bearing runtime values.
 - [x] Preserve exact minor-unit arithmetic, explicit currency identity, immutable posted history, idempotency, source lineage, and bounded inputs.
 - [x] Keep tax, enterprise costing, payroll, budgets, forecasts, banking/payment operations, and product/service/subscription source ownership with their respective systems.
@@ -322,7 +323,7 @@ The SDK foundation and first-party persistence implementations are delivered. Th
 
 - [ ] Implement the Accounting Actuals consumer bridge in Budget Engine or consuming-application composition if required; keep the dependency one-way and do not add Budget Engine to this repository.
 - [ ] Implement authentication/authorization, tenant isolation, segregation-of-duties enforcement, security access logs, secrets management, encryption, and retention in the consuming application/provider; the SDK's actor/audit metadata is not an identity or authorization boundary.
-- [ ] Add a conventional hosted CI workflow for `npm ci` and `npm run check` across supported Node versions if required by release policy; CodeQL is present but is not a substitute for build/test CI.
+- [x] Leave hosted build/test CI out of Wave J by maintainer direction; retain the existing CodeQL workflow unchanged.
 - [ ] Complete package release tasks: final API/export review, semver/version decision, npm publication, install-from-registry test, release notes, and published consumer smoke tests.
 - [ ] Record a scoped support matrix (Node versions, browser engines, PostgreSQL versions/pools, backup compatibility) and supported/unsupported feature declarations.
 
@@ -330,14 +331,32 @@ The items above are intentionally not all blockers for publishing a narrowly sco
 
 ### Priority 6 — unify SDK architecture and developer entrypoints (Wave I)
 
-- [ ] Physically move accounting domain folders under `src/core/domains/` without losing source files, tests, READMEs, exports, or behavior.
-- [ ] Preserve `src/core/common/` and `src/core/persistence/` as shared infrastructure outside the domains directory.
-- [ ] Add the unified `./domains` barrel and remove individual domain package subpaths; preserve root named exports and all persistence/provider subpaths.
-- [ ] Inventory true duplication and add only useful, pure/explicit DX helpers under `src/core/utils/`; publish `./utils` only when its implementation and packed-consumer tests exist.
-- [ ] Implement `AccountingEngineClient implements AccountingEngineClientContract` under `src/core/engine/`, including async initialization, typed configuration, observable immutable state, ownership-aware persistence lifecycle, and idempotent disposal; publish `./client` only when implemented.
-- [ ] Enforce dependency direction, no cycles, strict typing, explicit versioned migrations, and no mutation of persisted/posted history.
-- [ ] Update API Reference, Installation Guide, README, domain map, architecture decisions, and migration notes to describe the actual shipped package surface.
-- [ ] Run full typecheck, tests, build, architecture checks, and packed-consumer verification on the final implementation PR head.
+**Status: Implemented and merged in PR #40.**
+
+- [x] Physically move accounting domain folders under `src/core/domains/` without losing source files, tests, READMEs, exports, or behavior.
+- [x] Preserve `src/core/common/` and `src/core/persistence/` as shared infrastructure outside the domains directory.
+- [x] Add the unified `./domains` barrel and remove individual domain package subpaths; preserve root named exports and all persistence/provider subpaths.
+- [x] Consolidate focused pure DX helpers under `src/core/utils/` and publish `./utils`.
+- [x] Implement `AccountingEngineClient implements AccountingEngineClientContract` under `src/core/engine/`, including async initialization, typed configuration, observable immutable state, ownership-aware persistence lifecycle, and idempotent disposal; publish `./client`.
+- [x] Enforce dependency direction, no cycles, strict typing, explicit versioned migrations, and no mutation of persisted/posted history.
+- [x] Update API Reference, Installation Guide, README, domain map, architecture decisions, and migration notes to describe the shipped package surface.
+- [x] Merge PR #40. Wave J final-head verification of the consolidated architecture and packed package remains a separate evidence gate.
+
+### Priority 7 — verification and release foundations (Wave J)
+
+**Status: In progress in consolidated PR #41. Verification is maintainer-run; no hosted build/test CI is in scope.**
+
+- [ ] Reconcile every roadmap, architecture and developer-facing document with the Wave I implementation merged in PR #40.
+- [ ] Add a verification/support matrix that lists only Node, PostgreSQL, browser and provider configurations actually tested.
+- [ ] Add fail-closed local test guards for required real SQLite and PostgreSQL runs; missing runtimes, clients or connection strings must fail when requirement flags are enabled.
+- [ ] Manually run `npm ci` and `npm run check` on Node.js 22.12.0, 24.x and 26.x; enable `--experimental-sqlite` where Node 22.12 requires it.
+- [ ] Execute native SQLite independent-connection, posting/reversal, transaction, migration, exact-money, backup/restore and reopen tests.
+- [ ] Execute real PostgreSQL server and independent-pool conformance, including a separate disposable restore database.
+- [ ] Add and manually execute real Chromium IndexedDB tests using separate browser contexts and a dedicated module worker; retain `fake-indexeddb` only as fast unit coverage.
+- [ ] Verify all eight public package entrypoints from the packed tarball and prove core/non-PostgreSQL imports work without optional `pg`.
+- [ ] Record exact commands, runtime/server/browser versions, executed test groups, failures, skips and known limitations in the support matrix and PR #41.
+- [ ] Keep CodeQL unchanged. Do not introduce or modify GitHub Actions build/test workflows.
+- [ ] Keep provider capabilities and production-readiness statements conservative; software checks do not prove deployment recovery, failover/PITR, browser eviction resistance or accounting compliance.
 
 ## 12. Per-PR completion checklist template
 
