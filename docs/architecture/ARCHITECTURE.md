@@ -228,7 +228,7 @@ The release gate must include typecheck, Vitest, build, architecture checks, pac
 
 ## 15. Delivery strategy
 
-Build general-ledger foundations first, then deliver independently testable vertical slices. Each phase adds its own domain documentation, tests, curated exports, and migration/compatibility notes. Use [ROADMAP.md](../PROJECT_OVERVIEW.md) for sequencing and [CHECKLIST.md](../PROJECT_OVERVIEW.md) for acceptance gates.
+Build general-ledger foundations first, then deliver independently testable vertical slices. Each phase adds its own domain documentation, tests, curated exports, and migration/compatibility notes. Use [PROJECT_OVERVIEW.md](../PROJECT_OVERVIEW.md) for sequencing and [PROJECT_OVERVIEW.md](../PROJECT_OVERVIEW.md) for acceptance gates.
 
 ## 16. Sources and design lineage
 
