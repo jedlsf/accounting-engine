@@ -89,6 +89,8 @@ export interface ConsolidationOwnershipChangeEvent extends ConsolidationOwnershi
   readonly previousControlConclusion: ConsolidationControlConclusion;
   readonly previousMethod: ConsolidationOwnershipMethod;
   readonly previousRelationshipId: string;
+  /** Complete prior relationship, including its original evidence and effective dates. */
+  readonly previousRelationship: ConsolidationOwnershipRelationship;
   readonly replacementRelationshipId: string;
   readonly version: number;
 }
@@ -279,6 +281,7 @@ export function resolveConsolidationOwnership(
     relationshipIds: readonly string[],
     sources: readonly SubledgerProvenance[],
     depth: number,
+    inheritedMethod: ConsolidationOwnershipMethod,
   ): void => {
     if (depth > MAX_HIERARCHY_DEPTH) return;
     for (const relationship of children.get(parentId) ?? []) {
@@ -290,6 +293,10 @@ export function resolveConsolidationOwnership(
       if (effective.numerator.toString().length > 160 || effective.denominator.toString().length > 160) {
         throw new ConsolidationAccountingValidationError([{ code: "resource-limit", path: "relationships", message: "Exact nested ownership rational exceeds the supported 160-digit normalized bound." }]);
       }
+      const effectiveMethod: ConsolidationOwnershipMethod =
+        inheritedMethod === "proportionate" || relationship.method === "proportionate"
+          ? "proportionate"
+          : relationship.method;
       const currentPath = [...path, relationship.subsidiaryEntityId];
       const currentRelationshipIds = [...relationshipIds, relationship.id];
       const currentSources = [...sources, relationship.provenance];
@@ -300,17 +307,17 @@ export function resolveConsolidationOwnership(
         ownershipNumerator: effective.numerator.toString(),
         ownershipDenominator: effective.denominator.toString(),
         effectiveOwnershipBasisPoints: basisPoints,
-        method: relationship.method,
+        method: effectiveMethod,
         controlConclusion: relationship.controlConclusion,
         relationshipIds: currentRelationshipIds,
         sourceReferences: currentSources,
       }));
       if (relationship.method === "full" || relationship.method === "proportionate") {
-        walk(relationship.subsidiaryEntityId, effective, currentPath, currentRelationshipIds, currentSources, depth + 1);
+        walk(relationship.subsidiaryEntityId, effective, currentPath, currentRelationshipIds, currentSources, depth + 1, effectiveMethod);
       }
     }
   };
-  walk(hierarchy.parentEntityId, { numerator: 1n, denominator: 1n }, [hierarchy.parentEntityId], [], [], 0);
+  walk(hierarchy.parentEntityId, { numerator: 1n, denominator: 1n }, [hierarchy.parentEntityId], [], [], 0, "full");
   return Object.freeze(resolved);
 }
 
@@ -320,7 +327,8 @@ export function recordConsolidationOwnershipChange(
   input: ConsolidationOwnershipChangeInput,
 ): ConsolidationHierarchySnapshot {
   validateConsolidationHierarchy(snapshot);
-  if (!input.eventId || input.eventId.length > 256 || snapshot.ownershipChanges.some((event) => event.eventId === input.eventId) ||
+  if (!input.eventId || input.eventId.length > 256 || !input.provenance ||
+      snapshot.ownershipChanges.some((event) => event.eventId === input.eventId) ||
       !isValidAccountingDate(input.effectiveDate) || input.effectiveDate <= snapshot.asOfDate) {
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "effectiveDate", message: "Ownership change requires a unique event and a valid effective date after the prior hierarchy cut-off." }]);
   }
@@ -352,6 +360,7 @@ export function recordConsolidationOwnershipChange(
     previousControlConclusion: previous.controlConclusion,
     previousMethod: previous.method,
     previousRelationshipId: previous.id,
+    previousRelationship: previous,
     replacementRelationshipId: replacementId,
     version: snapshot.ownershipChanges.length + 1,
   });
@@ -429,8 +438,24 @@ export function createConsolidationScopeFromHierarchy(input: {
       hierarchy.asOfDate >= input.periodEndDateExclusive) {
     throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: "scopeId", message: "A bounded scope ID and valid reporting period containing the hierarchy cut-off are required." }]);
   }
-  const assignments = new Map(input.memberBooks.map((assignment) => [assignment.entityId, assignment]));
+  if (!Array.isArray(input.memberBooks) || input.memberBooks.length > MAX_RELATIONSHIPS) {
+    throw new ConsolidationAccountingValidationError([{ code: "resource-limit", path: "memberBooks", message: "Member-book assignments must be a bounded array." }]);
+  }
+  const assignments = new Map<string, ConsolidationMemberBookAssignment>();
+  for (const [index, assignment] of input.memberBooks.entries()) {
+    if (!assignment || !assignment.entityId || !assignment.bookId || !assignment.accountingBasisId ||
+        assignments.has(assignment.entityId)) {
+      throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: "memberBooks[" + index + "]", message: "Member-book assignments require unique entity IDs and complete book/basis identities." }]);
+    }
+    assignments.set(assignment.entityId, assignment);
+  }
   const effective = resolveConsolidationOwnership(hierarchy);
+  const includedEntityIds = new Set(effective.filter((member) => member.method !== "excluded").map((member) => member.entityId));
+  for (const assignedEntityId of assignments.keys()) {
+    if (!includedEntityIds.has(assignedEntityId)) {
+      throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "memberBooks." + assignedEntityId, message: "A book assignment was supplied for an entity excluded from the selected consolidation hierarchy." }]);
+    }
+  }
   const entities: ConsolidationScopeInput["entities"][number][] = [{
     entityId: hierarchy.parentEntityId,
     bookId: hierarchy.consolidationBookId,
@@ -455,8 +480,9 @@ export function createConsolidationScopeFromHierarchy(input: {
     if (pathRelationships.some((candidate) => candidate === undefined)) {
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "relationships", message: "Resolved ownership path contains a missing relationship." }]);
     }
-    const starts = pathRelationships.map((candidate) => candidate!.effectiveFrom).sort();
-    const endDates = pathRelationships.flatMap((candidate) => candidate!.effectiveToExclusive === undefined ? [] : [candidate!.effectiveToExclusive]).sort();
+    const validPathRelationships = pathRelationships.filter((candidate): candidate is ConsolidationOwnershipRelationship => candidate !== undefined);
+    const starts = validPathRelationships.map((candidate) => candidate.effectiveFrom).sort();
+    const endDates = validPathRelationships.flatMap((candidate) => candidate.effectiveToExclusive === undefined ? [] : [candidate.effectiveToExclusive]).sort();
     const effectiveFrom = starts[starts.length - 1]!;
     const effectiveToExclusive = endDates[0];
     if (effectiveToExclusive !== undefined && hierarchy.asOfDate >= effectiveToExclusive) {
