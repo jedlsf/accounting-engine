@@ -510,8 +510,12 @@ export function recordForeignCurrencyRemeasurement(
       snapshot.remeasurements.some((event) => event.remeasurement.provenance.eventId === input.provenance.eventId)) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "duplicate", path: "id", message: "Remeasurement IDs and source event IDs must be unique within the open item." }]);
   }
+  const lastSettlement = snapshot.settlements[snapshot.settlements.length - 1];
+  const latestEventDate = lastSettlement !== undefined && lastSettlement.settlementDate > snapshot.lastMeasurementDate
+    ? lastSettlement.settlementDate
+    : snapshot.lastMeasurementDate;
   if (snapshot.outstandingForeignAmount.toMinorBigInt() <= 0n ||
-      !isValidAccountingDate(input.asOfDate) || input.asOfDate <= snapshot.lastMeasurementDate ||
+      !isValidAccountingDate(input.asOfDate) || input.asOfDate <= latestEventDate ||
       input.quote.kind !== "closing" || input.quote.rateDate !== input.asOfDate) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "asOfDate", message: "Remeasurement requires a positive open foreign balance and a later valid accounting date." }]);
   }
@@ -594,7 +598,9 @@ export function recordForeignCurrencySettlement(
       input.foreignAmount.toMinorBigInt() > snapshot.outstandingForeignAmount.toMinorBigInt()) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "out-of-range", path: "foreignAmount", message: "Settlement must be a positive amount in the item's currency and cannot exceed the outstanding foreign balance." }]);
   }
+  const lastSettlement = snapshot.settlements[snapshot.settlements.length - 1];
   if (input.settlementDate < snapshot.lastMeasurementDate ||
+      (lastSettlement !== undefined && input.settlementDate < lastSettlement.settlementDate) ||
       input.quote.rateDate !== input.settlementDate ||
       input.quote.kind !== "spot" ||
       input.quote.sourceCurrencyCode !== snapshot.position.foreignAmount.currency.code ||
@@ -675,7 +681,7 @@ export function recordForeignCurrencySettlement(
     ...snapshot,
     outstandingForeignAmount: MajikMoney.fromMinor(remainingForeign.toString(), snapshot.position.foreignAmount.currency.code),
     outstandingFunctionalCarryingAmount: MajikMoney.fromMinor(remainingCarrying.toString(), currencyCode),
-    lastMeasurementDate: input.settlementDate,
+    lastMeasurementDate: snapshot.lastMeasurementDate,
     settlements: [...snapshot.settlements, settlement],
     version: snapshot.version + 1,
   });
