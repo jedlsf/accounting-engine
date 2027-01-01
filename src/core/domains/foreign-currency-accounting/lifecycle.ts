@@ -567,8 +567,10 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
   /** Caller-selected account roles. */
   readonly accounts: {
     readonly positionAccountId: AccountingIdentifier<"account">;
-    readonly exchangeGainAccountId: AccountingIdentifier<"account">;
-    readonly exchangeLossAccountId: AccountingIdentifier<"account">;
+    readonly profitOrLossGainAccountId: AccountingIdentifier<"account">;
+    readonly profitOrLossLossAccountId: AccountingIdentifier<"account">;
+    readonly otherComprehensiveIncomeGainAccountId: AccountingIdentifier<"account">;
+    readonly otherComprehensiveIncomeLossAccountId: AccountingIdentifier<"account">;
   };
   /** Source of the remeasurement request. */
   readonly provenance: SubledgerProvenance;
@@ -584,7 +586,10 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
   const differenceMinor = remeasurement.differenceAmount.toMinorBigInt();
   if (differenceMinor === 0n) return cloneAndFreeze({ remeasurement });
   const gain = remeasurement.outcome === "gain";
-  const classificationAccount = input.accounts.exchangeGainAccountId;
+  const recognitionClassification = input.recognitionClassification;
+  const differenceAccountId = recognitionClassification === "other-comprehensive-income"
+    ? (gain ? input.accounts.otherComprehensiveIncomeGainAccountId : input.accounts.otherComprehensiveIncomeLossAccountId)
+    : (gain ? input.accounts.profitOrLossGainAccountId : input.accounts.profitOrLossLossAccountId);
   const positionSide = input.position.itemSide === "asset"
     ? (gain ? "debit" : "credit")
     : (gain ? "debit" : "credit");
@@ -605,7 +610,7 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
         role: "foreign-currency-position",
       },
       {
-        accountId: gain ? classificationAccount : input.accounts.exchangeLossAccountId,
+        accountId: differenceAccountId,
         side: exchangeSide,
         amount: remeasurement.differenceAmount,
         role: gain ? "exchange-gain" : "exchange-loss",
@@ -650,6 +655,7 @@ export function translateForeignOperation(
       throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "components[" + index + "].quote", message: "Each component requires an explicitly selected quote with matching direction and translation-basis kind." }]);
     }
     const conversionDate = component.translationBasis === "closing" ? input.asOfDate : component.quote.rateDate;
+    assertFxPolicy(component.quote.policy, input, "measurement", conversionDate, "components[" + index + "].quote.policy");
     if (component.translationBasis === "closing" && component.quote.rateDate !== input.asOfDate) {
       throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "components[" + index + "].quote.rateDate", message: "Closing-rate components require a quote dated exactly at the translation cut-off." }]);
     }
