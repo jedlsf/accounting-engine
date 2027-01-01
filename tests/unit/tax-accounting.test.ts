@@ -65,6 +65,14 @@ describe("Tax Accounting", () => {
     expect(() => recordTaxAssessmentResult(assessment(context), { eventId, journalLinks: [{ ...debit, domain: "accounts-payable" }, credit] }, context.accountingDate)).toThrow(TaxAccountingValidationError);
     expect(() => recordTaxAssessmentResult(assessment(context), { eventId, journalLinks: [{ ...debit, accountingDate: parseAccountingDate("2026-12-29") }, credit] }, context.accountingDate)).toThrow(TaxAccountingValidationError);
     expect(() => recordTaxAssessmentResult(assessment(context), { eventId, journalLinks: [{ ...debit, provenance: source("wrong-event") }, credit] }, context.accountingDate)).toThrow(TaxAccountingValidationError);
+    const wrongCurrency = { ...debit, amount: MajikMoney.fromMinor("2500", "USD"), currencyCode: "USD" };
+    expect(() => recordTaxAssessmentResult(assessment(context), { eventId, journalLinks: [wrongCurrency, credit] }, context.accountingDate)).toThrow(TaxAccountingValidationError);
+
+    const reusedJournalLine = { ...credit, journal: debit.journal };
+    expect(() => recordTaxAssessmentResult(assessment(context), { eventId, journalLinks: [debit, reusedJournalLine] }, context.accountingDate)).toThrow(TaxAccountingValidationError);
+
+    const invalidPostedAt = { ...debit, postedAt: "not-an-instant" as SubledgerJournalLink["postedAt"] };
+    expect(() => recordTaxAssessmentResult(assessment(context), { eventId, journalLinks: [invalidPostedAt, credit] }, context.accountingDate)).toThrow(TaxAccountingValidationError);
     expect(() => recordTaxAssessmentResult(assessment(context), { eventId, journalLinks: [debit] }, context.accountingDate)).toThrow(TaxAccountingValidationError);
   });
 
