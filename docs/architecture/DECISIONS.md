@@ -407,3 +407,25 @@ This file records the decisions that govern the Accounting Engine architecture. 
 - A generic transfer cannot move a restricted fund directly into an unrestricted fund. The explicit release workflow is required and the destination must be unrestricted.
 - General Ledger reconciliation consumes a caller-verified, revision-pinned snapshot. The caller must scope the source snapshot to the exact fund or fund dimension, normalize the control account's natural side to a positive fund-equivalent amount, and provide the revision/provenance. A variance is returned, never auto-adjusted.
 - Software validation does not replace qualified fund-accounting review, source-owner verification, authorization, internal controls or jurisdiction-specific accounting requirements.
+
+
+## ADR-058 — Unified domain, utilities, and application-client entrypoints
+
+**Status:** Accepted for Wave I; implementation pending.
+
+**Decision:** Adopt Approach A for the SDK architecture simplification. Physically group accounting domain folders under `src/core/domains/` and publish them through one `./domains` barrel. Keep `common` and `persistence` outside the domain directory. Add `src/core/utils/index.ts` and `./utils` for higher-level developer-experience helpers that delegate to authoritative domain APIs. Add `src/core/engine/` with an `AccountingEngineClient` implementing `AccountingEngineClientContract`, exported through `./client`. Preserve the package root facade and existing persistence/provider entrypoints. Remove individual domain package subpaths without deprecated forwarding aliases.
+
+**Reason:** A single domain entrypoint simplifies discovery and package consumption while physically separating accounting capabilities from shared infrastructure, utility composition, and application lifecycle orchestration. Domains remain independently consumable and must not depend on the application client.
+
+**Constraints:**
+- Existing domain behavior, public root named exports, tests, READMEs, accounting invariants, persistence repositories/providers, and source lineage must be preserved.
+- `common` is the lowest-level shared kernel. Domains may depend on common, QuantiFi, and MajikMoney, but not on engine, persistence, or utils. Persistence uses common/domain contracts. Utils compose common/domain APIs. Engine composes lower layers. The root facade composes public barrels. No cycles or imports through the package root from core.
+- Strict TypeScript, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, bounded inputs, and ESM `.js` relative imports remain mandatory.
+- Repeated cross-domain primitives are shared under core only when their semantics are identical. Domain-specific accounting rules remain domain-owned. Pure validation/normalization/transformation/inspection helpers should be deterministic and side-effect-free where practical.
+- Utilities delegate to domain factories/validators, accept `unknown` at parse boundaries, require explicit source and target versions for migrations, and never mutate persisted records or posted accounting history.
+- `AccountingEngineClient.init()` is asynchronous, uses existing `AccountingStore` and `AccountingPersistenceAdapter` contracts, has explicit adapter lifecycle ownership, exposes immutable observable state, and disposes idempotently. Domains remain usable without the client.
+- Tax configuration is an external evidence/integration boundary only. No tax calculation, rate selection, legal interpretation, return preparation, or filing is added.
+- No UI framework dependency or framework-specific hook is added. Planned paths are not current public exports until the implementation PR lands.
+- The clean package export consolidation is intentionally breaking for consumers importing individual domain subpaths. The migration path is the unified `./domains` entrypoint; no deprecated aliases ship.
+
+**Implementation references:** [Wave I design](../superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md), [domain/export plan](../superpowers/plans/2027-01-01-accounting-domain-export-consolidation.md), [utilities plan](../superpowers/plans/2027-01-01-accounting-sdk-utilities.md), and [client plan](../superpowers/plans/2027-01-01-accounting-engine-client.md).

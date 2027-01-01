@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes the bounded Wave D domains through Tax Accounting and Specialized Industry measurements (PRs #31–#37). This branch proposes PR #38 to add caller-evidenced Fund Accounting restriction releases, paired inter-fund transfers and fund-to-General-Ledger reconciliation. Software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
+> **Baseline:** `main` includes the bounded Wave D domains through Tax Accounting and Specialized Industry measurements and the Fund Accounting lifecycle extension (PRs #31–#38). PR #38 is merged; software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates. Software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
 
 ## 1. Current progress snapshot
 
@@ -9,14 +9,14 @@
 - [x] **Wave A — accounting system of record (Milestones 0–4):** package foundation, Accounting Foundations, Chart of Accounts, journals/double-entry posting, General Ledger, Trial Balance, provider-neutral persistence contracts with an isolated in-memory adapter, and period controls/close.
 - [x] **Wave B — financial reporting foundation (Milestones 5–6):** effective-dated policy references, explicit chart-version statement mappings, four statement projections, comparatives, exact-version framework selection, extensible framework-family codes and explicit Accounting Basis family mapping for new profiles (PR #30).
 - [x] **Wave C — subledgers and management accounting (Milestones 7–9):** AR/AP open items/allocations/aging, cash statement import/matching, fixed-asset and inventory records/schedules, revenue/expense schedules, and ledger-derived management/cost/project views.
-- [x] **Wave D — bounded specialist domain foundations (Milestones 10–13):** PRs #31–#37 merge public FX, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement modules. Proposed PR #38 adds caller-evidenced fund restriction releases, paired transfers and fund-to-General-Ledger reconciliation. Full FX/lease and consolidation lifecycles, authoritative government budget integrations, COA/PAG treatments, financial-instrument accounting (deferred), nonprofit/cooperative workflows, sector-specific treatments and qualified reviews remain incomplete.
+- [x] **Wave D — bounded specialist domain foundations (Milestones 10–13):** PRs #31–#38 merge public FX, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement modules, including caller-evidenced fund restriction releases, paired transfers and fund-to-General-Ledger reconciliation. Full FX/lease and consolidation lifecycles, authoritative government budget integrations, COA/PAG treatments, financial-instrument accounting (deferred), nonprofit/cooperative workflows, sector-specific treatments and qualified reviews remain incomplete.
 - [x] **Wave E — initial reporting foundations:** Notes and Disclosures assembly (PR #13), Audit Support evidence registers, Accounting Actuals read model, and MIS composition of actuals with explicitly sourced external series.
 - [x] **Wave F — source-backed SDK foundations (PR #19 merged):** exact-version authority registry, fail-closed applicability, fixture conformance, 17 metadata-only Philippine pack blueprints, Wave F snapshot persistence and downstream Accounting Actuals consumer contract.
 - [x] **Shared jurisdiction overlay architecture (PR #30):** abstract root, country/subnational/dependent-territory extensions, exact-version graph composition, explicit framework-family basis mapping, and independently selectable Philippines PFRS, SEC, BSP, IC, CDA, COA and BIR overlays.
 
 ### Remaining delivery
 
-- [ ] Complete the remaining Wave D accounting workflows and obtain source-owner/qualified professional review. The bounded public modules now include FX, Lease, Intercompany, Consolidation, Fund, Government, Tax Accounting evidence recording, and Specialized Industry caller-valued measurements (PRs #31–#37). Remaining FX/lease lifecycles, comprehensive group consolidation, fund restriction/release/transfer workflows, authoritative budget-source integrations, COA/PAG treatments, nonprofit/cooperative workflows, and sector-specific treatments remain incomplete; financial instruments are explicitly deferred from the supported package scope.
+- [ ] Complete remaining Wave D accounting workflows and obtain source-owner/qualified professional review. The bounded public modules include FX, Lease, Intercompany, Consolidation, Fund, Government, Tax Accounting evidence recording, and Specialized Industry caller-valued measurements (PRs #31–#38). Remaining FX/lease lifecycles, comprehensive group consolidation, authoritative budget-source integrations, COA/PAG treatments, nonprofit/cooperative workflows, and sector-specific treatments remain incomplete; financial instruments are explicitly deferred from the supported package scope.
 - [x] Deliver Wave E SDK foundations: unified source-versioned Reconciliation; built-in normalizers for existing accounting domains; a caller-maintained disclosure coverage assessment; versioned reporting snapshots with an in-memory default and first-party provider storage; and immutable report-artifact manifests.
 - [ ] Complete Wave E external integrations, authoritative requirement catalogues, full reporting-snapshot provider conformance, file rendering/storage, and professional review before making framework/assurance claims.
 - [x] Add source registry, exact source versions, official-host validation, explicit date posture, amendment/supersession links, currentness assertions, reviewer evidence, and limitations.
@@ -34,6 +34,7 @@
 ## 2. Cross-cutting invariants
 
 - [x] Keep accounting domain implementation under `src/core`; keep root facades small and curated.
+- [ ] For Wave I, group domain implementations under `src/core/domains/` while keeping `common`, `persistence`, `utils`, and `engine` as separate layers; preserve the current tree until the physical-move implementation PR lands.
 - [x] Use QuantiFi public APIs for matching calculations/date operations and MajikMoney for all currency-bearing runtime values.
 - [x] Preserve exact minor-unit arithmetic, explicit currency identity, immutable posted history, idempotency, source lineage, and bounded inputs.
 - [x] Keep tax, enterprise costing, payroll, budgets, forecasts, banking/payment operations, and product/service/subscription source ownership with their respective systems.
@@ -89,7 +90,7 @@
 
 ## 6. Wave D — specialized accounting and group reporting
 
-**Implementation:** PR #11 introduced shared internal prototypes. PRs #31–#37 merged bounded public FX, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement domains. Proposed PR #38 extends Fund Accounting with source-evidenced restriction releases, paired transfers and caller-verified fund-to-General-Ledger reconciliation. This does not complete the full Wave D lifecycle or its external professional/source-review gates.
+**Implementation:** PR #11 introduced shared internal prototypes. PRs #31–#38 merged bounded public FX, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement domains, with PR #38 adding source-evidenced Fund Accounting restriction releases, paired transfers and caller-verified fund-to-General-Ledger reconciliation. This does not complete the full Wave D lifecycle or its external professional/source-review gates.
 
 ### Milestone 10 — advanced accounting
 
@@ -102,7 +103,7 @@
 - [x] Split FX into a domain-owned module with quote source/convention/type, observed/effective dates, policy context, explicit functional-currency position, exact conversion, and remeasurement evidence (merged PR #31).
 - [ ] Complete settlement, initial recognition, foreign-operation translation, rate-source selection controls, and workflow/journal lineage; obtain qualified PAS 21/IAS 21 review.
 - [ ] Complete additional stale/conflicting source-selection, large-value, rounding-boundary, and replay/conformance tests; the current domain tests are authored but have not been run on this branch. Obtain qualified PAS 21/IAS 21 review.
-- [x] Add an explicit caller-selected rate method, decimal annual effective rate, day-count convention, effective window and source provenance; explicit selected payment categories and dates; and separately represented prepayments, incentives, direct costs and restoration present value (proposed PR #32).
+- [x] Add an explicit caller-selected rate method, decimal annual effective rate, day-count convention, effective window and source provenance; explicit selected payment categories and dates; and separately represented prepayments, incentives, direct costs and restoration present value (merged PR #32).
 - [ ] Complete supported payment-inclusion judgments and rate-source suitability controls; add independent rate-source evidence review.
 - [ ] Generate/reconcile subsequent effective-interest and ROU-depreciation schedules, initial-recognition journal workflow, modifications, reassessment, index/rate resets, impairment, termination, sale-and-leaseback, and disclosures; obtain qualified PFRS 16 / IFRS 16 review.
 - [x] **Scope decision — financial instruments deferred:** no financial-instrument accounting domain or IFRS 9/PFRS financial-instrument compliance claim is included in the supported package scope. Revisit only as a separately scoped module with authoritative classification/measurement, fair value, ECL, derecognition and hedge-accounting sources, test fixtures and qualified review.
@@ -142,7 +143,7 @@
 
 - [x] **PR #35 merged:** extracted fund-definition/balance aggregation into public `src/core/fund-accounting`, with immutable definitions, approved policy/provenance, exact posted movement links, and deterministic as-of projections.
 - [x] **PR #37:** extract caller-valued industry measurements into `src/core/specialized-industry-accounting` with domain-owned contracts, validation, immutable factories, typed errors, JSDoc, README, exact BigInt aggregation, source lineage, focused/adversarial tests, and curated exports. It does not implement sector-specific recognition or measurement rules.
-- [x] Proposed PR #38: add caller-supplied effective-dated restriction terms, required-condition evidence, distinct release-approval attestations, restricted-to-unrestricted release movement pairs, equal-and-opposite inter-fund transfers, and exact caller-verified fund-to-GL reconciliation. No journal generation, approver authentication, or donor/statutory interpretation is implied.
+- [x] **PR #38 merged:** add caller-supplied effective-dated restriction terms, required-condition evidence, distinct release-approval attestations, restricted-to-unrestricted release movement pairs, equal-and-opposite inter-fund transfers, and exact caller-verified fund-to-GL reconciliation. No journal generation, approver authentication, or donor/statutory interpretation is implied.
 - [ ] Obtain qualified fund-accounting review of restriction and transfer semantics; authenticate source-owner evidence and approval identity in the consuming application.
 - [ ] Implement nonprofit donation/grant restrictions, program/function dimensions, release workflows, and jurisdiction-specific statements.
 - [ ] Implement cooperative member capital and patronage/surplus distribution from amended/effective authority records and explicit entity exclusions.
@@ -326,6 +327,17 @@ The SDK foundation and first-party persistence implementations are delivered. Th
 - [ ] Record a scoped support matrix (Node versions, browser engines, PostgreSQL versions/pools, backup compatibility) and supported/unsupported feature declarations.
 
 The items above are intentionally not all blockers for publishing a narrowly scoped SDK. Before any release, choose and document the product promise: a reusable SDK foundation, a limited set of professionally reviewed accounting domains, or a production-certified provider/deployment. The required evidence differs substantially.
+
+### Priority 6 — unify SDK architecture and developer entrypoints (Wave I)
+
+- [ ] Physically move accounting domain folders under `src/core/domains/` without losing source files, tests, READMEs, exports, or behavior.
+- [ ] Preserve `src/core/common/` and `src/core/persistence/` as shared infrastructure outside the domains directory.
+- [ ] Add the unified `./domains` barrel and remove individual domain package subpaths; preserve root named exports and all persistence/provider subpaths.
+- [ ] Inventory true duplication and add only useful, pure/explicit DX helpers under `src/core/utils/`; publish `./utils` only when its implementation and packed-consumer tests exist.
+- [ ] Implement `AccountingEngineClient implements AccountingEngineClientContract` under `src/core/engine/`, including async initialization, typed configuration, observable immutable state, ownership-aware persistence lifecycle, and idempotent disposal; publish `./client` only when implemented.
+- [ ] Enforce dependency direction, no cycles, strict typing, explicit versioned migrations, and no mutation of persisted/posted history.
+- [ ] Update API Reference, Installation Guide, README, domain map, architecture decisions, and migration notes to describe the actual shipped package surface.
+- [ ] Run full typecheck, tests, build, architecture checks, and packed-consumer verification on the final implementation PR head.
 
 ## 12. Per-PR completion checklist template
 

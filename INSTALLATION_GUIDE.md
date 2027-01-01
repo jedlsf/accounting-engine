@@ -15,6 +15,8 @@ The package declares QuantiFi and MajikMoney as direct dependencies. Consumers d
 - Node.js versions supported by `package.json`.
 - TypeScript projects should use NodeNext module resolution for ESM declarations.
 
+**Version note:** The table below lists the subpaths currently published by the package on `main`. The planned Wave I `./domains`, `./utils`, and `./client` paths are not available until the follow-up implementation PR updates the source tree and package export map. See the [SDK architecture design](docs/superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md).
+
 ## Public entrypoints
 
 The package exposes the following entrypoints:

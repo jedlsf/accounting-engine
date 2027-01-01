@@ -6,6 +6,8 @@ Package: `@thezelijah/accounting-engine`
 
 The package root re-exports the curated API from `src/accounting-engine.ts`. The facade exposes implemented domain contracts from `src/core/index.ts`.
 
+**Version note:** The table below describes the package export map currently present on `main`. The Wave I design proposes future `./domains`, `./utils`, and `./client` entrypoints and removes individual domain subpaths, but those paths are not available until the separate implementation PR is merged. See the [design](docs/superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md).
+
 Supported subpaths:
 
 | Import path | Purpose |
@@ -543,7 +545,7 @@ Validation issues expose a stable code, property path, and safe message. Common 
 
 ## Scope exclusions
 
-Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D has merged bounded public domains for Foreign Currency, Lease, Intercompany, Consolidation, Fund and Government Accounting (PRs #31–#36), plus Tax Accounting evidence recording and caller-valued Specialized Industry measurements (PR #37). Proposed PR #38 adds caller-evidenced fund restriction releases, paired transfers and normalized fund-to-GL reconciliation. None of these bounded domains implies complete standards coverage. Framework interpretation, tax computation, full group consolidation, authoritative budget integrations, COA/PAG treatments, regulator filing and unreviewed sector treatment remain outside the verified API.
+Phases 1–4 supply accounting context, chart definitions, double-entry journals, General Ledger, Trial Balance, provider-neutral persistence, period lifecycle/cutoff controls, authorized adjustments, close workflows, and recurring occurrence generation. Wave B adds financial statement projections and metadata-only framework selection; Wave C adds accounting subledgers and management/project actuals. Wave D has merged bounded public domains for Foreign Currency, Lease, Intercompany, Consolidation, Fund and Government Accounting (PRs #31–#36), plus Tax Accounting evidence recording and caller-valued Specialized Industry measurements (PR #37). PR #38 merged caller-evidenced fund restriction releases, paired transfers and normalized fund-to-GL reconciliation. None of these bounded domains implies complete standards coverage. Framework interpretation, tax computation, full group consolidation, authoritative budget integrations, COA/PAG treatments, regulator filing and unreviewed sector treatment remain outside the verified API.
 
 
 ## General Ledger
@@ -994,7 +996,7 @@ Transfer workflows require two source-linked, already-posted fund-control moveme
 
 Fund-to-General-Ledger reconciliation compares a fund projection with a caller-verified, revision-pinned ledger control balance. The caller must normalize the account's natural side into a positive fund-equivalent amount and provide matching fundId/entity/book/basis/account/currency/date and provenance. The result preserves an exact signed variance; no adjustment is generated or posted. The SDK does not query or authenticate the ledger snapshot.
 
-This bounded module still does not allocate shared costs, prepare nonprofit statements, or implement jurisdiction-specific fund accounting standards. Source truth, restriction decisions and accounting judgments remain caller-owned and require appropriate professional review. PR #35 is merged; proposed PR #38 adds these software workflows, but final-head verification and qualified fund-accounting review remain separate acceptance gates.
+This bounded module still does not allocate shared costs, prepare nonprofit statements, or implement jurisdiction-specific fund accounting standards. Source truth, restriction decisions and accounting judgments remain caller-owned and require appropriate professional review. PR #35 and PR #38 are merged; final-head software verification and qualified fund-accounting review remain separate acceptance gates.
 
 
 ## Government Accounting

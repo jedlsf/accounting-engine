@@ -73,15 +73,37 @@ The package root remains usable with only mandatory QuantiFi and MajikMoney depe
 
 ## 7. Source layout
 
-All accounting core implementation must remain under src/core. The initial repository uses these public entrypoints:
+All accounting core implementation remains under `src/core`. The current `main` tree is the pre-Wave-I layout: domain folders are direct children of `src/core/`, alongside `common/` and `persistence/`. The accepted Wave I target is:
 
-- src/index.ts: package root.
-- src/accounting-engine.ts: curated Accounting Engine facade.
-- src/core/index.ts: curated core exports.
+~~~text
+src/
+  index.ts
+  accounting-engine.ts
+  core/
+    common/
+    domains/
+      index.ts
+      [existing accounting domain folders]
+    engine/
+      index.ts
+      client.ts
+      client.contract.ts
+      client.types.ts
+      client.state.ts
+    utils/
+      index.ts
+      [implemented builder/parser/inspector/migration helpers]
+    persistence/
+    index.ts
+~~~
 
-Future domain modules are organized by capability within src/core. A domain can contain its own domain logic, application use cases, contracts, policies, and ports. This vertical structure keeps related behavior together while preserving the requirement that all core accounting implementation lives under src/core.
+The root facades remain `src/index.ts` and `src/accounting-engine.ts`. `common` remains the lowest-level shared kernel. `domains` owns independently reusable accounting capabilities and exports implemented domains through one barrel. `persistence` remains provider-neutral infrastructure outside `domains`. `utils` is a higher-level DX layer that composes authoritative domain APIs; domain implementations must never depend on it. `engine` is the application-facing composition/lifecycle layer and must not become a dependency of any domain.
 
-First-party adapters are maintained inside this repository/package. Place domain-owned adapters with their owning domain, durable providers under persistence, reporting/export adapters under reporting-adapters, and cross-domain sources in a focused in-package integration module. Expose them through opt-in subpaths rather than separate official packages. Optional third-party SDKs must not leak into mandatory core dependencies or be eagerly loaded by the root facade. Consumer-owned custom adapters remain supported.
+The target package paths are `.`, `./domains`, `./utils`, `./client`, `./persistence`, and the existing opt-in persistence provider paths. Wave I removes individual domain package subpaths without deprecated aliases; root named exports remain compatible where possible. This is a planned breaking import-path consolidation: until the Wave I implementation PR merges, current source folders and the current package export map remain authoritative.
+
+Dependency direction: `common` is lowest-level; domains depend on common, QuantiFi and MajikMoney; persistence depends on common/domain contracts; utils composes common/domains; engine composes common/domains/persistence/utils; and the root facade composes public barrels. No core module imports the package root, and no circular dependency is permitted.
+
+First-party adapters remain in this repository/package. Durable providers live under `persistence`, domain-owned adapters with their domain, and reporting/export adapters with their owning integration surface. Optional third-party SDKs must not leak into mandatory core dependencies or be eagerly loaded by the root facade. Consumer-owned custom adapters remain supported.
 
 ## 8. Accounting ownership
 
