@@ -11,6 +11,14 @@ const officialSource = (type: string, identifier: string) => ({
   identifier,
 });
 
+/** Exact version-1 reference into the bundled Philippine authority-source registry. */
+const authoritySourceReference = (code: string) => ({
+  system: "philippines-authority-source-registry",
+  type: "authority-source-record",
+  identifier: `authority-source:PH:${code}`,
+  version: "1",
+});
+
 /**
  * Initial metadata-only catalogue for the Wave B framework-selection foundation.
  *
@@ -34,7 +42,7 @@ export const ACCOUNTING_FRAMEWORK_PROFILE_CATALOG: readonly AccountingFrameworkP
     earlyApplicationPermitted: false,
     requiresEligibilityAttestation: false,
     sourceReferences: [
-      officialSource("2027-pronouncements-and-effective-dates", "https://www.pfsrsc.org/government-organization-our-standards"),
+      authoritySourceReference("FSRSC-PRONOUNCEMENTS-2027"),
       officialSource("framework-register", "https://www.pfsrsc.org/government-organization-our-standards"),
       officialSource("terminology-and-adoption-notice", "https://www.pfsrsc.org/fsrsc-updates-its-reference-to-locally-adopted-standards-as-pfrs-accounting-standards-and-pfrs-sustainability-disclosure-standards"),
     ],
@@ -143,9 +151,7 @@ export const ACCOUNTING_FRAMEWORK_PROFILE_CATALOG: readonly AccountingFrameworkP
     earlyApplicationPermitted: false,
     requiresEligibilityAttestation: false,
     sourceReferences: [
-      officialSource("required-issued-edition", "https://www.ifrs.org/issued-standards/list-of-standards/"),
-      officialSource("ifrs-18-effective-date", "https://www.ifrs.org/issued-standards/list-of-standards/ifrs-18-presentation-and-disclosure-in-financial-statements/"),
-      officialSource("ifrs-19-effective-date", "https://www.ifrs.org/issued-standards/list-of-standards/ifrs-19-subsidiaries-without-public-accountability-disclosures/"),
+      authoritySourceReference("IFRS-ISSUED-2027"),
     ],
     sourceReviewedAt: waveLReviewedAt,
     limitations: [
@@ -170,9 +176,9 @@ export const ACCOUNTING_FRAMEWORK_PROFILE_CATALOG: readonly AccountingFrameworkP
     earlyApplicationPermitted: false,
     requiresEligibilityAttestation: true,
     sourceReferences: [
-      officialSource("philippine-adoption-guidance", "https://www.coa.gov.ph/wpfd_file/coa-circular-no-2021-004-july-21-2021/"),
-      officialSource("philippine-ipsas-pag-pronouncement", "https://www.coa.gov.ph/wpfd_file/coa-circular-no-2023-007-august-9-2023/"),
-      officialSource("international-ipsas-handbook", "https://www.ipsasb.org/publications/2026-handbook-international-public-sector-accounting-standards-board-pronouncements"),
+      authoritySourceReference("COA-CIRCULAR-2021-004"),
+      authoritySourceReference("COA-CIRCULAR-2023-007"),
+      authoritySourceReference("IPSASB-HANDBOOK-2026"),
     ],
     sourceReviewedAt: waveLReviewedAt,
     limitations: [
@@ -197,9 +203,9 @@ export const ACCOUNTING_FRAMEWORK_PROFILE_CATALOG: readonly AccountingFrameworkP
     earlyApplicationPermitted: false,
     requiresEligibilityAttestation: true,
     sourceReferences: [
-      officialSource("cooperative-reporting-framework", "https://cda.gov.ph/wp-content/uploads/2022/09/MC-2022-25-NPO..pdf"),
-      officialSource("cooperative-scope-supplement", "https://cda.gov.ph/wp-content/uploads/2023/06/MC-2023-13-NPO.pdf"),
-      officialSource("cooperative-chart-of-accounts", "https://cda.gov.ph/wp-content/uploads/2022/09/MC-2022-24-NPO.pdf"),
+      authoritySourceReference("CDA-MC-2022-25"),
+      authoritySourceReference("CDA-MC-2023-13"),
+      authoritySourceReference("CDA-MC-2022-24"),
     ],
     sourceReviewedAt: waveLReviewedAt,
     limitations: [

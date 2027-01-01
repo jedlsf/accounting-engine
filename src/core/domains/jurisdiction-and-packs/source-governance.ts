@@ -211,12 +211,9 @@ export function createAuthoritySourceReview(
   };
   const { professionalReviewEvidence: priorProfessionalEvidence, ...priorWithoutProfessionalEvidence } = prior;
   void priorProfessionalEvidence;
-  const relationship = input.successor === undefined
-    ? []
-    : [{
-        kind: input.disposition === "superseded" ? "supersedes" as const : "amends" as const,
-        target: input.successor,
-      }];
+  // Successor lineage is retained on the review event. The reviewed source is
+  // not itself the successor instrument, so do not encode a reversed relationship
+  // on the predecessor record.
   const reviewedRecord: AuthoritySourceRecord = {
     ...priorWithoutProfessionalEvidence,
     version: prior.version + 1,
@@ -227,7 +224,7 @@ export function createAuthoritySourceReview(
     ...(input.reviewLevel === "professional-review-recorded"
       ? { professionalReviewEvidence: cloneAndFreeze(input.evidence) }
       : {}),
-    relationships: Object.freeze([...prior.relationships, ...relationship]),
+    relationships: Object.freeze([...prior.relationships]),
     limitations: Object.freeze([...prior.limitations, ...input.findings]),
     audit: cloneAndFreeze(input.audit),
   };
