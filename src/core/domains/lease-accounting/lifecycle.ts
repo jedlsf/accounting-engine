@@ -422,7 +422,7 @@ export function generateLeaseEffectiveInterestSchedule(input: {
   readonly accounts: LeaseInterestAccounts;
 }): LeaseEffectiveInterestSchedule {
   const { lease } = input;
-  if (!isValidAccountingDate(input.asOfDate) || input.asOfDate < lease.commencementDate) {
+  if (!isValidAccountingDate(input.asOfDate) || input.asOfDate < lease.commencementDate || input.asOfDate >= lease.terminationDateExclusive) {
     throw new LeaseAccountingValidationError([{ code: "invalid-format", path: "asOfDate", message: "Schedule as-of date must be valid and not precede commencement." }]);
   }
   if (!Array.isArray(input.periods) || input.periods.length === 0 || input.periods.length > 1_200) {
@@ -531,7 +531,7 @@ export function generateLeaseEffectiveInterestSchedule(input: {
 export function generateLeaseDepreciationSchedule(input: LeaseDepreciationScheduleInput): LeaseDepreciationSchedule {
   const lease = input.lease;
   const currency = lease.functionalCurrencyCode;
-  if (!isValidAccountingDate(input.asOfDate) || input.asOfDate < lease.commencementDate ||
+  if (!isValidAccountingDate(input.asOfDate) || input.asOfDate < lease.commencementDate || input.asOfDate >= lease.terminationDateExclusive ||
       !(input.residualAmount instanceof MajikMoney) || input.residualAmount.currency.code !== currency ||
       input.residualAmount.toMinorBigInt() < 0n) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "residualAmount", message: "As-of date and residual amount must be valid and in the lease functional currency." }]);
