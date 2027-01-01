@@ -129,7 +129,7 @@ export interface LeaseDepreciationPeriod {
   readonly accumulatedDepreciation: MajikMoney;
   readonly carryingAmount: MajikMoney;
   readonly provenance: SubledgerProvenance;
-  readonly journalProposal: LeaseJournalProposal;
+  readonly journalProposal?: LeaseJournalProposal;
 }
 
 /** Supported caller-selected ROU depreciation allocation methods. */
@@ -524,19 +524,26 @@ export function generateLeaseDepreciationSchedule(input: LeaseDepreciationSchedu
   }
   const depreciable = lease.initialMeasurement.rightOfUseAssetInitialAmount.toMinorBigInt() - input.residualAmount.toMinorBigInt();
   if (depreciable < 0n) throw new LeaseAccountingValidationError([{ code: "out-of-range", path: "residualAmount", message: "Residual amount cannot exceed initial right-of-use asset cost." }]);
+  if (input.method !== "straight-line" && input.method !== "units-of-production") {
+    throw new LeaseAccountingValidationError([{ code: "unsupported-value", path: "method", message: "Depreciation method must be straight-line or units-of-production." }]);
+  }
   if (input.method === "straight-line" && (!Number.isSafeInteger(input.usefulLifePeriods) || (input.usefulLifePeriods ?? 0) < input.periods.length)) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "usefulLifePeriods", message: "Straight-line depreciation requires a useful life at least as long as the requested period count." }]);
   }
-  if (input.method === "units-of-production" && input.periods.some((period) => !/^[1-9]\d*$/.test(period.unitsOfUse ?? ""))) {
+  if (input.periods.some((period) => !period.provenance || !period.id || period.id.length > 256)) {
+    throw new LeaseAccountingValidationError([{ code: "required", path: "periods", message: "Every depreciation period requires a bounded ID and source provenance." }]);
+  }
+  if (input.method === "units-of-production" && input.periods.some((period) =>
+    !/^[1-9]\d*$/.test(period.unitsOfUse ?? "") || (period.unitsOfUse ?? "").length > 80)) {
     throw new LeaseAccountingValidationError([{ code: "invalid-format", path: "periods.unitsOfUse", message: "Every units-of-production period requires positive integer units of use." }]);
   }
   const units = input.method === "units-of-production"
     ? input.periods.reduce((total, period) => total + BigInt(period.unitsOfUse ?? "0"), 0n)
     : 0n;
-  if (input.method === "units-of-production" && !/^[1-9]\d*$/.test(input.totalExpectedUnits ?? "")) {
+  if (input.method === "units-of-production" && (!/^[1-9]\d*$/.test(input.totalExpectedUnits ?? "") || (input.totalExpectedUnits ?? "").length > 80)) {
     throw new LeaseAccountingValidationError([{ code: "invalid-format", path: "totalExpectedUnits", message: "Expected total units must be a positive integer string." }]);
   }
-  const totalExpected = input.totalExpectedUnits === undefined ? 0n : BigInt(input.totalExpectedUnits);
+  const totalExpected = input.method === "units-of-production" ? BigInt(input.totalExpectedUnits ?? "0") : 0n;
   if (input.method === "units-of-production" && (totalExpected <= 0n || units > totalExpected ||
       input.periods.some((period) => !/^[1-9]\d*$/.test(period.unitsOfUse ?? "")))) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "totalExpectedUnits", message: "Units-of-production requires positive period units not exceeding positive expected total units." }]);
@@ -565,7 +572,7 @@ export function generateLeaseDepreciationSchedule(input: LeaseDepreciationSchedu
     const depreciation = MajikMoney.fromMinor(amount.toString(), currency);
     const accumulated = MajikMoney.fromMinor(cumulative.toString(), currency);
     const carrying = MajikMoney.fromMinor((lease.initialMeasurement.rightOfUseAssetInitialAmount.toMinorBigInt() - cumulative).toString(), currency);
-    const journalProposal = proposalContext(lease, lease.id + ":depreciation:" + period.id, period.accountingDate, period.provenance, [
+    const journalProposal = amount === 0n ? undefined : proposalContext(lease, lease.id + ":depreciation:" + period.id, period.accountingDate, period.provenance, [
       { accountId: input.accounts.depreciationExpense, side: "debit", amount: depreciation, role: "depreciation-expense" },
       { accountId: input.accounts.accumulatedDepreciation, side: "credit", amount: depreciation, role: "accumulated-depreciation" },
     ]);
@@ -576,7 +583,7 @@ export function generateLeaseDepreciationSchedule(input: LeaseDepreciationSchedu
       accumulatedDepreciation: accumulated,
       carryingAmount: carrying,
       provenance: period.provenance,
-      journalProposal,
+      ...(journalProposal === undefined ? {} : { journalProposal }),
     });
   });
   return cloneAndFreeze({
@@ -599,6 +606,11 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
   }
   if (input.decision !== "remeasure-existing-lease" && input.decision !== "separate-lease" && input.decision !== "no-remeasurement") {
     throw new LeaseAccountingValidationError([{ code: "unsupported-value", path: "decision", message: "A caller-selected lease remeasurement decision is required." }]);
+  }
+  if (!(input.currentLiabilityCarryingAmount instanceof MajikMoney) ||
+      input.currentLiabilityCarryingAmount.currency.code !== lease.functionalCurrencyCode ||
+      input.currentLiabilityCarryingAmount.toMinorBigInt() < 0n) {
+    throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "currentLiabilityCarryingAmount", message: "Latest carrying liability must be non-negative and in the lease functional currency." }]);
   }
   if (!(input.currentLiabilityCarryingAmount instanceof MajikMoney) ||
       input.currentLiabilityCarryingAmount.currency.code !== lease.functionalCurrencyCode ||
