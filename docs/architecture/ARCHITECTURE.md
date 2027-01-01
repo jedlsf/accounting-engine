@@ -1,6 +1,6 @@
 # Accounting Engine Architecture
 
-> Status: Waves A–M are merged in main. Waves A–C provide the core accounting system, reporting and subledger foundations; Wave D delivers bounded specialist domains, with Wave K adding lifecycle workflows for FX, leases, intercompany and consolidation. Waves E/F provide reporting, reconciliation, jurisdiction, source-governance and actuals contracts; Wave M adds baseline PDF/XLSX/CSV rendering, storage-provider contracts and verification of actual stored bytes. Waves G/H provide the BaseAdapter framework and first-party SQLite, IndexedDB and PostgreSQL providers. Waves I/J consolidate the SDK layout and add verification tooling. Wave L adds Philippine authority-source review governance and metadata profiles. Final-main package verification, real-provider/deployment evidence, authoritative source revalidation and qualified professional review remain separate open gates.
+> Status: Phases A–M are merged in main. Phases A–C provide the core accounting system, reporting and subledger foundations; Phase D delivers bounded specialist domains, with Phase K adding lifecycle workflows for FX, leases, intercompany and consolidation. Phases E/F provide reporting, reconciliation, jurisdiction, source-governance and actuals contracts; Phase M adds baseline PDF/XLSX/CSV rendering, storage-provider contracts and verification of actual stored bytes. Phases G/H provide the BaseAdapter framework and first-party SQLite, IndexedDB and PostgreSQL providers. Phases I/J consolidate the SDK layout and add verification tooling. Phase L adds Philippine authority-source review governance and metadata profiles. Final-main package verification, real-provider/deployment evidence, authoritative source revalidation and qualified professional review remain separate open gates.
 > Package: @thezelijah/accounting-engine
 > Upstream calculation foundation: @thezelijah/quanti-fi
 > Money foundation: @thezelijah/majik-money
@@ -228,7 +228,7 @@ The release gate must include typecheck, Vitest, build, architecture checks, pac
 
 ## 15. Delivery strategy
 
-Build general-ledger foundations first, then deliver independently testable vertical slices. Each phase adds its own domain documentation, tests, curated exports, and migration/compatibility notes. Use [ROADMAP.md](../../ROADMAP.md) for sequencing and [CHECKLIST.md](../../CHECKLIST.md) for acceptance gates.
+Build general-ledger foundations first, then deliver independently testable vertical slices. Each phase adds its own domain documentation, tests, curated exports, and migration/compatibility notes. Use [ROADMAP.md](../PROJECT_OVERVIEW.md) for sequencing and [CHECKLIST.md](../PROJECT_OVERVIEW.md) for acceptance gates.
 
 ## 16. Sources and design lineage
 
@@ -237,9 +237,9 @@ Build general-ledger foundations first, then deliver independently testable vert
 - QuantiFi calculation domains: https://github.com/jedlsf/quanti-fi/tree/main/src/core
 
 
-## 17. Wave C — subledger, management, and project accounting contracts
+## 17. Phase C — subledger, management, and project accounting contracts
 
-Wave C introduces bounded vertical slices above the immutable General Ledger rather than additional sources of truth for operational transactions.
+Phase C introduces bounded vertical slices above the immutable General Ledger rather than additional sources of truth for operational transactions.
 
 ### Shared subledger boundary
 
@@ -259,12 +259,12 @@ Management, Cost, and Project Accounting project actual posted ledger facts. Acc
 
 ### Dependency direction
 
-All Wave C domain modules depend on Accounting Engine core contracts and MajikMoney. QuantiFi remains the reusable calculation foundation. Costing, tax, HR/payroll, budget, project execution, bank connectivity, procurement, and product/service/subscription systems integrate through source references and optional adapter boundaries; none becomes a required runtime dependency.
+All Phase C domain modules depend on Accounting Engine core contracts and MajikMoney. QuantiFi remains the reusable calculation foundation. Costing, tax, HR/payroll, budget, project execution, bank connectivity, procurement, and product/service/subscription systems integrate through source references and optional adapter boundaries; none becomes a required runtime dependency.
 
 
-## 18. Wave D — specialized accounting and group reporting
+## 18. Phase D — specialized accounting and group reporting
 
-Wave D provides bounded public specialist domains rather than blanket standards interpretations. PRs #31–#38 deliver Foreign Currency, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement foundations. Wave K (PR #42) adds FX recognition/remeasurement/settlement/translation proposals, lease subsequent-measurement and event workflows, intercompany reconciliation runs, and nested consolidation/NCI/elimination/statement projections. These are merged implementations; final-main execution and qualified review remain open. Financial-instrument accounting is deferred, and nonprofit/cooperative and sector-specific treatments remain separate future scope. Tax-result evidence does not include tax calculation, returns or filing.
+Phase D provides bounded public specialist domains rather than blanket standards interpretations. PRs #31–#38 deliver Foreign Currency, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement foundations. Phase K (PR #42) adds FX recognition/remeasurement/settlement/translation proposals, lease subsequent-measurement and event workflows, intercompany reconciliation runs, and nested consolidation/NCI/elimination/statement projections. These are merged implementations; final-main execution and qualified review remain open. Financial-instrument accounting is deferred, and nonprofit/cooperative and sector-specific treatments remain separate future scope. Tax-result evidence does not include tax calculation, returns or filing.
 
 ### Authority, source and date semantics
 
@@ -281,7 +281,7 @@ Metadata-only catalogues do not implement standards. Output manifests bind an ar
 
 ## 19. Reporting, audit and reconciliation architecture
 
-The current Financial Reporting APIs produce four mapped statement families: Statement of Financial Position, Income Statement, Cash Flow Statement and Statement of Changes in Equity. Trial Balance is implemented separately. Notes and Disclosures provides structured assembly and a separate assessment against a caller-maintained exact-version requirement set; Audit Support provides immutable evidence-register snapshots; Accounting Actuals supplies a revision-pinned complete posted-facts snapshot and a versioned JSON-safe export envelope; MIS composes actuals with explicitly sourced external series; and unified Reconciliation compares normalized sources with verified actuals while preserving exact variances and exceptions. Wave M provides baseline PDF/XLSX/CSV renderers and a delivery workflow that hashes rendered bytes and verifies bytes read back from a caller-supplied storage provider before returning an artifact manifest. The provider still owns physical storage, authorization, retention and recovery; no cloud object-store implementation is bundled. Disclosure catalogues remain caller-maintained, and neither a generated report nor an internally reconciled balance is an independent audit opinion. See [REPORTING_AND_ASSURANCE.md](REPORTING_AND_ASSURANCE.md).
+The current Financial Reporting APIs produce four mapped statement families: Statement of Financial Position, Income Statement, Cash Flow Statement and Statement of Changes in Equity. Trial Balance is implemented separately. Notes and Disclosures provides structured assembly and a separate assessment against a caller-maintained exact-version requirement set; Audit Support provides immutable evidence-register snapshots; Accounting Actuals supplies a revision-pinned complete posted-facts snapshot and a versioned JSON-safe export envelope; MIS composes actuals with explicitly sourced external series; and unified Reconciliation compares normalized sources with verified actuals while preserving exact variances and exceptions. Phase M provides baseline PDF/XLSX/CSV renderers and a delivery workflow that hashes rendered bytes and verifies bytes read back from a caller-supplied storage provider before returning an artifact manifest. The provider still owns physical storage, authorization, retention and recovery; no cloud object-store implementation is bundled. Disclosure catalogues remain caller-maintained, and neither a generated report nor an internally reconciled balance is an independent audit opinion. See [REPORTING_AND_ASSURANCE.md](REPORTING_AND_ASSURANCE.md).
 
 The ten-report target, including Budget Report ownership, is captured in that design. Budget Engine remains the owner of budget records/calculations and depends on Accounting Engine for posted actuals. No reverse integration API is permitted in this package.
 

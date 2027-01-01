@@ -41,10 +41,10 @@ Each Philippine child is independently selectable. Composition resolves only req
 
 The existing `JurisdictionRegistry` remains the exact-version hierarchy for global, supranational, country, subnational, territory and local nodes. Territory and subnational overlays target an exact `JurisdictionParentReference`; the composer verifies the ancestry and its effective period. The overlay country code indicates the sovereign-country context; it does not replace the versioned jurisdiction hierarchy.
 
-## Wave B framework extensibility
+## Phase B framework extensibility
 
 Framework family identifiers are extensible. New framework profiles explicitly declare `requiredAccountingBasisFamily`; they are not assumed to use IFRS merely because they do not start with `pfrs-`. The existing four PFRS/IFRS family codes retain a compatibility mapping. Country profile overlays supply candidate profiles only; explicit exact-version selection and entity eligibility remain separate.
 
-## Wave F legal/source boundary
+## Phase F legal/source boundary
 
-The Philippine authority register is discovery metadata and remains `revalidation-required`. Pack blueprints remain `metadata-only`. The shared overlay layer does not fetch/authenticate publications, authenticate reviewer credentials, establish legal completeness or replace professional review. Definitive applicability still requires the existing Wave F exact pack/jurisdiction/source versions, effective periods, verified facts, professionally reviewed rules and case-specific approved decision.
+The Philippine authority register is discovery metadata and remains `revalidation-required`. Pack blueprints remain `metadata-only`. The shared overlay layer does not fetch/authenticate publications, authenticate reviewer credentials, establish legal completeness or replace professional review. Definitive applicability still requires the existing Phase F exact pack/jurisdiction/source versions, effective periods, verified facts, professionally reviewed rules and case-specific approved decision.

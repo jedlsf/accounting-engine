@@ -141,7 +141,7 @@ The broader jurisdiction model is hierarchical and effective-dated; it must not 
 | Insurance Commission/PFRS 17 requirements | Industry/regulatory overlay | Insurance Commission | Optional insurance pack and reporting adapter |
 | BIR books-of-accounts/CAS/CBA requirements | Recordkeeping/compliance adapter | BIR | Optional records/export adapter; not GAAP |
 
-## 9A. Wave D source updates reviewed on 30 December 2026
+## 9A. Phase D source updates reviewed on 30 December 2026
 
 The following sources are a starting register for implementation research, not legal advice or a complete compliance inventory. Recheck amendments, current versions, entity scope and effective dates before each release.
 
@@ -165,7 +165,7 @@ The following sources are a starting register for implementation research, not l
 
 These dates apply only to the respective instrument and entity/taxpayer scope. The accounting SDK must not infer BIR applicability, PTI issuance, registration, e-invoice readiness, or filing status from generation of a books export or accounting report.
 
-## 10. Wave F source-backed discovery catalogue
+## 10. Phase F source-backed discovery catalogue
 
 The Accounting Engine includes a versioned Philippine authority-source registry and a separate metadata-only pack blueprint catalogue, snapshot reviewed on 31 December 2026. They are intended to seed source-owner revalidation and implementation planning, not to establish a current legal position.
 
@@ -220,7 +220,7 @@ Before enabling a Philippine profile:
 
 ## 8. Source governance and Accounting Engine boundary
 
-The Wave L source register refresh dated 1 January 2027 is a discovery update only. Bundled source records deliberately remain `revalidation-required`; the SDK does not fetch source URLs at runtime or authenticate source owners and professional reviewers. Source revalidation produces a new exact source record and registry version while retaining the earlier record. A `reviewed-current` assertion requires separately recorded professional-review and qualification evidence.
+The Phase L source register refresh dated 1 January 2027 is a discovery update only. Bundled source records deliberately remain `revalidation-required`; the SDK does not fetch source URLs at runtime or authenticate source owners and professional reviewers. Source revalidation produces a new exact source record and registry version while retaining the earlier record. A `reviewed-current` assertion requires separately recorded professional-review and qualification evidence.
 
 BIR is represented only as an authority/recordkeeping source category in this SDK. Tax preparation, tax-return schemas, eBIRForms interoperability, tax computations, tax classification, tax filing and portal submission are explicitly outside Accounting Engine and belong to a separately scoped Tax Engine or application.
 

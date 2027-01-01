@@ -66,7 +66,7 @@ The provider creates tables with the `accounting_engine_` prefix in the connecti
 
 The checksummed migration ledger currently contains:
 
-- v1: immutable Wave E/F snapshot storage.
+- v1: immutable Phase E/F snapshot storage.
 - v2: accounting domain snapshots, revisions, posting idempotency records, General Ledger postings, and dimension indexes.
 
 An existing migration version with a different identifier or checksum fails closed. Migrations are applied in one serializable transaction under a transaction-scoped advisory lock.
@@ -78,7 +78,7 @@ The adapter extends `BaseAdapter` and provides:
 - **Journal:** immutable draft/workflow snapshots, bounded deterministic queries, revision-bound cursors, book-scoped idempotency, atomic posting/reversal commits, and period-policy checks within the commit transaction.
 - **General Ledger:** immutable journal-derived postings, idempotent projection append, bounded activity queries, revision-bound cursors, and atomic whole-book projection replacement guarded by source-history and projection revisions.
 - **Accounting periods:** versioned controls, close checklists, adjustment authorizations, and recurring journal schedules with optimistic version protection.
-- **Wave E/F snapshots:** shared immutable reporting and jurisdiction/pack snapshot repositories using the same PostgreSQL transaction driver.
+- **Phase E/F snapshots:** shared immutable reporting and jurisdiction/pack snapshot repositories using the same PostgreSQL transaction driver.
 
 Journal history remains authoritative. General Ledger is a rebuildable projection and is not updated as part of a distributed transaction with journal posting; the consumer retries projection or rebuilds it from committed journal history.
 
@@ -101,7 +101,7 @@ const backup = await adapter.createBackup();
 await recoveryAdapter.restoreBackup(backup);
 ```
 
-The backup is a logical namespace export, not a physical PostgreSQL base backup, WAL archive, or point-in-time recovery mechanism. It includes the namespace's Wave E/F snapshots, journal/period snapshots, revisions, idempotency records, General Ledger postings and dimensions, and migration metadata. All export rows are read inside one repeatable-read transaction. The payload is bounded to 64 MiB and 250,000 rows.
+The backup is a logical namespace export, not a physical PostgreSQL base backup, WAL archive, or point-in-time recovery mechanism. It includes the namespace's Phase E/F snapshots, journal/period snapshots, revisions, idempotency records, General Ledger postings and dimensions, and migration metadata. All export rows are read inside one repeatable-read transaction. The payload is bounded to 64 MiB and 250,000 rows.
 
 A canonical-payload SHA-256 digest detects accidental corruption or modification; it is not a signature and does not authenticate the backup source. Restore validates the envelope, exact namespace, schema and migration history, row structures, embedded snapshot JSON, payload limits and checksum before replacing the target namespace in one serializable transaction. Other namespaces and the migration ledger are preserved. Restore requires the exact installed schema version; there is no implicit migration of backup payloads between versions.
 
@@ -123,7 +123,7 @@ The namespace backup/restore integration test uses a second isolated PostgreSQL 
 
 The opt-in PostgreSQL adapter tests cover migration initialization, exact MajikMoney persistence, independent-pool idempotent posting, period-close enforcement, and namespace backup/restore. They also inject a trigger failure after namespace deletion begins and verify the SERIALIZABLE restore transaction preserves the destination's previous data. The migration-recovery test creates an isolated schema, injects invalid DDL after a prior migration statement, verifies the entire PostgreSQL migration transaction rolls back, reconnects with a fresh pool, and applies the corrected migration plan idempotently. The configured test role must be permitted to create and drop schemas.
 
-The shared contract in `tests/conformance/persistence-provider-conformance.ts` is registered against two independent PostgreSQL pools when `ACCOUNTING_ENGINE_POSTGRES_URL` and the application-installed `pg` client are available. It verifies cross-pool idempotent posting, exact money, changed-request conflict, stale cursors, source-history-guarded rebuilds, atomic reversal and original-journal status updates, reversal ledger rows, Wave E snapshot replay/conflict/versioning, and period-close enforcement. The interrupted-migration/retry case is a separate opt-in real-PostgreSQL integration test. These tests do not establish the complete provider conformance matrix or production readiness. Run them against the exact PostgreSQL major version, extensions, pool configuration, isolation policy, and managed-service configuration intended for deployment. A skipped environment-gated suite is not passing evidence.
+The shared contract in `tests/conformance/persistence-provider-conformance.ts` is registered against two independent PostgreSQL pools when `ACCOUNTING_ENGINE_POSTGRES_URL` and the application-installed `pg` client are available. It verifies cross-pool idempotent posting, exact money, changed-request conflict, stale cursors, source-history-guarded rebuilds, atomic reversal and original-journal status updates, reversal ledger rows, Phase E snapshot replay/conflict/versioning, and period-close enforcement. The interrupted-migration/retry case is a separate opt-in real-PostgreSQL integration test. These tests do not establish the complete provider conformance matrix or production readiness. Run them against the exact PostgreSQL major version, extensions, pool configuration, isolation policy, and managed-service configuration intended for deployment. A skipped environment-gated suite is not passing evidence.
 
 The shared suite is part of the normal Vitest collection but its PostgreSQL cases are skipped unless the real-server environment is configured. The PostgreSQL adapter restore-failure regression additionally requires `ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL` to point to a separate test database. The migration-recovery test uses `ACCOUNTING_ENGINE_POSTGRES_URL` and creates/drops an isolated schema in that database; grant schema DDL privileges to the test role.
 

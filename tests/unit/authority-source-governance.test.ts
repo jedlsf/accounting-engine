@@ -11,7 +11,7 @@ import {
   PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS,
 } from "../../src/index.js";
 import { ACCOUNTING_FRAMEWORK_PROFILE_CATALOG } from "../../src/core/domains/framework-support/catalog.js";
-import type { AuthoritySourceRecord, AuthoritySourceRegistry } from "../../src/core/domains/jurisdiction-and-packs/wave-f-types.js";
+import type { AuthoritySourceRecord, AuthoritySourceRegistry } from "../../src/core/domains/jurisdiction-and-packs/framework-governance-types.js";
 
 const actor = { id: "source-reviewer", kind: "user" as const };
 const date = (value: string) => parseAccountingDate(value);

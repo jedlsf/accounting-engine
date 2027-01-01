@@ -320,7 +320,7 @@ This file records the decisions that govern the Accounting Engine architecture. 
 - Do not reverse peer-engine ownership. In particular, the Budget Engine consumer adapter belongs in Budget Engine or application composition, not Accounting Engine.
 
 
-## ADR-051 — Wave E reconciliation consumes verified actuals and uses explicit source matching
+## ADR-051 — Phase E reconciliation consumes verified actuals and uses explicit source matching
 
 **Decision:** Unified Reconciliation compares caller-normalized, versioned source snapshots against an `AccountingActualsSnapshot` produced by `readAccountingActuals`. The actuals snapshot must be complete, reconciled, and scope-identical (entity, book, basis, period, date range, as-of date, and functional currency). Line-level matches are created only from caller-supplied identical matching references and are accepted only when account, currency, signed minor-unit amount, and accounting date are equal. All ambiguities, missing counterparts and value mismatches remain explicit exceptions.
 
@@ -346,7 +346,7 @@ This file records the decisions that govern the Accounting Engine architecture. 
 
 ## ADR-053 — Pack applicability requires exact authority evidence and separately reviewed decisions
 
-**Decision:** Wave F stores authority/instrument records as exact ID/version snapshots with official-host URL constraints, explicit source date posture, instrument-specific key dates, amendment/supersession relationships, currentness assertions, reviewer evidence, and limitations. Applicability rule sets bind one exact pack ID/version, jurisdiction ID/version, entity class and effective window to declared typed facts and bounded predicates. A definitive `applicable` or `not-applicable` result requires a professionally-reviewed rule-set record, exact cited authority versions marked `reviewed-current` and in scope, verified facts covering the reporting period, non-conflicting matching rules, and an approved case-specific decision review.
+**Decision:** Phase F stores authority/instrument records as exact ID/version snapshots with official-host URL constraints, explicit source date posture, instrument-specific key dates, amendment/supersession relationships, currentness assertions, reviewer evidence, and limitations. Applicability rule sets bind one exact pack ID/version, jurisdiction ID/version, entity class and effective window to declared typed facts and bounded predicates. A definitive `applicable` or `not-applicable` result requires a professionally-reviewed rule-set record, exact cited authority versions marked `reviewed-current` and in scope, verified facts covering the reporting period, non-conflicting matching rules, and an approved case-specific decision review.
 
 **Reason:** A jurisdiction or pack manifest is selection metadata, not proof that an instrument applies to an entity or period. Authority publication dates, effective dates, source-as-of dates and transition dates have different meanings; collapsing them or inferring eligibility from address, currency, locale or legal-form labels would create unsupported compliance conclusions.
 
@@ -356,21 +356,21 @@ This file records the decisions that govern the Accounting Engine architecture. 
 - Missing, unverified, undeclared, out-of-window or mismatched facts; stale or out-of-scope sources; conflicting rules; and missing/rejected case review fail closed.
 - Conformance assessments compare observations supplied by an external runner. Passing is limited to the exact declared fixture set and is not regulator accreditation or proof of complete standards coverage.
 
-## ADR-054 — Wave F evidence snapshots extend the optional persistence boundary
+## ADR-054 — Phase F evidence snapshots extend the optional persistence boundary
 
-**Decision:** `AccountingPersistenceAdapter.jurisdictionPacks` is optional and `AccountingStore.jurisdictionPacks` is always exposed. The default is an isolated process-local in-memory repository set for jurisdiction registry snapshots, pack manifests, authority-source registries, applicability rule sets/assessments, and conformance suites/assessments. The repositories reuse Wave E immutable versioned-snapshot semantics.
+**Decision:** `AccountingPersistenceAdapter.jurisdictionPacks` is optional and `AccountingStore.jurisdictionPacks` is always exposed. The default is an isolated process-local in-memory repository set for jurisdiction registry snapshots, pack manifests, authority-source registries, applicability rule sets/assessments, and conformance suites/assessments. The repositories reuse Phase E immutable versioned-snapshot semantics.
 
 **Reason:** Source registries, rule sets, assessments and fixture observations are versioned evidence aggregates, but they have distinct lifecycle ownership from journal posting and the General Ledger. They must remain available through a provider-neutral boundary without pretending that an in-memory fallback is durable.
 
 **Constraints:**
 - Custom providers may implement `jurisdictionPacks`; omitting it creates an in-memory fallback that is not persisted in the custom database.
-- Durable transactionality, concurrent append/replay, uniqueness, tenant isolation, migration, backup and recovery must be demonstrated against the actual provider in Wave G.
+- Durable transactionality, concurrent append/replay, uniqueness, tenant isolation, migration, backup and recovery must be demonstrated against the actual provider in Phase G.
 - The Accounting Actuals consumer contract documents the downstream mapping and acceptance boundary. Any Budget Engine bridge is implemented in Budget Engine or consuming-application composition, never inside Accounting Engine.
 
 
 ## ADR-055 — Configurable BaseAdapter and transactional provider drivers
 
-**Decision:** New persistence providers extend `BaseAdapter`, which supplies safe adapter identity/configuration, declared capability metadata, lifecycle/health hooks, and optional migration/backup/restore hooks. Accounting-specific Journal, General Ledger and Period repositories remain provider implementations. Wave E/F immutable evidence snapshots may reuse `BaseSnapshotRepository` over a provider's `PersistenceSnapshotStorageDriver`, whose transaction boundary encloses read/latest/insert operations.
+**Decision:** New persistence providers extend `BaseAdapter`, which supplies safe adapter identity/configuration, declared capability metadata, lifecycle/health hooks, and optional migration/backup/restore hooks. Accounting-specific Journal, General Ledger and Period repositories remain provider implementations. Phase E/F immutable evidence snapshots may reuse `BaseSnapshotRepository` over a provider's `PersistenceSnapshotStorageDriver`, whose transaction boundary encloses read/latest/insert operations.
 
 **Reason:** Provider authors should share configuration, lifecycle, snapshot validation, immutable versioning and replay behavior without forcing unrelated storage products into one generic CRUD abstraction. Posted accounting history, reversals, period-close enforcement, ledger projections and rebuilds need accounting-specific transactional semantics.
 
@@ -428,12 +428,12 @@ This file records the decisions that govern the Accounting Engine architecture. 
 - No UI framework dependency or framework-specific hook is added. Planned paths are not current public exports until the implementation PR lands.
 - The clean package export consolidation is intentionally breaking for consumers importing individual domain subpaths. The migration path is the unified `./domains` entrypoint; no deprecated aliases ship.
 
-**Implementation references:** [Wave I design](../superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md), [domain/export plan](../superpowers/plans/2027-01-01-accounting-domain-export-consolidation.md), [utilities plan](../superpowers/plans/2027-01-01-accounting-sdk-utilities.md), and [client plan](../superpowers/plans/2027-01-01-accounting-engine-client.md).
+**Implementation references:** [Architecture](ARCHITECTURE.md), [Accounting Domain Map](ACCOUNTING_DOMAIN_MAP.md), and [Project Overview](../PROJECT_OVERVIEW.md).
 
 
 ## ADR-059 — Report delivery verifies the stored artifact bytes
 
-**Decision:** Wave M renders a bounded `ReportDocument` through explicit renderer contracts, computes SHA-256 and byte length from the actual output bytes, and verifies the same values against bytes read back from the caller-supplied artifact store before returning a verified artifact manifest.
+**Decision:** Phase M renders a bounded `ReportDocument` through explicit renderer contracts, computes SHA-256 and byte length from the actual output bytes, and verifies the same values against bytes read back from the caller-supplied artifact store before returning a verified artifact manifest.
 
 **Reason:** A digest of a manifest or source-history fingerprint does not prove that the stored file bytes match the rendered output.
 

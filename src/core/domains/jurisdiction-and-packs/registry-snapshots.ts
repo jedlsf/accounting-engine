@@ -4,7 +4,7 @@ import { isNonEmptyString, isPositiveSafeInteger, isValidAccountingInstant } fro
 import type { AccountingValidationIssue } from "../common/types.js";
 import { createJurisdictionRegistry } from "./factory.js";
 import { JurisdictionPackValidationError } from "./errors.js";
-import type { JurisdictionRegistrySnapshot } from "./wave-f-types.js";
+import type { JurisdictionRegistrySnapshot } from "./framework-governance-types.js";
 
 /** Creates a versioned immutable wrapper around a fully validated jurisdiction registry. */
 export function createJurisdictionRegistrySnapshot(
