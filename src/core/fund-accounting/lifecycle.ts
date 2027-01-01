@@ -344,10 +344,15 @@ export function validateFundRestrictionTerms(
   if (!isNonEmptyString(input.authorityReference, 512) || input.authorityReference !== fund.restrictionReference) {
     addIssue(issues, "inconsistent", "terms.authorityReference", "Terms must cite the exact authority or designation reference captured on the fund.");
   }
-  if (!isValidAccountingDate(input.effectiveFrom)) addIssue(issues, "invalid-format", "terms.effectiveFrom", "Terms effective-from date is invalid.");
-  if (input.effectiveToExclusive !== undefined &&
-      (!isValidAccountingDate(input.effectiveToExclusive) || input.effectiveToExclusive <= input.effectiveFrom)) {
-    addIssue(issues, "inconsistent", "terms.effectiveToExclusive", "Terms effective-to date must be after effective-from.");
+  const validEffectiveFrom =
+    typeof input.effectiveFrom === "string" && isValidAccountingDate(input.effectiveFrom);
+  if (!validEffectiveFrom) addIssue(issues, "invalid-format", "terms.effectiveFrom", "Terms effective-from date is invalid.");
+  if (input.effectiveToExclusive !== undefined) {
+    const validEffectiveTo =
+      typeof input.effectiveToExclusive === "string" && isValidAccountingDate(input.effectiveToExclusive);
+    if (!validEffectiveTo || !validEffectiveFrom || input.effectiveToExclusive <= input.effectiveFrom) {
+      addIssue(issues, "inconsistent", "terms.effectiveToExclusive", "Terms effective-to date must be after effective-from.");
+    }
   }
   if (!Array.isArray(input.requiredConditionIds) ||
       input.requiredConditionIds.length === 0 ||
@@ -397,9 +402,16 @@ export function recordFundRestrictionRelease(
   if (destinationFund.restriction !== "unrestricted") {
     addIssue(issues, "inconsistent", "destinationFund.restriction", "Restriction release must transfer to an unrestricted destination fund.");
   }
-  if (!isValidAccountingDate(input.accountingDate) ||
-      input.accountingDate < input.terms.effectiveFrom ||
-      (input.terms.effectiveToExclusive !== undefined && input.accountingDate >= input.terms.effectiveToExclusive)) {
+  const validReleaseDate =
+    typeof input.accountingDate === "string" && isValidAccountingDate(input.accountingDate);
+  const validTermsStart =
+    typeof input.terms.effectiveFrom === "string" && isValidAccountingDate(input.terms.effectiveFrom);
+  const validTermsEnd = input.terms.effectiveToExclusive === undefined ||
+    (typeof input.terms.effectiveToExclusive === "string" && isValidAccountingDate(input.terms.effectiveToExclusive));
+  if (!validReleaseDate || !validTermsStart || !validTermsEnd ||
+      (validReleaseDate && validTermsStart && input.accountingDate < input.terms.effectiveFrom) ||
+      (input.terms.effectiveToExclusive !== undefined && validReleaseDate && validTermsEnd &&
+        input.accountingDate >= input.terms.effectiveToExclusive)) {
     addIssue(issues, "out-of-range", "accountingDate", "Release date must fall inside the exact restriction-terms effective window.");
   }
   if (!Array.isArray(input.conditionEvidence) || input.conditionEvidence.length > MAX_RELEASE_CONDITIONS) {
@@ -433,8 +445,13 @@ export function recordFundRestrictionRelease(
       }
     }
   }
+  const validMinimumApprovalCount =
+    Number.isSafeInteger(input.terms.minimumApprovalCount) &&
+    input.terms.minimumApprovalCount >= 1 &&
+    input.terms.minimumApprovalCount <= MAX_RELEASE_APPROVALS;
   if (!Array.isArray(input.approvals) ||
-      input.approvals.length < input.terms.minimumApprovalCount ||
+      !validMinimumApprovalCount ||
+      input.approvals.length < (validMinimumApprovalCount ? input.terms.minimumApprovalCount : 0) ||
       input.approvals.length > MAX_RELEASE_APPROVALS) {
     addIssue(issues, "resource-limit", "approvals", "Release approvals must meet the exact minimum and remain within the configured limit.");
   } else {
@@ -448,7 +465,7 @@ export function recordFundRestrictionRelease(
       if (!isNonEmptyString(approval.id, 256)) addIssue(issues, "required", "approvals[" + index + "].id", "Approval identifier is required.");
       if (approvalIds.has(approval.id)) addIssue(issues, "duplicate", "approvals[" + index + "].id", "Approval identifiers must be unique.");
       approvalIds.add(approval.id);
-      if (!isValidAccountingInstant(approval.approvedAt)) addIssue(issues, "invalid-format", "approvals[" + index + "].approvedAt", "Approval timestamp must include a valid timezone.");
+      if (typeof approval.approvedAt !== "string" || !isValidAccountingInstant(approval.approvedAt)) addIssue(issues, "invalid-format", "approvals[" + index + "].approvedAt", "Approval timestamp must include a valid timezone.");
       const approver = approval.approvedBy;
       if (approver === null || typeof approver !== "object") {
         addIssue(issues, "required", "approvals[" + index + "].approvedBy", "Approver identity and actor kind are required.");
