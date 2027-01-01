@@ -1,5 +1,5 @@
 import { MajikMoney } from "@thezelijah/majik-money";
-import { cloneAndFreeze } from "../common/immutable.js";
+import { cloneAndFreezeWithMoney } from "../common/immutable.js";
 import { isValidAccountingDate } from "../common/validation.js";
 import type { AccountingDate, AccountingIdentifier } from "../common/types.js";
 import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-accounting/types.js";
@@ -139,7 +139,7 @@ export function createConsolidationEliminationProposal(input: {
   if (debits !== credits) {
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "effects", message: "Elimination proposal must balance exactly in the consolidation reporting currency." }]);
   }
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     id: input.id,
     kind: input.kind,
     parentEntityId: scope.parentEntityId,
@@ -256,7 +256,7 @@ export function recordConsolidationEliminationLineage(
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "journalLinks[" + index + "]", message: "Posted elimination link lookup was inconsistent with the unmatched set." }]);
     }
     unmatched.splice(found, 1);
-    evidence.push(cloneAndFreeze({
+    evidence.push(cloneAndFreezeWithMoney({
       id: proposal.id + ":" + effect.id,
       kind: proposal.kind,
       consolidationAccountId: effect.accountId,
@@ -272,7 +272,7 @@ export function recordConsolidationEliminationLineage(
   if (lineIds.size !== journalLinks.length) {
     throw new ConsolidationAccountingValidationError([{ code: "duplicate", path: "journalLinks", message: "Posted elimination journal-line IDs must be unique." }]);
   }
-  return cloneAndFreeze({ proposal, journalLinks, eliminationEvidence: evidence });
+  return cloneAndFreezeWithMoney({ proposal, journalLinks, eliminationEvidence: evidence });
 }
 
 /** Generate an exact opposite-side reversal of a previously posted elimination proposal. */
@@ -329,6 +329,6 @@ export function reverseConsolidationElimination(
     provenance: input.provenance,
     effects: reversalEffects,
   });
-  return cloneAndFreeze({ ...proposal, reversesProposalId: original.id });
+  return cloneAndFreezeWithMoney({ ...proposal, reversesProposalId: original.id });
 
 }
