@@ -4,14 +4,14 @@ import {
   validatePeriodAdjustmentAuthorization,
   validatePeriodCloseChecklist,
   validateRecurringJournalSchedule,
-} from "../../../accounting-periods-and-close/validation.js";
+} from "../../../domains/accounting-periods-and-close/validation.js";
 import type {
   AccountingPeriodControl,
   PeriodAdjustmentAuthorization,
   PeriodCloseChecklist,
   RecurringJournalSchedule,
-} from "../../../accounting-periods-and-close/types.js";
-import type { LedgerBookId } from "../../../accounting-foundations/types.js";
+} from "../../../domains/accounting-periods-and-close/types.js";
+import type { LedgerBookId } from "../../../domains/accounting-foundations/types.js";
 import type { AccountingPeriodRepository } from "../../types.js";
 import { AccountingPersistenceConflictError, AccountingPersistenceValidationError } from "../../errors.js";
 import type { PostgreSQLDatabase } from "./database.js";

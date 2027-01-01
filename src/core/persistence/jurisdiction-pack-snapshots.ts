@@ -1,7 +1,5 @@
 import { createInMemoryReportingSnapshotRepository } from "./reporting-snapshots.js";
-import type {
-  JurisdictionPackPersistenceAdapter,
-} from "../jurisdiction-and-packs/wave-f-types.js";
+import type { JurisdictionPackPersistenceAdapter } from "./types.js";
 import type {
   AuthoritySourceRegistry,
   JurisdictionRegistrySnapshot,
@@ -9,8 +7,8 @@ import type {
   PackApplicabilityRuleSet,
   PackConformanceAssessment,
   PackConformanceSuite,
-} from "../jurisdiction-and-packs/wave-f-types.js";
-import type { AccountingPackManifest } from "../jurisdiction-and-packs/types.js";
+} from "../domains/jurisdiction-and-packs/wave-f-types.js";
+import type { AccountingPackManifest } from "../domains/jurisdiction-and-packs/types.js";
 
 /**
  * Creates isolated in-memory repositories for jurisdiction and accounting-pack evidence.

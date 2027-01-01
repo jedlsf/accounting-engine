@@ -1,20 +1,20 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { decodeSQLiteSnapshot } from "./serialization.js";
-import { assertJournalPostingAllowed } from "../../../accounting-periods-and-close/posting-policy.js";
-import { AccountingPeriodPostingError } from "../../../accounting-periods-and-close/errors.js";
-import { freezeJournalEntry } from "../../../journal-accounting/snapshot.js";
-import { JournalIdempotencyConflictError } from "../../../journal-accounting/errors.js";
+import { assertJournalPostingAllowed } from "../../../domains/accounting-periods-and-close/posting-policy.js";
+import { AccountingPeriodPostingError } from "../../../domains/accounting-periods-and-close/errors.js";
+import { freezeJournalEntry } from "../../../domains/journal-accounting/snapshot.js";
+import { JournalIdempotencyConflictError } from "../../../domains/journal-accounting/errors.js";
 import type {
   AccountingPeriodControl,
   PeriodAdjustmentAuthorization,
   PeriodCloseChecklist,
-} from "../../../accounting-periods-and-close/types.js";
-import type { LedgerBookId } from "../../../accounting-foundations/types.js";
+} from "../../../domains/accounting-periods-and-close/types.js";
+import type { LedgerBookId } from "../../../domains/accounting-foundations/types.js";
 import type {
   JournalEntry,
   JournalPostingCommitResult,
   PreparedJournalPostingBatch,
-} from "../../../journal-accounting/types.js";
+} from "../../../domains/journal-accounting/types.js";
 import type {
   AccountingPage,
   JournalQueryFilter,

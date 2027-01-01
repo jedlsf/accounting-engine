@@ -1,26 +1,26 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { cloneAndFreeze } from "../common/immutable.js";
-import { assertJournalPostingAllowed } from "../accounting-periods-and-close/posting-policy.js";
-import { AccountingPeriodPostingError } from "../accounting-periods-and-close/errors.js";
+import { assertJournalPostingAllowed } from "../domains/accounting-periods-and-close/posting-policy.js";
+import { AccountingPeriodPostingError } from "../domains/accounting-periods-and-close/errors.js";
 import {
   validateAccountingPeriodControl,
   validatePeriodAdjustmentAuthorization,
   validatePeriodCloseChecklist,
   validateRecurringJournalSchedule,
-} from "../accounting-periods-and-close/validation.js";
+} from "../domains/accounting-periods-and-close/validation.js";
 import type {
   AccountingPeriodControl,
   PeriodAdjustmentAuthorization,
   PeriodCloseChecklist,
   RecurringJournalSchedule,
-} from "../accounting-periods-and-close/types.js";
-import { freezeJournalEntry } from "../journal-accounting/snapshot.js";
-import { JournalIdempotencyConflictError } from "../journal-accounting/errors.js";
-import { GeneralLedgerProjectionConflictError } from "../general-ledger/errors.js";
-import { createGeneralLedgerProjectionFingerprint } from "../general-ledger/projection.js";
-import type { JournalEntry, JournalPostingCommitResult, PreparedJournalPostingBatch } from "../journal-accounting/types.js";
-import type { LedgerBookId } from "../accounting-foundations/types.js";
-import type { GeneralLedgerPosting, GeneralLedgerProjectionCommitResult, LedgerPostingId, PreparedGeneralLedgerProjectionBatch } from "../general-ledger/types.js";
+} from "../domains/accounting-periods-and-close/types.js";
+import { freezeJournalEntry } from "../domains/journal-accounting/snapshot.js";
+import { JournalIdempotencyConflictError } from "../domains/journal-accounting/errors.js";
+import { GeneralLedgerProjectionConflictError } from "../domains/general-ledger/errors.js";
+import { createGeneralLedgerProjectionFingerprint } from "../domains/general-ledger/projection.js";
+import type { JournalEntry, JournalPostingCommitResult, PreparedJournalPostingBatch } from "../domains/journal-accounting/types.js";
+import type { LedgerBookId } from "../domains/accounting-foundations/types.js";
+import type { GeneralLedgerPosting, GeneralLedgerProjectionCommitResult, LedgerPostingId, PreparedGeneralLedgerProjectionBatch } from "../domains/general-ledger/types.js";
 import type {
   AccountingPage,
   AccountingPersistenceAdapter,

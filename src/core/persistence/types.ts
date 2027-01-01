@@ -28,7 +28,15 @@ import type { DisclosureCoverageAssessment } from "../domains/notes-and-disclosu
 import type { AuditEvidenceRegister } from "../domains/audit-support/types.js";
 import type { MISReport } from "../domains/mis-reporting/types.js";
 import type { ReportArtifact } from "../domains/report-artifacts/types.js";
-import type { JurisdictionPackPersistenceAdapter } from "../domains/jurisdiction-and-packs/wave-f-types.js";
+import type { AccountingPackManifest } from "../domains/jurisdiction-and-packs/types.js";
+import type {
+  AuthoritySourceRegistry,
+  JurisdictionRegistrySnapshot,
+  PackApplicabilityAssessment,
+  PackApplicabilityRuleSet,
+  PackConformanceAssessment,
+  PackConformanceSuite,
+} from "../domains/jurisdiction-and-packs/wave-f-types.js";
 import type {
   AccountingPeriodControl,
   PeriodAdjustmentAuthorization,
@@ -184,6 +192,25 @@ export interface ReportingSnapshotRepository<T extends ImmutableReportingSnapsho
   get(id: string, version: number): Promise<T | undefined>;
   /** Reads the highest stored version for an identity. */
   getLatest(id: string): Promise<T | undefined>;
+}
+
+
+/** Persistence boundary for immutable jurisdiction, source and conformance snapshots. */
+export interface JurisdictionPackPersistenceAdapter {
+  /** Immutable jurisdiction-registry snapshots. */
+  readonly jurisdictionRegistries: ReportingSnapshotRepository<JurisdictionRegistrySnapshot>;
+  /** Effective-dated accounting-pack manifests. */
+  readonly accountingPackManifests: ReportingSnapshotRepository<AccountingPackManifest>;
+  /** Authority-source registry snapshots. */
+  readonly authoritySourceRegistries: ReportingSnapshotRepository<AuthoritySourceRegistry>;
+  /** Reviewed applicability rule sets. */
+  readonly applicabilityRuleSets: ReportingSnapshotRepository<PackApplicabilityRuleSet>;
+  /** Applicability assessment snapshots. */
+  readonly applicabilityAssessments: ReportingSnapshotRepository<PackApplicabilityAssessment>;
+  /** Pack conformance suite definitions. */
+  readonly conformanceSuites: ReportingSnapshotRepository<PackConformanceSuite>;
+  /** Pack conformance assessment snapshots. */
+  readonly conformanceAssessments: ReportingSnapshotRepository<PackConformanceAssessment>;
 }
 
 /** Provider boundary for Wave E reporting, reconciliation, evidence, and artifact snapshots. */

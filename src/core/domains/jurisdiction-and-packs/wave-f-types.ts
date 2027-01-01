@@ -388,13 +388,3 @@ export interface PhilippineAccountingPackBlueprint {
   readonly limitations: readonly string[];
 }
 
-/** Aggregate for persisting a complete source-backed jurisdiction registry. */
-export interface JurisdictionPackPersistenceAdapter {
-  readonly jurisdictionRegistries: import("../persistence/types.js").ReportingSnapshotRepository<JurisdictionRegistrySnapshot>;
-  readonly accountingPackManifests: import("../persistence/types.js").ReportingSnapshotRepository<import("./types.js").AccountingPackManifest>;
-  readonly authoritySourceRegistries: import("../persistence/types.js").ReportingSnapshotRepository<AuthoritySourceRegistry>;
-  readonly applicabilityRuleSets: import("../persistence/types.js").ReportingSnapshotRepository<PackApplicabilityRuleSet>;
-  readonly applicabilityAssessments: import("../persistence/types.js").ReportingSnapshotRepository<PackApplicabilityAssessment>;
-  readonly conformanceSuites: import("../persistence/types.js").ReportingSnapshotRepository<PackConformanceSuite>;
-  readonly conformanceAssessments: import("../persistence/types.js").ReportingSnapshotRepository<PackConformanceAssessment>;
-}

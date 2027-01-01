@@ -4,12 +4,37 @@ import { prepareGeneralLedgerRebuild } from "../general-ledger/projection.js";
 import { calculateTrialBalance } from "../trial-balance/calculation.js";
 import { AccountingActualsValidationError } from "./errors.js";
 import type { AccountingValidationIssue } from "../common/types.js";
-import type { AccountingStore } from "../persistence/types.js";
 import type { JournalEntry } from "../journal-accounting/types.js";
 import type { GeneralLedgerPosting } from "../general-ledger/types.js";
-import type { AccountingPage } from "../persistence/types.js";
 import type { AccountingActualsQuery, AccountingActualsSnapshot } from "./types.js";
 import { ACCOUNTING_ACTUALS_LIMITS } from "./types.js";
+
+
+/** Minimal paginated read contract consumed from the persistence/application boundary. */
+interface AccountingActualsPage<T> {
+  readonly items: readonly T[];
+  readonly nextCursor?: string;
+}
+
+/** Narrow read-only port; the domain does not depend on a persistence implementation. */
+interface AccountingActualsStore {
+  readonly journals: {
+    getRevision(bookId: AccountingActualsSnapshot["bookId"]): Promise<number>;
+    queryJournals(filter: {
+      readonly bookId: AccountingActualsSnapshot["bookId"];
+      readonly limit?: number;
+      readonly cursor?: string;
+    }): Promise<AccountingActualsPage<JournalEntry>>;
+  };
+  readonly generalLedger: {
+    getProjectionRevision(bookId: AccountingActualsSnapshot["bookId"]): Promise<number>;
+    queryPostings(filter: {
+      readonly bookId: AccountingActualsSnapshot["bookId"];
+      readonly limit?: number;
+      readonly cursor?: string;
+    }): Promise<AccountingActualsPage<GeneralLedgerPosting>>;
+  };
+}
 
 /**
  * Reads a consistent, complete posted-actuals snapshot from an Accounting Store.
@@ -25,7 +50,7 @@ import { ACCOUNTING_ACTUALS_LIMITS } from "./types.js";
  * @throws AccountingConflictError If the read changes during pagination or the ledger differs from journals.
  */
 export async function readAccountingActuals(
-  store: AccountingStore,
+  store: AccountingActualsStore,
   query: AccountingActualsQuery,
 ): Promise<AccountingActualsSnapshot> {
   const inputIssues: AccountingValidationIssue[] = [];
@@ -124,7 +149,7 @@ async function readJournalHistory(
   const items: JournalEntry[] = [];
   let cursor: string | undefined;
   do {
-    const page: AccountingPage<JournalEntry> = await store.journals.queryJournals({
+    const page: AccountingActualsPage<JournalEntry> = await store.journals.queryJournals({
       bookId,
       limit: ACCOUNTING_ACTUALS_LIMITS.pageSize,
       ...(cursor === undefined ? {} : { cursor }),
@@ -149,7 +174,7 @@ async function readLedgerHistory(
   const items: GeneralLedgerPosting[] = [];
   let cursor: string | undefined;
   do {
-    const page: AccountingPage<GeneralLedgerPosting> = await store.generalLedger.queryPostings({
+    const page: AccountingActualsPage<GeneralLedgerPosting> = await store.generalLedger.queryPostings({
       bookId,
       limit: ACCOUNTING_ACTUALS_LIMITS.pageSize,
       ...(cursor === undefined ? {} : { cursor }),

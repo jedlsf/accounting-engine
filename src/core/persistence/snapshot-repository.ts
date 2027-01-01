@@ -7,6 +7,7 @@ import type {
   ImmutableReportingSnapshot,
   ReportingPersistenceAdapter,
   ReportingSnapshotRepository,
+  JurisdictionPackPersistenceAdapter,
 } from "./types.js";
 import type {
   AuthoritySourceRegistry,
@@ -15,15 +16,14 @@ import type {
   PackApplicabilityRuleSet,
   PackConformanceAssessment,
   PackConformanceSuite,
-  JurisdictionPackPersistenceAdapter,
-} from "../jurisdiction-and-packs/wave-f-types.js";
-import type { AccountingPackManifest } from "../jurisdiction-and-packs/types.js";
-import type { ReconciliationRun } from "../reconciliation/types.js";
-import type { DisclosureAssembly } from "../notes-and-disclosures/types.js";
-import type { DisclosureCoverageAssessment } from "../notes-and-disclosures/requirements.js";
-import type { AuditEvidenceRegister } from "../audit-support/types.js";
-import type { MISReport } from "../mis-reporting/types.js";
-import type { ReportArtifact } from "../report-artifacts/types.js";
+} from "../domains/jurisdiction-and-packs/wave-f-types.js";
+import type { AccountingPackManifest } from "../domains/jurisdiction-and-packs/types.js";
+import type { ReconciliationRun } from "../domains/reconciliation/types.js";
+import type { DisclosureAssembly } from "../domains/notes-and-disclosures/types.js";
+import type { DisclosureCoverageAssessment } from "../domains/notes-and-disclosures/requirements.js";
+import type { AuditEvidenceRegister } from "../domains/audit-support/types.js";
+import type { MISReport } from "../domains/mis-reporting/types.js";
+import type { ReportArtifact } from "../domains/report-artifacts/types.js";
 
 /** Transactional primitives required by the reusable immutable snapshot repository. */
 export interface PersistenceSnapshotStorageTransaction {
