@@ -531,8 +531,8 @@ describe("intercompany accounting", () => {
   });
   it("runs a date-pinned reciprocal reconciliation and preserves pending-confirmation exceptions", () => {
     const fixture = phase3Fixture();
-    const parent = scope(fixture.context);
-    const counterparty = partnerScope(fixture.context);
+    const parent = baseScope(fixture);
+    const counterparty = partnerScope(fixture);
     const parentBalance = makeBalance("ic:reconcile:parent", parent, {
       counterpartyEntityId: counterparty.entityId,
       kind: "receivable",
