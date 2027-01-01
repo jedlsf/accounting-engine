@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PRs #31–#38 deliver bounded public FX, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement domains; full Wave D lifecycle and external review gates remain open. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Waves G–H deliver the adapter framework, package verification, first-party SQLite/IndexedDB/PostgreSQL providers and shared conformance/recovery tests. **Wave I is implemented and merged in PR #40:** the source tree and public package entrypoints are consolidated under the shipped architecture. **Wave J is in progress in PR #41** and covers documentation closeout, fail-closed local real-provider test requirements, manual runtime verification, real-browser/worker IndexedDB conformance, and packed-consumer integrity. Wave J adds no hosted build/test CI; CodeQL remains unchanged. Real-runtime provider certification, qualified source review and release/operational gates remain open.
+> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PRs #31–#38 deliver bounded public FX, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement domains; full Wave D lifecycle and external review gates remain open. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Waves G–H deliver the adapter framework, package verification, first-party SQLite/IndexedDB/PostgreSQL providers and shared conformance/recovery tests. **Wave I is implemented and merged in PR #40:** the source tree and public package entrypoints are consolidated under the shipped architecture. **Wave J is merged in PR #41** and provides documentation closeout, fail-closed local real-provider test requirements, manual runtime verification, real-browser/worker IndexedDB conformance, and packed-consumer integrity. Wave J adds no hosted build/test CI; CodeQL and Dependabot remain unchanged. **Wave K is drafted in `feat/wave-k-advanced-accounting-lifecycle`** and consolidates FX, Lease, Intercompany and Consolidation lifecycle extensions. Final-head software verification and qualified accounting review remain open.
 
 ## Delivery principles
 
@@ -275,15 +275,17 @@ Exit criteria:
 
 ## Phase 10 — Advanced accounting: foreign currency, leases, financial instruments, and tax
 
-> **Status:** PR #31 merged the dedicated public `src/core/domains/foreign-currency-accounting` module with root/package exports, source/effective-date validation, exact BigInt conversion, and remeasurement verification. PR #32 adds `src/core/domains/lease-accounting` with explicit rate/payment evidence, QuantiFi XNPV commencement measurement, ROU adjustments, and subsequent schedule/journal-link validation. PR #37 extracts `src/core/domains/tax-accounting` for externally assessed tax-result evidence only. Full FX/lease workflows remain incomplete; tax calculations remain external; financial-instrument accounting is explicitly deferred from supported package scope. No fresh verification or qualified professional review is inferred from merge.
+> **Status:** PR #31 and PR #32 merged the bounded FX and Lease foundations; PR #37 added external tax-result evidence only. Wave K drafts FX initial recognition, open-item remeasurement/settlement, foreign-operation translation, and posted journal lineage; it also drafts lease effective-interest/depreciation schedules, modifications/reassessments, impairment, termination, and maturity disclosure snapshots. Final-head verification and qualified PAS 21/IAS 21 and PFRS 16/IFRS 16 review remain pending. Tax calculations remain external; financial-instrument accounting is explicitly deferred.
 
 Deliver:
 - [x] Extract FX into a domain-owned public module with typed quote/position/conversion/remeasurement contracts, source provenance, explicit rate convention, observed/effective dates, approved measurement-policy context, exact BigInt minor-unit math, and rounding-remainder evidence (merged PR #31; no new verification or professional-review result inferred).
 - Define FX initial recognition, settlement, closing-rate remeasurement, and foreign-operation translation as distinct workflows; only conversion and caller-provided remeasurement inputs are in the bounded public slice.
-- Add further FX source-selection, stale/conflicting-rate, large-value, rounding-boundary, and replay conformance; obtain qualified PAS 21/IAS 21 review.
+- [x] **Wave K branch:** add initial recognition, open-item remeasurement/settlement, foreign-operation translation to an explicitly supplied presentation book, CTA worksheet residual, and exact posted-journal lineage.
+- [ ] Run stale/conflicting-quote, large-value, partial/full settlement, liability-side, rounding-boundary and replay tests; validate translation worksheet completeness/rate basis; obtain qualified PAS 21/IAS 21 review.
 - [x] Extract Lease Accounting into a domain-owned public module with approved policy scope, caller-selected payment/rate evidence, dated QuantiFi XNPV initial liability measurement, ROU cost adjustments, a fully payment-allocated subsequent schedule, and exact posted journal-link validation (merged PR #32; fresh verification and qualified review not inferred).
 - Define and review the appropriate inclusion of variable/index-linked payments, purchase options, residual guarantees, termination penalties, initial direct costs, and restoration obligations; this PR stores caller-classified evidence and does not decide eligibility.
-- Generate subsequent effective-interest and ROU-depreciation schedules, implement initial-recognition posting, modifications, reassessments, impairment, termination, and disclosures; obtain qualified PFRS 16/IFRS 16 review.
+- [x] **Wave K branch:** add commencement journal proposal, rolling effective-interest schedule, straight-line/units-of-production depreciation, caller-decided modification/reassessment/index reset, caller-valued impairment, termination and maturity disclosure snapshot.
+- [ ] Run the lease lifecycle tests, validate irregular/partial-period and discount-rate behavior, and obtain qualified PFRS 16/IFRS 16 review.
 - [x] Explicitly defer financial-instrument accounting from supported package scope. No IFRS 9/PFRS financial-instrument domain or compliance claim is shipped; reconsider only through a separately sourced, bounded and professionally reviewed proposal.
 - Keep tax law, classification/rate selection, tax calculation, returns, and filing in Tax Engine or an authorized process. Accounting consumes versioned results and validates scope and journal evidence.
 
@@ -291,7 +293,7 @@ Exit criteria: domain-owned modules, source/policy evidence, exact monetary beha
 
 ## Phase 11 — Intercompany accounting and group consolidation
 
-> **Status:** Intercompany Accounting (PR #33) and Consolidation Accounting (PR #34) are merged public bounded domains. Consolidation extracts the old prototype into explicit group perimeter snapshots, complete per-entity source snapshots, caller-applied method evidence, shared FX conversion verification, posted elimination evidence and immutable point-in-time projections. Fund Accounting was extracted as a bounded public domain in PR #35. PR #38 merged the source-evidenced lifecycle layer without changing the existing source/journal ownership boundary.
+> **Status:** Intercompany Accounting (PR #33) and Consolidation Accounting (PR #34) are merged bounded domains. Wave K drafts date-pinned intercompany reconciliation runs, nested effective-dated ownership, exact ownership roll-up, immutable ownership-change history, NCI attribution, balanced elimination proposals/reversals, exact posted lineage and five-statement group projections. These are unverified until final-head tests/build/package checks run; qualified accounting review remains mandatory before compliance claims.
 
 Deliver:
 - [x] **PR #33 merged:** add entity-pair, book, basis, counterparty, account, transaction, period, functional-currency, original-date and as-of-date scope with approved policy and posted journal evidence.
@@ -533,3 +535,34 @@ These flags fail closed; they do not provision services, run tests, or imply tha
 
 Every check is supported by final-branch evidence; the three Node versions have recorded `npm run check` results; real SQLite and PostgreSQL suites execute rather than skip; native Chromium and worker tests pass; all packed exports import; optional-provider isolation is proven; and all documentation accurately distinguishes implementation, software verification, source/professional review, and deployment certification.
 
+## Wave K — advanced accounting lifecycle completion
+
+**Status:** Drafted in `feat/wave-k-advanced-accounting-lifecycle` as one consolidated implementation. Final typecheck, full tests, build, packed-consumer verification and qualified accounting review are pending.
+
+### Foreign Currency Accounting
+- Initial recognition with caller-selected transaction-date quote, recognition policy, asset/liability classification, accounts and provenance.
+- Open-item snapshots that apply later remeasurement before partial/full settlement, preserving carrying-value allocation, rounding, realized-difference P&L/OCI selection and idempotency.
+- Foreign-operation translation from caller-attested trial-balance components using explicit closing/average/historical quotes and distinct presentation-book identity/policy.
+- CTA is the balancing residual of the supplied worksheet; completeness of opening balances, income/expense, equity movements and consolidation adjustments remains a source-owner responsibility.
+- Balanced unposted journal proposals and posted journal-lineage checks.
+
+### Lease Accounting
+- Commencement recognition proposal, rolling effective-interest schedules, straight-line/units-of-production ROU depreciation with exact allocation remainder.
+- Caller-selected modification/reassessment/index-reset decisions and future cash flows, signed ROU adjustment, impairment from supplied recoverable value, termination and maturity disclosure snapshots.
+- Separate-lease decisions are retained but creation/approval of a new lease record is caller-owned. Disclosure snapshots are not statutory notes.
+
+### Intercompany and Consolidation
+- Date-pinned intercompany reconciliation across supplied reciprocal balances with unmatched, duplicate, ambiguous, disputed/pending confirmation and variance exceptions.
+- Nested effective-dated group ownership with exact rational multiplication, caller-owned control/method decisions, and append-only ownership-change evidence.
+- NCI from explicitly identified net-assets, profit/loss or OCI attribution bases.
+- Generic and reciprocal intercompany elimination proposals, explicit confirmation/exception choice, posted-lineage validation and reversal proposals linked to original journal-line IDs.
+- Consolidated statement projections for financial position, profit or loss, OCI, changes in equity and cash flows, with explicit position and cash reconciliations.
+
+### Guardrails and exit criteria
+- Policy references/versions, quote and discount evidence, classification, ownership/control decisions, account/statement mappings, rounding, source provenance and completeness decisions remain caller-provided.
+- The SDK produces balanced proposals; authorization, posting, persistence, period controls and access control remain application-owned.
+- Run `npm run check` and packed-consumer verification on the final branch head; authored tests do not count as executed evidence.
+- Obtain qualified review of applicable PAS/PFRS/IAS/IFRS requirements before making standards-compliance or statutory-reporting claims.
+- No hosted CI, CodeQL or Dependabot changes are part of this wave.
+
+See the [Wave K implementation plan](../superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md) and [progress checklist](../../CHECKLIST.md).
