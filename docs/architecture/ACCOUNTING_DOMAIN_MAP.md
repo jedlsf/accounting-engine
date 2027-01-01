@@ -1,14 +1,14 @@
 # Accounting Domain Map
 
-This document is the domain-routing index for Accounting Engine. It defines what the package owns, how accounting domains relate, which industries and workflows benefit, and where to start when a task crosses boundaries.
+This document helps developers find the part of Accounting Engine responsible for a particular accounting task. It describes ownership, boundaries, and where to start. It is a guide to the implemented source, not a promise that every accounting treatment or regulatory requirement is covered.
 
-The map is both a domain-routing index and a status-aware architecture reference, not a claim that every planned domain is implemented. Waves A–M are merged. The current implementation includes the Wave A–C accounting core and subledgers; bounded Wave D specialist domains and Wave K lifecycle extensions; Wave E reporting, audit-support, actuals and reconciliation foundations; Wave F jurisdiction and applicability contracts; Wave G–H adapters/providers; Wave I–J SDK architecture and verification tooling; Wave L Philippine source-governance metadata; and Wave M rendering, artifact integrity and Accounting Actuals export. Final-main verification, real-provider/deployment evidence, qualified accounting review and source-authority activation are tracked separately in [CHECKLIST.md](../../CHECKLIST.md). Per-domain README files define the actual supported surface and non-goals.
+The current code is organized into independent accounting domains, a shared kernel, persistence providers, developer utilities, and the application-facing client. Implementation status and release evidence are summarized in [Project Overview](../PROJECT_OVERVIEW.md). Each domain README describes that module's actual public surface, usage, and limitations.
 
 ## SDK source layout and package entrypoints
 
-The merged Wave I architecture groups implemented domains under `src/core/domains/`; `common` and `persistence` remain separate. The source also has `src/core/utils/` and `src/core/engine/`. The package publishes one curated `./domains` entrypoint plus `./utils` and `./client`, removes individual domain package subpaths without compatibility aliases, and preserves the root facade and persistence/provider paths. Wave I merged in PR #40 and Wave J merged in PR #41; Wave J's manual runtime/provider/deployment evidence remains a separate acceptance gate. Wave K lifecycle extensions merged in PR #42; execution of lifecycle/adversarial tests and qualified accounting review remain open.
+Implemented domains live under `src/core/domains/`. Shared contracts live under `src/core/common/`; persistence contracts and providers under `src/core/persistence/`; pure developer helpers under `src/core/utils/`; and the application-facing client under `src/core/engine/`.
 
-See the [Wave I migration guide](../migrations/SDK_ARCHITECTURE_WAVE_I.md) and [Architecture Decisions](DECISIONS.md).
+The package publishes a curated root API and the `/domains`, `/utils`, `/client`, `/persistence`, `/persistence/indexeddb`, `/persistence/sqlite`, and `/persistence/postgresql` entrypoints. Individual domain folders are not separate package subpaths. See the [SDK architecture migration guide](../migrations/SDK_ARCHITECTURE_MIGRATION.md) and [Architecture Decisions](DECISIONS.md).
 
 ## Domain selection principles
 
