@@ -1,6 +1,6 @@
 # Accounting Engine Client and Remote Service Extension Design
 
-**Status:** Proposed; awaiting approval  
+**Status:** Approved for implementation  
 **Date:** 2027-01-02  
 **Baseline:** `main` at `be8184ecc87a528fad3f6ecab34671c0f5003aeb862d4a3b7ddcfbf65bff531f`  
 **Package:** `@thezelijah/accounting-engine`
@@ -365,4 +365,4 @@ This follows the session/cache separation observed in `MajikSignatureClientDatab
 
 The implementation plan must map each namespace operation to the exact current exports and repository methods, use small test-first tasks, and keep the work split into independently verifiable service groups. It must decide the concrete file layout under `src/core/engine`, the exact generic static-factory signature that preserves derived constructor options under strict TypeScript, the event-map typing strategy, and whether the endpoint helper lives in one module or a focused `engine/api` subfolder. These are implementation details, not reasons to weaken the approved architecture.
 
-**Approval gate:** No product code, API implementation, scaffolding, or dependency change is authorized by this design document alone. Implementation planning and code changes begin only after this document is approved.
+**Approval:** Approved for implementation on 2027-01-02 after the user selected the namespaced client architecture, requested endpoint-specific subclass extensibility, and instructed creation of the implementation PR.
