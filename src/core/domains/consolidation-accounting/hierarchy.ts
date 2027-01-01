@@ -190,6 +190,7 @@ function validateRelationship(
 export function validateConsolidationHierarchy(snapshot: ConsolidationHierarchyInput | ConsolidationHierarchySnapshot): void {
   if (!snapshot || typeof snapshot !== "object" || !snapshot.id || !snapshot.parentEntityId ||
       !isValidAccountingDate(snapshot.asOfDate) ||
+      !snapshot.policy || !snapshot.provenance ||
       !Array.isArray(snapshot.relationships) ||
       snapshot.relationships.length > MAX_RELATIONSHIPS) {
     throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: "hierarchy", message: "A bounded, dated consolidation hierarchy with a parent entity is required." }]);
@@ -456,17 +457,20 @@ export function createConsolidationScopeFromHierarchy(input: {
     }
     const starts = pathRelationships.map((candidate) => candidate!.effectiveFrom).sort();
     const endDates = pathRelationships.flatMap((candidate) => candidate!.effectiveToExclusive === undefined ? [] : [candidate!.effectiveToExclusive]).sort();
-    const effectiveFrom = starts[starts.length - 1];
+    const effectiveFrom = starts[starts.length - 1]!;
     const effectiveToExclusive = endDates[0];
     if (effectiveToExclusive !== undefined && hierarchy.asOfDate >= effectiveToExclusive) {
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "memberBooks." + member.entityId, message: "A nested membership is not effective at the hierarchy reporting cut-off." }]);
+    }
+    if (member.effectiveOwnershipBasisPoints < 1 || member.effectiveOwnershipBasisPoints > 10_000) {
+      throw new ConsolidationAccountingValidationError([{ code: "out-of-range", path: "memberBooks." + member.entityId, message: "Effective ownership below one basis point cannot be represented by the existing flat-scope contract; use the exact hierarchy APIs without flattening." }]);
     }
     entities.push({
       entityId: member.entityId,
       bookId: assignment.bookId,
       accountingBasisId: assignment.accountingBasisId,
       method,
-      ownershipPercentageBasisPoints: Math.max(1, Math.min(10_000, member.effectiveOwnershipBasisPoints)),
+      ownershipPercentageBasisPoints: member.effectiveOwnershipBasisPoints,
       effectiveFrom,
       ...(effectiveToExclusive === undefined ? {} : { effectiveToExclusive }),
       sourceReference: relationship.provenance,
