@@ -1,65 +1,49 @@
 # Foreign Currency Accounting
 
-> **Status:** First bounded Wave D specialist domain implemented on the PR branch. The module is proposed as a supported public SDK domain; typecheck, tests, build, packed-consumer verification, and professional review must still pass their separate gates.
+> **Status:** Wave K lifecycle implementation drafted in `feat/wave-k-advanced-accounting-lifecycle`. The APIs are implemented in the source branch, but final typecheck, tests, build, packed-consumer verification and qualified PAS 21 / IAS 21 review remain pending. No standards-compliance claim is made.
 
 ## Purpose and public entrypoints
 
-Foreign Currency Accounting owns accounting-side representations of explicit exchange-rate evidence, foreign-currency monetary positions, exact conversion outcomes, and caller-classified remeasurement differences.
+Foreign Currency Accounting owns source-backed exchange-rate evidence, monetary-position measurement, open-item roll-forward, settlement and foreign-operation translation proposals. It uses exact `MajikMoney` minor units, explicit quote direction/convention, caller-selected rounding and effective-dated accounting policy.
 
-- Package subpath: `@thezelijah/accounting-engine/foreign-currency-accounting`
-- Root facade: curated exports from `@thezelijah/accounting-engine`
+The domain is exported through the consolidated `@thezelijah/accounting-engine/domains` entrypoint and the package root facade. Its implementation and public barrel are under `src/core/domains/foreign-currency-accounting/`.
 
-## Rate quote contract
+## Core contracts
 
-A `ForeignCurrencyExchangeRateQuote` requires:
-- A stable quote identifier, distinct supported source and target currencies, and a rate date.
-- An observation timestamp and half-open effective-date window.
-- A declared quote kind: `spot`, `closing`, `average`, `historical`, or `contractual`.
-- An explicit `target-minor-units-per-source-minor-unit` convention and positive exact rational numerator/denominator, each bounded to 80 digits.
-- An approved measurement `AccountingPolicyReference` for `foreign-currency-accounting`, effective on both the rate date and conversion date.
-- Source provenance: source identity/version, record and event identity, fingerprint, capture timestamp and actor.
+- `ForeignCurrencyExchangeRateQuote` — immutable rational quote, source/target direction, quote kind, observation/effective dates, policy and source evidence.
+- `ForeignCurrencyPosition` — recognized foreign amount, functional carrying amount, asset/liability classification, entity/book/basis and source reference.
+- `ForeignCurrencyJournalProposal` — balanced, exact, unposted effects using caller-selected account mappings.
+- `ForeignCurrencyOpenItemSnapshot` — outstanding foreign and functional amounts, last measurement date, append-only settlements and remeasurements.
+- `ForeignCurrencyOperationTranslation` — component translations using supplied closing/average/historical quotes, explicit source and presentation books, CTA worksheet residual and separate policy evidence.
+- `ForeignCurrencyPostedJournalLineage` — exact posted journal links matched to a proposal.
 
-The module does not fetch, select, invert, interpolate, average, or silently substitute quotes. Applications resolve and supply the exact quote appropriate to the accounting event. Rate-source authenticity and source-owner review remain external.
+## Lifecycle APIs
 
-## Exact conversion and rounding
+- `createForeignCurrencyInitialRecognition(input)` creates a position and balanced initial-recognition proposal from the supplied transaction-date spot quote, recognition policy, accounts and provenance.
+- `createForeignCurrencyOpenItemSnapshot(recognition)` starts the open-item roll-forward.
+- `recordForeignCurrencyRemeasurement(snapshot, input)` applies a caller-selected closing quote dated exactly at the remeasurement cut-off to the remaining balance and updates the carrying amount used by subsequent settlements.
+- `recordForeignCurrencySettlement(snapshot, input)` records partial or full settlement, allocates the current carrying amount with explicit rounding, classifies the realized difference as P&L or OCI according to the caller's decision, and returns a balanced proposal. A partial settlement does not advance the remaining balance's measurement date; a later remeasurement is required to do so.
+- `calculateForeignCurrencyRemeasurementProposal(input)` creates a standalone remeasurement result and journal proposal.
+- `translateForeignOperation(input)` translates caller-attested trial-balance components using explicit rate evidence and produces a presentation-book proposal.
+- `recordForeignCurrencyJournalLineage(proposal, links)` verifies exact posted line, date, account, amount, currency, source event, book/basis and single-journal/batch identity.
 
-`convertForeignCurrencyAmount` uses integer minor units and `BigInt` throughout; it does not use floating-point arithmetic.
+## Invariants and ownership
 
-- `down`: truncates the fractional target minor unit toward zero.
-- `up`: rounds away from zero when a fractional target minor unit exists. Amounts are non-negative magnitudes in this module.
-- `half-up`: rounds a tie upward for a non-negative magnitude.
+The caller selects functional and presentation currencies, recognition and measurement policy, quote source and rate, component translation basis, rounding, account mappings, exchange-difference destination, reporting date and source completeness. The SDK validates the supplied evidence and exact scope; it does not retrieve rates or choose accounting policy.
 
-The immutable result retains source/target `MajikMoney`, exact quote, conversion date, rounding mode, and signed remainder numerator after rounding. The quote convention is deliberately expressed in minor units so currency precision is explicit; callers must normalize the source rate to this convention before constructing a quote.
+Generated journals are proposals only. The consuming application remains responsible for authorization, posting, period controls, durable persistence and source reconciliation. Posted-lineage validation requires the proposed effects to belong to one posted journal and posting batch.
 
-## Position and remeasurement
+## CTA and standards boundary
 
-A `ForeignCurrencyPosition` binds positive foreign and functional currency amounts to an entity, book, accounting basis, measurement date, asset/liability side, and source provenance. The two currencies must differ.
+The translation reserve amount is the balancing residual of the complete caller-supplied translation worksheet. It is not independently proof that the worksheet contains every opening balance, income/expense item, equity movement, dividend, consolidation adjustment or qualifying net-investment item. It must not be presented as a complete IAS 21 CTA calculation until source completeness, rate-basis application, ownership and accounting treatment have been reviewed by a qualified accountant.
 
-`calculateForeignCurrencyRemeasurement`:
-- Confirms quote direction and policy entity/book/basis match the position.
-- Re-computes the conversion for the requested as-of date rather than trusting a caller-supplied result.
-- Rejects an altered target amount, source amount, conversion date, or rounding remainder.
-- Determines the gain/loss direction from asset versus liability position semantics.
-- Requires the caller to state `profit-or-loss` or `other-comprehensive-income` recognition classification.
-
-The result is a detached immutable difference. It does not generate or post journals.
-
-## Ownership and non-goals
-
-QuantiFi remains the shared mathematical layer and MajikMoney the monetary representation layer. Accounting Engine owns the accounting context, policy references, provenance, position, and remeasurement contracts.
-
-This module is not a complete implementation of Philippine Accounting Standard 21 (PAS 21, the Philippine adoption of IAS 21) or International Accounting Standard 21 (IAS 21). It does not implement:
-- Functional-currency determination or initial recognition workflows.
-- Market-data providers, rate-source authentication, quote-selection policy, or automatic currency conversion.
-- Settlement accounting, foreign-operation translation, or translation reserve workflows.
-- Journal generation/posting, full exchange-difference policy, or framework-specific disclosures.
-- Professional assurance or a claim of standards compliance.
-
-A consuming application still needs qualified accounting policy review and separate workflows/tests for initial recognition, settlement, closing-rate selection, foreign-operation translation, journal lineage, and disclosure requirements before claiming a supported accounting treatment.
+This module does not determine functional currency, authenticate rate providers, select rates, decide monetary/non-monetary classifications, assess net-investment treatment, determine OCI recycling, generate statutory disclosures or certify PAS 21 / IAS 21 compliance. Obtain qualified accounting review for applicable PFRS/IFRS treatment before production use.
 
 ## Related architecture
 
-- [Implementation roadmap](../../../docs/architecture/IMPLEMENTATION_ROADMAP.md)
-- [Accounting domain map](../../../docs/architecture/ACCOUNTING_DOMAIN_MAP.md)
-- [Framework support](../../../docs/architecture/FRAMEWORK_SUPPORT.md)
-- [Progress checklist](../../../CHECKLIST.md)
+- [Lease Accounting](../lease-accounting/README.md)
+- [Intercompany Accounting](../intercompany-accounting/README.md)
+- [Consolidation Accounting](../consolidation-accounting/README.md)
+- [Implementation roadmap](../../../../docs/architecture/IMPLEMENTATION_ROADMAP.md)
+- [Wave K plan](../../../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md)
+- [Progress checklist](../../../../CHECKLIST.md)

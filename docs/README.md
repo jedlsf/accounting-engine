@@ -23,6 +23,16 @@ Wave I is implemented and merged in PR #40: accounting domains are grouped under
 - [Wave J implementation plan](superpowers/plans/2027-01-01-wave-j-verification-release-foundations.md) — consolidated manual verification scope, required SQLite/PostgreSQL execution guards, real-browser/worker IndexedDB coverage and packed-consumer acceptance.
 - [Verification and Support Matrix](architecture/VERIFICATION_AND_SUPPORT_MATRIX.md) — tested runtime versions, manual commands, provider requirements and evidence limitations.
 
+## Advanced accounting lifecycle completion (Wave K)
+
+- [Wave K implementation plan](superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md) — consolidated scope, implementation status, evidence/decision boundaries, verification protocol and qualified-review exit criteria.
+- [Foreign Currency Accounting](../src/core/domains/foreign-currency-accounting/README.md) — initial recognition, open-item remeasurement and settlement, foreign-operation translation, CTA worksheet residual and journal lineage.
+- [Lease Accounting](../src/core/domains/lease-accounting/README.md) — effective-interest and ROU depreciation schedules, modifications/reassessments, impairment, termination and maturity data.
+- [Intercompany Accounting](../src/core/domains/intercompany-accounting/README.md) — caller-supplied reciprocal balances, confirmation exceptions and date-pinned reconciliation runs.
+- [Consolidation Accounting](../src/core/domains/consolidation-accounting/README.md) — nested groups, exact effective ownership, NCI, elimination proposals/reversals and consolidated statement projections.
+
+Wave K is drafted in `feat/wave-k-advanced-accounting-lifecycle`. The module implementations and tests are not yet final-head verified; qualified accounting review is also outstanding. Policy choices, rate/discount evidence, control and ownership conclusions, mappings, source completeness and journal posting remain caller-owned. No standards-compliance claim is made.
+
 ## Architecture extensions and reporting design
 
 - [Accounting-to-Budget Engine Boundary](architecture/ACCOUNTING_TO_BUDGET_ENGINE.md) — one-way dependency, processed posted actuals, public consumer contracts and ownership split.

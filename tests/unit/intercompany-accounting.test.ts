@@ -10,6 +10,7 @@ import {
   matchIntercompanyBalances,
   parseAccountingDate,
   parseAccountingInstant,
+  reconcileIntercompanyBalances,
   recordIntercompanyBalance,
   recordIntercompanyConfirmation,
   recordIntercompanySettlement,
@@ -528,4 +529,35 @@ describe("intercompany accounting", () => {
     };
     expect(() => recordIntercompanyConfirmation(recorded, conflicting)).toThrow();
   });
+  it("runs a date-pinned reciprocal reconciliation and preserves pending-confirmation exceptions", () => {
+    const fixture = phase3Fixture();
+    const parent = baseScope(fixture);
+    const counterparty = partnerScope(fixture);
+    const parentBalance = makeBalance("ic:reconcile:parent", parent, {
+      counterpartyEntityId: counterparty.entityId,
+      kind: "receivable",
+      balanceSide: "debit",
+    });
+    const counterpartyBalance = makeBalance("ic:reconcile:counterparty", counterparty, {
+      counterpartyEntityId: parent.entityId,
+      kind: "payable",
+      balanceSide: "credit",
+    });
+
+    const run = reconcileIntercompanyBalances({
+      id: "ic:reconciliation:2026-12-30",
+      asOfDate: parseAccountingDate("2026-12-30"),
+      balances: [parentBalance, counterpartyBalance],
+    });
+
+    expect(run.sourceBalanceCount).toBe(2);
+    expect(run.pairedBalanceCount).toBe(2);
+    expect(run.pairs).toHaveLength(1);
+    expect(run.pairs[0]?.match.status).toBe("matched");
+    expect(run.pairs[0]?.match.confirmationStatus).toBe("pending");
+    expect(run.exceptions.some((exception) => exception.code === "confirmation-pending")).toBe(true);
+    expect(run.completed).toBe(false);
+    expect(Object.isFrozen(run)).toBe(true);
+  });
+
 });

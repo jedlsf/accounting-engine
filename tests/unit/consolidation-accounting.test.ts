@@ -22,6 +22,7 @@ import {
   createConsolidationEliminationEvidence,
   createConsolidationScopeSnapshot,
   projectConsolidatedBalances,
+  projectConsolidatedFinancialStatements,
 } from "../../src/core/domains/consolidation-accounting/index.js";
 import { phase3Fixture } from "./phase3-fixtures.js";
 
@@ -454,4 +455,51 @@ describe("Consolidation Accounting", () => {
       createConsolidationEliminationEvidence(scope, two),
     ])).toThrow();
   });
+  it("projects statement lines from validated complete member snapshots and exposes reconciliation outcomes", () => {
+    const { context, account, subsidiaryId, subsidiaryBookId, scope } = fixtures();
+    const parentSet = createConsolidationBalanceComponentSet(scope, componentSet(
+      context.entity.id,
+      context.ledgerBook.id,
+      context.accountingBasis.id,
+      scope.asOfDate,
+      "statements:parent",
+      [component(context.entity.id, context.ledgerBook.id, context.accountingBasis.id, account.id, "statements:parent-cash", MajikMoney.fromMinor("10000", "PHP"))],
+    ));
+    const subsidiarySet = createConsolidationBalanceComponentSet(scope, componentSet(
+      subsidiaryId,
+      subsidiaryBookId,
+      context.accountingBasis.id,
+      scope.asOfDate,
+      "statements:subsidiary",
+      [component(subsidiaryId, subsidiaryBookId, context.accountingBasis.id, account.id, "statements:subsidiary-cash", MajikMoney.fromMinor("25000", "PHP"))],
+    ));
+
+    const statements = projectConsolidatedFinancialStatements({
+      scope,
+      mappingSetVersion: 1,
+      mappings: [{
+        consolidationAccountId: account.id,
+        statementType: "statement-of-financial-position",
+        lineCode: "cash-and-cash-equivalents",
+        label: "Cash and cash equivalents",
+        category: "asset",
+        normalBalanceSide: "debit",
+        displayOrder: 1,
+      }],
+      balanceComponentSets: [parentSet, subsidiarySet],
+      eliminationEvidence: [],
+      periodActivity: [],
+      cashFlowMovements: [],
+      openingCash: MajikMoney.fromMinor("35000", "PHP"),
+      closingCash: MajikMoney.fromMinor("35000", "PHP"),
+      nonControllingInterests: [],
+    });
+
+    expect(statements.statementOfFinancialPosition.lines).toHaveLength(1);
+    expect(statements.statementOfFinancialPosition.lines[0]?.amount.toMinorBigInt()).toBe(35000n);
+    expect(statements.statementOfFinancialPositionReconciled).toBe(false);
+    expect(statements.statementOfCashFlows.reconciled).toBe(true);
+    expect(statements.statementOfCashFlows.netCashMovement.toMinorBigInt()).toBe(0n);
+  });
+
 });

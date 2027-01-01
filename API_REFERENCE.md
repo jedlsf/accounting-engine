@@ -1047,3 +1047,59 @@ Financial-instrument accounting is explicitly deferred from the supported packag
 `AccountingEngineClient.init()` asynchronously creates an Accounting Store over an isolated in-memory adapter or a caller-supplied adapter with explicit lifecycle ownership. It can compose exact-version overlays for an explicit reporting period, expose a caller-owned external tax-evidence source to typed extensions, publish immutable lifecycle snapshots, and dispose client-owned resources idempotently. It does not calculate tax or interpret tax law.
 
 See the [Wave I migration guide](docs/migrations/SDK_ARCHITECTURE_WAVE_I.md).
+
+## Wave K — advanced accounting lifecycle APIs
+
+The APIs below are exported through `@thezelijah/accounting-engine/domains` and the root package facade. They are included in the Wave K implementation branch; final typecheck, tests, build and packed-consumer verification remain pending.
+
+### Foreign Currency Accounting
+
+- `createForeignCurrencyInitialRecognition(input)`
+- `createForeignCurrencyOpenItemSnapshot(recognition)`
+- `recordForeignCurrencyRemeasurement(snapshot, input)`
+- `recordForeignCurrencySettlement(snapshot, input)`
+- `calculateForeignCurrencyRemeasurementProposal(input)`
+- `translateForeignOperation(input)`
+- `recordForeignCurrencyJournalLineage(proposal, journalLinks)`
+
+The lifecycle retains the caller-selected recognition/measurement policy, quote and quote source evidence, spot/closing/average/historical classification, currencies/direction, rounding modes, account mappings, realized-difference P&L/OCI destination, event IDs/idempotency keys and provenance. The open-item snapshot applies remeasurement to the remaining carrying amount before later settlement. Foreign-operation translation requires explicit source-book and presentation-book identities/policies and returns a presentation-book journal proposal. Its translation reserve is the residual of the supplied worksheet, not independent proof of a complete IAS 21/PAS 21 calculation.
+
+### Lease Accounting
+
+- `createLeaseInitialRecognitionProposal(input)`
+- `generateLeaseEffectiveInterestSchedule(input)`
+- `generateLeaseDepreciationSchedule(input)`
+- `remeasureLeaseLiability(input)`
+- `recordLeaseImpairment(input)`
+- `terminateLease(input)`
+- `createLeaseDisclosureSnapshot(input)`
+- `recordLeaseJournalLineage(proposal, journalLinks)`
+
+Lease schedules require caller-supplied current carrying value, per-period effective-rate evidence, source payment IDs/amounts, rounding, useful life/residual value/units, and provenance. Modification, reassessment and index/reset decisions remain caller-supplied. Recoverable amounts and termination carrying amounts/consideration are supplied by the caller. The separate-lease decision is retained; the caller owns creating the new lease record when required. Disclosure snapshots are data/coverage evidence, not statutory notes.
+
+### Intercompany Accounting
+
+- `reconcileIntercompanyBalances(input)`
+
+The reconciliation run pins the input balances to one date, matches reciprocal counterparties only on explicit source identity/context, preserves duplicates and unresolved exceptions, and does not adjust or net the entity books.
+
+### Consolidation Accounting
+
+- `validateConsolidationHierarchy(input)`
+- `createConsolidationHierarchySnapshot(input)`
+- `resolveConsolidationOwnership(hierarchy)`
+- `recordConsolidationOwnershipChange(snapshot, input)`
+- `createConsolidationScopeFromHierarchy(input)`
+- `calculateNonControllingInterest(input)`
+- `createConsolidationEliminationProposal(input)`
+- `createIntercompanyEliminationProposal(input)`
+- `recordConsolidationEliminationLineage(scope, proposal, journalLinks)`
+- `reverseConsolidationElimination(input)`
+- `projectConsolidatedFinancialStatements(input)`
+
+The hierarchy preserves caller-decided control/method conclusions, ownership fractions, effective dates, policy and source reasons. NCI uses a caller-supplied, classified attribution base. Elimination APIs generate proposals, validate exact posted-lineage and create separate reversal proposals. Statement projection consumes caller-complete translated/method-applied balances, approved mappings, period activity, cash-flow sources and NCI; it returns explicit position and cash-flow reconciliation outcomes.
+
+### Journal and standards boundary
+
+Generated journals are balanced, immutable proposals. The consuming application owns approval, posting, persistence, period controls, authorization and audit access. The modules do not fetch/select rates, determine functional currency, determine legal control, select lease assumptions or interpret accounting standards. The CTA residual, lease disclosures and consolidated statements must not be described as standards-compliant solely because the API returns a result. Qualified review of applicable PAS/PFRS/IAS/IFRS requirements and source completeness is required before making compliance claims or using outputs as statutory reporting.
+

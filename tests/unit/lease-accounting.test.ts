@@ -6,6 +6,8 @@ import {
   createAccountingIdentifier,
   createAccountingPolicyReference,
   createLeaseAccountingRecord,
+  generateLeaseDepreciationSchedule,
+  generateLeaseEffectiveInterestSchedule,
   createSubledgerProvenance,
   parseAccountingDate,
   parseAccountingInstant,
@@ -316,4 +318,64 @@ describe("lease accounting", () => {
       journalLinks: [...validLinks, validLinks[0]!],
     })).toThrow();
   });
+  it("generates rolling effective-interest and exact-remainder ROU depreciation schedules", () => {
+    const { context } = phase3Fixture();
+    const lease = createLeaseAccountingRecord(recordInput(context));
+    const interest = generateLeaseEffectiveInterestSchedule({
+      lease,
+      asOfDate: parseAccountingDate("2028-01-01"),
+      accounts: {
+        leaseLiability: lease.accounts.leaseLiability,
+        interestExpense: lease.accounts.interestExpense,
+        cash: lease.accounts.cash,
+      },
+      periods: [
+        {
+          id: "effective-interest:1",
+          accountingDate: parseAccountingDate("2027-01-01"),
+          effectiveRateNumerator: "1",
+          effectiveRateDenominator: "10",
+          cashPayment: MajikMoney.fromMinor("110000", "PHP"),
+          paymentIds: ["payment:1"],
+          roundingMode: "half-up",
+          provenance: source("effective-interest:1"),
+        },
+        {
+          id: "effective-interest:2",
+          accountingDate: parseAccountingDate("2028-01-01"),
+          effectiveRateNumerator: "1",
+          effectiveRateDenominator: "10",
+          cashPayment: MajikMoney.fromMinor("121000", "PHP"),
+          paymentIds: ["payment:2"],
+          roundingMode: "half-up",
+          provenance: source("effective-interest:2"),
+        },
+      ],
+    });
+    expect(interest.periods[0]?.openingLiability.toMinorBigInt()).toBe(200000n);
+    expect(interest.periods[0]?.closingLiability.toMinorBigInt()).toBe(110000n);
+    expect(interest.periods[1]?.openingLiability.toMinorBigInt()).toBe(110000n);
+    expect(interest.closingLiability.toMinorBigInt()).toBe(0n);
+    expect(interest.periods.every((period) => period.journalProposal !== undefined)).toBe(true);
+
+    const depreciation = generateLeaseDepreciationSchedule({
+      lease,
+      asOfDate: parseAccountingDate("2028-01-01"),
+      method: "straight-line",
+      residualAmount: MajikMoney.fromMinor("0", "PHP"),
+      usefulLifePeriods: 2,
+      periods: [
+        { id: "depreciation:1", accountingDate: parseAccountingDate("2027-01-01"), provenance: source("depreciation:1") },
+        { id: "depreciation:2", accountingDate: parseAccountingDate("2028-01-01"), provenance: source("depreciation:2") },
+      ],
+      accounts: {
+        depreciationExpense: lease.accounts.depreciationExpense,
+        accumulatedDepreciation: lease.accounts.accumulatedDepreciation,
+      },
+    });
+    expect(depreciation.periods[0]?.depreciationAmount.toMinorBigInt()).toBe(100700n);
+    expect(depreciation.periods[1]?.depreciationAmount.toMinorBigInt()).toBe(100700n);
+    expect(depreciation.periods[1]?.carryingAmount.toMinorBigInt()).toBe(0n);
+  });
+
 });
