@@ -58,5 +58,5 @@ No PFRS/IFRS compliance, assurance or audit opinion is claimed. Obtain qualified
 - [Intercompany Accounting](../intercompany-accounting/README.md)
 - [Financial Reporting](../financial-reporting/README.md)
 - [Subledger Accounting](../subledger-accounting/README.md)
-- [Wave K plan](../../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md)
-- [Progress checklist](../../../CHECKLIST.md)
+- [Wave K plan](../../../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md)
+- [Progress checklist](../../../../CHECKLIST.md)
