@@ -2,9 +2,23 @@
 
 > **Execution:** Native, task-by-task implementation with test-first commits and GitHub Actions verification.
 > **Design:** [Approved client and remote service design](../specs/2027-01-02-accounting-engine-client-and-remote-service-design.md)
-> **Target:** `feat/accounting-engine-client-services` → `main`
+> **Target:** `feat/accounting-engine-client-runtime` → `main`
 
 **Goal:** Deliver a namespaced application-facing `AccountingEngineClient`, retain its established lifecycle/store contracts, and make it safely subclassable so consumer applications can compose typed service API clients configured for independent online endpoints.
+
+## Implementation progress
+
+The active implementation branch has added the following code and focused tests:
+
+- [x] Task 1 foundation: inherited async factory, compatibility `init()`, subclass hooks, cleanup rollback, immutable workspace, typed events, and in-flight operation draining.
+- [x] Task 2 foundation: injected transport/authorizer endpoint client, HTTPS/loopback policy, relative-path confinement, deterministic header precedence, and safe typed errors.
+- [x] Task 3: journal and ledger namespaces, versioned lifecycle persistence, atomic posting delegation, and projection-only recovery after a successful journal commit.
+- [x] Task 4: period controls, close checklist, adjustment authorization/cutoff and recurring schedule namespaces using existing pure domain transitions and optimistic repository writes.
+- [x] Task 5: reporting and immutable snapshot namespaces (mapping/projection, actuals, reconciliation, disclosures, audit, MIS, artifact manifests and exact-version packs).
+- [x] Task 6: engine/client guide, API reference, root README backlink and implementation-plan progress updates. Final full public API diff review remains part of PR review.
+- [ ] Task 7: executable local verification and GitHub Actions evidence.
+
+Focused tests have been added for the implemented areas, but they have **not yet been executed** in the connector environment. Do not treat authored tests as passing evidence. Run the full package gate from a clean checkout before merging. Task 7 is intentionally pending.
 
 ## Global constraints
 

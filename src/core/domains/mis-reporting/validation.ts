@@ -132,7 +132,7 @@ function validateActualsSnapshot(
       !Number.isSafeInteger(value.projectionRevision) || value.projectionRevision < 0) {
     addValidationIssue(issues, "out-of-range", "financialActuals", "Actuals source and projection revisions must be non-negative safe integers.");
   }
-  if (!isBoundedString(value.sourceHistoryFingerprint, 256)) {
+  if (!isBoundedString(value.sourceHistoryFingerprint, MIS_REPORTING_LIMITS.maxSourceHistoryFingerprintLength)) {
     addValidationIssue(issues, "required", "financialActuals.sourceHistoryFingerprint", "Actuals source-history fingerprint is required.");
   }
 

@@ -23,6 +23,44 @@ Supported subpaths:
 
 The shared `common` kernel is re-exported through the root package only. Internal source files are not public import paths.
 
+## Accounting Engine Client
+
+Import from the package root or `@thezelijah/accounting-engine/client`. The client is the application composition layer over the existing domains and `AccountingStore`.
+
+### Lifecycle and runtime workspace
+
+- `AccountingEngineClient.create(options?)` is the preferred asynchronous factory.
+- `AccountingEngineClient.init(options?)` remains a compatibility alias and uses the same subclass-safe factory.
+- `client.store` remains available as a low-level provider-neutral escape hatch after initialization.
+- `client.workspace.get()`, `set(workspace)`, `clear()`, and `require()` manage a detached immutable `JournalValidationContext` selection.
+- `client.state`, `getSnapshot()`, and `subscribe(listener)` expose immutable lifecycle snapshots.
+- `on(event, listener)`, `off(event, listener)`, and `offAll()` expose typed in-process events.
+
+Subclasses should acquire asynchronous resources in protected `onInitialize(context)` and release them in `onDispose(context)`. The factory initializes client-owned persistence and registered extensions before the subclass hook. Failure triggers reverse-order cleanup. Client disposal waits for in-flight first-party service operations before closing client-owned persistence. Caller-owned adapters are neither initialized nor closed by the client.
+
+The workspace snapshot exposes only entity, book, basis, and period identity. Workspace selection is not authentication, authorization, persistence, or a security boundary; operations can still accept explicit context for multi-book use.
+
+### First-party service namespaces
+
+- `client.journals`: `createDraft`, `get`, `query`, `submit`, `approve`, `reject`, `reopenRejected`, `createReversal`, and `postBatch`.
+- `client.ledger`: `getPosting`, `queryPostings`, `getAccountBalance`, `queryTrialBalance`, `rebuild`, and `projectCommittedBatch`.
+- `client.periods`: period control creation/lookup, soft close, hard close, reopen, evidence-based close checklists and approvals, adjustment authorization, and recurring schedule lifecycle/occurrence listing.
+
+These facades delegate to existing domain functions and repositories. State transitions append with expected-version checks. Recurring occurrence generation returns candidate dates only; it does not create or post journals.
+
+A journal commit remains authoritative if the subsequent General Ledger projection fails. `AccountingEnginePostingProjectionError` retains the successful `journalCommit` and reports `journalCommitted: true`. Recover by calling `client.ledger.projectCommittedBatch(error.journalCommit)`; do not issue a second journal commit.
+
+### Endpoint-specific remote APIs
+
+- `AccountingApiClient` is constructed with one absolute endpoint and an injected `AccountingApiTransport`.
+- `AccountingApiRequestAuthorizer` can supply fresh authorization headers per request.
+- `request(options)` accepts relative endpoint paths, explicit method, query values, optional body, and AbortSignal.
+- `initialize()` and `dispose()` manage the endpoint-client lifecycle.
+
+HTTPS is required unless plain HTTP is explicitly enabled for a loopback development host. Route validation prevents origin changes and base-path traversal. The package does not provide Fetch/Axios, credentials, an authentication vendor, service-specific DTOs, caching, retries, or a remote persistence adapter. The transport implementation must prevent authorization headers from being forwarded across cross-origin redirects. Response data remains untrusted and must be validated by the specialized API client.
+
+For the full lifecycle, extension and service boundaries, see the [Accounting Engine Client Guide](src/core/engine/README.md).
+
 ## Jurisdiction and Accounting Packs
 
 Import from the package root or `@thezelijah/accounting-engine/domains`.
@@ -1044,9 +1082,27 @@ Financial-instrument accounting is explicitly deferred from the supported packag
 
 ## AccountingEngineClient
 
-`AccountingEngineClient.init()` asynchronously creates an Accounting Store over an isolated in-memory adapter or a caller-supplied adapter with explicit lifecycle ownership. It can compose exact-version overlays for an explicit reporting period, expose a caller-owned external tax-evidence source to typed extensions, publish immutable lifecycle snapshots, and dispose client-owned resources idempotently. It does not calculate tax or interpret tax law.
+`AccountingEngineClient.create()` is the preferred asynchronous factory; `AccountingEngineClient.init()` remains a compatibility alias. Both create the concrete client subclass and initialize an Accounting Store over an isolated in-memory adapter or a caller-supplied adapter with explicit lifecycle ownership. The client can compose exact-version overlays for an explicit reporting period, expose a caller-owned external tax-evidence source to typed extensions, publish immutable lifecycle snapshots and typed events, and dispose client-owned resources idempotently after in-flight operations drain. It does not calculate tax or interpret tax law.
 
 See the [Wave I migration guide](docs/migrations/SDK_ARCHITECTURE_WAVE_I.md).
+
+## AccountingEngineClient — first-party service namespaces
+
+The client composition layer exposes these readonly facades from the root package and `@thezelijah/accounting-engine/client`:
+
+- `client.journals`: versioned journal draft/lifecycle/reversal operations and atomic batch posting followed by projection.
+- `client.ledger`: General Ledger reads, account balances, Trial Balance, projection rebuild and projection-only recovery after a successful journal commit.
+- `client.periods`: period controls, hard/soft close, checklist tasks/approval, adjustment authorization and recurring schedule lifecycle/candidate date listing.
+- `client.reporting`: statement mapping-set validation and comparative financial statement projection. Mapping sets are not persisted by the current reporting repositories.
+- `client.actuals`: complete, revision-pinned actuals reads and JSON-safe consumer-envelope creation.
+- `client.reconciliation`: source-versioned reconciliation run creation and exact/latest snapshot reads.
+- `client.disclosures`: disclosure assembly, caller-supplied requirement-set coverage assessment and snapshot reads.
+- `client.audit`: immutable audit evidence register creation and snapshot reads.
+- `client.mis`: MIS composition from Accounting Actuals and caller-supplied external series.
+- `client.artifacts`: report-artifact manifest creation and reads; the service does not render or store bytes.
+- `client.packs`: exact-version jurisdiction, manifest, authority-source, applicability and conformance operations.
+
+These facades call existing domain factories/transitions and persist only through the existing typed snapshot repositories. Missing exact versions are not silently substituted. Latest getters are explicit discovery operations and are not used to resolve an exact requested version.
 
 ## Wave K — advanced accounting lifecycle APIs
 

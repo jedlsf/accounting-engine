@@ -9,6 +9,7 @@ import {
   MISReportingValidationError,
   validateMISReportInput,
 } from "../../src/core/domains/mis-reporting/index.js";
+import { MIS_REPORTING_LIMITS } from "../../src/core/domains/mis-reporting/types.js";
 import type { MISReportInput } from "../../src/core/domains/mis-reporting/types.js";
 import type { AccountingActualsSnapshot } from "../../src/core/domains/accounting-actuals/types.js";
 
@@ -173,6 +174,21 @@ describe("MIS Reporting composition", () => {
     expect(issuePaths).toContain("externalSeries[0]");
     expect(issuePaths).toContain("externalSeries[1].metrics[0]");
     expect(() => createMISReport(invalid)).toThrow(MISReportingValidationError);
+  });
+
+  it("accepts the canonical source-history payload produced by Accounting Actuals", () => {
+    const input = reportInput();
+    const financialActuals = Object.freeze({
+      ...input.financialActuals,
+      sourceHistoryFingerprint: "canonical-journal-history:".padEnd(257, "x"),
+    });
+    expect(financialActuals.sourceHistoryFingerprint.length).toBeGreaterThan(256);
+    expect(financialActuals.sourceHistoryFingerprint.length)
+      .toBeLessThanOrEqual(MIS_REPORTING_LIMITS.maxSourceHistoryFingerprintLength);
+    expect(validateMISReportInput({
+      ...input,
+      financialActuals,
+    })).toEqual([]);
   });
 
   it("rejects an invalid actuals stage and inconsistent Trial Balance totals", () => {

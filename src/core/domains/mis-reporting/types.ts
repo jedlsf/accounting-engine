@@ -32,6 +32,12 @@ export const MIS_REPORTING_LIMITS = Object.freeze({
   maxQuantityLength: 128,
   /** Maximum source revision length. */
   maxRevisionLength: 128,
+  /**
+   * Maximum canonical Accounting Actuals source-history payload length.
+   * This is intentionally larger than a revision label because the upstream
+   * fingerprint preserves canonical journal-history JSON rather than a digest.
+   */
+  maxSourceHistoryFingerprintLength: 16_777_216,
 });
 
 /** A caller-supplied currency-bearing MIS value. */
