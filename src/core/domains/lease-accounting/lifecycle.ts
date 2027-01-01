@@ -1,7 +1,8 @@
 import { MajikMoney } from "@thezelijah/majik-money";
-import { CashFlowSeries, TimeValueOfMoney } from "@thezelijah/quanti-fi";
+import { CashFlowSeries, QuantiFiDecimal, TimeValueOfMoney } from "@thezelijah/quanti-fi";
 import { cloneAndFreeze } from "../common/immutable.js";
 import { isValidAccountingDate } from "../common/validation.js";
+import { resolveAccountingPolicyReference } from "../financial-accounting/factory.js";
 import type { AccountingDate, AccountingIdentifier } from "../common/types.js";
 import type { AccountingEntityId, AccountingBasisId, LedgerBookId } from "../accounting-foundations/types.js";
 import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-accounting/types.js";
@@ -614,15 +615,42 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
       effectiveDiscountRate: input.discountRate, provenance: input.provenance,
     });
   }
+  if (input.discountRate.method !== "implicit-rate" && input.discountRate.method !== "incremental-borrowing-rate") {
+    throw new LeaseAccountingValidationError([{ code: "unsupported-value", path: "discountRate.method", message: "A supported caller-selected discount-rate method is required." }]);
+  }
+  try {
+    const rate = new QuantiFiDecimal(input.discountRate.annualEffectiveRate);
+    if (!rate.isFinite() || !rate.gt(-1)) throw new Error("invalid rate");
+  } catch {
+    throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "discountRate.annualEffectiveRate", message: "Discount rate must be a finite decimal greater than -1." }]);
+  }
   if (input.discountRate.effectiveFrom > input.eventDate ||
       (input.discountRate.effectiveToExclusive !== undefined && input.eventDate >= input.discountRate.effectiveToExclusive)) {
     throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "discountRate", message: "Discount-rate evidence must be effective on the modification or reassessment date." }]);
   }
+  try {
+    resolveAccountingPolicyReference([lease.policy], {
+      entityId: lease.entityId,
+      bookId: lease.bookId,
+      accountingBasisId: lease.accountingBasisId,
+      kind: "measurement",
+      subjectCode: "lease-accounting",
+      asOfDate: input.eventDate,
+    });
+  } catch {
+    throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "lease.policy", message: "The approved lease measurement policy must remain effective at the event date." }]);
+  }
+  const paymentIds = new Set<string>();
+  let previousPaymentDate = input.eventDate;
   for (const [index, payment] of input.futurePayments.entries()) {
-    if (payment.paymentDate <= input.eventDate || payment.paymentDate >= lease.terminationDateExclusive ||
-        payment.amount.currency.code !== lease.functionalCurrencyCode) {
-      throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "futurePayments[" + index + "]", message: "Remeasurement payments must be future-dated before lease expiry and in the functional currency." }]);
+    if (!payment.id || paymentIds.has(payment.id) ||
+        payment.paymentDate <= previousPaymentDate || payment.paymentDate >= lease.terminationDateExclusive ||
+        !(payment.amount instanceof MajikMoney) || payment.amount.toMinorBigInt() <= 0n ||
+        payment.amount.currency.code !== lease.functionalCurrencyCode || !payment.provenance) {
+      throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "futurePayments[" + index + "]", message: "Remeasurement payments must be unique, increasing, source-backed, future-dated before lease expiry and in the functional currency." }]);
     }
+    paymentIds.add(payment.id);
+    previousPaymentDate = payment.paymentDate;
   }
   const cashFlows = CashFlowSeries.create(input.futurePayments.map((payment) => ({
     amount: payment.amount,
@@ -644,7 +672,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
   }
   const adjustment = BigInt(input.rightOfUseAssetAdjustmentMinorUnits);
   let journalProposal: LeaseJournalProposal | undefined;
-  if (input.decision === "remeasure-existing-lease" && delta !== 0n) {
+  if (input.decision === "remeasure-existing-lease" && (delta !== 0n || adjustment !== 0n)) {
       const rouMinor = adjustment;
     const difference = rouMinor - delta;
     const effects: LeaseJournalEffect[] = [];
