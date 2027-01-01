@@ -515,7 +515,8 @@ export function recordForeignCurrencyRemeasurement(
     ? lastSettlement.settlementDate
     : snapshot.lastMeasurementDate;
   if (snapshot.outstandingForeignAmount.toMinorBigInt() <= 0n ||
-      !isValidAccountingDate(input.asOfDate) || input.asOfDate <= latestEventDate ||
+      !isValidAccountingDate(input.asOfDate) || input.asOfDate < latestEventDate ||
+      snapshot.remeasurements.some((event) => event.remeasurement.asOfDate === input.asOfDate) ||
       input.quote.kind !== "closing" || input.quote.rateDate !== input.asOfDate) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "asOfDate", message: "Remeasurement requires a positive open foreign balance and a later valid accounting date." }]);
   }
