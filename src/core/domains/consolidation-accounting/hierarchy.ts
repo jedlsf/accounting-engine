@@ -62,6 +62,7 @@ export interface ConsolidationEffectiveOwnership {
   readonly pathEntityIds: readonly AccountingEntityId[];
   readonly ownershipNumerator: string;
   readonly ownershipDenominator: string;
+  /** Nearest whole basis point for display; the numerator/denominator remain authoritative. */
   readonly effectiveOwnershipBasisPoints: number;
   readonly method: ConsolidationOwnershipMethod;
   readonly controlConclusion: ConsolidationControlConclusion;
@@ -491,15 +492,21 @@ export function createConsolidationScopeFromHierarchy(input: {
     if (effectiveToExclusive !== undefined && hierarchy.asOfDate >= effectiveToExclusive) {
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "memberBooks." + member.entityId, message: "A nested membership is not effective at the hierarchy reporting cut-off." }]);
     }
-    if (member.effectiveOwnershipBasisPoints < 1 || member.effectiveOwnershipBasisPoints > 10_000) {
-      throw new ConsolidationAccountingValidationError([{ code: "out-of-range", path: "memberBooks." + member.entityId, message: "Effective ownership below one basis point cannot be represented by the existing flat-scope contract; use the exact hierarchy APIs without flattening." }]);
+    const exactBasisPointNumerator = BigInt(member.ownershipNumerator) * 10_000n;
+    const exactBasisPointDenominator = BigInt(member.ownershipDenominator);
+    if (exactBasisPointNumerator % exactBasisPointDenominator !== 0n) {
+      throw new ConsolidationAccountingValidationError([{ code: "out-of-range", path: "memberBooks." + member.entityId, message: "The exact effective ownership fraction cannot be represented by the existing whole-basis-point flat-scope contract without precision loss; use the exact hierarchy APIs or a scope model that preserves rational ownership." }]);
+    }
+    const exactBasisPoints = Number(exactBasisPointNumerator / exactBasisPointDenominator);
+    if (exactBasisPoints < 1 || exactBasisPoints > 10_000 || !Number.isSafeInteger(exactBasisPoints)) {
+      throw new ConsolidationAccountingValidationError([{ code: "out-of-range", path: "memberBooks." + member.entityId, message: "Effective ownership is outside the representable flat-scope basis-point range." }]);
     }
     entities.push({
       entityId: member.entityId,
       bookId: assignment.bookId,
       accountingBasisId: assignment.accountingBasisId,
       method,
-      ownershipPercentageBasisPoints: member.effectiveOwnershipBasisPoints,
+      ownershipPercentageBasisPoints: exactBasisPoints,
       effectiveFrom,
       ...(effectiveToExclusive === undefined ? {} : { effectiveToExclusive }),
       sourceReference: relationship.provenance,
