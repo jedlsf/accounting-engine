@@ -129,6 +129,9 @@ export function reconcileIntercompanyBalances(input: {
       continue;
     }
     const right = reciprocal[0];
+    if (right === undefined) {
+      throw new IntercompanyAccountingValidationError([{ code: "inconsistent", path: "balances", message: "Reciprocal partner lookup was inconsistent with the candidate count." }]);
+    }
     consumed.add(left.id);
     consumed.add(right.id);
     const match = matchIntercompanyBalances(left, right);
