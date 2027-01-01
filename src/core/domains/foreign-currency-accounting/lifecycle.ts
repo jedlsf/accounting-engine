@@ -761,6 +761,10 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
   if (input.quote.kind !== "closing" || input.quote.rateDate !== input.asOfDate) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "quote", message: "Open-item remeasurement requires a caller-selected closing quote dated exactly at the remeasurement cut-off." }]);
   }
+  if (input.quote.kind !== "closing" || input.quote.rateDate !== input.asOfDate) {
+    throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "quote", message: "FX remeasurement requires an explicitly selected closing quote dated exactly at the remeasurement cut-off." }]);
+  }
+  assertFxPolicy(input.quote.policy, input.position, "measurement", input.asOfDate, "quote.policy");
   const conversion = convertForeignCurrencyAmount(input.position.foreignAmount, input.quote, input.roundingMode, input.asOfDate);
   const remeasurement = calculateForeignCurrencyRemeasurement(
     input.position,
