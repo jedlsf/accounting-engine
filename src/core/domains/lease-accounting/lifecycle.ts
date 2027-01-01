@@ -600,17 +600,13 @@ export function generateLeaseDepreciationSchedule(input: LeaseDepreciationSchedu
 export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRemeasurementResult {
   const lease = input.lease;
   if (!isValidAccountingDate(input.eventDate) || input.eventDate < lease.commencementDate ||
-      !input.eventId || input.eventId.length > 256 || input.futurePayments.length === 0 ||
+      !input.eventId || input.eventId.length > 256 || !Array.isArray(input.futurePayments) ||
+      (input.decision !== "no-remeasurement" && input.futurePayments.length === 0) ||
       input.futurePayments.length > 1_200) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "eventDate", message: "A bounded event ID, valid event date and non-empty future payment set are required." }]);
   }
   if (input.decision !== "remeasure-existing-lease" && input.decision !== "separate-lease" && input.decision !== "no-remeasurement") {
     throw new LeaseAccountingValidationError([{ code: "unsupported-value", path: "decision", message: "A caller-selected lease remeasurement decision is required." }]);
-  }
-  if (!(input.currentLiabilityCarryingAmount instanceof MajikMoney) ||
-      input.currentLiabilityCarryingAmount.currency.code !== lease.functionalCurrencyCode ||
-      input.currentLiabilityCarryingAmount.toMinorBigInt() < 0n) {
-    throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "currentLiabilityCarryingAmount", message: "Latest carrying liability must be non-negative and in the lease functional currency." }]);
   }
   if (!(input.currentLiabilityCarryingAmount instanceof MajikMoney) ||
       input.currentLiabilityCarryingAmount.currency.code !== lease.functionalCurrencyCode ||
@@ -721,6 +717,21 @@ export function recordLeaseImpairment(input: LeaseImpairmentInput): LeaseImpairm
       input.recoverableAmount.toMinorBigInt() < 0n) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "recoverableAmount", message: "Carrying and caller-supplied recoverable amounts must be non-negative and in the functional currency." }]);
   }
+  if (input.accountingDate < input.lease.commencementDate || input.accountingDate >= input.lease.terminationDateExclusive) {
+    throw new LeaseAccountingValidationError([{ code: "out-of-range", path: "accountingDate", message: "Impairment date must fall within the lease term." }]);
+  }
+  try {
+    resolveAccountingPolicyReference([input.lease.policy], {
+      entityId: input.lease.entityId,
+      bookId: input.lease.bookId,
+      accountingBasisId: input.lease.accountingBasisId,
+      kind: "measurement",
+      subjectCode: "lease-accounting",
+      asOfDate: input.accountingDate,
+    });
+  } catch {
+    throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "lease.policy", message: "The approved lease measurement policy must be effective on the impairment date." }]);
+  }
   const loss = input.rightOfUseCarryingAmount.toMinorBigInt() > input.recoverableAmount.toMinorBigInt()
     ? input.rightOfUseCarryingAmount.toMinorBigInt() - input.recoverableAmount.toMinorBigInt()
     : 0n;
@@ -747,6 +758,21 @@ export function terminateLease(input: LeaseTerminationInput): LeaseTerminationRe
   if (!input.eventId || input.eventId.length > 256 || !isValidAccountingDate(input.terminationDate) ||
       amounts.some((amount) => !(amount instanceof MajikMoney) || amount.currency.code !== currency || amount.toMinorBigInt() < 0n)) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "terminationDate", message: "Termination date and non-negative monetary values must be valid and in the functional currency." }]);
+  }
+  if (input.terminationDate < input.lease.commencementDate || input.terminationDate >= input.lease.terminationDateExclusive) {
+    throw new LeaseAccountingValidationError([{ code: "out-of-range", path: "terminationDate", message: "Termination date must fall within the contractual lease term." }]);
+  }
+  try {
+    resolveAccountingPolicyReference([input.lease.policy], {
+      entityId: input.lease.entityId,
+      bookId: input.lease.bookId,
+      accountingBasisId: input.lease.accountingBasisId,
+      kind: "measurement",
+      subjectCode: "lease-accounting",
+      asOfDate: input.terminationDate,
+    });
+  } catch {
+    throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "lease.policy", message: "The approved lease measurement policy must be effective on the termination date." }]);
   }
   const liability = input.leaseLiabilityCarryingAmount.toMinorBigInt();
   const rou = input.rightOfUseCarryingAmount.toMinorBigInt();
@@ -788,6 +814,7 @@ export function createLeaseDisclosureSnapshot(input: {
   if (!input.assessment.requirementSetReference || !input.assessment.requirementSetVersion || !input.assessment.assessedBy || !input.assessment.assessedAt ||
       !input.assessment.provenance || !input.provenance ||
       !isValidAccountingDate(input.asOfDate) ||
+      input.asOfDate < input.lease.commencementDate || input.asOfDate >= input.lease.terminationDateExclusive ||
       input.lease.payments.some((payment) => payment.amount.currency.code !== currency) ||
       input.lease.payments.length > 1_200 ||
       input.maturityBuckets.length === 0 || input.maturityBuckets.length > 100 ||
