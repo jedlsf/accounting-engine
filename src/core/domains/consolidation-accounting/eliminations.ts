@@ -191,6 +191,8 @@ export function recordConsolidationEliminationLineage(
   proposal: ConsolidationJournalProposal,
   journalLinks: readonly SubledgerJournalLink[],
 ): ConsolidationEliminationJournalLineage {
+  const scopeIssues = validateConsolidationScopeSnapshot(scope);
+  if (scopeIssues.length > 0) throw new ConsolidationAccountingValidationError(scopeIssues);
   if (!proposal || !Array.isArray(journalLinks) || journalLinks.length !== proposal.effects.length) {
     throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "journalLinks", message: "Exactly one posted journal link is required per elimination effect." }]);
   }
@@ -258,6 +260,11 @@ export function reverseConsolidationElimination(
     throw new ConsolidationAccountingValidationError([{ code: "required", path: "original", message: "A previously posted and fully linked elimination is required for reversal." }]);
   }
   const original = input.original.proposal;
+  if (!isValidAccountingDate(input.reversalDate) || input.reversalDate < original.accountingDate ||
+      !input.reversalId || input.reversalId.length > 256 || !input.reason || input.reason.length > 4_000) {
+    throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: "reversalDate", message: "A bounded reversal identifier, reason and date not earlier than the original elimination are required." }]);
+  }
+  recordConsolidationEliminationLineage(input.scope, original, input.original.journalLinks);
   const unmatched = [...input.original.journalLinks];
   const reversalEffects: ConsolidationJournalEffect[] = original.effects.map((effect) => {
     const linkIndex = unmatched.findIndex((candidate) =>
