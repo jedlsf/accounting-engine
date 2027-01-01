@@ -67,7 +67,7 @@ The specialist domains are bounded accounting capabilities, not blanket implemen
 - **Applications compose infrastructure.** Authentication, authorization, tenancy, network clients, physical storage, retention enforcement, deployment and user experience belong to consuming applications or adapters.
 - **Peer engines remain independent.** Budget Engine consumes Accounting Actuals; Accounting Engine has no Budget Engine dependency or budget calculation workflow. Tax law, tax calculations, returns and filing remain outside this package.
 
-See [Architecture](docs/architecture/ARCHITECTURE.md), [Accounting Domain Map](docs/architecture/ACCOUNTING_DOMAIN_MAP.md), [Architecture Decisions](docs/architecture/DECISIONS.md), and [Reporting and Assurance](docs/architecture/REPORTING_AND_ASSURANCE.md).
+See [Architecture](docs/architecture/ARCHITECTURE.md), [Accounting Domain Map](docs/architecture/ACCOUNTING_DOMAIN_MAP.md), [Architecture Decisions](docs/architecture/DECISIONS.md), [Reporting and Assurance](docs/architecture/REPORTING_AND_ASSURANCE.md), and the [Accounting Engine Client Guide](src/core/engine/README.md).
 
 ## Public package entrypoints
 
