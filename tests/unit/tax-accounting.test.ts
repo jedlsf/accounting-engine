@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MajikMoney } from "@thezelijah/majik-money";
 import { createAccountingIdentifier, createSubledgerProvenance, parseAccountingDate, parseAccountingInstant } from "../../src/index.js";
 import type { AccountingSubledgerDomain, GeneralLedgerPosting, SubledgerJournalLink } from "../../src/index.js";
-import { recordTaxAssessmentResult, TaxAccountingValidationError, validateTaxAssessmentResult } from "../../src/core/tax-accounting/index.js";
+import { recordTaxAssessmentResult, TaxAccountingValidationError, validateTaxAssessmentResult } from "../../src/core/domains/tax-accounting/index.js";
 import { phase3Fixture } from "./phase3-fixtures.js";
 
 type TestContext = ReturnType<typeof phase3Fixture>["context"];

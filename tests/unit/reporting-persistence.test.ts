@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AccountingPersistenceConflictError } from "../../src/core/persistence/errors.js";
 import { createInMemoryReportingPersistenceAdapter } from "../../src/core/persistence/reporting-snapshots.js";
-import { createReportArtifact } from "../../src/core/report-artifacts/index.js";
+import { createReportArtifact } from "../../src/core/domains/report-artifacts/index.js";
 import { reportArtifactInput } from "./report-artifact-fixtures.js";
 
 describe("Wave E reporting snapshot repositories", () => {

@@ -73,7 +73,7 @@ The package root remains usable with only mandatory QuantiFi and MajikMoney depe
 
 ## 7. Source layout
 
-All accounting core implementation remains under `src/core`. The current `main` tree is the pre-Wave-I layout: domain folders are direct children of `src/core/`, alongside `common/` and `persistence/`. The accepted Wave I target is:
+All accounting core implementation remains under `src/core`. On the Wave I implementation branch, the source layout is `common/`, `domains/`, `engine/`, `persistence/`, and `utils/`. The domain folders are physically grouped under `domains/`; the shared kernel and persistence remain outside that directory. The application client and developer utilities occupy their own layers:
 
 ~~~text
 src/
@@ -99,7 +99,7 @@ src/
 
 The root facades remain `src/index.ts` and `src/accounting-engine.ts`. `common` remains the lowest-level shared kernel. `domains` owns independently reusable accounting capabilities and exports implemented domains through one barrel. `persistence` remains provider-neutral infrastructure outside `domains`. `utils` is a higher-level DX layer that composes authoritative domain APIs; domain implementations must never depend on it. `engine` is the application-facing composition/lifecycle layer and must not become a dependency of any domain.
 
-The target package paths are `.`, `./domains`, `./utils`, `./client`, `./persistence`, and the existing opt-in persistence provider paths. Wave I removes individual domain package subpaths without deprecated aliases; root named exports remain compatible where possible. This is a planned breaking import-path consolidation: until the Wave I implementation PR merges, current source folders and the current package export map remain authoritative.
+The package paths on this branch are `.`, `./domains`, `./utils`, `./client`, `./persistence`, and the existing opt-in persistence provider paths. Individual domain package subpaths have been removed without deprecated aliases; root named exports and persistence/provider paths remain. The source/API change is on the implementation branch and requires full local typecheck, unit-test, build, and packed-consumer verification before merge.
 
 Dependency direction: `common` is lowest-level; domains depend on common, QuantiFi and MajikMoney; persistence depends on common/domain contracts; utils composes common/domains; engine composes common/domains/persistence/utils; and the root facade composes public barrels. No core module imports the package root, and no circular dependency is permitted.
 

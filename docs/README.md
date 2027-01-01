@@ -16,7 +16,7 @@
 - [Utilities plan](superpowers/plans/2027-01-01-accounting-sdk-utilities.md) — typed builders, parsers, inspectors, pure migrations/upgrades, and package validation.
 - [AccountingEngineClient plan](superpowers/plans/2027-01-01-accounting-engine-client.md) — client contract, async initialization, state subscriptions, resource ownership, integrations, and disposal.
 
-The plans describe the target architecture; current package exports remain unchanged until the implementation PR lands.
+The Wave I implementation is present on the SDK architecture feature branch: accounting domains are grouped under `src/core/domains/`, with public `/domains`, `/utils`, and `/client` package entrypoints. Run `npm run check` on the PR head before merging.
 
 ## Architecture extensions and reporting design
 
@@ -28,43 +28,43 @@ The plans describe the target architecture; current package exports remain uncha
 ## Implemented core domains
 
 - [Accounting Core Module Map](../src/core/README.md) — implemented domains, milestone status, and README-only planned folders.
-- [Accounting Foundations](../src/core/accounting-foundations/README.md) — entity, book, basis, fiscal calendar, period, dimensions, and context.
-- [Chart of Accounts](../src/core/chart-of-accounts/README.md) — account hierarchy, posting behavior, and mappings.
-- [Journal Accounting](../src/core/journal-accounting/README.md) — journal lifecycle, exact debit/credit balancing, reversals, and posting batches.
-- [General Ledger](../src/core/general-ledger/README.md) — journal-derived immutable postings, account activity, balances, and rebuilds.
-- [Trial Balance](../src/core/trial-balance/README.md) — opening balances, reporting stages, dimensions, and reconciliation.
+- [Accounting Foundations](../src/core/domains/accounting-foundations/README.md) — entity, book, basis, fiscal calendar, period, dimensions, and context.
+- [Chart of Accounts](../src/core/domains/chart-of-accounts/README.md) — account hierarchy, posting behavior, and mappings.
+- [Journal Accounting](../src/core/domains/journal-accounting/README.md) — journal lifecycle, exact debit/credit balancing, reversals, and posting batches.
+- [General Ledger](../src/core/domains/general-ledger/README.md) — journal-derived immutable postings, account activity, balances, and rebuilds.
+- [Trial Balance](../src/core/domains/trial-balance/README.md) — opening balances, reporting stages, dimensions, and reconciliation.
 - [Persistence Adapter](../src/core/persistence/README.md) — provider-neutral accounting repositories, configurable BaseAdapter extension framework, transactional Wave E/F snapshot storage driver, migration/recovery hooks, and in-memory reference adapter.
-- [Accounting Periods and Close](../src/core/accounting-periods-and-close/README.md) — versioned period controls, cutoffs, adjustment authorization, close checklists, approvals, recurrence, and reopen workflows (Phase 4 merged in PR #5).
-- [Financial Accounting](../src/core/financial-accounting/README.md) — effective-dated recognition/measurement policy references and approval lifecycle (Phase 5 merged in PR #7).
-- [Financial Reporting](../src/core/financial-reporting/README.md) — explicit statement mappings, four-statement projections, comparatives, framework/basis version snapshots, cash-flow movement inputs, and reconciliation lineage.
-- [Notes and Disclosures](../src/core/notes-and-disclosures/README.md) — structured disclosure sections, evidence links, unsupported items, preparer/reviewer state and explicit non-completeness boundaries.
-- [Accounting Actuals](../src/core/accounting-actuals/README.md) — revision-pinned complete posted actuals and journal/ledger consistency checks.
-- [Audit Support](../src/core/audit-support/README.md) — immutable source-linked evidence registers and explicit assurance boundaries.
-- [MIS Reporting](../src/core/mis-reporting/README.md) — composition of complete actuals with externally sourced operational series.
-- [Reconciliation](../src/core/reconciliation/README.md) — verified-actuals-to-source comparisons, exact variances, explicit matching and first-party normalizers.
-- [Report Artifacts](../src/core/report-artifacts/README.md) — immutable manifests linking externally rendered files to exact source snapshots.
-- [Jurisdiction and Accounting Packs](../src/core/jurisdiction-and-packs/README.md) — exact effective-dated jurisdiction and metadata-manifest selection, source-backed applicability and conformance contracts.
-- [Framework Support](../src/core/framework-support/README.md) — immutable Philippine PFRS/SME/SE and global IFRS profile metadata, exact version selection, effective-date posture, and source attestations.
-- [Shared Subledger Accounting](../src/core/subledger-accounting/README.md) — source provenance, subledger-to-GL control-account reconciliation, and shared open-item mechanics.
-- [Accounts Receivable](../src/core/accounts-receivable/README.md) — receivables, receipt allocations, aging, and control balances.
-- [Accounts Payable](../src/core/accounts-payable/README.md) — payables, payment allocations, aging, and control balances.
-- [Cash and Bank Accounting](../src/core/cash-and-bank-accounting/README.md) — immutable bank statement imports and explicit matching to GL postings.
-- [Fixed Asset Accounting](../src/core/fixed-asset-accounting/README.md) — asset snapshots, caller-calculated depreciation schedules, and posted recognition.
-- [Inventory Accounting](../src/core/inventory-accounting/README.md) — inventory valuations, issues, and inventory/COGS journal evidence.
-- [Revenue Recognition](../src/core/revenue-recognition/README.md) — versioned recognition schedules and journal-linked events.
-- [Expense Accounting](../src/core/expense-accounting/README.md) — prepaid/accrual schedules and journal-linked expense recognition.
-- [Management Accounting](../src/core/management-accounting/README.md) — provenance-preserving ledger views by responsibility center.
-- [Cost Accounting](../src/core/cost-accounting/README.md) — actual posted cost classifications and exact standard/actual variance.
-- [Project Accounting](../src/core/project-accounting/README.md) — project actuals by dimension with source-line evidence.
+- [Accounting Periods and Close](../src/core/domains/accounting-periods-and-close/README.md) — versioned period controls, cutoffs, adjustment authorization, close checklists, approvals, recurrence, and reopen workflows (Phase 4 merged in PR #5).
+- [Financial Accounting](../src/core/domains/financial-accounting/README.md) — effective-dated recognition/measurement policy references and approval lifecycle (Phase 5 merged in PR #7).
+- [Financial Reporting](../src/core/domains/financial-reporting/README.md) — explicit statement mappings, four-statement projections, comparatives, framework/basis version snapshots, cash-flow movement inputs, and reconciliation lineage.
+- [Notes and Disclosures](../src/core/domains/notes-and-disclosures/README.md) — structured disclosure sections, evidence links, unsupported items, preparer/reviewer state and explicit non-completeness boundaries.
+- [Accounting Actuals](../src/core/domains/accounting-actuals/README.md) — revision-pinned complete posted actuals and journal/ledger consistency checks.
+- [Audit Support](../src/core/domains/audit-support/README.md) — immutable source-linked evidence registers and explicit assurance boundaries.
+- [MIS Reporting](../src/core/domains/mis-reporting/README.md) — composition of complete actuals with externally sourced operational series.
+- [Reconciliation](../src/core/domains/reconciliation/README.md) — verified-actuals-to-source comparisons, exact variances, explicit matching and first-party normalizers.
+- [Report Artifacts](../src/core/domains/report-artifacts/README.md) — immutable manifests linking externally rendered files to exact source snapshots.
+- [Jurisdiction and Accounting Packs](../src/core/domains/jurisdiction-and-packs/README.md) — exact effective-dated jurisdiction and metadata-manifest selection, source-backed applicability and conformance contracts.
+- [Framework Support](../src/core/domains/framework-support/README.md) — immutable Philippine PFRS/SME/SE and global IFRS profile metadata, exact version selection, effective-date posture, and source attestations.
+- [Shared Subledger Accounting](../src/core/domains/subledger-accounting/README.md) — source provenance, subledger-to-GL control-account reconciliation, and shared open-item mechanics.
+- [Accounts Receivable](../src/core/domains/accounts-receivable/README.md) — receivables, receipt allocations, aging, and control balances.
+- [Accounts Payable](../src/core/domains/accounts-payable/README.md) — payables, payment allocations, aging, and control balances.
+- [Cash and Bank Accounting](../src/core/domains/cash-and-bank-accounting/README.md) — immutable bank statement imports and explicit matching to GL postings.
+- [Fixed Asset Accounting](../src/core/domains/fixed-asset-accounting/README.md) — asset snapshots, caller-calculated depreciation schedules, and posted recognition.
+- [Inventory Accounting](../src/core/domains/inventory-accounting/README.md) — inventory valuations, issues, and inventory/COGS journal evidence.
+- [Revenue Recognition](../src/core/domains/revenue-recognition/README.md) — versioned recognition schedules and journal-linked events.
+- [Expense Accounting](../src/core/domains/expense-accounting/README.md) — prepaid/accrual schedules and journal-linked expense recognition.
+- [Management Accounting](../src/core/domains/management-accounting/README.md) — provenance-preserving ledger views by responsibility center.
+- [Cost Accounting](../src/core/domains/cost-accounting/README.md) — actual posted cost classifications and exact standard/actual variance.
+- [Project Accounting](../src/core/domains/project-accounting/README.md) — project actuals by dimension with source-line evidence.
 
 ## Wave D implementation-in-progress and Wave F foundations
 
-- [Wave F source-backed applicability and conformance](../src/core/jurisdiction-and-packs/README.md#wave-f-source-and-applicability-contracts) — exact-source registry, reviewed applicability rules, Philippine metadata-only catalogue, fixture conformance and evidence limits.
+- [Wave F source-backed applicability and conformance](../src/core/domains/jurisdiction-and-packs/README.md#wave-f-source-and-applicability-contracts) — exact-source registry, reviewed applicability rules, Philippine metadata-only catalogue, fixture conformance and evidence limits.
 
 - [Wave D scope and delivery criteria](architecture/IMPLEMENTATION_ROADMAP.md#phase-10--advanced-accounting-foreign-currency-leases-financial-instruments-and-tax) — milestone-level runtime scope, explicit non-goals and exit criteria.
 - [Wave D source/effective-date strategy](architecture/FRAMEWORK_SUPPORT.md#wave-d-source-and-pack-composition-contract) — framework profiles, regulator overlays, provenance, versioning and review gates.
 - [Wave D domain status](architecture/ACCOUNTING_DOMAIN_MAP.md#wave-d-implementation-status-and-domain-boundaries) — current shared prototypes versus outstanding module behavior.
-- [Specialized Accounting prototype](../src/core/specialized-accounting/README.md) — current non-public shared contract file and remaining domain-splitting work.
+- [Specialized Accounting prototype](../src/core/domains/specialized-accounting/README.md) — current non-public shared contract file and remaining domain-splitting work.
 - [Wave E status](architecture/REPORTING_AND_ASSURANCE.md) — delivered reporting/reconciliation foundations, explicit limits, external integrations and durable-provider requirements.
 
 ## Developer guidance

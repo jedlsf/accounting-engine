@@ -92,6 +92,16 @@ describe("package architecture", () => {
   const files = listTypeScriptFiles(sourceRoot);
   const graph = sourceDependencyGraph(files);
 
+
+  it("resolves every relative TypeScript source import", () => {
+    const unresolved = files.flatMap((file) =>
+      sourceImports(file)
+        .filter((specifier) => specifier.startsWith(".") && resolveRelativeImport(file, specifier) === undefined)
+        .map((specifier) => `${relative(root, file)}: ${specifier}`),
+    );
+    expect(unresolved).toEqual([]);
+  });
+
   it("has no cycles among relative TypeScript module dependencies", () => {
     const cycles = findDependencyCycles(graph).map((cycle) =>
       cycle.map((path) => relative(root, path)),
@@ -109,6 +119,34 @@ describe("package architecture", () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+
+
+  it("keeps accounting domain folders under the unified domains directory", () => {
+    const coreDirectories = readdirSync(join(sourceRoot, "core"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+    expect(coreDirectories.filter((name) =>
+      !["common", "domains", "engine", "persistence", "utils"].includes(name),
+    )).toEqual([]);
+    expect(statExists(join(sourceRoot, "core", "domains", "index.ts"))).toBe(true);
+  });
+
+  it("publishes only consolidated SDK and persistence entrypoints", () => {
+    const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as PackageManifest;
+    expect(Object.keys(manifest.exports).sort()).toEqual([
+      ".", "./client", "./domains", "./persistence", "./persistence/indexeddb",
+      "./persistence/postgresql", "./persistence/sqlite", "./utils",
+    ]);
+  });
+
+  it("keeps persistence, engine and utility dependencies outside domain implementations", () => {
+    const domainFiles = listTypeScriptFiles(join(sourceRoot, "core", "domains"));
+    const forbidden = domainFiles.flatMap((file) =>
+      sourceImports(file)
+        .filter((specifier) => ["/engine/", "/persistence/", "/utils/"].some((segment) => specifier.includes(segment)))
+        .map((specifier) => `${relative(root, file)}: ${specifier}`),
+    );
+    expect(forbidden).toEqual([]);
   });
 
   it("keeps Budget Engine dependencies outside this package", () => {

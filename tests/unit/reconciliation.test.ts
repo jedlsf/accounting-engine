@@ -4,14 +4,14 @@ import { createAccountingIdentifier } from "../../src/core/common/identifiers.js
 import { parseAccountingDate } from "../../src/core/common/dates.js";
 import { parseAccountingInstant } from "../../src/core/common/audit.js";
 import type { AccountingSourceReference } from "../../src/core/common/audit.js";
-import type { AccountingActualsSnapshot } from "../../src/core/accounting-actuals/types.js";
-import type { BankStatementImport } from "../../src/core/cash-and-bank-accounting/types.js";
+import type { AccountingActualsSnapshot } from "../../src/core/domains/accounting-actuals/types.js";
+import type { BankStatementImport } from "../../src/core/domains/cash-and-bank-accounting/types.js";
 import {
   createReconciliationRun,
   toReconciliationItemsFromBankStatementImport,
   validateReconciliationRunInput,
-} from "../../src/core/reconciliation/index.js";
-import type { ReconciliationRunInput } from "../../src/core/reconciliation/types.js";
+} from "../../src/core/domains/reconciliation/index.js";
+import type { ReconciliationRunInput } from "../../src/core/domains/reconciliation/types.js";
 import { createAccountingStore, readAccountingActuals } from "../../src/index.js";
 import { phase3Fixture, phase3PostJournal } from "./phase3-fixtures.js";
 

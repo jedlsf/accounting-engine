@@ -4,6 +4,13 @@ All notable package changes are documented here. Unreleased entries describe the
 
 ## Unreleased
 
+### Changed
+- Consolidated implemented accounting-domain package imports under `@thezelijah/accounting-engine/domains`; removed individual domain subpaths while retaining the root facade and persistence/provider entrypoints.
+- Physically grouped accounting-domain source folders under `src/core/domains/`, keeping the shared kernel and persistence independent.
+- Added `/utils` with versioned MajikMoney serialization that preserves exact currency and minor-unit values.
+- Added `/client` with async initialization, explicit persistence ownership, exact-version overlay composition, typed external tax-evidence and extension ports, immutable lifecycle snapshots, and idempotent disposal.
+
+
 ### Added
 
 - **PR #38 merged — Fund Accounting lifecycle:** caller-supplied effective-dated restriction terms and condition evidence, distinct release-approval attestations, restricted-to-unrestricted release transfers, equal-and-opposite posted inter-fund transfers, and exact reconciliation to a caller-verified normalized General Ledger balance. The SDK does not interpret donor/statutory terms, authenticate approvers, generate journals or certify fund accounting treatment.
