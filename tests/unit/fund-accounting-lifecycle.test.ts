@@ -271,7 +271,7 @@ describe("Fund Accounting lifecycle workflows", () => {
       approvals: [
         {
           id: "approval:finance-director",
-          approvedAt: "2026-12-31T12:00:00+08:00",
+          approvedAt: "2026-12-30T12:00:00+08:00",
           approvedBy: { id: "finance-director", kind: "user" },
           reason: "Required grant evidence was reviewed.",
           provenance: source("approval:finance-director"),
