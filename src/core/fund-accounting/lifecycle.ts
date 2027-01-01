@@ -548,7 +548,9 @@ export function validateFundGeneralLedgerControlBalance(
       !isAccountingIdentifier(projection.controlAccountId)) {
     addIssue(issues, "invalid-value", "projection", "Fund projection identity and accounting scope must be complete and valid.");
   }
-  if (!isValidAccountingDate(projection.asOfDate)) {
+  const validProjectionDate =
+    typeof projection.asOfDate === "string" && isValidAccountingDate(projection.asOfDate);
+  if (!validProjectionDate) {
     addIssue(issues, "invalid-format", "projection.asOfDate", "Fund projection cut-off must be a valid accounting date.");
   }
   if (typeof projection.currencyCode !== "string" || !/^[A-Z]{3}$/.test(projection.currencyCode)) {
@@ -584,6 +586,92 @@ export function validateFundGeneralLedgerControlBalance(
       !Number.isSafeInteger(projection.movementCount) ||
       projection.movementCount !== projection.movements.length) {
     addIssue(issues, "inconsistent", "projection.movements", "Fund projection movement history and movement count must be complete and consistent.");
+  }
+  if (Array.isArray(projection.movements)) {
+    const movementIds = new Set<string>();
+    const journalLineIds = new Set<string>();
+    for (const [index, movement] of projection.movements.entries()) {
+      const movementPath = "projection.movements[" + index + "]";
+      if (movement === null || typeof movement !== "object") {
+        addIssue(issues, "invalid-value", movementPath, "Fund projection movement must be an object.");
+        continue;
+      }
+      if (!isNonEmptyString(movement.id, 256)) {
+        addIssue(issues, "required", movementPath + ".id", "Movement identifier is required.");
+      }
+      if (movementIds.has(movement.id)) addIssue(issues, "duplicate", movementPath + ".id", "Movement identifiers must be unique.");
+      movementIds.add(movement.id);
+      if (movement.fundId !== projection.fundId) {
+        addIssue(issues, "inconsistent", movementPath + ".fundId", "Movement must belong to the projected fund.");
+      }
+      if (!["contribution", "funded-expense", "adjustment", "transfer", "release"].includes(movement.kind)) {
+        addIssue(issues, "unsupported-value", movementPath + ".kind", "Movement kind is unsupported.");
+      }
+      if (movement.direction !== "increase" && movement.direction !== "decrease") {
+        addIssue(issues, "unsupported-value", movementPath + ".direction", "Movement direction is unsupported.");
+      }
+      const validMovementDate =
+        typeof movement.accountingDate === "string" && isValidAccountingDate(movement.accountingDate);
+      if (!validMovementDate || !validProjectionDate ||
+          (validMovementDate && validProjectionDate && movement.accountingDate > projection.asOfDate)) {
+        addIssue(issues, "out-of-range", movementPath + ".accountingDate", "Movement date must be valid and no later than the projection cut-off.");
+      }
+      if (!(movement.amount instanceof MajikMoney) ||
+          movement.amount.currency.code !== projection.currencyCode ||
+          movement.amount.toMinorBigInt() <= 0n) {
+        addIssue(issues, "invalid-value", movementPath + ".amount", "Movement amount must be positive MajikMoney in the projection currency.");
+      }
+      provenanceIssues(movement.sourceReference, movementPath + ".sourceReference", issues);
+      const journalLink = movement.journalLink;
+      if (journalLink === null || typeof journalLink !== "object") {
+        addIssue(issues, "required", movementPath + ".journalLink", "Posted journal-link evidence is required.");
+        continue;
+      }
+      if (journalLink.domain !== "fund-accounting" ||
+          journalLink.entityId !== projection.entityId ||
+          journalLink.bookId !== projection.bookId ||
+          journalLink.accountingBasisId !== projection.accountingBasisId ||
+          journalLink.accountId !== projection.controlAccountId ||
+          journalLink.currencyCode !== projection.currencyCode ||
+          journalLink.accountingDate !== movement.accountingDate ||
+          (journalLink.side !== "debit" && journalLink.side !== "credit")) {
+        addIssue(issues, "inconsistent", movementPath + ".journalLink", "Posted journal-link scope must exactly match the fund projection and movement.");
+      }
+      if (!(journalLink.amount instanceof MajikMoney) ||
+          !(movement.amount instanceof MajikMoney) ||
+          journalLink.amount.currency.code !== projection.currencyCode ||
+          journalLink.amount.toMinorBigInt() !== movement.amount.toMinorBigInt()) {
+        addIssue(issues, "inconsistent", movementPath + ".journalLink.amount", "Posted journal amount must exactly match the fund movement.");
+      }
+      if (journalLink.journal === null || typeof journalLink.journal !== "object") {
+        addIssue(issues, "required", movementPath + ".journalLink.journal", "Posted journal identity is required.");
+      } else {
+        if (!isAccountingIdentifier(journalLink.journal.journalId) ||
+            !isAccountingIdentifier(journalLink.journal.journalLineId) ||
+            !isAccountingIdentifier(journalLink.journal.postingBatchId)) {
+          addIssue(issues, "invalid-value", movementPath + ".journalLink.journal", "Posted journal identity must be valid.");
+        }
+        const journalLineKey = String(journalLink.journal.journalId) + ":" + String(journalLink.journal.journalLineId);
+        if (journalLineIds.has(journalLineKey)) addIssue(issues, "duplicate", movementPath + ".journalLink.journal", "A posted journal line cannot support more than one movement.");
+        journalLineIds.add(journalLineKey);
+      }
+      provenanceIssues(journalLink.provenance, movementPath + ".journalLink.provenance", issues);
+      if (journalLink.provenance?.eventId !== movement.sourceReference?.eventId) {
+        addIssue(issues, "inconsistent", movementPath + ".journalLink.provenance.eventId", "Journal provenance must identify the same source event as the movement.");
+      }
+      if (typeof journalLink.postedAt !== "string" || !isValidAccountingInstant(journalLink.postedAt)) {
+        addIssue(issues, "invalid-format", movementPath + ".journalLink.postedAt", "Posted timestamp must include a valid timezone.");
+      }
+      if (journalLink.postedBy === null || typeof journalLink.postedBy !== "object") {
+        addIssue(issues, "required", movementPath + ".journalLink.postedBy", "Posting actor is required.");
+      } else if (!isNonEmptyString(journalLink.postedBy.id, 128) ||
+          !["user", "system", "service", "integration"].includes(journalLink.postedBy.kind)) {
+        addIssue(issues, "invalid-value", movementPath + ".journalLink.postedBy", "Posting actor identity and kind must be valid.");
+      }
+      if (!isNonEmptyString(journalLink.journalRequestFingerprint, 512)) {
+        addIssue(issues, "required", movementPath + ".journalLink.journalRequestFingerprint", "Journal request fingerprint is required.");
+      }
+    }
   }
   if (input.fundId !== projection.fundId ||
       input.entityId !== projection.entityId ||

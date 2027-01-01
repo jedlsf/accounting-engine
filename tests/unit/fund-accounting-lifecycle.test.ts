@@ -412,5 +412,11 @@ describe("Fund Accounting lifecycle workflows", () => {
       alteredProjection,
       matching.generalLedgerBalance,
     )).toThrow();
+
+    expect(() => reconcileFundBalanceToGeneralLedger({
+      ...projection,
+      movements: [null],
+      movementCount: 1,
+    } as never, matching.generalLedgerBalance)).toThrow();
   });
 });
