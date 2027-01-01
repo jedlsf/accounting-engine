@@ -1,5 +1,5 @@
 import { MajikMoney } from "@thezelijah/majik-money";
-import { cloneAndFreeze } from "../common/immutable.js";
+import { cloneAndFreezeWithMoney } from "../common/immutable.js";
 import { resolveAccountingPolicyReference } from "../financial-accounting/factory.js";
 import type { AccountingPolicyReference } from "../financial-accounting/types.js";
 import type { AccountingDate, AccountingIdentifier } from "../common/types.js";
@@ -353,7 +353,7 @@ function createJournalProposal(input: Omit<ForeignCurrencyJournalProposal, "debi
     amount: MajikMoney.fromMinor(effect.amount.toMinorString(), effect.amount.currency.code),
   }));
   for (const effect of cloneEffects) Object.freeze(effect.amount);
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     ...input,
     effects: cloneEffects,
     debitTotalMinorUnits: debits.toString(),
@@ -429,13 +429,13 @@ export function createForeignCurrencyInitialRecognition(
     accountingDate: input.transactionDate,
     policy: input.recognitionPolicy,
     currencyCode: input.functionalCurrencyCode,
-    provenance: cloneAndFreeze(input.provenance),
+    provenance: cloneAndFreezeWithMoney(input.provenance),
     effects: [
       { accountId: input.accounts.positionAccountId, side: positionSide, amount: conversion.targetAmount, role: "foreign-currency-position" },
       { accountId: input.accounts.offsetAccountId, side: offsetSide, amount: conversion.targetAmount, role: "initial-recognition-offset" },
     ],
   });
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     id: input.id,
     conversion,
     position,
@@ -452,7 +452,7 @@ export function createForeignCurrencyOpenItemSnapshot(
   if (!recognition || typeof recognition !== "object") {
     throw new ForeignCurrencyAccountingValidationError([{ code: "required", path: "recognition", message: "Initial recognition evidence is required." }]);
   }
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     position: recognition.position,
     outstandingForeignAmount: recognition.position.foreignAmount,
     outstandingFunctionalCarryingAmount: recognition.position.functionalCarryingAmount,
@@ -541,7 +541,7 @@ export function recordForeignCurrencyRemeasurement(
     accounts: input.accounts,
     provenance: input.provenance,
   });
-  const event: ForeignCurrencyRecordedRemeasurement = cloneAndFreeze({
+  const event: ForeignCurrencyRecordedRemeasurement = cloneAndFreezeWithMoney({
     id: input.id,
     idempotencyKey: input.idempotencyKey,
     remeasurement: result.remeasurement,
@@ -550,7 +550,7 @@ export function recordForeignCurrencyRemeasurement(
     recognitionClassification: input.recognitionClassification,
     accounts: input.accounts,
   });
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     ...snapshot,
     outstandingFunctionalCarryingAmount: result.remeasurement.newTranslatedAmount,
     lastMeasurementDate: input.asOfDate,
@@ -656,10 +656,10 @@ export function recordForeignCurrencySettlement(
     accountingDate: input.settlementDate,
     policy: input.quote.policy,
     currencyCode,
-    provenance: cloneAndFreeze(input.provenance),
+    provenance: cloneAndFreezeWithMoney(input.provenance),
     effects,
   });
-  const settlement: ForeignCurrencySettlement = cloneAndFreeze({
+  const settlement: ForeignCurrencySettlement = cloneAndFreezeWithMoney({
     id: input.id,
     idempotencyKey: input.idempotencyKey,
     foreignAmount: input.foreignAmount,
@@ -678,7 +678,7 @@ export function recordForeignCurrencySettlement(
   });
   const remainingForeign = outstandingForeign - settledForeign;
   const remainingCarrying = carryingOutstanding - carryingAllocated;
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     ...snapshot,
     outstandingForeignAmount: MajikMoney.fromMinor(remainingForeign.toString(), snapshot.position.foreignAmount.currency.code),
     outstandingFunctionalCarryingAmount: MajikMoney.fromMinor(remainingCarrying.toString(), currencyCode),
@@ -731,7 +731,7 @@ export function recordForeignCurrencyJournalLineage(
   if (lineIds.size !== journalLinks.length) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "duplicate", path: "journalLinks", message: "Posted FX journal line identifiers must be unique." }]);
   }
-  return cloneAndFreeze({ proposal, journalLinks });
+  return cloneAndFreezeWithMoney({ proposal, journalLinks });
 }
 
 /** Calculate a remeasurement and propose the exact exchange-difference journal. */
@@ -775,7 +775,7 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
     input.provenance,
   );
   const differenceMinor = remeasurement.differenceAmount.toMinorBigInt();
-  if (differenceMinor === 0n) return cloneAndFreeze({ remeasurement });
+  if (differenceMinor === 0n) return cloneAndFreezeWithMoney({ remeasurement });
   const gain = remeasurement.outcome === "gain";
   const recognitionClassification = input.recognitionClassification;
   const differenceAccountId = recognitionClassification === "other-comprehensive-income"
@@ -793,7 +793,7 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
     accountingDate: input.asOfDate,
     policy: input.quote.policy,
     currencyCode: input.position.functionalCarryingAmount.currency.code,
-    provenance: cloneAndFreeze(input.provenance),
+    provenance: cloneAndFreezeWithMoney(input.provenance),
     effects: [
       {
         accountId: input.accounts.positionAccountId,
@@ -809,7 +809,7 @@ export function calculateForeignCurrencyRemeasurementProposal(input: {
       },
     ],
   });
-  return cloneAndFreeze({ remeasurement, journalProposal });
+  return cloneAndFreezeWithMoney({ remeasurement, journalProposal });
 }
 
 /** Translate a complete caller-attested foreign-operation trial balance and calculate CTA. */
@@ -864,7 +864,7 @@ export function translateForeignOperation(
       sourceCredits += component.amount.toMinorBigInt();
       translatedCredits += conversion.targetAmount.toMinorBigInt();
     }
-    return cloneAndFreeze({ source: component, translatedAmount: conversion.targetAmount });
+    return cloneAndFreezeWithMoney({ source: component, translatedAmount: conversion.targetAmount });
   });
   if (sourceDebits !== sourceCredits) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "components", message: "The caller-attested source trial balance must balance before foreign-operation translation." }]);
@@ -896,10 +896,10 @@ export function translateForeignOperation(
     accountingDate: input.asOfDate,
     policy: input.presentationPolicy,
     currencyCode: input.presentationCurrencyCode,
-    provenance: cloneAndFreeze(input.provenance),
+    provenance: cloneAndFreezeWithMoney(input.provenance),
     effects,
   });
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     id: input.id,
     functionalCurrencyCode: input.functionalCurrencyCode,
     presentationCurrencyCode: input.presentationCurrencyCode,
