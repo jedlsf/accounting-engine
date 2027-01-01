@@ -9,6 +9,15 @@
 - [Implementation Roadmap](architecture/IMPLEMENTATION_ROADMAP.md) — sequenced vertical slices and exit criteria.
 - [Architecture Decisions](architecture/DECISIONS.md) — key decisions and rationale.
 
+## SDK architecture simplification (Wave I)
+
+- [Architecture design](superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md) — accepted Approach A, target source layout, package entrypoints, client contract, DRY rules, and acceptance criteria.
+- [Domain/export consolidation plan](superpowers/plans/2027-01-01-accounting-domain-export-consolidation.md) — physical domain moves, unified barrel, package export migration, and architecture checks.
+- [Utilities plan](superpowers/plans/2027-01-01-accounting-sdk-utilities.md) — typed builders, parsers, inspectors, pure migrations/upgrades, and package validation.
+- [AccountingEngineClient plan](superpowers/plans/2027-01-01-accounting-engine-client.md) — client contract, async initialization, state subscriptions, resource ownership, integrations, and disposal.
+
+The plans describe the target architecture; current package exports remain unchanged until the implementation PR lands.
+
 ## Architecture extensions and reporting design
 
 - [Accounting-to-Budget Engine Boundary](architecture/ACCOUNTING_TO_BUDGET_ENGINE.md) — one-way dependency, processed posted actuals, public consumer contracts and ownership split.

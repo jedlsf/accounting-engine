@@ -24,7 +24,24 @@ The only root public facades are:
 
 Keep src/index.ts deliberately small. Use src/accounting-engine.ts as the curated accounting-engine facade. Add public exports only through intentional barrels and the package export map.
 
-Domain modules should be organized by accounting capability. The core module map may contain README-only planned scaffolds when a roadmap or explicit user request calls for the full directory map. Planned folders must state that no runtime API exists and must not contain fake types, placeholder methods, or public exports. Do not create empty directories. Each implemented domain must have its own README.md describing ownership, public surface, non-goals, related domains, and agent-selection guidance.
+Wave I target organization:
+
+~~~text
+src/core/
+  common/       # shared kernel
+  domains/      # independent accounting domains + domains/index.ts
+  persistence/  # provider-neutral repositories and first-party providers
+  utils/        # developer-experience helpers + utils/index.ts
+  engine/       # AccountingEngineClient + contract + engine/index.ts
+~~~
+
+The current `main` source tree remains pre-migration until the Wave I implementation PR physically moves domain folders. Do not create a parallel domain tree or describe planned package paths as shipped before that change merges. In the implementation PR, move existing domain folders history-preservingly into `src/core/domains/`; keep `common` and `persistence` outside it. Expose implemented domain barrels through `./domains`, DX helpers through `./utils`, and `AccountingEngineClient` through `./client`. Preserve root named exports and existing persistence/provider entrypoints; remove individual domain package subpaths without deprecated aliases.
+
+Domains own their accounting behavior and may depend on `common`, QuantiFi, and MajikMoney, but must not import `engine`, `persistence`, or `utils`. `utils` may compose common/domain APIs but is never a domain dependency. `engine` is the high-level application composition layer and must not be imported by domains. Keep dependencies acyclic and never import through the package root from inside core.
+
+Planned folders may be README-only only when a roadmap or explicit user request calls for the full directory map. They must state that no runtime API exists and must not contain fake types, placeholder methods, or public exports. Do not create empty directories. Each implemented domain must have its own README.md describing ownership, public surface, non-goals, related domains, and agent-selection guidance.
+
+DRY rules: inventory before extracting; share only behavior with identical semantics; keep accounting-specific validation/rules domain-owned; prefer pure deterministic functions for validation, normalization, mapping, inspection, and migrations; pass clocks, identifiers, persistence, and external integrations explicitly. Utilities must delegate to domain factories/validators, parse `unknown` safely, require explicit migration versions, and never mutate persisted/posted accounting history.
 
 ## Dependency policy
 

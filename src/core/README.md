@@ -2,6 +2,8 @@
 
 This directory contains Accounting Engine's independently reusable accounting domains.
 
+**Wave I architecture note:** This README documents the current `main` source tree and implemented domain status. The accepted target moves these domain folders under `src/core/domains/` while keeping `common/` and `persistence/` separate. Do not treat `./domains`, `./utils`, or `./client` as available package imports until the Wave I implementation PR merges. See the [design](../../docs/superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md) and [plans](../../docs/README.md#sdk-architecture-simplification-wave-i).
+
 ## Implemented runtime domains
 
 | Domain | Scope | Status |

@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PRs #31–#37 merge bounded public FX, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement domains. Proposed PR #38 adds condition/evidence-bound Fund Accounting releases, paired posted transfers and caller-verified fund-to-General-Ledger reconciliation; full Wave D lifecycle and external review gates remain open. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. Earlier PR #33 and #34 maintainer runs reported failures that were subsequently addressed, but fresh final-head reruns were not reported. PRs #35–#37 final-head verification remain separate evidence gates. Real-runtime provider certification, qualified source review and release/operational gates remain open.
+> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PRs #31–#37 merge bounded public FX, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement domains. PR #38 adds condition/evidence-bound Fund Accounting releases, paired posted transfers and caller-verified fund-to-General-Ledger reconciliation; full Wave D lifecycle and external review gates remain open. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. Earlier PR #33 and #34 maintainer runs reported failures that were subsequently addressed, but fresh final-head reruns were not reported. PRs #35–#38 final-head verification remain separate evidence gates. Real-runtime provider certification, qualified source review and release/operational gates remain open.
 
 ## Delivery principles
 
@@ -291,7 +291,7 @@ Exit criteria: domain-owned modules, source/policy evidence, exact monetary beha
 
 ## Phase 11 — Intercompany accounting and group consolidation
 
-> **Status:** Intercompany Accounting (PR #33) and Consolidation Accounting (PR #34) are merged public bounded domains. Consolidation extracts the old prototype into explicit group perimeter snapshots, complete per-entity source snapshots, caller-applied method evidence, shared FX conversion verification, posted elimination evidence and immutable point-in-time projections. Fund Accounting was extracted as a bounded public domain in PR #35. Proposed PR #38 adds a source-evidenced lifecycle layer without changing the existing source/journal ownership boundary.
+> **Status:** Intercompany Accounting (PR #33) and Consolidation Accounting (PR #34) are merged public bounded domains. Consolidation extracts the old prototype into explicit group perimeter snapshots, complete per-entity source snapshots, caller-applied method evidence, shared FX conversion verification, posted elimination evidence and immutable point-in-time projections. Fund Accounting was extracted as a bounded public domain in PR #35. PR #38 merged the source-evidenced lifecycle layer without changing the existing source/journal ownership boundary.
 
 Deliver:
 - [x] **PR #33 merged:** add entity-pair, book, basis, counterparty, account, transaction, period, functional-currency, original-date and as-of-date scope with approved policy and posted journal evidence.
@@ -322,13 +322,13 @@ Exit criteria: authoritative sources, effective-date/entity-scope rules, tests, 
 
 ## Phase 13 — Further specialist and global accounting
 
-> **Status:** Fund Accounting merged as a bounded public domain in PR #35. Government Accounting merged separately in PR #36. PR #37 adds source-measurement-only Specialized Industry Accounting; no sector-specific treatment is implemented. Proposed PR #38 adds caller-defined restriction terms and conditions, approval attestations, paired transfer/release events and normalized fund-to-GL reconciliation. Nonprofit grant/donation accounting, cooperative member-capital/surplus behavior, authoritative government budget integrations, COA/PAG treatments and qualified review remain unimplemented or externally gated.
+> **Status:** Fund Accounting merged as a bounded public domain in PR #35. Government Accounting merged separately in PR #36. PR #37 adds source-measurement-only Specialized Industry Accounting; no sector-specific treatment is implemented. PR #38 merged caller-defined restriction terms and conditions, approval attestations, paired transfer/release events and normalized fund-to-GL reconciliation. Nonprofit grant/donation accounting, cooperative member-capital/surplus behavior, authoritative government budget integrations, COA/PAG treatments and qualified review remain unimplemented or externally gated.
 
 Deliver:
-- [x] Proposed PR #38: validate caller-defined restriction terms by source reference, effective window, required conditions and exact fund policy ID/version.
-- [x] Proposed PR #38: require source-linked evidence for every declared release condition and distinct release approver attestations separate from the requester.
-- [x] Proposed PR #38: record equal-and-opposite already-posted transfer/release movements between funds in one exact accounting scope and currency; prevent generic transfers from bypassing restricted-to-unrestricted release controls.
-- [x] Proposed PR #38: compare point-in-time fund projections with caller-verified, revision-pinned and normalized General Ledger control balances using exact minor-unit variance.
+- [x] PR #38 merged: validate caller-defined restriction terms by source reference, effective window, required conditions and exact fund policy ID/version.
+- [x] PR #38 merged: require source-linked evidence for every declared release condition and distinct release approver attestations separate from the requester.
+- [x] PR #38 merged: record equal-and-opposite already-posted transfer/release movements between funds in one exact accounting scope and currency; prevent generic transfers from bypassing restricted-to-unrestricted release controls.
+- [x] PR #38 merged: compare point-in-time fund projections with caller-verified, revision-pinned and normalized General Ledger control balances using exact minor-unit variance.
 - [ ] Obtain qualified fund-accounting review and verify PR #38 on the final PR head before treating these workflows as reviewed or release-ready.
 - [ ] Add source-authenticated fund statements and nonprofit/grant reporting only after reviewed requirements, source ownership, fixtures and explicit scope are established.
 - Implement nonprofit donation/grant restrictions, program/function dimensions, release workflows, and jurisdiction-specific reporting.
@@ -341,7 +341,7 @@ Exit criteria: each implemented pack passes source, applicability, test, documen
 
 ## Wave D cross-cutting implementation and release gates
 
-The shared `src/core/specialized-accounting/foundations.ts` now retains metadata-only framework/regulatory catalogues and report-artifact manifest helpers; its internal barrel is not a public API. Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33), Consolidation Accounting (PR #34), Fund Accounting (PR #35), Government Accounting (PR #36), Tax Accounting evidence recording and Specialized Industry caller-valued measurements (PR #37) are merged bounded public domains. Proposed PR #38 adds Fund Accounting release/transfer/reconciliation workflows. The Tax and Industry modules do not implement tax calculations or sector-specific accounting treatments.
+The shared `src/core/specialized-accounting/foundations.ts` now retains metadata-only framework/regulatory catalogues and report-artifact manifest helpers; its internal barrel is not a public API. Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33), Consolidation Accounting (PR #34), Fund Accounting (PR #35), Government Accounting (PR #36), Tax Accounting evidence recording and Specialized Industry caller-valued measurements (PR #37) are merged bounded public domains. PR #38 merged Fund Accounting release/transfer/reconciliation workflows. The Tax and Industry modules do not implement tax calculations or sector-specific accounting treatments.
 
 - Continue splitting the remaining prototypes into domain-owned modules and focused contracts.
 - Reuse the approved/effective-dated Financial Accounting policy resolver and shared validation errors.
@@ -454,3 +454,38 @@ In-memory tests remain useful fast tests, but they do not satisfy provider confo
 The repository currently contains CodeQL analysis and Dependabot configuration, but no general hosted typecheck/test/build workflow. Maintainer-confirmed: the standard suite and `npm run check` passed after PR #28; retain provider-specific, real-browser, opt-in PostgreSQL, and deployment recovery evidence separately in `CHECKLIST.md`.
 
 Exit criteria: all advertised provider subpaths build and import from a packed consumer without eagerly loading unrelated SDKs; each provider's actual transaction/concurrency/migration/backup/restore suite passes; operations and recovery guidance is published; no capability is marked complete based only on declarations, mocks, or in-memory behavior.
+
+
+## Wave I — SDK architecture simplification and developer experience
+
+**Status:** Design and implementation plans prepared; implementation pending.
+
+### Objective
+
+Reduce architectural duplication and make the SDK easier to consume without removing accounting context, domain behavior, tests, persistence semantics, or root-level APIs.
+
+### Delivery slices
+
+1. **Domain relocation and export consolidation:** move all domain folders under `src/core/domains/`, add one curated domain barrel, remove individual domain package subpaths without aliases, preserve root named exports, and retain persistence/provider entrypoints.
+2. **Utilities:** introduce `src/core/utils/index.ts` and a `./utils` entrypoint for demonstrated typed payload builders, parsers, inspectors, explicit versioned pure migrations/upgrades, and supported serialization. Utilities must delegate to authoritative domain APIs and never mutate persisted or posted accounting history.
+3. **Application client:** introduce `AccountingEngineClient` and `AccountingEngineClientContract` under `src/core/engine/`, with async initialization, typed persistence/tax-evidence/overlay/customization configuration, immutable observable state, explicit resource ownership, and idempotent disposal. It remains framework-neutral.
+
+### Architecture constraints
+
+- `common` and `persistence` remain outside `domains`.
+- Domains may use common, QuantiFi and MajikMoney, but never engine, persistence or utils.
+- Persistence depends on domain contracts and common; utils compose common and domain APIs; engine composes lower layers.
+- Domain-specific accounting rules remain in their owning domains. Truly repeated cross-domain primitives belong in shared core code. Pure deterministic transformations remain pure.
+- Tax configuration is limited to external assessment/evidence integrations; Tax Engine remains responsible for calculations and legal interpretation.
+- README-only planned domains and prototypes remain outside the public domain barrel.
+
+### Plan documents
+
+- [Design](../superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md)
+- [Domain/export consolidation](../superpowers/plans/2027-01-01-accounting-domain-export-consolidation.md)
+- [Utilities](../superpowers/plans/2027-01-01-accounting-sdk-utilities.md)
+- [AccountingEngineClient](../superpowers/plans/2027-01-01-accounting-engine-client.md)
+
+### Exit criteria
+
+The physical source layout and package export map match the design; all implemented domains and root exports remain functional; the package exposes working `./domains`, `./utils`, and `./client` entrypoints; provider subpaths remain opt-in and isolated; architecture tests prevent forbidden dependency directions and cycles; client lifecycle/ownership and utility edge cases have focused adversarial tests; and the final implementation PR passes typecheck, the complete test suite, build, architecture checks, and packed-consumer verification.
