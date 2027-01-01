@@ -56,14 +56,14 @@ The remaining folders below are intentional README-only ownership boundaries. Th
 |---|---|---|
 | `foreign-currency-accounting` | Foreign Currency Accounting | Remeasurement, exchange differences, and translation |
 | `lease-accounting` | Lease Accounting | Right-of-use asset/liability schedules and lease accounting |
-| `tax-accounting` | Tax Accounting | Current/deferred tax accounting and reconciliations |
+| `tax-accounting` | Tax Accounting | Evidence recording for externally assessed tax results and balanced posted journals only |
 | `intercompany-accounting` | Intercompany Accounting | Related-entity balances, confirmation, and settlement matching |
 | `consolidation-accounting` | Consolidation Accounting | Consolidation scope, eliminations, and group views |
 | `fund-accounting` | Fund Accounting | Restricted funds, source/use, and fund statements |
 | `nonprofit-accounting` | Nonprofit Accounting | Donation/grant accounting and restricted/unrestricted presentation |
 | `cooperative-accounting` | Cooperative Accounting | Member capital, patronage/surplus, and cooperative reporting |
 | `government-accounting` | Government Accounting | Public-sector funds, obligations, disbursements, and mappings |
-| `specialized-industry-accounting` | Specialized Industry Accounting | Bounded financial-services, insurance, agriculture, extractive, and utility extensions |
+| `specialized-industry-accounting` | Specialized Industry Accounting | Caller-valued, source-linked industry measurement snapshots and exact aggregation only; no sector-specific treatment |
 | `regulatory-overlays` | Regulatory Overlays | Separate SEC, BSP, IC, COA, CDA, and BIR reporting/recordkeeping overlays |
 | `reporting-adapters` | Reporting Adapters | Optional external reporting, filing, and export boundaries |
 

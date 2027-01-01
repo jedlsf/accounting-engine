@@ -203,6 +203,16 @@
       "types": "./dist/core/government-accounting/index.d.ts",
       "import": "./dist/core/government-accounting/index.js",
       "default": "./dist/core/government-accounting/index.js"
+    },
+    "./tax-accounting": {
+      "types": "./dist/core/tax-accounting/index.d.ts",
+      "import": "./dist/core/tax-accounting/index.js",
+      "default": "./dist/core/tax-accounting/index.js"
+    },
+    "./specialized-industry-accounting": {
+      "types": "./dist/core/specialized-industry-accounting/index.d.ts",
+      "import": "./dist/core/specialized-industry-accounting/index.js",
+      "default": "./dist/core/specialized-industry-accounting/index.js"
     }
   },
   "files": [

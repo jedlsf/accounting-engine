@@ -1,6 +1,6 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes Wave H PRs #22–#28, documentation close-out PR #29, framework/jurisdiction overlays PR #30, Foreign Currency Accounting PR #31, Lease Accounting PR #32, Intercompany Accounting PR #33, Consolidation Accounting PR #34, and Fund Accounting PR #35 (merge commit `f4d04a4f2f86d8ddd6783ea069b242041e68fe329e2169b33461423296b94194`, merged 1 January 2027). The current branch proposes PR #36 for the sixth public Wave D domain, Government Accounting. Software verification, provider certification, and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
+> **Baseline:** `main` includes Wave H PRs #22–#28, documentation close-out PR #29, framework/jurisdiction overlays PR #30, Foreign Currency Accounting PR #31, Lease Accounting PR #32, Intercompany Accounting PR #33, Consolidation Accounting PR #34, Fund Accounting PR #35, and Government Accounting PR #36. This branch prepares PR #37 to extract the external tax-assessment recorder and caller-valued specialized-industry measurement helper into separately owned public modules. Software verification, provider certification, source-owner review, and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
 
 ## 1. Current progress snapshot
 
@@ -9,14 +9,14 @@
 - [x] **Wave A — accounting system of record (Milestones 0–4):** package foundation, Accounting Foundations, Chart of Accounts, journals/double-entry posting, General Ledger, Trial Balance, provider-neutral persistence contracts with an isolated in-memory adapter, and period controls/close.
 - [x] **Wave B — financial reporting foundation (Milestones 5–6):** effective-dated policy references, explicit chart-version statement mappings, four statement projections, comparatives, exact-version framework selection, extensible framework-family codes and explicit Accounting Basis family mapping for new profiles (PR #30).
 - [x] **Wave C — subledgers and management accounting (Milestones 7–9):** AR/AP open items/allocations/aging, cash statement import/matching, fixed-asset and inventory records/schedules, revenue/expense schedules, and ledger-derived management/cost/project views.
-- [x] **Wave D — specialist domains and internal prototypes (Milestones 10–13):** Foreign Currency Accounting (PR #31), Lease Accounting (PR #32), Intercompany Accounting (PR #33), Consolidation Accounting (PR #34), and Fund Accounting (PR #35) are merged bounded public foundations. The current PR #36 branch proposes Government Accounting with source-linked posted effects, approved policy evidence, caller-supplied budget-control snapshots, and exact MajikMoney availability calculations. Full FX/lease lifecycles, comprehensive consolidation, fund release/transfer/reconciliation workflows, authoritative government budget integrations, COA/PAG treatments, financial instruments, tax, nonprofit/cooperative, and industry treatments remain incomplete.
+- [x] **Wave D — specialist domains and internal prototypes (Milestones 10–13):** Foreign Currency, Lease, Intercompany, Consolidation, Fund, and Government Accounting are merged bounded public domains (PRs #31–#36). PR #37 extracts Tax Accounting evidence recording and Specialized Industry caller-valued measurement into separately owned, documented, tested and exported modules. Full FX/lease lifecycles, comprehensive consolidation, fund release/transfer/reconciliation workflows, authoritative government budget integrations, COA/PAG treatments, financial-instrument accounting, nonprofit/cooperative workflows, sector-specific treatments, and qualified reviews remain incomplete or explicitly deferred.
 - [x] **Wave E — initial reporting foundations:** Notes and Disclosures assembly (PR #13), Audit Support evidence registers, Accounting Actuals read model, and MIS composition of actuals with explicitly sourced external series.
 - [x] **Wave F — source-backed SDK foundations (PR #19 merged):** exact-version authority registry, fail-closed applicability, fixture conformance, 17 metadata-only Philippine pack blueprints, Wave F snapshot persistence and downstream Accounting Actuals consumer contract.
 - [x] **Shared jurisdiction overlay architecture (PR #30):** abstract root, country/subnational/dependent-territory extensions, exact-version graph composition, explicit framework-family basis mapping, and independently selectable Philippines PFRS, SEC, BSP, IC, CDA, COA and BIR overlays.
 
 ### Remaining delivery
 
-- [ ] Complete the remaining Wave D domains as bounded modules with full contracts, tests, source/effective-date evidence, and qualified review. FX, Lease, Intercompany, Consolidation and Fund Accounting have merged bounded foundations (PRs #31–#35); Government Accounting is proposed in PR #36. Remaining FX/lease lifecycles, comprehensive group consolidation, fund restriction/release/transfer workflows, authoritative budget-source integrations, COA/PAG treatments, financial instruments, tax, nonprofit/cooperative, and sector treatments remain incomplete.
+- [ ] Complete the remaining Wave D accounting workflows and obtain source-owner/qualified professional review. The bounded public modules now include FX, Lease, Intercompany, Consolidation, Fund, Government, Tax Accounting evidence recording, and Specialized Industry caller-valued measurements (PRs #31–#37). Remaining FX/lease lifecycles, comprehensive group consolidation, fund restriction/release/transfer workflows, authoritative budget-source integrations, COA/PAG treatments, nonprofit/cooperative workflows, and sector-specific treatments remain incomplete; financial instruments are explicitly deferred from the supported package scope.
 - [x] Deliver Wave E SDK foundations: unified source-versioned Reconciliation; built-in normalizers for existing accounting domains; a caller-maintained disclosure coverage assessment; versioned reporting snapshots with an in-memory default and first-party provider storage; and immutable report-artifact manifests.
 - [ ] Complete Wave E external integrations, authoritative requirement catalogues, full reporting-snapshot provider conformance, file rendering/storage, and professional review before making framework/assurance claims.
 - [x] Add source registry, exact source versions, official-host validation, explicit date posture, amendment/supersession links, currentness assertions, reviewer evidence, and limitations.
@@ -89,7 +89,7 @@
 
 ## 6. Wave D — specialized accounting and group reporting
 
-**Implementation:** PR #11 merged shared internal prototypes; PRs #31–#35 merged bounded public Foreign Currency, Lease, Intercompany, Consolidation and Fund Accounting domains. The current PR #36 branch extracts Government Accounting from the shared prototype into a public domain-owned module. Its typecheck, full tests, build and packed-consumer verification are pending.
+**Implementation:** PR #11 introduced shared internal prototypes. PRs #31–#36 merged bounded public Foreign Currency, Lease, Intercompany, Consolidation, Fund, and Government Accounting domains. PR #37 extracts the remaining tax-assessment evidence recorder and caller-valued specialized-industry measurements into public modules with domain-owned contracts, validators/factories, typed errors, JSDoc, READMEs, focused/adversarial tests, curated exports, and package subpaths. PR #37 verification is pending.
 
 ### Milestone 10 — advanced accounting
 
@@ -98,14 +98,14 @@
 - [x] **PR #32 merged:** extracted Lease Accounting into `src/core/lease-accounting` with XNPV-based commencement liability measurement, ROU asset adjustments, caller-valued schedule validation, exact posted-journal-link recognition, public root/package exports, and focused tests. The merge does not establish fresh test/check or qualified-review evidence.
 - [ ] Re-run and record `npm run check` on the merged PR #32 baseline if a clean final-head verification record is required; obtain qualified PFRS 16 / IFRS 16 policy review before advertising an accounting treatment.
 - [x] **PR #32 merged:** Lease initial measurement uses QuantiFi dated XNPV over caller-selected, source-backed payments; explicit discount-rate evidence and effective window; approved policy binding; prepaid/direct/restoration/incentive ROU adjustments; complete payment allocation; and posted journal-link checks for subsequent recognition.
-- [x] External tax-assessment result/journal evidence recorder prototype.
+- [x] **PR #37:** extract Tax Accounting as a bounded evidence-recording module for externally assessed tax results, with scope/date/currency validation, balanced already-posted journal evidence, immutable snapshots, typed errors and a dedicated package subpath. Tax calculation, legal interpretation, tax rates/classification, returns and filing remain owned by Tax Engine or an authorized process.
 - [x] Split FX into a domain-owned module with quote source/convention/type, observed/effective dates, policy context, explicit functional-currency position, exact conversion, and remeasurement evidence (merged PR #31).
 - [ ] Complete settlement, initial recognition, foreign-operation translation, rate-source selection controls, and workflow/journal lineage; obtain qualified PAS 21/IAS 21 review.
 - [ ] Complete additional stale/conflicting source-selection, large-value, rounding-boundary, and replay/conformance tests; the current domain tests are authored but have not been run on this branch. Obtain qualified PAS 21/IAS 21 review.
 - [x] Add an explicit caller-selected rate method, decimal annual effective rate, day-count convention, effective window and source provenance; explicit selected payment categories and dates; and separately represented prepayments, incentives, direct costs and restoration present value (proposed PR #32).
 - [ ] Complete supported payment-inclusion judgments and rate-source suitability controls; add independent rate-source evidence review.
 - [ ] Generate/reconcile subsequent effective-interest and ROU-depreciation schedules, initial-recognition journal workflow, modifications, reassessment, index/rate resets, impairment, termination, sale-and-leaseback, and disclosures; obtain qualified PFRS 16 / IFRS 16 review.
-- [ ] Define financial-instrument classification/measurement, ECL, fair value, derecognition, hedge accounting, and unsupported scope.
+- [x] **Scope decision — financial instruments deferred:** no financial-instrument accounting domain or IFRS 9/PFRS financial-instrument compliance claim is included in the supported package scope. Revisit only as a separately scoped module with authoritative classification/measurement, fair value, ECL, derecognition and hedge-accounting sources, test fixtures and qualified review.
 - [ ] Keep tax law, classification/rate selection, tax calculation, returns, and filing in Tax Engine or an authorized process. Accounting consumes versioned results and validates scope and journal evidence.
 
 ### Milestone 11 — intercompany and consolidation
@@ -116,7 +116,7 @@
 - [x] **PR #33 merged:** preserve reciprocal context, period, currency, outstanding-amount and confirmation differences as reconciliation exceptions rather than auto-netting or converting.
 - [x] Add focused tests for counterparty errors, reciprocal direction, variance sign, duplicates, currency, period, cut-off, settlement replay/over-settlement, confirmation state, and tampered journal evidence (authored; execution pending).
 - [x] Move intercompany matching, the consolidation perimeter/projection prototype, and the fund definition/balance prototype out of `specialized-accounting/foundations.ts` into their respective domain-owned modules (merged PRs #33–#35).
-- [x] Move government budget-control snapshots, budget-availability calculations and posted-effect validation out of `specialized-accounting/foundations.ts` into `src/core/government-accounting` (proposed PR #36).
+- [x] **PR #36 merged:** move government budget-control snapshots, budget-availability calculations and posted-effect validation out of `specialized-accounting/foundations.ts` into `src/core/government-accounting`.
 - [ ] Record a fresh `npm run check` and packed-consumer result for merged PR #33 if a clean final-head verification record is required. The earlier maintainer run exposed three TypeScript errors and two test failures; fixes were committed later, but a rerun on the final merged head was not reported. Obtain qualified intercompany accounting review.
 - [ ] Keep legal control, consolidation method, ownership, and NCI decisions externally resolved and evidenced.
 - [x] **PR #34 merged:** extract Consolidation Accounting into `src/core/consolidation-accounting` with effective-dated group scope, approved policy/provenance, one complete date-pinned component set per member, one common accounting basis, explicit caller-applied method evidence, closing FX quote recomputation through the shared FX API, elimination-date perimeter validation, exact posted journal evidence, immutable projections, curated root/package exports, and focused adversarial tests.
@@ -128,7 +128,7 @@
 
 ### Milestone 12 — Philippine frameworks and regulatory overlays
 
-- [x] Metadata-only framework and regulatory/recordkeeping source catalogues. Government Accounting is now extracted into a proposed public domain in PR #36 with approved policy, source provenance, posted-effect validation and caller-supplied budget-control arithmetic; no complete COA/PAG or regulator treatment is implied.
+- [x] Metadata-only framework and regulatory/recordkeeping source catalogues. Government Accounting is extracted into a public bounded domain in merged PR #36 with approved policy, source provenance, posted-effect validation and caller-supplied budget-control arithmetic; no complete COA/PAG or regulator treatment is implied.
 - [ ] Revalidate source records against current primary authority publications, amendments, entity class, scope, and effective dates.
 - [ ] Keep Full PFRS, PFRS for SMEs, PFRS for SEs, cooperative reporting, IPSAS with Philippine Application Guidance, and COA manuals distinct.
 - [ ] Keep SEC, BSP prudential FRP/MoA, Insurance Commission, CDA, and BIR tax/recordkeeping/e-invoicing obligations as separate overlay scopes.
@@ -141,7 +141,7 @@
 ### Milestone 13 — specialist and global packs
 
 - [x] **PR #35 merged:** extracted fund-definition/balance aggregation into public `src/core/fund-accounting`, with immutable definitions, approved policy/provenance, exact posted movement links, and deterministic as-of projections.
-- [x] Caller-valued sector-measurement prototype remains internal; it aggregates supplied facts only and does not implement sector treatments.
+- [x] **PR #37:** extract caller-valued industry measurements into `src/core/specialized-industry-accounting` with domain-owned contracts, validation, immutable factories, typed errors, JSDoc, README, exact BigInt aggregation, source lineage, focused/adversarial tests, and curated exports. It does not implement sector-specific recognition or measurement rules.
 - [ ] Complete donor/statutory restriction terms, effective-dated release conditions and approval workflows, paired inter-fund transfer controls, fund-to-GL control reconciliation, and qualified fund-accounting review. PR #35 does not implement these workflows.
 - [ ] Implement nonprofit donation/grant restrictions, program/function dimensions, release workflows, and jurisdiction-specific statements.
 - [ ] Implement cooperative member capital and patronage/surplus distribution from amended/effective authority records and explicit entity exclusions.
@@ -151,8 +151,8 @@
 ### Wave D exit gate
 
 - [ ] Each specialist domain has source owner, bounded scope, non-goals, authority/source register, and effective-dated policy model.
-- [ ] Prototypes are split into domain-owned modules with validation, immutable factories, errors, JSDoc, tests, and READMEs.
-- [ ] Only completed domains are exported through curated root/subpath entries.
+- [x] Runtime specialist prototypes are split into domain-owned modules with validation, immutable factories, typed errors, JSDoc, focused/adversarial tests, READMEs, and curated exports. Metadata catalogues and report manifests remain shared evidence helpers.
+- [x] Only bounded, implemented and documented domain contracts are exported through curated root/subpath entries; unfinished lifecycle behavior is explicitly excluded and documented.
 - [ ] Focused/adversarial tests, full package checks, packed-consumer imports, and professional review are recorded before coverage claims.
 
 ## 7. Wave E — reporting, audit, reconciliation and MIS
@@ -286,8 +286,8 @@ The SDK foundation and first-party persistence implementations are delivered. Th
 - [x] Extract Lease Accounting into a dedicated domain with QuantiFi XNPV commencement measurement, immutable evidence, payment schedule controls, typed errors, JSDoc, README, focused tests, and curated exports (merged PR #32; fresh verification/professional review not inferred).
 - [x] Extract Intercompany Accounting into a dedicated public domain with scoped balances, posted-link evidence, confirmations, partial settlements, idempotent ingestion, typed errors, JSDoc, README, focused tests, and curated exports (merged PR #33).
 - [x] **PR #35 merged:** Fund Accounting has domain-owned validators, immutable factories, typed error, JSDoc, README, focused tests, and curated exports. Final-head verification and qualified review are not inferred from merge.
-- [x] **PR #36 proposed:** extract Government Accounting into its own bounded domain with validated public contracts, immutable factories, typed error, JSDoc, README, focused tests, root export and package subpath. Verification is pending.
-- [ ] Split remaining internal specialist prototypes (tax recorder, sector measurement and other unfinished scopes) into separately owned modules only when their contracts, factories, validators, errors, JSDoc, READMEs, focused/adversarial tests and deliberate exports are complete. Government Accounting is proposed in PR #36; the other bounded public domains are merged in PRs #31–#35.
+- [x] **PR #36 merged:** extract Government Accounting into its own bounded domain with validated public contracts, immutable factories, typed error, JSDoc, README, focused tests, root export and package subpath. Its merge does not establish qualified government-accounting review or source-system integration.
+- [x] **PR #37:** split the remaining runtime specialist prototypes (tax recorder and sector measurement) into separately owned modules with complete bounded contracts, validators/factories, typed errors, JSDoc, READMEs, focused/adversarial tests, root exports and package subpaths. Metadata-only framework/overlay catalogues and report-artifact manifest helpers remain shared evidence foundations, not unfinished accounting domains.
 - [ ] Complete FX source-owner controls, quote selection rules, initial recognition, settlement, foreign-operation translation, additional rate-source/replay conformance, and qualified PAS 21 / IAS 21 review. PR #31's merged bounded module does not claim those workflows.
 - [ ] Complete the Lease Accounting lifecycle beyond the PR #32 foundation: selected payment eligibility, source/rate suitability, periodic schedule generation, initial/subsequent recognition posting, modification, reassessment, impairment, termination, and disclosures, with qualified PFRS 16 / IFRS 16 review.
 - [ ] Define and implement the chosen financial-instrument scope (classification/measurement, fair value, ECL, derecognition, hedge accounting) or explicitly defer it from the supported package scope.
