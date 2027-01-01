@@ -10,8 +10,8 @@ import type {
 } from "./wave-f-types.js";
 
 /** Snapshot date for this bundled discovery and source-reading register. */
-export const PHILIPPINES_AUTHORITY_SOURCE_REVIEWED_AT = parseAccountingDate("2026-12-31");
-const reviewInstant = parseAccountingInstant("2026-12-31T15:00:00+08:00");
+export const PHILIPPINES_AUTHORITY_SOURCE_REVIEWED_AT = parseAccountingDate("2027-01-01");
+const reviewInstant = parseAccountingInstant("2027-01-01T20:00:00+08:00");
 const registryActor = { id: "accounting-engine-source-register", kind: "system" as const };
 
 interface SourceSeed {
@@ -23,6 +23,8 @@ interface SourceSeed {
   readonly title: string;
   readonly authorityHost: string;
   readonly officialUrl: string;
+  readonly jurisdictionCode?: string;
+  readonly sourceReviewedAt?: string;
   readonly datePosture: AuthoritySourceRecord["datePosture"];
   readonly issueDate?: string;
   readonly publicationDate?: string;
@@ -49,7 +51,7 @@ const source = (seed: SourceSeed): AuthoritySourceRecord => {
     system: "official-authority-publication",
     type: seed.instrumentKind,
     identifier: seed.instrumentReference,
-    version: "source-register-2026-12-31",
+    version: "source-register-2027-01-01",
   };
   return {
     id,
@@ -59,7 +61,7 @@ const source = (seed: SourceSeed): AuthoritySourceRecord => {
     instrumentKind: seed.instrumentKind,
     instrumentReference: seed.instrumentReference,
     title: seed.title,
-    jurisdictionCode: "PH",
+    jurisdictionCode: seed.jurisdictionCode ?? "PH",
     officialUrl: seed.officialUrl,
     authorityHost: seed.authorityHost,
     datePosture: seed.datePosture,
@@ -75,7 +77,7 @@ const source = (seed: SourceSeed): AuthoritySourceRecord => {
     // Source reading on this date is not a legal-currentness conclusion.
     currentness: "revalidation-required",
     reviewLevel: "source-reviewed",
-    sourceReviewedAt: PHILIPPINES_AUTHORITY_SOURCE_REVIEWED_AT,
+    sourceReviewedAt: parseAccountingDate(seed.sourceReviewedAt ?? "2026-12-31"),
     reviewedBy: registryActor,
     relationships: Object.freeze((seed.relationships ?? []).map((relationship) => ({
       kind: relationship.kind,
@@ -491,6 +493,105 @@ const sourceSeeds: readonly SourceSeed[] = [
       "The date extension is not a general delay of all BIR invoicing, books, or tax-filing obligations.",
     ],
   },
+  {
+    code: "FSRSC-PRONOUNCEMENTS-2027",
+    authorityCode: "FSRSC",
+    authorityName: "Financial and Sustainability Reporting Standards Council",
+    instrumentKind: "official-standards-register-snapshot",
+    instrumentReference: "FSRSC new pronouncements and effective-date listing as viewed 2027-01-01",
+    title: "FSRSC local adoption and effective-date information for 2027 reporting periods",
+    authorityHost: "pfsrsc.org",
+    officialUrl: "https://www.pfsrsc.org/government-organization-our-standards",
+    datePosture: "source-as-of",
+    sourceAsOfDate: "2027-01-01",
+    sourceReviewedAt: "2027-01-01",
+    keyDates: [
+      { label: "Amendments to PAS 21: Translation to a Hyperinflationary Presentation Currency", date: "2027-01-01", meaning: "effective-from" },
+      { label: "PFRS 19: Subsidiaries without Public Accountability: Disclosures", date: "2027-01-01", meaning: "effective-from" },
+      { label: "PFRS for SMEs Accounting Standard (Third Edition)", date: "2027-01-01", meaning: "effective-from" },
+      { label: "Amendment to PFRS 17: Date of Initial Application", date: "2027-01-01", meaning: "effective-from" },
+    ],
+    limitations: [
+      "The FSRSC page lists local adoption and effective-date information; each pronouncement still has its own scope, transition and application provisions.",
+      "This dated page snapshot is not a substitute for the signed adoption instrument or a complete effective-date analysis for a reporting period.",
+      "No standards text or accounting treatment is bundled in this source record.",
+    ],
+  },
+  {
+    code: "IFRS-ISSUED-2027",
+    authorityCode: "IASB",
+    authorityName: "International Accounting Standards Board",
+    instrumentKind: "issued-standards-edition",
+    instrumentReference: "IFRS Accounting Standards required 1 January 2027 edition",
+    title: "International IFRS Accounting Standards edition required from 1 January 2027",
+    authorityHost: "ifrs.org",
+    officialUrl: "https://www.ifrs.org/issued-standards/list-of-standards/",
+    jurisdictionCode: "GLOBAL",
+    datePosture: "source-as-of",
+    sourceAsOfDate: "2027-01-01",
+    sourceReviewedAt: "2027-01-01",
+    keyDates: [
+      { label: "IFRS 18 effective for annual reporting periods beginning on or after", date: "2027-01-01", meaning: "effective-from" },
+      { label: "IFRS 19 effective for annual reporting periods beginning on or after", date: "2027-01-01", meaning: "effective-from" },
+    ],
+    limitations: [
+      "International issue/effective dates do not establish Philippine local adoption, entity eligibility or regulator-specific relief.",
+      "Individual standards and transition provisions must be reviewed against the authorized edition for each reporting period.",
+    ],
+  },
+  {
+    code: "IPSASB-HANDBOOK-2026",
+    authorityCode: "IPSASB",
+    authorityName: "International Public Sector Accounting Standards Board",
+    instrumentKind: "standards-handbook",
+    instrumentReference: "2026 Handbook of IPSASB Pronouncements",
+    title: "2026 Handbook of International Public Sector Accounting Standards Board Pronouncements",
+    authorityHost: "ipsasb.org",
+    officialUrl: "https://www.ipsasb.org/publications/2026-handbook-international-public-sector-accounting-standards-board-pronouncements",
+    jurisdictionCode: "GLOBAL",
+    datePosture: "source-as-of",
+    sourceAsOfDate: "2026-01-31",
+    sourceReviewedAt: "2027-01-01",
+    limitations: [
+      "The handbook states that it contains pronouncements published as of 31 January 2026; later IPSASB pronouncements and effective dates require separate review.",
+      "This is an international standards source, not Philippine Application Guidance or a determination of Philippine public-sector applicability.",
+    ],
+  },
+  {
+    code: "COA-CIRCULAR-2023-007",
+    authorityCode: "COA",
+    authorityName: "Commission on Audit",
+    instrumentKind: "circular",
+    instrumentReference: "COA Circular No. 2023-007",
+    title: "Implementation of IPSAS 18 Segment Reporting and corresponding Philippine Application Guidance",
+    authorityHost: "coa.gov.ph",
+    officialUrl: "https://www.coa.gov.ph/wpfd_file/coa-circular-no-2023-007-august-9-2023/",
+    datePosture: "issue-date-only",
+    issueDate: "2023-08-09",
+    sourceReviewedAt: "2027-01-01",
+    limitations: [
+      "This is one standard-specific Philippine Application Guidance issuance and does not represent the complete IPSAS/PAG catalogue.",
+      "Its applicability, subsequent amendments and related COA reporting instructions require public-sector and period-specific review.",
+    ],
+  },
+  {
+    code: "SEC-FRB-04-2026",
+    authorityCode: "SEC",
+    authorityName: "Securities and Exchange Commission Philippines",
+    instrumentKind: "financial-reporting-bulletin",
+    instrumentReference: "Updated Financial Reporting Bulletin No. 4 pursuant to SEC MC No. 4, series of 2026",
+    title: "SEC notice updating Financial Reporting Bulletin No. 4 on companies not covered under Revised SRC Rule 68",
+    authorityHost: "sec.gov.ph",
+    officialUrl: "https://www.sec.gov.ph/wp-content/uploads/2026/01/2026NOTICE_FRB-Audit-Threshold.pdf",
+    datePosture: "issue-date-only",
+    issueDate: "2026-01-20",
+    sourceReviewedAt: "2027-01-01",
+    limitations: [
+      "The notice must be read with SEC MC No. 4, series of 2026, the Revised SRC Rule 68 and the specified entity-group exclusions.",
+      "The ₱3 million threshold is not applied as a universal audit exemption; this record does not classify entities or determine filing requirements.",
+    ],
+  },
+
 ];
 
 const recordIds = new Set(sourceSeeds.map((seed) => seed.code));
@@ -502,10 +603,10 @@ for (const seed of sourceSeeds) {
   }
 }
 
-/** Source-reviewed Philippine authority catalogue as of 31 December 2026. */
+/** Philippine and international source-discovery registry snapshot reviewed on 1 January 2027. Bundled source currentness remains unasserted pending separate revalidation. */
 export const PHILIPPINES_AUTHORITY_SOURCE_REGISTRY: AuthoritySourceRegistry = createAuthoritySourceRegistry({
   id: createAccountingIdentifier("authority-source-registry", "authority-source-registry:PH:2026-12-31"),
-  version: 1,
+  version: 2,
   reviewedAt: PHILIPPINES_AUTHORITY_SOURCE_REVIEWED_AT,
   records: Object.freeze(sourceSeeds.map(source)),
   audit: {
@@ -514,8 +615,8 @@ export const PHILIPPINES_AUTHORITY_SOURCE_REGISTRY: AuthoritySourceRegistry = cr
     source: {
       system: "ph-authority-source-register",
       type: "registry-snapshot",
-      identifier: "PH-2026-12-31",
-      version: "1",
+      identifier: "PH-2027-01-01",
+      version: "2",
     },
   },
 });
@@ -547,7 +648,7 @@ export const PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS: readonly PhilippineAccounti
     code: "PH-PFRS-AS",
     name: "Philippine PFRS Accounting Standards",
     kind: "accounting-framework",
-    sourceRecords: [sourceRef("FSRSC-STANDARDS-REGISTER"), sourceRef("SEC-MC-22-2026")],
+    sourceRecords: [sourceRef("FSRSC-STANDARDS-REGISTER"), sourceRef("FSRSC-PRONOUNCEMENTS-2027"), sourceRef("SEC-MC-22-2026")],
     effectiveDatePosture: "standard-or-instrument-specific",
     applicabilityPosture: "requires-framework-selection",
     conformanceScenarios: ["local-pronouncement-adoption", "individual-standard-effective-date", "transition-and-relief-boundary"],
@@ -617,7 +718,7 @@ export const PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS: readonly PhilippineAccounti
     code: "PH-COA-IPSAS-PAG",
     name: "IPSAS with Philippine Application Guidance",
     kind: "accounting-framework",
-    sourceRecords: [sourceRef("COA-CIRCULAR-2021-004")],
+    sourceRecords: [sourceRef("COA-CIRCULAR-2021-004"), sourceRef("COA-CIRCULAR-2023-007"), sourceRef("IPSASB-HANDBOOK-2026")],
     effectiveDatePosture: "standard-or-instrument-specific",
     applicabilityPosture: "requires-public-sector-scope-review",
     conformanceScenarios: ["public-sector-entity-class", "PAG-version-selection", "standard-effective-date"],

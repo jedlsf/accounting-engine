@@ -42,7 +42,7 @@ All dates use ISO date-only values and inclusive-start/exclusive-end boundaries.
 
 PFRS for SMEs is distinct from PFRS for SEs. Philippine PFRS is not interchangeable with the global IFRS reference: local adoption dates, amendments, reliefs, regulator options, and interpretations may differ.
 
-Future profiles include CDA's amended cooperative framework, IPSAS with Philippine Application Guidance, US GAAP, additional local GAAP families, and jurisdiction-specific adoptions. They are not implied by the initial catalogue.
+The catalogue now includes metadata-only CDA cooperative and IPSAS/PAG profiles and a 2027 international IFRS reference. US GAAP, additional local GAAP families and jurisdiction-specific adoptions remain future profiles. None of the entries is an executable standards interpretation.
 
 ## 5. Framework selection and attestation
 
@@ -152,3 +152,10 @@ The metadata-selection foundation is accepted only when:
 Full standards implementation, transition calculations, dual-book posting, and statutory reporting require separate implementation and professional review.
 
 Wave F evidence lineage is explicit. A source marked `reviewed-current` requires a separate professional-review record and evidence reference. Applicability assessments retain the authority registry snapshot ID/version/review date and the exact source record versions used to decide currentness. The selected pack manifest itself must declare the assessed jurisdiction and entity class, and its effective window must cover the full reporting period. Conformance suites pin an authority registry snapshot ID/version; observed fixture timestamps and evidence survive into the result. These checks validate supplied records and do not authenticate the reviewer or certify legal compliance.
+
+
+## 8. Wave L source governance and activation boundary
+
+The bundled authority source registry snapshot is refreshed to 1 January 2027. Existing and newly added entries remain `revalidation-required` until a source owner or qualified reviewer records an exact-version review event. The new source-governance API appends a source record version and registry snapshot; it does not overwrite historical source versions. A source can be marked `reviewed-current` only with a separately recorded professional-review level and qualification evidence.
+
+The Wave F applicability evaluator remains the executable, declarative applicability layer. It requires exact pack/source versions, verified effective-dated facts, a professionally reviewed rule set, and an approved case-specific decision review. Wave L does not bundle professionally approved Philippine eligibility or accounting-treatment rules. Profile presence remains metadata, not compliance implementation.

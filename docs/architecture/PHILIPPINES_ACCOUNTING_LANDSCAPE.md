@@ -1,6 +1,6 @@
 # Philippine Accounting and Regulatory Landscape
 
-> Source review date: December 30, 2026.
+> Source discovery refresh date: January 1, 2027. Bundled source currentness remains revalidation-required.
 > Scope: architecture planning and source discovery, not legal or accounting advice.
 > Rule: all regulator and standard-setter content must be revalidated before an implementation or release.
 
@@ -50,6 +50,14 @@ Architecture implications:
 - Resolve entity eligibility through a separately reviewed rule/authority layer.
 - Avoid hardcoded asset/liability thresholds in the accounting core.
 
+## 2A. 2027 standards and adoption-date separation
+
+The FSRSC official standards page viewed on 1 January 2027 lists selected pronouncements with annual periods beginning on or after 1 January 2027, including the PAS 21 hyperinflationary-presentation-currency amendment, PFRS 19, the PFRS for SMEs Third Edition, and the PFRS 17 date-of-initial-application amendment. The exact signed adoption documents and transition provisions must be retained and reviewed individually; the web register is source-discovery metadata, not a complete executable rule set.
+
+The international IFRS 2027 reference is separate. IFRS 18 and IFRS 19 have international effective dates beginning 1 January 2027. Those dates must not be copied into a Philippine PFRS adoption profile without a distinct FSRSC/BOA/SEC adoption source and the relevant regulator scope.
+
+SEC Memorandum Circular No. 4, series of 2026, and the updated Financial Reporting Bulletin No. 4 concern the revised SRC Rule 68 application and audit threshold. The ₱3 million threshold has specified entity-group exclusions; it is not a universal audit exemption and must not be converted into a generic entity-size rule.
+
 ## 3. Cooperatives
 
 The CDA's Memorandum Circular 2022-25 adopts the amended Philippine Financial Reporting Framework for Cooperatives. The circular's scope excludes cooperative banks, insurance cooperatives, and electric cooperatives, which use PFRS.
@@ -63,7 +71,7 @@ Architecture implications:
 
 ## 4. Public-sector accounting
 
-COA Circular 2021-004 implements the renaming of Philippine Public Sector Accounting Standards (PPSAS) to International Public Sector Accounting Standards (IPSAS) with corresponding Philippine Application Guidance (PAG). COA Circular 2015-007 prescribed the Government Accounting Manual for use of all National Government Agencies, including accounting policies and procedures, accounting books and reports, and the revised chart of accounts.
+COA Circular 2021-004 implements the renaming of Philippine Public Sector Accounting Standards (PPSAS) to International Public Sector Accounting Standards (IPSAS) with corresponding Philippine Application Guidance (PAG). COA Circular 2015-007 prescribed the Government Accounting Manual for use of all National Government Agencies, including accounting policies and procedures, accounting books and reports, and the revised chart of accounts. COA Circular 2023-007 separately implements IPSAS 18 Segment Reporting and its corresponding Philippine Application Guidance. The IPSASB 2026 Handbook is an international standards source stated to contain pronouncements published as of 31 January 2026; it is not a substitute for Philippine PAG or later COA issuances.
 
 Architecture implications:
 - Public-sector accounting is a separate framework/profile family, not an extension of corporate PFRS.
@@ -208,3 +216,12 @@ Before enabling a Philippine profile:
 - Separate financial statement framework requirements from prudential, tax, filing, and recordkeeping requirements.
 - Document limitations and exclusions.
 - Obtain review by a qualified Philippine accounting professional for the claimed scope.
+
+
+## 8. Source governance and Accounting Engine boundary
+
+The Wave L source register refresh dated 1 January 2027 is a discovery update only. Bundled source records deliberately remain `revalidation-required`; the SDK does not fetch source URLs at runtime or authenticate source owners and professional reviewers. Source revalidation produces a new exact source record and registry version while retaining the earlier record. A `reviewed-current` assertion requires separately recorded professional-review and qualification evidence.
+
+BIR is represented only as an authority/recordkeeping source category in this SDK. Tax preparation, tax-return schemas, eBIRForms interoperability, tax computations, tax classification, tax filing and portal submission are explicitly outside Accounting Engine and belong to a separately scoped Tax Engine or application.
+
+The unofficial [betterebirforms/ebirforms](https://github.com/betterebirforms/ebirforms) project is not a runtime dependency or source of copied BIR form assets. Its own notice distinguishes MIT-licensed project code from BIR-derived forms and other materials; no such materials are adopted here.

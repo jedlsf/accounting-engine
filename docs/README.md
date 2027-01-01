@@ -82,6 +82,8 @@ Wave K is drafted in `feat/wave-k-advanced-accounting-lifecycle`. The module imp
 - [Specialized Accounting prototype](../src/core/domains/specialized-accounting/README.md) — current non-public shared contract file and remaining domain-splitting work.
 - [Wave E status](architecture/REPORTING_AND_ASSURANCE.md) — delivered reporting/reconciliation foundations, explicit limits, external integrations and durable-provider requirements.
 
+- [Wave L Philippine framework source governance and activation](superpowers/plans/2027-01-01-wave-l-philippine-framework-activation.md) — source review lifecycle, 2027 framework research, rule activation gates, regulatory schedule boundaries and specialist accounting review requirements.
+
 ## Developer guidance
 
 - [Repository instructions](../AGENTS.md)

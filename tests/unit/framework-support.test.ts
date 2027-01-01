@@ -58,11 +58,18 @@ describe("Framework Support", () => {
       "PH-PFRS-SMES-3E",
       "PH-PFRS-SE",
       "GLOBAL-IFRS-AS-2026",
+      "GLOBAL-IFRS-AS-2027",
+      "PH-IPSAS-PAG",
+      "PH-CDA-COOP-FRF-2022",
     ]);
     expect(ACCOUNTING_FRAMEWORK_PROFILE_CATALOG.every((item) => item.implementationStatus === "metadata-only")).toBe(true);
     expect(profile("PH-PFRS-AS").jurisdictionCode).toBe("PH");
     expect(profile("GLOBAL-IFRS-AS-2026").jurisdictionCode).toBe("GLOBAL");
     expect(profile("GLOBAL-IFRS-AS-2026").adoptionStatus).toBe("international-reference");
+    expect(profile("GLOBAL-IFRS-AS-2027").jurisdictionCode).toBe("GLOBAL");
+    expect(profile("GLOBAL-IFRS-AS-2027").adoptionStatus).toBe("international-reference");
+    expect(profile("PH-IPSAS-PAG").jurisdictionCode).toBe("PH");
+    expect(profile("PH-CDA-COOP-FRF-2022").jurisdictionCode).toBe("PH");
   });
 
   it("selects the PFRS for SMEs Third Edition at its ordinary effective date", () => {

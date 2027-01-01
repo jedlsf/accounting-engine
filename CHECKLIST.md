@@ -1,6 +1,21 @@
 # Accounting Engine Progress and Development Checklist
 
-> **Baseline:** `main` includes bounded Wave D domains and Fund Accounting lifecycle work (PRs #31–#38), Wave I SDK architecture consolidation (PR #40), and Wave J verification/release foundations (PR #41). Wave K implementation is drafted on `feat/wave-k-advanced-accounting-lifecycle`; it is not yet merged or fully verified. Software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
+> **Baseline:** `main` includes bounded Wave D domains and Fund Accounting lifecycle work (PRs #31–#38), Wave I (PR #40), Wave J (PR #41) and Wave K (PR #42). Wave L is in progress on `feat/wave-l-philippine-framework-activation`; its source-governance and profile additions have not yet received final-head software verification or qualified professional review. Software verification, provider certification, source-owner review and qualified professional review remain separate evidence gates; no fresh final-head verification is inferred from a PR merge.
+
+## Wave L — Philippine frameworks and accounting-pack activation
+
+- [x] Add an append-only authority-source review event and new registry snapshot version; retain previous source record versions.
+- [x] Require qualification evidence and a professional-review level before a source can be marked `reviewed-current`.
+- [x] Refresh the authority source register to 1 January 2027 while preserving all bundled entries as `revalidation-required` unless separately reviewed.
+- [x] Add metadata-only framework profiles for the 2027 international IFRS reference, IPSAS with Philippine Application Guidance, and the CDA cooperative reporting framework.
+- [ ] Execute Wave L authority governance and profile tests on the final branch head.
+- [ ] Revalidate each FSRSC/SEC/CDA/COA/IPSASB/BSP/IC authority source against the signed instruments and current effective-date/transition provisions.
+- [ ] Author exact-version applicability rules only after source-owner review, professional qualification evidence, golden fixtures and fail-closed negative cases are available.
+- [ ] Implement and test regulator schedule/disclosure requirement sets for each supported SEC, BSP, IC, COA and CDA reporting context.
+- [ ] Implement nonprofit and cooperative workflows with explicit ownership, source evidence, approved policy references and exact posted-journal lineage.
+- [ ] Record qualified Philippine accounting/legal review for every enabled framework, schedule and sector workflow.
+- [ ] Run `npm run check` and the packed-consumer verifier on the final branch head. The code authoring process has not executed these commands.
+- [x] Exclude tax preparation from Accounting Engine Wave L. BIR records are limited to authority/recordkeeping source provenance; no eBIRForms dependency, tax-return model, tax calculation or filing workflow is in scope.
 
 ## 1. Current progress snapshot
 
