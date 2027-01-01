@@ -79,7 +79,7 @@ Management, cost, and project outputs use explicit account classifications, posi
 
 ## Phase K — Advanced Accounting Lifecycle Completion
 
-**Status:** Lifecycle extensions merged in PR #42. Final-main execution, adversarial coverage and qualified accounting review remain separate evidence gates. See [CHECKLIST.md](../PROJECT_OVERVIEW.md).
+**Status:** Lifecycle extensions merged in PR #42. Final-main execution, adversarial coverage and qualified accounting review remain separate evidence gates. See [Project Overview](../PROJECT_OVERVIEW.md).
 
 - **Foreign Currency Accounting:** initial recognition; remeasurement and settlement roll-forward; exact realized differences; caller-selected P&L/OCI classification; foreign-operation translation to an explicit presentation book; CTA worksheet residual; exact posted journal lineage.
 - **Lease Accounting:** commencement recognition proposal; rolling effective-interest and ROU depreciation schedules; modification/reassessment/index-reset calculations; impairment from caller-provided recoverable values; termination; maturity data and disclosure coverage.
@@ -110,7 +110,7 @@ Phase D was introduced in PR #11 as shared internal prototypes in `src/core/doma
 | 13 | Specialist industry | PR #37 public module validates and snapshots caller-valued source-linked facts and groups them by entity/sector/fact/currency using exact minor units | No sector accounting treatment for insurance, banking, agriculture, extractives, utilities or other industries. Financial-instrument accounting is deferred from supported scope. |
 | 13 | Nonprofit/cooperative/global | Framework source catalogue metadata only | No nonprofit/cooperative accounting rules, additional local adoption engines or industry-specific standards implementation. |
 
-Do not interpret this table as API documentation or a statement that every runtime/provider configuration is verified. The authoritative module ownership is described here and in each domain README; current delivery status is in [ROADMAP.md](../PROJECT_OVERVIEW.md), and acceptance gates are in [CHECKLIST.md](../PROJECT_OVERVIEW.md).
+Do not interpret this table as API documentation or a statement that every runtime/provider configuration is verified. The authoritative module ownership is described here and in each domain README; current delivery status is in [Project Overview](../PROJECT_OVERVIEW.md), and acceptance gates are in [Project Overview](../PROJECT_OVERVIEW.md).
 
 ## Phase E and Phase F implementation status
 

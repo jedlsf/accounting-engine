@@ -110,7 +110,13 @@ The example uses the default conservative provider capability settings. Do not d
 
 ## 6. Understand money amounts
 
-Currency values use MajikMoney, which keeps amounts in exact minor units rather than binary floating-point numbers.
+Currency values use MajikMoney, which keeps amounts in exact minor units rather than binary floating-point numbers. Minor units are the smallest pieces of a currency; for PHP, 12,500 minor units represent ₱125.00.
+
+When your application imports MajikMoney directly, add it as a dependency of that application:
+
+~~~bash
+npm install @thezelijah/majik-money
+~~~
 
 ~~~ts
 import { MajikMoney } from "@thezelijah/majik-money";
