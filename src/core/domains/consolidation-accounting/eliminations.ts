@@ -4,6 +4,7 @@ import { isValidAccountingDate } from "../common/validation.js";
 import type { AccountingDate, AccountingIdentifier } from "../common/types.js";
 import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-accounting/types.js";
 import { matchIntercompanyBalances } from "../intercompany-accounting/factory.js";
+import { validateConsolidationScopeSnapshot } from "./factory.js";
 import type { IntercompanyBalanceSnapshot } from "../intercompany-accounting/types.js";
 import type { ConsolidationScopeSnapshot, ConsolidationEliminationEvidence } from "./types.js";
 import { ConsolidationAccountingValidationError } from "./errors.js";
@@ -83,6 +84,8 @@ export function createConsolidationEliminationProposal(input: {
   readonly effects: readonly ConsolidationJournalEffect[];
 }): ConsolidationJournalProposal {
   const scope = input.scope;
+  const scopeIssues = validateConsolidationScopeSnapshot(scope);
+  if (scopeIssues.length > 0) throw new ConsolidationAccountingValidationError(scopeIssues);
   if (!input.id || input.id.length > 256 || !isValidAccountingDate(input.accountingDate) ||
       input.accountingDate < scope.periodStartDateInclusive ||
       input.accountingDate >= scope.periodEndDateExclusive ||
@@ -252,17 +255,27 @@ export function reverseConsolidationElimination(
     throw new ConsolidationAccountingValidationError([{ code: "required", path: "original", message: "A previously posted and fully linked elimination is required for reversal." }]);
   }
   const original = input.original.proposal;
-  const originalByEffect = original.effects.map((effect) => {
-    const link = input.original.journalLinks.find((candidate) =>
+  const unmatched = [...input.original.journalLinks];
+  const reversalEffects: ConsolidationJournalEffect[] = original.effects.map((effect) => {
+    const linkIndex = unmatched.findIndex((candidate) =>
       candidate.accountId === effect.accountId &&
       candidate.side === effect.side &&
       candidate.amount.currency.code === effect.amount.currency.code &&
       candidate.amount.toMinorBigInt() === effect.amount.toMinorBigInt()
     );
-    if (!link) throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "original.journalLinks", message: "Original posted elimination lineage is incomplete or does not match its proposal." }]);
-    return { effect, link };
+    if (linkIndex < 0) {
+      throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "original.journalLinks", message: "Original posted elimination lineage is incomplete or does not match its proposal." }]);
+    }
+    const [link] = unmatched.splice(linkIndex, 1);
+    return {
+      id: input.reversalId + ":" + effect.id,
+      accountId: effect.accountId,
+      side: effect.side === "debit" ? "credit" : "debit",
+      amount: effect.amount,
+      reversesJournalLineId: link.journal.journalLineId,
+    };
   });
-  return createConsolidationEliminationProposal({
+  const proposal = createConsolidationEliminationProposal({
     scope: input.scope,
     id: input.reversalId,
     kind: original.kind,
@@ -271,31 +284,8 @@ export function reverseConsolidationElimination(
     sourceReferences: original.sourceReferences,
     decisionReason: input.reason,
     provenance: input.provenance,
-    effects: originalByEffect.map(({ effect, link }) => ({
-      id: input.reversalId + ":" + effect.id,
-      accountId: effect.accountId,
-      side: effect.side === "debit" ? "credit" : "debit",
-      amount: effect.amount,
-      reversesJournalLineId: link.journal.journalLineId,
-    })),
-  }).withReversal ?? (() => {
-    const proposal = createConsolidationEliminationProposal({
-      scope: input.scope,
-      id: input.reversalId,
-      kind: original.kind,
-      accountingDate: input.reversalDate,
-      sourceEntityIds: original.sourceEntityIds,
-      sourceReferences: original.sourceReferences,
-      decisionReason: input.reason,
-      provenance: input.provenance,
-      effects: originalByEffect.map(({ effect, link }) => ({
-        id: input.reversalId + ":" + effect.id,
-        accountId: effect.accountId,
-        side: effect.side === "debit" ? "credit" : "debit",
-        amount: effect.amount,
-        reversesJournalLineId: link.journal.journalLineId,
-      })),
-    });
-    return cloneAndFreeze({ ...proposal, reversesProposalId: original.id });
-  })();
+    effects: reversalEffects,
+  });
+  return cloneAndFreeze({ ...proposal, reversesProposalId: original.id });
+
 }
