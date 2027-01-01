@@ -1,55 +1,62 @@
 # Consolidation Accounting
 
-> **Status:** Public bounded foundation proposed in PR #34. It provides an explicitly scoped, reproducible balance projection from complete caller-supplied entity snapshots, externally applied consolidation methods, independently recomputed FX conversions, and already-posted elimination journal lines. It is not a complete consolidation or financial-reporting solution.
+> **Status:** Existing Wave D consolidation scope/projection contracts are extended in the Wave K implementation branch with nested ownership, NCI, elimination proposals/reversals and consolidated statement projections. Final typecheck, tests, build, packed-consumer verification and qualified review remain pending; no compliance claim is made.
 
 ## Purpose
 
-Consolidation Accounting owns the accounting-side perimeter snapshot and the evidence-backed aggregation of entity balances into a consolidation book. It depends on caller-resolved legal/control determinations and source-system snapshots. It does not decide whether an investor controls an investee, select a consolidation method, calculate ownership or non-controlling interests, translate foreign operations without supplied rate evidence, generate elimination journals, or prepare complete consolidated financial statements.
+Consolidation Accounting owns the accounting-side group hierarchy and evidence-backed aggregation of entity data into a consolidation book. It accepts caller-resolved legal/control conclusions, method choices, policy, account mappings and source snapshots. It never determines legal control or independently selects an accounting method.
 
-## Public contracts
+The public APIs are exported through `@thezelijah/accounting-engine/domains` and the package root facade. Source lives in `src/core/domains/consolidation-accounting/`.
 
-- `ConsolidationScopeSnapshot` — parent consolidation book/basis, reporting currency, reporting period, cut-off date, effective-dated entity memberships, approved policy, provenance and immutable version.
-- `ConsolidationEntityScope` — one caller-resolved entity/book/basis relationship, method, ownership percentage and effective window.
-- `ConsolidationBalanceComponent` — one source-account balance mapped to a consolidation account, with explicit method-application evidence and either same-currency equality or recomputable FX translation.
-- `ConsolidationBalanceComponentSet` — one caller-attested complete source snapshot for an in-scope entity/book/basis at the exact group cut-off.
-- `ConsolidationEliminationEvidence` — one already-posted consolidation-book account effect linked to exact journal-line, account, amount, side, date and source evidence.
-- `ConsolidatedBalanceProjection` — deterministic signed account totals and retained source/elimination lineage.
+## Nested hierarchy and ownership
 
-## Public functions
+- `ConsolidationHierarchySnapshot` records an effective-dated root group, consolidation book/basis, reporting currency, approved policy, relationship decisions and source provenance.
+- `ConsolidationOwnershipRelationship` retains direct ownership as an exact rational fraction, caller-selected control conclusion/method, effective dates, reason and source evidence.
+- `validateConsolidationHierarchy(input)` rejects cycles, multiple direct parents, invalid ratios, unconnected relationships, unsupported classifications and excessive depth.
+- `resolveConsolidationOwnership(hierarchy)` multiplies exact direct/indirect fractions and records each path, relationship IDs and source references.
+- `recordConsolidationOwnershipChange(snapshot, input)` creates a successor snapshot and append-only event retaining the complete previous relationship and new decision evidence.
+- `createConsolidationScopeFromHierarchy(input)` adapts included nested members into the existing consolidation scope contract using caller-provided entity books and accounting basis.
 
-- `validateConsolidationScopeInput(input)`
-- `createConsolidationScopeSnapshot(input)`
-- `validateConsolidationScopeSnapshot(scope)`
-- `validateConsolidationBalanceComponent(scope, component)`
-- `createConsolidationBalanceComponent(scope, component)`
-- `validateConsolidationBalanceComponentSet(scope, sourceSet)`
-- `createConsolidationBalanceComponentSet(scope, sourceSet)`
-- `validateConsolidationEliminationEvidence(scope, elimination)`
-- `createConsolidationEliminationEvidence(scope, elimination)`
-- `projectConsolidatedBalances(scope, completeEntitySnapshots, postedEliminations)`
+The consuming application supplies control, joint-control, significant-influence or no-control conclusions and the corresponding full, proportionate, equity or excluded method. The SDK validates consistency but does not adjudicate the decision.
 
-## Core invariants
+## NCI
 
-1. The parent occurs exactly once and uses the consolidation book/basis, full method and 100% scope share. Every membership is unique, effective at the cut-off and backed by source provenance.
-2. The consolidation policy is approved, effective at the cut-off, and bound to the parent entity, consolidation book/basis and `consolidation-accounting` subject. Every member uses the same accounting basis; basis conversion or GAAP adjustment is outside this slice.
-3. Every included entity supplies exactly one caller-attested complete component set at the same cut-off. Each component must match that entity's exact book/basis membership.
-4. Every component explicitly attests that the caller already applied the selected full, proportionate or equity method. The module records the decision and evidence; it does not calculate or approve the method.
-5. Same-currency balances must remain exactly equal. Cross-currency balances require a `closing` FX quote dated at the exact consolidation cut-off, with direction and source-book policy scope matching the component; conversion is recomputed through the public Foreign Currency Accounting API using explicit rounding.
-6. All monetary inputs and projection totals use `MajikMoney`; grouping uses exact `BigInt` minor-unit arithmetic. The output is sorted by consolidation account and retains detached immutable source evidence.
-7. An elimination is accepted only as an already-posted debit/credit line in the parent consolidation book. Its currency, account, amount, side, date, journal identity and event provenance must match exactly, and each source entity must be in the effective group perimeter on the elimination date. Duplicate elimination IDs or journal lines are rejected.
-8. Entity books and source histories are never modified. The projector only returns an immutable read model.
+`calculateNonControllingInterest(input)` calculates an exact signed allocation from a caller-provided attribution amount classified as net assets, profit or loss, or other comprehensive income. It uses the group's effective ownership fraction and caller-selected rounding, retaining source relationship IDs, the exact policy reference and provenance. It does not determine the attribution base or ownership/control conclusion.
 
-## Period and completeness boundary
+## Elimination generation and reversal
 
-This first public slice projects a balance-sheet cut-off, not period activity or an income statement. Each entity snapshot must be stated at the exact same `asOfDate`; the date must fall inside the selected half-open reporting period. The `complete: true` value is a caller attestation backed by source provenance, not an independent proof that the source ledger was complete. The consumer remains responsible for extraction completeness, chart mapping approval, exchange-rate selection, method application and approval of elimination entries.
+- `createConsolidationEliminationProposal(input)` creates an exactly balanced, unposted consolidation journal proposal from caller-selected source entities, accounts, amounts, decision reason and provenance.
+- `createIntercompanyEliminationProposal(input)` proposes a reciprocal receivable/payable elimination only for exact matched balances in the reporting currency. The caller must require confirmation or explicitly choose a documented exception.
+- `recordConsolidationEliminationLineage(scope, proposal, links)` validates every posted effect against the proposal and emits the existing elimination evidence contract.
+- `reverseConsolidationElimination(input)` creates a separate opposite-side proposal linked to the original posted journal-line IDs and original proposal.
 
-## Explicit non-goals
+This domain generates balanced proposals; the consuming application authorizes and posts journals. Investment, unrealized-profit, tax, acquisition/disposal and other complex eliminations still require caller-computed amounts and qualified accounting review.
 
-- Legal-control, group-membership, consolidation-method, ownership and NCI determinations.
-- Automatic proportionate/equity method calculations or scope weighting.
-- FX rate retrieval, rate selection, foreign-operation translation schedules or CTA calculations.
-- Elimination rule selection, elimination generation, journal posting, reversal or automated intercompany netting.
-- Nested groups, acquisition/disposal accounting, ownership changes, held-for-sale/exclusion decisions or period-weighted membership changes.
-- Consolidated statement mapping, cash-flow consolidation, disclosures, full IFRS 10 / IAS 28 / PFRS consolidation treatment or professional assurance.
+## Consolidated financial statements
 
-These capabilities require separately reviewed policy and domain work. This module is a source/evidence-preserving accounting foundation, not a compliance certification or qualified professional opinion.
+`projectConsolidatedFinancialStatements(input)` combines caller-supplied balance projections, posted period activity, cash-flow movements, caller-approved account mappings and NCI results. It returns statement projections for:
+
+- Statement of Financial Position, including separately presented NCI in equity.
+- Profit or Loss, including profit attributable to NCI and owners of the parent.
+- Other Comprehensive Income, including OCI attributable to NCI and owners of the parent.
+- Changes in Equity.
+- Cash Flows, split into operating, investing and financing sections.
+
+The result explicitly reports the statement-of-financial-position reconciliation difference and whether opening cash plus net cash movements equals closing cash. It retains policy and source evidence. A failed reconciliation is returned as a failed state and must not be presented as a reconciled statement.
+
+## Boundaries and standards review
+
+The hierarchy is a caller-approved ownership/control structure, not a legal-control assessment. The statement projector relies on caller-supplied complete balances, already translated and method-weighted source components, approved mappings, period activity and cash-flow classifications. It is a projection/worksheet API, not a statutory consolidation close or complete consolidated reporting package.
+
+Acquisition accounting, goodwill, changes in control, business combinations, investment eliminations, unrealized intragroup profits, tax effects, complex joint arrangements, equity-method roll-forwards, disclosure notes and other specialist areas require separate decision records and qualified review. A foreign-operation translation reserve residual must not be treated as authoritative CTA without full source completeness and IAS 21/PFRS review.
+
+No PFRS/IFRS compliance, assurance or audit opinion is claimed. Obtain qualified accounting review of relevant standards, group policy, control decisions, mappings, translated trial balances, eliminations, NCI and disclosures before production use.
+
+## Related domains
+
+- [Foreign Currency Accounting](../foreign-currency-accounting/README.md)
+- [Intercompany Accounting](../intercompany-accounting/README.md)
+- [Financial Reporting](../financial-reporting/README.md)
+- [Subledger Accounting](../subledger-accounting/README.md)
+- [Wave K plan](../../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md)
+- [Progress checklist](../../../CHECKLIST.md)
