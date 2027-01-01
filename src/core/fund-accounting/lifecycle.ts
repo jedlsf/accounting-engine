@@ -590,6 +590,8 @@ export function validateFundGeneralLedgerControlBalance(
   if (Array.isArray(projection.movements)) {
     const movementIds = new Set<string>();
     const journalLineIds = new Set<string>();
+    let movementIncreasesMinorUnits = 0n;
+    let movementDecreasesMinorUnits = 0n;
     for (const [index, movement] of projection.movements.entries()) {
       const movementPath = "projection.movements[" + index + "]";
       if (movement === null || typeof movement !== "object") {
@@ -616,10 +618,15 @@ export function validateFundGeneralLedgerControlBalance(
           (validMovementDate && validProjectionDate && movement.accountingDate > projection.asOfDate)) {
         addIssue(issues, "out-of-range", movementPath + ".accountingDate", "Movement date must be valid and no later than the projection cut-off.");
       }
-      if (!(movement.amount instanceof MajikMoney) ||
-          movement.amount.currency.code !== projection.currencyCode ||
-          movement.amount.toMinorBigInt() <= 0n) {
+      const validMovementAmount = movement.amount instanceof MajikMoney &&
+        movement.amount.currency.code === projection.currencyCode &&
+        movement.amount.toMinorBigInt() > 0n;
+      if (!validMovementAmount) {
         addIssue(issues, "invalid-value", movementPath + ".amount", "Movement amount must be positive MajikMoney in the projection currency.");
+      } else if (movement.direction === "increase") {
+        movementIncreasesMinorUnits += movement.amount.toMinorBigInt();
+      } else if (movement.direction === "decrease") {
+        movementDecreasesMinorUnits += movement.amount.toMinorBigInt();
       }
       provenanceIssues(movement.sourceReference, movementPath + ".sourceReference", issues);
       const journalLink = movement.journalLink;
@@ -671,6 +678,16 @@ export function validateFundGeneralLedgerControlBalance(
       if (!isNonEmptyString(journalLink.journalRequestFingerprint, 512)) {
         addIssue(issues, "required", movementPath + ".journalLink.journalRequestFingerprint", "Journal request fingerprint is required.");
       }
+    }
+    if (projection.increases instanceof MajikMoney &&
+        projection.increases.currency.code === projection.currencyCode &&
+        projection.increases.toMinorBigInt() !== movementIncreasesMinorUnits) {
+      addIssue(issues, "inconsistent", "projection.increases", "Projection increases must exactly equal the sum of its included increase movements.");
+    }
+    if (projection.decreases instanceof MajikMoney &&
+        projection.decreases.currency.code === projection.currencyCode &&
+        projection.decreases.toMinorBigInt() !== movementDecreasesMinorUnits) {
+      addIssue(issues, "inconsistent", "projection.decreases", "Projection decreases must exactly equal the sum of its included decrease movements.");
     }
   }
   if (input.fundId !== projection.fundId ||

@@ -418,5 +418,11 @@ describe("Fund Accounting lifecycle workflows", () => {
       movements: [null],
       movementCount: 1,
     } as never, matching.generalLedgerBalance)).toThrow();
+
+    expect(() => reconcileFundBalanceToGeneralLedger({
+      ...projection,
+      increases: MajikMoney.fromMinor("10", "PHP"),
+      closingBalance: MajikMoney.fromMinor("10010", "PHP"),
+    }, matching.generalLedgerBalance)).toThrow();
   });
 });
