@@ -1,7 +1,8 @@
 import { MajikMoney } from "@thezelijah/majik-money";
-import { cloneAndFreeze } from "../common/immutable.js";
+import { cloneAndFreezeWithMoney } from "../common/immutable.js";
 import { isValidAccountingDate } from "../common/validation.js";
 import type { AccountingDate, AccountingIdentifier } from "../common/types.js";
+import type { AccountingEntityId } from "../accounting-foundations/types.js";
 import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-accounting/types.js";
 import type { ConsolidationBalanceComponentSet, ConsolidationEliminationEvidence, ConsolidationScopeSnapshot } from "./types.js";
 import type { NonControllingInterestResult } from "./hierarchy.js";
@@ -253,7 +254,7 @@ export function projectConsolidatedFinancialStatements(input: {
       throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: "periodActivity[" + index + "]", message: "Period activity requires a positive source-backed amount, matching posted journal link, reporting currency and in-period date." }]);
     }
     if (activity.sourceEntityIds.length === 0 ||
-        activity.sourceEntityIds.some((entityId) => !scope.entities.some((member) => member.entityId === entityId))) {
+        activity.sourceEntityIds.some((entityId: AccountingEntityId) => !scope.entities.some((member) => member.entityId === entityId))) {
       throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "periodActivity[" + index + "].sourceEntityIds", message: "Period activity source entities must be non-empty members of the selected group." }]);
     }
     activityIds.add(activity.id);
@@ -287,7 +288,7 @@ export function projectConsolidatedFinancialStatements(input: {
       .sort((left, right) => left.order - right.order || left.code.localeCompare(right.code))
       .map((bucket) => {
         const amount = money(bucket.total, currency);
-        return cloneAndFreeze({
+        return cloneAndFreezeWithMoney({
           lineCode: bucket.code,
           label: bucket.label,
           category: bucket.category,
@@ -298,7 +299,7 @@ export function projectConsolidatedFinancialStatements(input: {
         });
       });
     const total = lines.reduce((sum, line) => sum + BigInt(line.signedMinorUnits), 0n);
-    statements.set(type, cloneAndFreeze({
+    statements.set(type, cloneAndFreezeWithMoney({
       statementType: type,
       lines,
       totalMinorUnits: total.toString(),
@@ -330,7 +331,7 @@ export function projectConsolidatedFinancialStatements(input: {
   const nci = nciNetAssets;
   const equityIncludingNci = parentEquity + nci;
   const difference = assets - liabilities - equityIncludingNci;
-  const positionWithNci = nci === 0n ? position : cloneAndFreeze({
+  const positionWithNci = nci === 0n ? position : cloneAndFreezeWithMoney({
     ...position,
     lines: [...position.lines, {
       lineCode: "non-controlling-interests",
@@ -361,7 +362,7 @@ export function projectConsolidatedFinancialStatements(input: {
         !(movement.amount instanceof MajikMoney) || movement.amount.toMinorBigInt() <= 0n ||
         movement.amount.currency.code !== currency ||
         movement.sourceEntityIds.length === 0 ||
-        movement.sourceEntityIds.some((entityId) => !scope.entities.some((member) => member.entityId === entityId))) {
+        movement.sourceEntityIds.some((entityId: AccountingEntityId) => !scope.entities.some((member) => member.entityId === entityId))) {
       throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: "cashFlowMovements[" + index + "]", message: "Cash-flow movement requires an in-period positive reporting-currency amount and in-scope source entities." }]);
     }
     cashMovementIds.add(movement.id);
@@ -372,7 +373,7 @@ export function projectConsolidatedFinancialStatements(input: {
     bucket.sources.push(movement.provenance);
     sourceRefs.push(movement.provenance);
   }
-  const cashFlowSections = [...cashBuckets.entries()].map(([classification, bucket]) => cloneAndFreeze({
+  const cashFlowSections = [...cashBuckets.entries()].map(([classification, bucket]) => cloneAndFreezeWithMoney({
     classification,
     inflows: money(bucket.inflows, currency),
     outflows: money(bucket.outflows, currency),
@@ -384,7 +385,7 @@ export function projectConsolidatedFinancialStatements(input: {
   const openingCashMinor = input.openingCash.toMinorBigInt();
   const closingCashMinor = input.closingCash.toMinorBigInt();
   const cashFlowReconciled = openingCashMinor + netCash === closingCashMinor;
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     scopeId: scope.id,
     asOfDate: scope.asOfDate,
     reportingCurrencyCode: currency,
