@@ -94,7 +94,7 @@ export interface LeaseEffectiveInterestPeriod {
   readonly roundingMode: "half-up" | "down" | "up";
   readonly paymentIds: readonly string[];
   readonly provenance: SubledgerProvenance;
-  readonly journalProposal: LeaseJournalProposal;
+  readonly journalProposal?: LeaseJournalProposal;
 }
 
 /** Complete effective-interest schedule built from explicit per-period rate evidence. */
@@ -172,6 +172,8 @@ export interface LeaseRemeasurementInput {
   readonly eventDate: AccountingDate;
   readonly eventType: "modification" | "reassessment" | "index-or-rate-reset";
   readonly decision: LeaseRemeasurementDecision;
+  /** Latest carrying liability at the event date; do not infer it from commencement. */
+  readonly currentLiabilityCarryingAmount: MajikMoney;
   readonly futurePayments: readonly LeaseLiabilityPayment[];
   readonly discountRate: LeaseDiscountRateEvidence;
   readonly rightOfUseAssetAdjustmentMinorUnits: string;
@@ -457,10 +459,12 @@ export function generateLeaseEffectiveInterestSchedule(input: {
       effects.push({ accountId: input.accounts.interestExpense, side: "credit", amount: MajikMoney.fromMinor((-interestMinor).toString(), currency), role: "interest-expense" });
     }
     if (cashMinor > 0n) {
-      if (principalMinor > 0n) effects.push({ accountId: input.accounts.leaseLiability, side: "debit", amount: MajikMoney.fromMinor(principalMinor.toString(), currency), role: "lease-liability" });
+      effects.push({ accountId: input.accounts.leaseLiability, side: "debit", amount: period.cashPayment, role: "lease-liability" });
       effects.push({ accountId: input.accounts.cash, side: "credit", amount: period.cashPayment, role: "cash" });
     }
-    const journalProposal = proposalContext(lease, lease.id + ":effective-interest:" + period.id, period.accountingDate, period.provenance, effects);
+    const journalProposal = effects.length === 0
+      ? undefined
+      : proposalContext(lease, lease.id + ":effective-interest:" + period.id, period.accountingDate, period.provenance, effects);
     return cloneAndFreeze({
       id: period.id,
       accountingDate: period.accountingDate,
@@ -474,8 +478,10 @@ export function generateLeaseEffectiveInterestSchedule(input: {
       roundingMode: period.roundingMode,
       paymentIds: period.paymentIds,
       provenance: period.provenance,
-      journalProposal,
+      ...(journalProposal === undefined ? {} : { journalProposal }),
     });
+    opening = closing;
+    return result;
   });
   return cloneAndFreeze({
     leaseId: lease.id,
@@ -502,6 +508,9 @@ export function generateLeaseDepreciationSchedule(input: LeaseDepreciationSchedu
   if (depreciable < 0n) throw new LeaseAccountingValidationError([{ code: "out-of-range", path: "residualAmount", message: "Residual amount cannot exceed initial right-of-use asset cost." }]);
   if (input.method === "straight-line" && (!Number.isSafeInteger(input.usefulLifePeriods) || (input.usefulLifePeriods ?? 0) < input.periods.length)) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "usefulLifePeriods", message: "Straight-line depreciation requires a useful life at least as long as the requested period count." }]);
+  }
+  if (input.method === "units-of-production" && input.periods.some((period) => !/^[1-9]\\d*$/.test(period.unitsOfUse ?? ""))) {
+    throw new LeaseAccountingValidationError([{ code: "invalid-format", path: "periods.unitsOfUse", message: "Every units-of-production period requires positive integer units of use." }]);
   }
   const units = input.method === "units-of-production"
     ? input.periods.reduce((total, period) => total + BigInt(period.unitsOfUse ?? "0"), 0n)
@@ -571,7 +580,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
     throw new LeaseAccountingValidationError([{ code: "unsupported-value", path: "decision", message: "A caller-selected lease remeasurement decision is required." }]);
   }
   if (input.decision === "no-remeasurement") {
-    const current = cloneMoney(lease.initialMeasurement.leaseLiabilityInitialAmount);
+    const current = cloneMoney(input.currentLiabilityCarryingAmount);
     return cloneAndFreeze({
       leaseId: lease.id, eventId: input.eventId, eventType: input.eventType, decision: input.decision,
       previousLiability: current, remeasuredLiability: current, liabilityChange: MajikMoney.fromMinor("0", lease.functionalCurrencyCode),
@@ -601,7 +610,12 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
     input.discountRate.dayCountConvention,
   );
   const next = measured.toMinorBigInt();
-  const previous = lease.initialMeasurement.leaseLiabilityInitialAmount.toMinorBigInt();
+  if (!(input.currentLiabilityCarryingAmount instanceof MajikMoney) ||
+      input.currentLiabilityCarryingAmount.currency.code !== lease.functionalCurrencyCode ||
+      input.currentLiabilityCarryingAmount.toMinorBigInt() < 0n) {
+    throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "currentLiabilityCarryingAmount", message: "Latest carrying liability must be non-negative and in the lease functional currency." }]);
+  }
+  const previous = input.currentLiabilityCarryingAmount.toMinorBigInt();
   const delta = next - previous;
   const adjustment = BigInt(input.rightOfUseAssetAdjustmentMinorUnits);
   if (!/^-?(0|[1-9]\d*)$/.test(input.rightOfUseAssetAdjustmentMinorUnits) ||
@@ -610,8 +624,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
   }
   let journalProposal: LeaseJournalProposal | undefined;
   if (input.decision === "remeasure-existing-lease" && delta !== 0n) {
-    const liabilityAmount = delta < 0n ? -delta : delta;
-    const rouMinor = adjustment;
+      const rouMinor = adjustment;
     const difference = rouMinor - delta;
     const effects: LeaseJournalEffect[] = [];
     if (delta > 0n) effects.push({ accountId: input.accounts.leaseLiability, side: "credit", amount: MajikMoney.fromMinor(delta.toString(), lease.functionalCurrencyCode), role: "lease-liability" });
@@ -621,11 +634,10 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
     if (difference > 0n) effects.push({ accountId: input.accounts.gainAccount, side: "credit", amount: MajikMoney.fromMinor(difference.toString(), lease.functionalCurrencyCode), role: "modification-gain" });
     else if (difference < 0n) effects.push({ accountId: input.accounts.lossAccount, side: "debit", amount: MajikMoney.fromMinor((-difference).toString(), lease.functionalCurrencyCode), role: "modification-loss" });
     journalProposal = proposalContext(lease, lease.id + ":" + input.eventType + ":" + input.eventId, input.eventDate, input.provenance, effects);
-    void liabilityAmount;
   }
   return cloneAndFreeze({
     leaseId: lease.id, eventId: input.eventId, eventType: input.eventType, decision: input.decision,
-    previousLiability: cloneMoney(lease.initialMeasurement.leaseLiabilityInitialAmount),
+    previousLiability: cloneMoney(input.currentLiabilityCarryingAmount),
     remeasuredLiability: cloneMoney(measured),
     liabilityChange: MajikMoney.fromMinor((delta < 0n ? -delta : delta).toString(), lease.functionalCurrencyCode),
     rightOfUseAssetAdjustment: MajikMoney.fromMinor((adjustment < 0n ? -adjustment : adjustment).toString(), lease.functionalCurrencyCode),
@@ -638,7 +650,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
 /** Calculate an impairment loss from caller-provided recoverable amount; no valuation is inferred. */
 export function recordLeaseImpairment(input: LeaseImpairmentInput): LeaseImpairmentResult {
   const currency = input.lease.functionalCurrencyCode;
-  if (!isValidAccountingDate(input.accountingDate) ||
+  if (!input.eventId || input.eventId.length > 256 || !isValidAccountingDate(input.accountingDate) ||
       !(input.rightOfUseCarryingAmount instanceof MajikMoney) ||
       !(input.recoverableAmount instanceof MajikMoney) ||
       input.rightOfUseCarryingAmount.currency.code !== currency ||
@@ -670,7 +682,7 @@ export function recordLeaseImpairment(input: LeaseImpairmentInput): LeaseImpairm
 export function terminateLease(input: LeaseTerminationInput): LeaseTerminationResult {
   const currency = input.lease.functionalCurrencyCode;
   const amounts = [input.leaseLiabilityCarryingAmount, input.rightOfUseCarryingAmount, input.terminationConsideration];
-  if (!isValidAccountingDate(input.terminationDate) ||
+  if (!input.eventId || input.eventId.length > 256 || !isValidAccountingDate(input.terminationDate) ||
       amounts.some((amount) => !(amount instanceof MajikMoney) || amount.currency.code !== currency || amount.toMinorBigInt() < 0n)) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "terminationDate", message: "Termination date and non-negative monetary values must be valid and in the functional currency." }]);
   }
@@ -681,6 +693,9 @@ export function terminateLease(input: LeaseTerminationInput): LeaseTerminationRe
   const absolute = signedGain < 0n ? -signedGain : signedGain;
   const outcome = signedGain > 0n ? "gain" : signedGain < 0n ? "loss" : "no-difference";
   const effects: LeaseJournalEffect[] = [];
+  if (liability === 0n && rou === 0n && cash === 0n) {
+    throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "terminationConsideration", message: "A no-value termination does not require a journal proposal." }]);
+  }
   if (liability > 0n) effects.push({ accountId: input.accounts.leaseLiability, side: "debit", amount: cloneMoney(input.leaseLiabilityCarryingAmount), role: "lease-liability" });
   if (rou > 0n) effects.push({ accountId: input.accounts.rightOfUseAssetOrAllowance, side: "credit", amount: cloneMoney(input.rightOfUseCarryingAmount), role: "right-of-use-asset" });
   if (cash > 0n) effects.push({ accountId: input.accounts.cash, side: "credit", amount: cloneMoney(input.terminationConsideration), role: "cash" });
@@ -708,7 +723,9 @@ export function createLeaseDisclosureSnapshot(input: {
   readonly provenance: SubledgerProvenance;
 }): LeaseDisclosureSnapshot {
   const currency = input.lease.functionalCurrencyCode;
-  if (!isValidAccountingDate(input.asOfDate) ||
+  if (!input.assessment.requirementSetReference || !input.assessment.requirementSetVersion || !input.assessment.assessedBy || !input.assessment.assessedAt ||
+      !input.assessment.provenance || !input.provenance ||
+      !isValidAccountingDate(input.asOfDate) ||
       input.lease.payments.some((payment) => payment.amount.currency.code !== currency) ||
       input.lease.payments.length > 1_200 ||
       input.maturityBuckets.length === 0 || input.maturityBuckets.length > 100 ||
