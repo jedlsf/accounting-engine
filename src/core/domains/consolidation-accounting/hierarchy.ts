@@ -99,7 +99,8 @@ export interface ConsolidationOwnershipChangeEvent extends ConsolidationOwnershi
 export interface NonControllingInterestInput {
   readonly hierarchy: ConsolidationHierarchySnapshot;
   readonly subsidiaryEntityId: AccountingEntityId;
-  /** Signed subsidiary net assets or profit/loss amount selected by the reporting owner. */
+  /** Explicit basis of the signed subsidiary amount selected by the reporting owner. */
+  readonly attributionKind: "net-assets" | "profit-or-loss" | "other-comprehensive-income";
   readonly attributableAmount: MajikMoney;
   readonly roundingMode: "half-up" | "down" | "up";
   readonly measurementDate: AccountingDate;
@@ -110,6 +111,7 @@ export interface NonControllingInterestInput {
 /** Reproducible NCI calculation with effective ownership and source evidence. */
 export interface NonControllingInterestResult {
   readonly subsidiaryEntityId: AccountingEntityId;
+  readonly attributionKind: "net-assets" | "profit-or-loss" | "other-comprehensive-income";
   readonly measurementDate: AccountingDate;
   readonly attributableAmount: MajikMoney;
   readonly groupOwnershipNumerator: string;
@@ -398,6 +400,7 @@ export function calculateNonControllingInterest(input: NonControllingInterestInp
   const rounded = (roundUp ? quotient + 1n : quotient) * (amount < 0n ? -1n : 1n);
   return cloneAndFreeze({
     subsidiaryEntityId: input.subsidiaryEntityId,
+    attributionKind: input.attributionKind,
     measurementDate: input.measurementDate,
     attributableAmount: input.attributableAmount,
     groupOwnershipNumerator: ownershipNumerator.toString(),
