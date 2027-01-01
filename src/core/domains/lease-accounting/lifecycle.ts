@@ -1,6 +1,6 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { CashFlowSeries, QuantiFiDecimal, TimeValueOfMoney } from "@thezelijah/quanti-fi";
-import { cloneAndFreeze } from "../common/immutable.js";
+import { cloneAndFreezeWithMoney } from "../common/immutable.js";
 import { isValidAccountingDate } from "../common/validation.js";
 import { resolveAccountingPolicyReference } from "../financial-accounting/factory.js";
 import type { AccountingDate, AccountingIdentifier } from "../common/types.js";
@@ -343,7 +343,7 @@ function createJournalProposal(input: Omit<LeaseJournalProposal, "debitTotalMino
   if (debits !== credits) {
     throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "effects", message: "Lease journal proposal is not balanced in exact minor units." }]);
   }
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     ...input,
     effects: input.effects.map((effect) => ({ ...effect, amount: cloneMoney(effect.amount) })),
     debitTotalMinorUnits: debits.toString(),
@@ -453,7 +453,7 @@ export function generateLeaseEffectiveInterestSchedule(input: {
         period.cashPayment.currency.code !== currency) {
       throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "periods[" + index + "].cashPayment", message: "Cash payment must be a non-negative amount in the lease functional currency." }]);
     }
-    if (!Array.isArray(period.paymentIds) || period.paymentIds.some((id) => !lease.payments.some((payment) => payment.id === id))) {
+    if (!Array.isArray(period.paymentIds) || period.paymentIds.some((id: string) => !lease.payments.some((payment) => payment.id === id))) {
       throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "periods[" + index + "].paymentIds", message: "Payment references must point to selected lease payments." }]);
     }
     let selectedCash = 0n;
@@ -500,7 +500,7 @@ export function generateLeaseEffectiveInterestSchedule(input: {
     const journalProposal = effects.length === 0
       ? undefined
       : proposalContext(lease, lease.id + ":effective-interest:" + period.id, period.accountingDate, period.provenance, effects);
-    const result = cloneAndFreeze({
+    const result = cloneAndFreezeWithMoney({
       id: period.id,
       accountingDate: period.accountingDate,
       openingLiability: openingMoney,
@@ -518,7 +518,7 @@ export function generateLeaseEffectiveInterestSchedule(input: {
     opening = closing;
     return result;
   });
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     leaseId: lease.id,
     asOfDate: input.asOfDate,
     periods,
@@ -593,7 +593,7 @@ export function generateLeaseDepreciationSchedule(input: LeaseDepreciationSchedu
       { accountId: input.accounts.depreciationExpense, side: "debit", amount: depreciation, role: "depreciation-expense" },
       { accountId: input.accounts.accumulatedDepreciation, side: "credit", amount: depreciation, role: "accumulated-depreciation" },
     ]);
-    return cloneAndFreeze({
+    return cloneAndFreezeWithMoney({
       id: period.id,
       accountingDate: period.accountingDate,
       depreciationAmount: depreciation,
@@ -603,7 +603,7 @@ export function generateLeaseDepreciationSchedule(input: LeaseDepreciationSchedu
       ...(journalProposal === undefined ? {} : { journalProposal }),
     });
   });
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     leaseId: lease.id,
     method: input.method,
     depreciableAmount: MajikMoney.fromMinor(depreciable.toString(), currency),
@@ -632,7 +632,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
   }
   if (input.decision === "no-remeasurement") {
     const current = cloneMoney(input.currentLiabilityCarryingAmount);
-    return cloneAndFreeze({
+    return cloneAndFreezeWithMoney({
       leaseId: lease.id, eventId: input.eventId, eventType: input.eventType, decision: input.decision,
       previousLiability: current, remeasuredLiability: current, liabilityChange: MajikMoney.fromMinor("0", lease.functionalCurrencyCode),
       liabilityChangeMinorUnits: "0",
@@ -710,7 +710,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
     else if (difference < 0n) effects.push({ accountId: input.accounts.lossAccount, side: "debit", amount: MajikMoney.fromMinor((-difference).toString(), lease.functionalCurrencyCode), role: "modification-loss" });
     journalProposal = proposalContext(lease, lease.id + ":" + input.eventType + ":" + input.eventId, input.eventDate, input.provenance, effects);
   }
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     leaseId: lease.id, eventId: input.eventId, eventType: input.eventType, decision: input.decision,
     previousLiability: cloneMoney(input.currentLiabilityCarryingAmount),
     remeasuredLiability: cloneMoney(measured),
@@ -759,7 +759,7 @@ export function recordLeaseImpairment(input: LeaseImpairmentInput): LeaseImpairm
     { accountId: input.impairmentLossAccount, side: "debit", amount: lossMoney, role: "impairment-loss" },
     { accountId: input.rightOfUseAssetOrAllowanceAccount, side: "credit", amount: lossMoney, role: "right-of-use-asset" },
   ]);
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     leaseId: input.lease.id, eventId: input.eventId,
     preImpairmentCarryingAmount: cloneMoney(input.rightOfUseCarryingAmount),
     callerSuppliedRecoverableAmount: cloneMoney(input.recoverableAmount),
@@ -809,7 +809,7 @@ export function terminateLease(input: LeaseTerminationInput): LeaseTerminationRe
   if (signedGain > 0n) effects.push({ accountId: input.accounts.gainAccount, side: "credit", amount: MajikMoney.fromMinor(absolute.toString(), currency), role: "termination-gain" });
   if (signedGain < 0n) effects.push({ accountId: input.accounts.lossAccount, side: "debit", amount: MajikMoney.fromMinor(absolute.toString(), currency), role: "termination-loss" });
   const journalProposal = proposalContext(input.lease, input.lease.id + ":termination:" + input.eventId, input.terminationDate, input.provenance, effects);
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     leaseId: input.lease.id, eventId: input.eventId,
     leaseLiabilityDerecognized: cloneMoney(input.leaseLiabilityCarryingAmount),
     rightOfUseAssetDerecognized: cloneMoney(input.rightOfUseCarryingAmount),
@@ -867,7 +867,7 @@ export function createLeaseDisclosureSnapshot(input: {
       assigned.add(payment.id);
     }
     const total = selected.reduce((sum, payment) => sum + payment.amount.toMinorBigInt(), 0n);
-    return cloneAndFreeze({
+    return cloneAndFreezeWithMoney({
       id: bucket.id, label: bucket.label,
       undiscountedPayments: MajikMoney.fromMinor(total.toString(), currency),
       paymentIds: selected.map((payment) => payment.id),
@@ -883,7 +883,7 @@ export function createLeaseDisclosureSnapshot(input: {
       input.rightOfUseCarryingAmount.toMinorBigInt() < 0n) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "leaseLiabilityCarryingAmount", message: "Disclosure carrying amounts must be non-negative and use the lease functional currency." }]);
   }
-  return cloneAndFreeze({
+  return cloneAndFreezeWithMoney({
     leaseId: input.lease.id,
     asOfDate: input.asOfDate,
     leaseLiabilityCarryingAmount: cloneMoney(input.leaseLiabilityCarryingAmount),
@@ -946,5 +946,5 @@ export function recordLeaseJournalLineage(
   }
   const lineIds = new Set(journalLinks.map((link) => link.journal.journalLineId));
   if (lineIds.size !== journalLinks.length) throw new LeaseAccountingValidationError([{ code: "duplicate", path: "journalLinks", message: "Posted lease journal-line identities must be unique." }]);
-  return cloneAndFreeze({ proposal, journalLinks });
+  return cloneAndFreezeWithMoney({ proposal, journalLinks });
 }
