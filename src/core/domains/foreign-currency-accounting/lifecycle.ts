@@ -581,7 +581,8 @@ export function recordForeignCurrencySettlement(
         existing.provenance.eventId === input.provenance.eventId) return snapshot;
     throw new ForeignCurrencyAccountingValidationError([{ code: "duplicate", path: "idempotencyKey", message: "An FX settlement idempotency key was reused with different event content." }]);
   }
-  if (snapshot.settlements.some((item) => item.id === input.id || item.provenance.eventId === input.provenance.eventId)) {
+  if (snapshot.settlements.some((item) => item.id === input.id || item.provenance.eventId === input.provenance.eventId) ||
+      snapshot.remeasurements.some((item) => item.id === input.id || item.remeasurement.provenance.eventId === input.provenance.eventId)) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "duplicate", path: "id", message: "Settlement IDs and source event IDs must be unique within the open item." }]);
   }
   if (!(input.foreignAmount instanceof MajikMoney) || input.foreignAmount.toMinorBigInt() <= 0n ||
@@ -590,6 +591,7 @@ export function recordForeignCurrencySettlement(
     throw new ForeignCurrencyAccountingValidationError([{ code: "out-of-range", path: "foreignAmount", message: "Settlement must be a positive amount in the item's currency and cannot exceed the outstanding foreign balance." }]);
   }
   if (input.settlementDate < snapshot.lastMeasurementDate ||
+      input.quote.rateDate !== input.settlementDate ||
       input.quote.kind !== "spot" ||
       input.quote.sourceCurrencyCode !== snapshot.position.foreignAmount.currency.code ||
       input.quote.targetCurrencyCode !== snapshot.position.functionalCarryingAmount.currency.code) {
@@ -681,6 +683,13 @@ export function recordForeignCurrencyJournalLineage(
 ): ForeignCurrencyPostedJournalLineage {
   if (!proposal || !Array.isArray(journalLinks) || journalLinks.length !== proposal.effects.length) {
     throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "journalLinks", message: "One posted journal link is required for every proposed FX effect." }]);
+  }
+  const firstLink = journalLinks[0];
+  if (firstLink === undefined || journalLinks.some((link) =>
+    link.journal.journalId !== firstLink.journal.journalId ||
+    link.journal.postingBatchId !== firstLink.journal.postingBatchId
+  )) {
+    throw new ForeignCurrencyAccountingValidationError([{ code: "inconsistent", path: "journalLinks", message: "Every proposal effect must belong to one posted journal and posting batch." }]);
   }
   const unmatched = [...journalLinks];
   for (const [index, effect] of proposal.effects.entries()) {
