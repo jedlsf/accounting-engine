@@ -35,4 +35,4 @@ This module does not perform audit procedures, calculate materiality, assess con
 
 - Financial Reporting supplies statement projections and report references.
 - Notes and Disclosures supplies structured disclosure assemblies.
-- The Wave E reporting repository stores immutable audit-register versions in memory by default. Durable provider persistence remains open.
+- The Phase E reporting repository stores immutable audit-register versions in memory by default. Durable provider persistence remains open.

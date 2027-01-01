@@ -14,7 +14,7 @@ Accounting Overlays provide the reusable extension layer for country-dependent a
 
 `composeAccountingOverlays` accepts exact overlay ID/version references and an explicit reporting period. It resolves declared parents in parent-first order, and rejects missing versions, cycles, conflicting versions of one component, country mismatches, effective-date gaps, invalid contributed records and unresolved authority-source references.
 
-Contributions are additive; there is no last-write-wins override. Composition does not select a framework, infer entity eligibility or decide legal applicability. Existing Wave F applicability evaluation remains separate and fail-closed.
+Contributions are additive; there is no last-write-wins override. Composition does not select a framework, infer entity eligibility or decide legal applicability. The separate, fail-closed framework applicability evaluation remains separate and fail-closed.
 
 ## Initial Philippines graph
 
