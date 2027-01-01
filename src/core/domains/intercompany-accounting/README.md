@@ -1,67 +1,53 @@
 # Intercompany Accounting
 
-> **Status:** Public bounded Wave D domain proposed in PR #33. The module extracts the reciprocal balance prototype and adds explicit ledger scope, source ingestion, counterparty confirmations, partial settlements, and mismatch-preserving reconciliation. Verification and merge remain pending.
+> **Status:** Existing bounded Wave D balance, settlement and confirmation contracts are extended in the Wave K implementation branch with batch reconciliation workflows. Final typecheck, tests, build, packed-consumer verification and qualified review remain pending.
 
 ## Purpose
 
-Intercompany Accounting records the accounting-side view of amounts due from or due to another legal entity. It retains each entity's own book, accounting basis, accounting period, control account, source evidence, posted journal evidence, confirmations, and settlement history.
+Intercompany Accounting records each legal entity's own reciprocal balance, source evidence, posted journal links, confirmations and settlement history. Wave K adds a date-pinned reconciliation run over a caller-supplied balance population without silently correcting either entity's books.
 
-Import from the package root or `@thezelijah/accounting-engine/intercompany-accounting` after PR #33 is merged and package verification passes.
+The public API is exposed through `@thezelijah/accounting-engine/domains` and the root facade. Source lives in `src/core/domains/intercompany-accounting/`.
 
 ## Public contracts and functions
 
-- `IntercompanyBalanceInput` and immutable `IntercompanyBalanceSnapshot`
-- `IntercompanyLedgerSnapshot` for one entity/book/basis/functional-currency/period/as-of-date ingestion scope, with append-only successor updates
-- `IntercompanySettlementInput` and `IntercompanySettlementResult`
-- `IntercompanyConfirmationInput` and `IntercompanyConfirmationResult`
-- `IntercompanyBalanceMatch` and `IntercompanyReconciliationException`
-- `createIntercompanyBalanceSnapshot(input)`
-- `validateIntercompanyBalanceInput(input)`
-- `validateIntercompanyBalanceSnapshot(balance)`
-- `recordIntercompanySettlement(balance, input)`
-- `recordIntercompanyConfirmation(balance, input)`
-- `createIntercompanyLedgerSnapshot(input)`
-- `recordIntercompanyBalance(ledger, balance)`
-- `validateIntercompanyLedgerSnapshot(ledger)`
-- `matchIntercompanyBalances(left, right)`
-- `INTERCOMPANY_ACCOUNTING_LIMITS`
-- `IntercompanyAccountingValidationError`
+The existing contracts include `IntercompanyBalanceSnapshot`, `IntercompanyLedgerSnapshot`, `IntercompanySettlementInput`, `IntercompanyConfirmationInput`, `IntercompanyBalanceMatch` and `IntercompanyReconciliationException`.
+
+Wave K adds:
+
+- `IntercompanyReconciliationRun` — exact cut-off, source and paired-balance counts, reciprocal match records, exceptions, source references, completion status and version.
+- `reconcileIntercompanyBalances(input)` — deterministic reconciliation across supplied entity balances, retaining missing/ambiguous counterparties, invalid/duplicate snapshots, unmatched amounts, disputed/pending confirmations and exact variances.
+- `IntercompanyReconciliationPair` and `IntercompanyReconciliationRunException` — source-linked paired outcomes and unresolved exceptions.
+
+The existing `matchIntercompanyBalances`, `recordIntercompanySettlement`, `recordIntercompanyConfirmation`, `recordIntercompanyBalance` and ledger snapshot APIs remain available.
 
 ## Invariants
 
-- A balance identifies both legal entities and carries exact entity, book, accounting-basis, accounting-period, control-account, functional-currency, original transaction-date, and as-of-date context.
-- The captured accounting period must belong to the same book and contain the balance as-of date. The original transaction date and retained historical settlements may predate that period, but must not follow the as-of date.
-- The original balance and every settlement retain source provenance and exact posted journal-line identity, including scope, account, side, amount, posting batch, actor and request fingerprint.
-- A settlement must reduce the original control-account side, fall on or after the original transaction date and on or before the balance as-of date, use the same currency, and not exceed the remaining balance. Historical settlements may predate the period containing the balance as-of date.
-- Settlement idempotency keys and source event IDs are unique within a balance. An identical retry returns the current snapshot as `replayed`; reuse with different content is a conflict.
-- Counterparty confirmations are append-only and must come from the named counterparty for the same as-of date. Confirmed amounts are not silently substituted for the entity's own books.
-- Matching requires reciprocal entities, the same transaction reference, opposite receivable/payable perspective, compatible accounting-period windows, the same as-of date, and the same currency. Exact variance and confirmation differences remain explicit exceptions.
-- Ledger ingestion is scoped to one entity/book/basis/functional currency/period/as-of date. Each balance must use the exact period snapshot and as-of date. Identical complete source replays are idempotent; append-only successor snapshots may update the existing balance; altered original balance evidence or rewritten/removed history is rejected.
-- Every currency-bearing runtime value uses MajikMoney. Snapshots are detached and immutable.
+- All balances in a reconciliation run use the exact same as-of date.
+- Reciprocal matching requires the named counterparty, inverse receivable/payable view and matching transaction reference; ambiguity is an exception, not an auto-match.
+- A pair is complete only when amount/currency/context match and required confirmation is recorded. The SDK never synthesizes counterparty confirmation.
+- Duplicate IDs, invalid input, unmatched pairs and non-confirmed results remain visible in the run.
+- The caller supplies the complete source population; the SDK does not query entity ledgers or persistence.
+- The run is a detached immutable result. It does not net or alter entity balances and does not generate postings.
 
 ## Workflow
 
-1. Create each entity's source-side balance from an approved intercompany policy, source provenance, selected period, and exact posted journal link.
-2. Import it into the matching entity/book/basis/period/as-of-date ledger snapshot with `recordIntercompanyBalance`.
-3. Record a counterparty confirmation or dispute against the same as-of date.
-4. Apply zero or more posted partial settlements with `recordIntercompanySettlement`; submit each successor balance back through `recordIntercompanyBalance`, which permits only append-only settlement/confirmation history updates.
-5. Compare the two reciprocal balance snapshots with `matchIntercompanyBalances`, retaining amount, currency, period, context, and confirmation exceptions.
-
-The returned snapshots are caller-persisted values. This module does not add a persistence repository, query an external ledger, authenticate external confirmations, or post journals.
+1. Ingest each entity's source balance through its entity/book/basis/period ledger snapshot.
+2. Preserve posted journal, source provenance, settlement and confirmation evidence.
+3. Run `reconcileIntercompanyBalances` for a single reporting cut-off.
+4. Resolve exceptions in the consuming workflow and record any approved counterparty decision explicitly.
+5. Supply only reviewed, matched evidence to consolidation when elimination is considered.
 
 ## Scope boundaries
 
-- No legal-entity master data, relationship ownership, control determination, group membership, consolidation method, ownership percentage, or non-controlling-interest calculation.
-- No currency conversion or foreign-operation translation. The two sides must be in the same currency to match.
-- No automatic journal creation, settlement execution, cash movement, elimination generation, or reversal.
-- No consolidation worksheet, consolidated financial statements, nested groups, acquisition accounting, goodwill, impairment, or disclosures.
-- The caller remains responsible for source completeness, confirmation authority, policy selection, period close state, and transaction classification.
-- This is an accounting-record and matching foundation, not a legal opinion, full PFRS/IFRS treatment, or professional assurance.
+Intercompany Accounting owns reciprocal balance and reconciliation mechanics. Consolidation Accounting owns group perimeter, nested ownership, NCI, elimination proposals/reversals and consolidated statement projections. FX translation must be performed with explicit quote and presentation-book evidence before balances expressed in different currencies are compared.
+
+This module does not determine legal control, ownership, transfer pricing, eliminate or net a balance automatically, create journals, or make a claim about PFRS/IFRS consolidation compliance. Source completeness, counterparty authority, group policy and qualified review remain caller responsibilities.
 
 ## Related domains
 
-- [Consolidation Accounting](../specialized-accounting/README.md) remains an internal prototype and will be handled separately.
-- [Foreign Currency Accounting](../foreign-currency-accounting/README.md) owns exact FX quote and remeasurement evidence.
-- [Lease Accounting](../lease-accounting/README.md) owns lease measurement and recognition evidence.
-- [Subledger Accounting](../subledger-accounting/README.md) owns shared source provenance and posted journal links.
-- [Reconciliation](../reconciliation/README.md) owns generic source-to-actuals matching.
+- [Consolidation Accounting](../consolidation-accounting/README.md)
+- [Foreign Currency Accounting](../foreign-currency-accounting/README.md)
+- [Lease Accounting](../lease-accounting/README.md)
+- [Subledger Accounting](../subledger-accounting/README.md)
+- [Reconciliation](../reconciliation/README.md)
+- [Wave K plan](../../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md)
