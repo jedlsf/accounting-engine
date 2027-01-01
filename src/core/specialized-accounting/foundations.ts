@@ -3,9 +3,16 @@ import { isNonEmptyString, isValidAccountingDate } from "../common/validation.js
 import { parseAccountingDate } from "../common/dates.js";
 import type { AccountingValidationIssue } from "../common/types.js";
 import type { SubledgerProvenance } from "../subledger-accounting/types.js";
+import { validateProvenance } from "../subledger-accounting/factory.js";
 import { SpecializedAccountingValidationError } from "./errors.js";
 
 const invalid = (path: string, message: string): AccountingValidationIssue => ({ code: "invalid-value", path, message });
+
+function assertProvenance(provenance: SubledgerProvenance, path: string): void {
+  const issues: AccountingValidationIssue[] = [];
+  validateProvenance(provenance, path, issues);
+  if (issues.length > 0) throw new SpecializedAccountingValidationError(issues);
+}
 /** Framework profile metadata-only status. */
 export type SpecializedFrameworkDateModel = "single-date" | "source-specific-dates" | "publication-and-filing-dependent" | "standard-specific";
 /** Specialized framework profile source record. */

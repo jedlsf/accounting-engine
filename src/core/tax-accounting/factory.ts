@@ -1,6 +1,6 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import { cloneAndFreeze } from "../common/immutable.js";
-import { isNonEmptyString, isValidAccountingDate } from "../common/validation.js";
+import { isNonEmptyString, isValidAccountingDate, isValidAccountingInstant } from "../common/validation.js";
 import type { AccountingValidationIssue } from "../common/types.js";
 import { validateProvenance } from "../subledger-accounting/factory.js";
 import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-accounting/types.js";
@@ -90,6 +90,7 @@ export function validateTaxAssessmentResult(assessment: TaxAssessmentResult, eve
 
   let debits = 0n;
   let credits = 0n;
+  const journalLineIdentities = new Set<string>();
   for (const [index, link] of event.journalLinks.entries()) {
     const path = `journalLinks[${index}]`;
     if (link === null || typeof link !== "object" || Array.isArray(link)) {
@@ -118,7 +119,12 @@ export function validateTaxAssessmentResult(assessment: TaxAssessmentResult, eve
     if (link.journal === null || typeof link.journal !== "object" ||
       !isNonEmptyString(link.journal.journalId, 256) || !isNonEmptyString(link.journal.journalLineId, 256) || !isNonEmptyString(link.journal.postingBatchId, 256)) {
       addIssue(issues, "invalid-value", `${path}.journal`, "Posted journal, line and posting-batch identifiers are required.");
+    } else {
+      const journalLineIdentity = `${link.journal.journalId}:${link.journal.journalLineId}`;
+      if (journalLineIdentities.has(journalLineIdentity)) addIssue(issues, "duplicate", `${path}.journal.journalLineId`, "A posted journal line cannot support the same assessment more than once.");
+      else journalLineIdentities.add(journalLineIdentity);
     }
+    if (!isValidAccountingInstant(link.postedAt)) addIssue(issues, "invalid-format", `${path}.postedAt`, "Posted timestamp must be a valid RFC 3339 instant.");
     if (link.postedBy === null || typeof link.postedBy !== "object" || !isNonEmptyString(link.postedBy.id, 128) ||
       !["user", "system", "service", "integration"].includes(link.postedBy.kind)) {
       addIssue(issues, "invalid-value", `${path}.postedBy`, "Posting actor evidence is required.");
