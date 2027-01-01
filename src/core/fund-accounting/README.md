@@ -1,6 +1,6 @@
 # Fund Accounting
 
-Fund Accounting provides a bounded, source-linked representation of fund definitions and already-posted fund-balance movements. It is intended for fund-level balance tracking where the caller supplies the restriction classification, policy reference, source evidence and posting context.
+Fund Accounting provides a source-linked representation of fund definitions, posted fund movements, controlled restriction releases, paired inter-fund transfers, and reconciliation against a verified General Ledger control balance.
 
 ## Implemented scope
 
@@ -11,25 +11,35 @@ Fund Accounting provides a bounded, source-linked representation of fund definit
 - Positive MajikMoney movements with an explicit increase/decrease direction and source provenance.
 - Exact posted journal-line matching for entity, book, basis, control account, currency, date, source event and amount.
 - Deterministic BigInt minor-unit aggregation into immutable, date-pinned balance projections.
-- Duplicate movement and reused journal-line rejection, movement count limits, and non-negative closing-balance enforcement.
+- Paired inter-fund transfer validation: same entity/book/basis/currency/date, equal amounts, opposite fund-balance directions, exact posted journal evidence and sufficient source-fund balance.
+- Restriction-release evidence: effective-dated caller-supplied terms, declared conditions, source-linked condition evidence, distinct approver attestations and a paired movement into an unrestricted fund.
+- Exact fund-to-General-Ledger control-balance comparison against a caller-verified, revision-pinned and fundId-scoped ledger snapshot.
+- Duplicate movement/journal-line rejection, bounded histories, exact currency identity and non-negative closing-balance enforcement.
 
 ## Public API
 
 Import from the package's fund-accounting subpath or the curated package root.
 
 - FundDefinition, FundMovement, FundBalanceProjection
-- FundRestrictionKind, FundMovementKind, FundMovementDirection
+- FundTransferInput, FundTransferRecord, FundRestrictionTerms
+- FundRestrictionConditionEvidence, FundRestrictionReleaseApproval, FundRestrictionReleaseRecord
+- FundGeneralLedgerControlBalance, FundGeneralLedgerReconciliation
 - FundAccountingValidationError, FUND_ACCOUNTING_LIMITS
-- validateFundDefinition(input)
-- createFundDefinition(input)
-- validateFundMovement(fund, movement)
-- createFundMovement(fund, input)
+- validateFundDefinition(input), createFundDefinition(input)
+- validateFundMovement(fund, movement), createFundMovement(fund, input)
 - projectFundBalance(fund, movements, asOfDate)
+- recordFundTransfer(sourceFund, destinationFund, input)
+- validateFundRestrictionTerms(fund, terms)
+- recordFundRestrictionRelease(sourceFund, destinationFund, input)
+- validateFundGeneralLedgerControlBalance(projection, input)
+- reconcileFundBalanceToGeneralLedger(projection, input)
 
 ## Accounting and ownership boundaries
 
-The caller determines whether a fund is unrestricted, donor-restricted, statutory-restricted or board-designated and supplies the supporting reference. The explicit movement direction is caller-attested; it is not inferred from the linked journal debit/credit side. A journal link proves only the exact posted line reference supplied to the SDK; it does not independently query or authenticate the ledger.
+The caller determines whether a fund is unrestricted, donor-restricted, statutory-restricted or board-designated and supplies the supporting source reference, restriction terms, declared conditions, condition evidence and approval attestations. The SDK checks structural completeness, scope, effective dates, event identity and separation between requester and approver; it does not interpret donor/statutory terms, authenticate approvers, or decide whether conditions are legally satisfied.
 
-The projection includes only posted movements on or before its cut-off date. It uses exact minor-unit arithmetic and preserves the original movement/source/journal lineage. Source fund and General Ledger records are never modified.
+Transfers and releases require both already-posted fund-control journal lines. The SDK never creates or posts a journal and never changes either source fund or the General Ledger. The paired transfer is represented as equal and opposite fund movements in the same entity/book/basis/currency/date scope.
 
-This first slice does not decide donor or statutory restriction terms, determine when a restriction is satisfied, approve restriction releases, pair or balance transfers between funds, allocate shared costs, generate or post journals, reconcile the aggregate to a complete General Ledger control-account history, prepare nonprofit statements, implement a jurisdiction-specific fund framework, or provide professional assurance. Those workflows require separately scoped source contracts, accounting policy and qualified review.
+General Ledger reconciliation accepts a caller-verified balance snapshot, not a live ledger repository. The caller must scope that snapshot to the exact fundId (including the appropriate fund dimension when the control account aggregates funds), normalize the control account's natural debit/credit side to a positive fund-equivalent amount, and supply the exact ledger revision and provenance. A mismatch is preserved as an exception; the SDK never forces a balance or posts an adjustment.
+
+This module is not a complete nonprofit, grant-management, donor-compliance, cooperative, public-sector, or jurisdiction-specific fund accounting framework. Qualified accounting/legal review remains separate from software validation.
