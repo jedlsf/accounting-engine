@@ -49,7 +49,7 @@ function audit(identifier: string, createdAt = "2026-12-31T12:40:00+08:00") {
 
 function jurisdiction() {
   return {
-    id: createAccountingIdentifier("jurisdiction", "jur:wave-f:PH"),
+    id: createAccountingIdentifier("jurisdiction", "jur:framework-applicability:PH"),
     code: "PH",
     name: "Philippines",
     kind: "country" as const,
@@ -64,7 +64,7 @@ function jurisdiction() {
 function manifest(): AccountingPackManifest {
   const selectedJurisdiction = jurisdiction();
   return createAccountingPackManifest({
-    id: createAccountingIdentifier("accounting-pack", "pack:wave-f:regulated-entity"),
+    id: createAccountingIdentifier("accounting-pack", "pack:framework-applicability:regulated-entity"),
     code: "PH-TEST-REGULATORY",
     name: "Test Philippine Regulatory Pack",
     kind: "regulatory-prudential",
@@ -84,7 +84,7 @@ function manifest(): AccountingPackManifest {
 }
 
 function jurisdictionRegistrySnapshot() {
-  const globalId = createAccountingIdentifier("jurisdiction", "jur:wave-f:global");
+  const globalId = createAccountingIdentifier("jurisdiction", "jur:framework-applicability:global");
   const global = {
     id: globalId,
     code: "GLOBAL",
@@ -98,7 +98,7 @@ function jurisdictionRegistrySnapshot() {
   };
   const philippines = { ...jurisdiction(), parent: { id: globalId, version: 1 } };
   return createJurisdictionRegistrySnapshot({
-    id: createAccountingIdentifier("jurisdiction-registry-snapshot", "jurisdiction-registry:wave-f:test"),
+    id: createAccountingIdentifier("jurisdiction-registry-snapshot", "jurisdiction-registry:framework-applicability:test"),
     version: 1,
     registry: createJurisdictionRegistry({ jurisdictions: [global, philippines], relationships: [] }),
     audit: audit("jurisdiction-registry-snapshot"),
@@ -122,7 +122,7 @@ function authorityRecord(
   currentness: AuthoritySourceRecord["currentness"] = "reviewed-current",
   jurisdictionCode = "PH",
 ): AuthoritySourceRecord {
-  const id = createAccountingIdentifier("authority-source-record", "authority-source:wave-f:test");
+  const id = createAccountingIdentifier("authority-source-record", "authority-source:framework-applicability:test");
   return {
     id,
     version: 1,
@@ -156,7 +156,7 @@ function authorityRegistry(
   jurisdictionCode = "PH",
 ): AuthoritySourceRegistry {
   return createAuthoritySourceRegistry({
-    id: createAccountingIdentifier("authority-source-registry", "authority-registry:wave-f:test"),
+    id: createAccountingIdentifier("authority-source-registry", "authority-registry:framework-applicability:test"),
     version: 1,
     reviewedAt: date("2026-12-31"),
     records: [authorityRecord(currentness, jurisdictionCode)],
@@ -168,7 +168,7 @@ function ruleSet(pack: AccountingPackManifest, reviewStatus: PackApplicabilityRu
   const selectedJurisdiction = jurisdiction();
   const authority = authorityRecord();
   return createPackApplicabilityRuleSet({
-    id: createAccountingIdentifier("pack-applicability-rule-set", "rules:wave-f:regulated-entity"),
+    id: createAccountingIdentifier("pack-applicability-rule-set", "rules:framework-applicability:regulated-entity"),
     version: 1,
     packId: pack.id,
     packVersion: pack.version,
@@ -240,7 +240,7 @@ function assessmentInput(options: {
   const pack = manifest();
   const records = authorityRegistry(options.currentness, options.sourceJurisdictionCode);
   return {
-    id: createAccountingIdentifier("pack-applicability-assessment", "applicability:wave-f:test"),
+    id: createAccountingIdentifier("pack-applicability-assessment", "applicability:framework-applicability:test"),
     version: 1,
     selection: selection(pack),
     jurisdiction: jurisdiction(),
@@ -265,7 +265,7 @@ function conformanceSuite(): PackConformanceSuite {
   const authority = authorityRecord();
   const registry = authorityRegistry();
   return createPackConformanceSuite({
-    id: createAccountingIdentifier("pack-conformance-suite", "conformance:wave-f:test"),
+    id: createAccountingIdentifier("pack-conformance-suite", "conformance:framework-applicability:test"),
     version: 1,
     packId: pack.id,
     packVersion: pack.version,
@@ -299,7 +299,7 @@ function conformanceSuite(): PackConformanceSuite {
   });
 }
 
-describe("Wave F source-backed applicability", () => {
+describe("Source-backed framework applicability", () => {
   it("keeps Philippine regulatory overlays separate and explicitly metadata-only", () => {
     const codes = PHILIPPINES_ACCOUNTING_PACK_BLUEPRINTS.map((pack) => pack.code);
     expect(new Set(codes).size).toBe(codes.length);
@@ -324,7 +324,7 @@ describe("Wave F source-backed applicability", () => {
     expect(assessment.matchedRuleIds).toEqual(["eligible"]);
     expect(assessment.decisionBasis).toBe("all-matching-rules-agree");
     expect(assessment.assessmentBoundary).toBe("explicit-reviewed-rule-set");
-    expect(assessment.authorityRegistry.id).toBe(createAccountingIdentifier("authority-source-registry", "authority-registry:wave-f:test"));
+    expect(assessment.authorityRegistry.id).toBe(createAccountingIdentifier("authority-source-registry", "authority-registry:framework-applicability:test"));
     expect(assessment.authorityRegistry.version).toBe(1);
     expect(assessment.authorityRegistry.reviewedAt).toBe(date("2026-12-31"));
     expect(Object.isFrozen(assessment)).toBe(true);
@@ -477,7 +477,7 @@ describe("Wave F source-backed applicability", () => {
   });
 });
 
-describe("Wave F pack conformance", () => {
+describe("Accounting pack conformance", () => {
   it("compares exact observations and leaves missing fixtures explicitly not run", () => {
     const suite = conformanceSuite();
     const complete = assessPackConformance({

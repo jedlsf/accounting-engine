@@ -22,7 +22,7 @@ import type {
   PackApplicabilityAssessment,
   PackApplicabilityAssessmentInput,
   PackApplicabilityRuleSet,
-} from "./wave-f-types.js";
+} from "./framework-governance-types.js";
 
 /** Bounded input sizes for declarative applicability logic. */
 export const PACK_APPLICABILITY_LIMITS = Object.freeze({

@@ -7,7 +7,7 @@ import type {
   AuthoritySourceRegistry,
   AuthoritySourceVersionReference,
   PhilippineAccountingPackBlueprint,
-} from "./wave-f-types.js";
+} from "./framework-governance-types.js";
 
 /** Snapshot date for this bundled discovery and source-reading register. */
 export const PHILIPPINES_AUTHORITY_SOURCE_REVIEWED_AT = parseAccountingDate("2027-01-01");

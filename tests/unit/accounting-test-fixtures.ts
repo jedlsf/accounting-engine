@@ -27,17 +27,17 @@ import type {
   AccountingStore,
 } from "../../src/index.js";
 
-/** Stable audit metadata used by all Phase 3 unit fixtures. */
-export function phase3Audit(sourceId: string) {
+/** Stable audit metadata used by all Accounting test unit fixtures. */
+export function createAccountingTestAuditMetadata(sourceId: string) {
   return {
     createdAt: parseAccountingInstant("2026-12-30T10:15:30+08:00"),
     createdBy: { id: "accountant-1", kind: "user" as const },
-    source: { system: "accounting-engine-tests", type: "phase-3-fixture", identifier: sourceId },
+    source: { system: "accounting-engine-tests", type: "accounting-test-fixture", identifier: sourceId },
   };
 }
 
 /** Creates a complete, minimal ledger context for one explicit accounting period. */
-export function phase3Fixture(period: {
+export function createAccountingTestContext(period: {
   readonly id: string;
   readonly start: string;
   readonly end: string;
@@ -53,13 +53,13 @@ export function phase3Fixture(period: {
   readonly book: LedgerBookDefinition;
 } {
   const entity = createLegalEntityReference({
-    id: createAccountingIdentifier("entity", "entity:phase3-fixture"),
-    legalName: "Phase 3 Fixture Company",
+    id: createAccountingIdentifier("entity", "entity:accountingTest-fixture"),
+    legalName: "Accounting test Fixture Company",
     jurisdictionCode: "PH",
-    audit: phase3Audit("entity"),
+    audit: createAccountingTestAuditMetadata("entity"),
   });
   const basis = createAccountingBasisDefinition({
-    id: createAccountingIdentifier("basis", "basis:phase3-fixture"),
+    id: createAccountingIdentifier("basis", "basis:accountingTest-fixture"),
     code: "PFRS",
     name: "Philippine Financial Reporting Standards",
     family: "PFRS",
@@ -68,10 +68,10 @@ export function phase3Fixture(period: {
     jurisdictionCode: "PH",
     effectiveFrom: parseAccountingDate("2026-01-01"),
     sourceReferences: ["https://example.test/pfrs"],
-    audit: phase3Audit("basis"),
+    audit: createAccountingTestAuditMetadata("basis"),
   });
   const calendar = createFiscalCalendarDefinition({
-    id: createAccountingIdentifier("calendar", "calendar:phase3-fixture"),
+    id: createAccountingIdentifier("calendar", "calendar:accountingTest-fixture"),
     code: "CAL",
     name: "Calendar Year",
     version: 1,
@@ -79,10 +79,10 @@ export function phase3Fixture(period: {
     yearStartDay: 1,
     periodization: { kind: "monthly" },
     effectiveFrom: parseAccountingDate("2026-01-01"),
-    audit: phase3Audit("calendar"),
+    audit: createAccountingTestAuditMetadata("calendar"),
   });
   const book = createLedgerBookDefinition({
-    id: createAccountingIdentifier("book", "book:phase3-fixture"),
+    id: createAccountingIdentifier("book", "book:accountingTest-fixture"),
     entityId: entity.id,
     code: "MAIN",
     name: "Primary Ledger",
@@ -91,7 +91,7 @@ export function phase3Fixture(period: {
     fiscalCalendarId: calendar.id,
     version: 1,
     effectiveFrom: parseAccountingDate("2026-01-01"),
-    audit: phase3Audit("book"),
+    audit: createAccountingTestAuditMetadata("book"),
   });
   const accountingPeriod = createAccountingPeriodReference({
     id: createAccountingIdentifier("period", period.id),
@@ -105,7 +105,7 @@ export function phase3Fixture(period: {
     endDateExclusive: parseAccountingDate(period.end),
     kind: "standard",
     version: 1,
-    audit: phase3Audit(period.id),
+    audit: createAccountingTestAuditMetadata(period.id),
   });
   const context = createAccountingContext({
     id: createAccountingIdentifier("context", "context:" + period.id),
@@ -116,13 +116,13 @@ export function phase3Fixture(period: {
     accountingPeriod,
     accountingDate: parseAccountingDate(period.date),
     dimensions: [],
-    audit: phase3Audit("context:" + period.id),
+    audit: createAccountingTestAuditMetadata("context:" + period.id),
   });
-  const assetsId = createAccountingIdentifier("account", "account:phase3-assets");
-  const cashId = createAccountingIdentifier("account", "account:phase3-cash");
-  const capitalId = createAccountingIdentifier("account", "account:phase3-capital");
+  const assetsId = createAccountingIdentifier("account", "account:accountingTest-assets");
+  const cashId = createAccountingIdentifier("account", "account:accountingTest-cash");
+  const capitalId = createAccountingIdentifier("account", "account:accountingTest-capital");
   const chart = createChartOfAccountsDefinition({
-    id: createAccountingIdentifier("chart", "chart:phase3-v1"),
+    id: createAccountingIdentifier("chart", "chart:accountingTest-v1"),
     bookId: book.id,
     code: "MAIN-COA",
     name: "Main Chart",
@@ -156,13 +156,13 @@ export function phase3Fixture(period: {
       },
     ],
     mappings: [],
-    audit: phase3Audit("chart"),
+    audit: createAccountingTestAuditMetadata("chart"),
   }, book);
   return { context, chart, book };
 }
 
 /** Creates a balanced journal fixture in the supplied period and chart. */
-export function phase3JournalInput(input: {
+export function createAccountingTestJournalInput(input: {
   readonly id: string;
   readonly context: AccountingContext;
   readonly chart: ChartOfAccountsDefinition;
@@ -172,7 +172,7 @@ export function phase3JournalInput(input: {
 }): JournalEntryInput {
   const cash = input.chart.accounts.find((account) => account.code === "1010");
   const capital = input.chart.accounts.find((account) => account.code === "3000");
-  if (cash === undefined || capital === undefined) throw new Error("Phase 3 chart fixture is incomplete.");
+  if (cash === undefined || capital === undefined) throw new Error("Accounting test chart fixture is incomplete.");
   return {
     id: createAccountingIdentifier("journal", input.id),
     entityId: input.context.entity.id,
@@ -184,7 +184,7 @@ export function phase3JournalInput(input: {
     accountingDate: input.context.accountingDate,
     documentDate: input.context.accountingDate,
     transactionDate: input.context.accountingDate,
-    memo: "Phase 3 accounting fixture.",
+    memo: "Accounting test accounting fixture.",
     reference: input.id,
     lines: [
       {
@@ -204,7 +204,7 @@ export function phase3JournalInput(input: {
         description: "Capital movement",
       },
     ],
-    audit: phase3Audit(input.id),
+    audit: createAccountingTestAuditMetadata(input.id),
   };
 }
 
@@ -217,7 +217,7 @@ function command(reason: string): JournalLifecycleCommand {
 }
 
 /** Persists a journal's draft, submitted, and approved snapshots through the repository. */
-export async function phase3CreateApproved(
+export async function createApprovedAccountingTestJournal(
   store: AccountingStore,
   input: {
     readonly id: string;
@@ -228,7 +228,7 @@ export async function phase3CreateApproved(
     readonly creditMinor?: string;
   },
 ): Promise<JournalEntry> {
-  const draft = createJournalEntry(phase3JournalInput(input), {
+  const draft = createJournalEntry(createAccountingTestJournalInput(input), {
     context: input.context,
     chart: input.chart,
   });
@@ -246,8 +246,8 @@ export async function phase3CreateApproved(
   return approved;
 }
 
-/** Posts and projects a journal through the complete Phase 3 store workflow. */
-export async function phase3PostJournal(
+/** Posts and projects a journal through the complete Accounting test store workflow. */
+export async function postAccountingTestJournal(
   store: AccountingStore,
   input: {
     readonly id: string;
@@ -258,18 +258,18 @@ export async function phase3PostJournal(
     readonly creditMinor?: string;
   },
 ): Promise<JournalEntry> {
-  const approved = await phase3CreateApproved(store, input);
+  const approved = await createApprovedAccountingTestJournal(store, input);
   const prepared = prepareJournalPostingBatch({
     id: createAccountingIdentifier("posting-batch", "batch:" + input.id),
     idempotencyKey: "key:" + input.id,
     occurredAt: parseAccountingInstant("2026-12-30T13:00:00+08:00"),
     actor: { id: "posting-service", kind: "service" },
-    source: { system: "phase3-tests", type: "journal", identifier: input.id },
+    source: { system: "accountingTest-tests", type: "journal", identifier: input.id },
     items: [{ journal: approved, context: input.context, chart: input.chart }],
   });
   const committed = await commitJournalPostingBatch(prepared, store.journals);
   await store.projectJournalBatch(committed);
   const posted = committed.journals[0];
-  if (posted === undefined) throw new Error("Expected the Phase 3 fixture journal to be posted.");
+  if (posted === undefined) throw new Error("Expected the Accounting test fixture journal to be posted.");
   return posted;
 }

@@ -7,7 +7,7 @@ import type {
   AuthoritySourceRecord,
   AuthoritySourceRegistry,
   AuthoritySourceVersionReference,
-} from "./wave-f-types.js";
+} from "./framework-governance-types.js";
 
 /** Bounds for source-registry payloads and text fields. */
 export const AUTHORITY_SOURCE_LIMITS = Object.freeze({
