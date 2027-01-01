@@ -7,8 +7,8 @@ import {
   AuditSupportValidationError,
   createAuditEvidenceRegister,
   validateAuditEvidenceRegisterInput,
-} from "../../src/core/audit-support/index.js";
-import type { AuditEvidenceRegisterInput } from "../../src/core/audit-support/types.js";
+} from "../../src/core/domains/audit-support/index.js";
+import type { AuditEvidenceRegisterInput } from "../../src/core/domains/audit-support/types.js";
 
 const source = (identifier: string): AccountingSourceReference => ({
   system: "external-audit-platform",

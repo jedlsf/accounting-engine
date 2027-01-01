@@ -29,6 +29,19 @@ General Ledger is a rebuildable projection of committed journal history, not a c
 
 Read the [Architecture](docs/architecture/ARCHITECTURE.md), [Accounting Domain Map](docs/architecture/ACCOUNTING_DOMAIN_MAP.md), [Framework Support Strategy](docs/architecture/FRAMEWORK_SUPPORT.md), [Philippine Accounting Landscape](docs/architecture/PHILIPPINES_ACCOUNTING_LANDSCAPE.md), and [Implementation Roadmap](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
+## SDK entrypoints
+
+| Import | Purpose |
+|---|---|
+| `@thezelijah/accounting-engine` | Curated root API; existing named exports remain available |
+| `@thezelijah/accounting-engine/domains` | Implemented accounting domain contracts and shared domain primitives |
+| `@thezelijah/accounting-engine/utils` | Focused helper APIs, currently including exact-minor-unit MajikMoney serialization |
+| `@thezelijah/accounting-engine/client` | Asynchronous AccountingEngineClient and typed lifecycle/integration contracts |
+| `@thezelijah/accounting-engine/persistence` | Provider-neutral persistence contracts and Accounting Store |
+| `@thezelijah/accounting-engine/persistence/indexeddb` | Optional IndexedDB provider |
+| `@thezelijah/accounting-engine/persistence/sqlite` | Optional SQLite provider |
+| `@thezelijah/accounting-engine/persistence/postgresql` | Optional PostgreSQL provider |
+
 ## Current repository status
 
 Waves A–C are merged: accounting foundations, journals and double-entry posting, General Ledger, Trial Balance, period controls/close, four-statement financial reporting, and the bounded Wave C subledger and management-accounting domains.
@@ -78,7 +91,7 @@ QuantiFi and MajikMoney are direct package dependencies and are installed automa
 
 The package root is `src/index.ts`; the curated public facade is `src/accounting-engine.ts`. Merged specialist subpaths include `foreign-currency-accounting` (PR #31), `lease-accounting` (PR #32), `intercompany-accounting` (PR #33), `consolidation-accounting` (PR #34), `fund-accounting` (PR #35), and `government-accounting` (PR #36). PR #37 adds `tax-accounting` for externally assessed tax-result evidence and `specialized-industry-accounting` for caller-valued measurements only. PR #38 merged caller-evidenced restriction releases, paired transfers and fund-to-GL reconciliation into the existing `fund-accounting` subpath. Other implemented subpaths include `accounting-foundations`, `chart-of-accounts`, `journal-accounting`, `general-ledger`, `trial-balance`, `persistence`, `accounting-periods-and-close`, `financial-accounting`, `financial-reporting`, `notes-and-disclosures`, `audit-support`, `reconciliation`, `report-artifacts`, `framework-support`, `jurisdiction-and-packs`, `accounting-overlays`, `accounting-actuals`, `mis-reporting`, `subledger-accounting`, `accounts-receivable`, `accounts-payable`, `cash-and-bank-accounting`, `fixed-asset-accounting`, `inventory-accounting`, `revenue-recognition`, `expense-accounting`, `management-accounting`, `cost-accounting`, and `project-accounting`, plus the opt-in `@thezelijah/accounting-engine/persistence/sqlite`, `@thezelijah/accounting-engine/persistence/indexeddb`, and `@thezelijah/accounting-engine/persistence/postgresql` provider subpaths. Tax Accounting and Specialized Industry Accounting are bounded evidence/measurement modules; their package subpaths do not expose tax calculation or sector-specific accounting treatments.
 
-**Planned SDK architecture (not yet shipped):** Wave I proposes consolidating domain imports under @thezelijah/accounting-engine/domains, adding @thezelijah/accounting-engine/utils, and introducing @thezelijah/accounting-engine/client. The supported subpaths listed above still describe the current package export map; these new paths become available only after the separate implementation PR is merged. See the [design](docs/superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md) and [implementation plans](docs/README.md#sdk-architecture-simplification-wave-i).
+**SDK architecture (Wave I):** Accounting domains are physically grouped under `src/core/domains/` and published through `@thezelijah/accounting-engine/domains`. The framework-neutral application client is available through `/client`, focused developer utilities through `/utils`, and provider-neutral plus optional provider persistence paths remain under `/persistence`. Individual domain package subpaths have been removed; existing root named imports remain available. See the [migration guide](docs/migrations/SDK_ARCHITECTURE_WAVE_I.md), [design](docs/superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md), and [implementation plans](docs/README.md#sdk-architecture-simplification-wave-i).
 
 See [API Reference](API_REFERENCE.md), [Jurisdiction and Accounting Packs](src/core/jurisdiction-and-packs/README.md), [Accounting Overlay Architecture](docs/architecture/ACCOUNTING_OVERLAY_ARCHITECTURE.md), and [Installation Guide](INSTALLATION_GUIDE.md).
 

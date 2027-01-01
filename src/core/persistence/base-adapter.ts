@@ -15,7 +15,7 @@ import type {
   PersistenceMigrationResult,
   ReportingPersistenceAdapter,
 } from "./types.js";
-import type { JurisdictionPackPersistenceAdapter } from "../jurisdiction-and-packs/wave-f-types.js";
+import type { JurisdictionPackPersistenceAdapter } from "../domains/jurisdiction-and-packs/wave-f-types.js";
 import {
   createBaseJurisdictionPackPersistenceAdapter,
   createBaseReportingPersistenceAdapter,

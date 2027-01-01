@@ -15,7 +15,7 @@ The package declares QuantiFi and MajikMoney as direct dependencies. Consumers d
 - Node.js versions supported by `package.json`.
 - TypeScript projects should use NodeNext module resolution for ESM declarations.
 
-**Version note:** The table below lists the subpaths currently published by the package on `main`. The planned Wave I `./domains`, `./utils`, and `./client` paths are not available until the follow-up implementation PR updates the source tree and package export map. See the [SDK architecture design](docs/superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md).
+**Current package layout:** Use `/domains` for accounting domains, `/utils` for focused developer helpers, and `/client` for application orchestration. Individual domain subpaths are no longer published. Root named imports and persistence/provider subpaths remain available.
 
 ## Public entrypoints
 
@@ -24,26 +24,16 @@ The package exposes the following entrypoints:
 | Import | Purpose |
 |---|---|
 | `@thezelijah/accounting-engine` | Curated package API |
-| `@thezelijah/accounting-engine/accounting-foundations` | Entity, basis, period, dimension, book, and accounting context |
-| `@thezelijah/accounting-engine/chart-of-accounts` | Versioned chart of accounts |
-| `@thezelijah/accounting-engine/journal-accounting` | Journals, validation, lifecycle, reversals, and posting contracts |
-| `@thezelijah/accounting-engine/general-ledger` | Journal-derived ledger postings and account balances |
-| `@thezelijah/accounting-engine/trial-balance` | Unadjusted, adjusted, and post-closing Trial Balance calculations |
+| `@thezelijah/accounting-engine/domains` | Implemented accounting domain contracts and shared domain primitives |
+| `@thezelijah/accounting-engine/utils` | Exact-minor-unit MajikMoney serialization and supported utilities |
+| `@thezelijah/accounting-engine/client` | Framework-neutral AccountingEngineClient and typed lifecycle contracts |
 | `@thezelijah/accounting-engine/persistence` | Provider-neutral persistence contracts and Accounting Store |
-| `@thezelijah/accounting-engine/accounting-periods-and-close` | Period controls, cutoff policy, adjustment authorization, close checklists, and recurring schedules |
-| `@thezelijah/accounting-engine/financial-accounting` | Effective-dated recognition/measurement policy references and exact-scope resolution |
-| `@thezelijah/accounting-engine/financial-reporting` | Explicit statement mappings, four-statement projections, comparative columns, and reconciliation |
-| `@thezelijah/accounting-engine/framework-support` | Versioned Philippine/global framework profile metadata and explicit reporting-period selection |
-| `@thezelijah/accounting-engine/jurisdiction-and-packs` | Effective-dated jurisdiction registry and exact-version extension-pack manifests |
-| `@thezelijah/accounting-engine/accounting-actuals` | Complete posted actuals snapshots for downstream consumers |
-| `@thezelijah/accounting-engine/audit-support` | Immutable, source-linked audit-evidence register snapshots |
-| `@thezelijah/accounting-engine/mis-reporting` | Composition of complete Accounting Actuals with explicitly sourced external management series |
 
 ## Financial accounting and reporting
 
 The financial-accounting domain stores explicit policy references; it does not decide or calculate the accounting treatment. The financial-reporting domain consumes complete Trial Balance snapshots and explicit account/statement mappings.
 
-Import the APIs from the package root or use the financial-accounting and financial-reporting subpaths.
+Import the APIs from the package root or use the `@thezelijah/accounting-engine/domains`.
 
 A cash-flow projection additionally requires caller-supplied, source-referenced operating/investing/financing cash movements. Cash-flow classification is not inferred from Trial Balance account totals. Each Financial Reporting period also requires an explicit Framework Support selection so the output retains the chosen framework-profile version and accounting-basis version. The initial profiles are metadata-only and do not implement or certify standards compliance.
 
@@ -53,7 +43,7 @@ Audit preparation workflows can use the `audit-support` subpath for caller-suppl
 
 ## MIS Reporting
 
-Use `createMISReport()` from the package root or `@thezelijah/accounting-engine/mis-reporting` to compose a complete Accounting Actuals snapshot with externally sourced operational KPIs, budgets, commitments, forecasts, and scenarios. Each series preserves its owner, source revision, and source references. Money metrics must use MajikMoney in the actuals functional currency; quantity metrics require an explicit unit. The module performs no budget or forecast calculations and does not replace external source systems.
+Use `createMISReport()` from the package root or `@thezelijah/accounting-engine/domains` to compose a complete Accounting Actuals snapshot with externally sourced operational KPIs, budgets, commitments, forecasts, and scenarios. Each series preserves its owner, source revision, and source references. Money metrics must use MajikMoney in the actuals functional currency; quantity metrics require an explicit unit. The module performs no budget or forecast calculations and does not replace external source systems.
 
 ## Create an Accounting Store
 
@@ -166,3 +156,12 @@ npm run check
 ```
 
 See `API_REFERENCE.md`, `AGENTS.md`, and `CONTRIBUTING.md` for the complete API and development conventions.
+
+
+## Unified domain imports
+
+Replace an individual domain import such as `@thezelijah/accounting-engine/domains` with `@thezelijah/accounting-engine/domains`. Existing named imports from the package root remain supported. Persistence imports do not change.
+
+## AccountingEngineClient
+
+`AccountingEngineClient.init()` is asynchronous. A supplied adapter requires explicit `ownership: "client"` or `ownership: "caller"`; the client initializes and closes only client-owned adapters. Omitting an adapter creates an isolated in-memory store owned by the client. Extensions initialize in supplied order and are disposed in reverse order.

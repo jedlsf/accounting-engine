@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MajikMoney } from "@thezelijah/majik-money";
 import { createSubledgerProvenance, parseAccountingDate, parseAccountingInstant } from "../../src/index.js";
-import { createSpecializedIndustryMeasurement, SpecializedIndustryAccountingValidationError, summarizeSpecializedIndustryMeasurements } from "../../src/core/specialized-industry-accounting/index.js";
-import type { SpecializedIndustryMeasurement } from "../../src/core/specialized-industry-accounting/index.js";
+import { createSpecializedIndustryMeasurement, SpecializedIndustryAccountingValidationError, summarizeSpecializedIndustryMeasurements } from "../../src/core/domains/specialized-industry-accounting/index.js";
+import type { SpecializedIndustryMeasurement } from "../../src/core/domains/specialized-industry-accounting/index.js";
 import { phase3Fixture } from "./phase3-fixtures.js";
 
 function source(id: string) {
