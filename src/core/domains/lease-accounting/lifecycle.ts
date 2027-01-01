@@ -39,6 +39,8 @@ export interface LeaseJournalProposal {
   readonly bookId: LedgerBookId;
   readonly accountingBasisId: AccountingBasisId;
   readonly accountingDate: AccountingDate;
+  /** Approved lease measurement policy retained with the posting request. */
+  readonly policy: LeaseAccountingRecord["policy"];
   readonly currencyCode: string;
   readonly provenance: SubledgerProvenance;
   readonly effects: readonly LeaseJournalEffect[];
@@ -362,6 +364,7 @@ function proposalContext(
     bookId: lease.bookId,
     accountingBasisId: lease.accountingBasisId,
     accountingDate: date,
+    policy: lease.policy,
     currencyCode: lease.functionalCurrencyCode,
     provenance,
     effects,
@@ -601,7 +604,7 @@ export function generateLeaseDepreciationSchedule(input: LeaseDepreciationSchedu
 /** Remeasure future selected payments and preserve the caller's modification decision. */
 export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRemeasurementResult {
   const lease = input.lease;
-  if (!isValidAccountingDate(input.eventDate) || input.eventDate < lease.commencementDate ||
+  if (!isValidAccountingDate(input.eventDate) || input.eventDate < lease.commencementDate || input.eventDate >= lease.terminationDateExclusive ||
       !input.eventId || input.eventId.length > 256 || !Array.isArray(input.futurePayments) ||
       (input.decision !== "no-remeasurement" && input.futurePayments.length === 0) ||
       input.futurePayments.length > 1_200) {
@@ -620,6 +623,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
     return cloneAndFreeze({
       leaseId: lease.id, eventId: input.eventId, eventType: input.eventType, decision: input.decision,
       previousLiability: current, remeasuredLiability: current, liabilityChange: MajikMoney.fromMinor("0", lease.functionalCurrencyCode),
+      liabilityChangeMinorUnits: "0",
       rightOfUseAssetAdjustment: MajikMoney.fromMinor("0", lease.functionalCurrencyCode),
       rightOfUseAssetAdjustmentMinorUnits: "0",
       effectiveDiscountRate: input.discountRate, provenance: input.provenance,
@@ -814,20 +818,36 @@ export function createLeaseDisclosureSnapshot(input: {
   readonly provenance: SubledgerProvenance;
 }): LeaseDisclosureSnapshot {
   const currency = input.lease.functionalCurrencyCode;
-  if (!input.assessment.requirementSetReference || !input.assessment.requirementSetVersion || !input.assessment.assessedBy || !input.assessment.assessedAt ||
+  try {
+    resolveAccountingPolicyReference([input.lease.policy], {
+      entityId: input.lease.entityId,
+      bookId: input.lease.bookId,
+      accountingBasisId: input.lease.accountingBasisId,
+      kind: "measurement",
+      subjectCode: "lease-accounting",
+      asOfDate: input.asOfDate,
+    });
+  } catch {
+    throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "lease.policy", message: "The approved lease measurement policy must be effective on the disclosure cut-off date." }]);
+  }
+  if (!Array.isArray(input.maturityBuckets) ||
+      !input.assessment.requirementSetReference || !input.assessment.requirementSetVersion || !input.assessment.assessedBy || !input.assessment.assessedAt ||
       !input.assessment.provenance || !input.provenance ||
       !isValidAccountingDate(input.asOfDate) ||
       input.asOfDate < input.lease.commencementDate || input.asOfDate >= input.lease.terminationDateExclusive ||
       input.lease.payments.some((payment) => payment.amount.currency.code !== currency) ||
       input.lease.payments.length > 1_200 ||
       input.maturityBuckets.length === 0 || input.maturityBuckets.length > 100 ||
-      input.maturityBuckets.some((bucket) => !isValidAccountingDate(bucket.fromDateInclusive) ||
+      input.maturityBuckets.some((bucket) => !bucket.id || bucket.id.length > 256 || !bucket.label || bucket.label.length > 256 || !isValidAccountingDate(bucket.fromDateInclusive) ||
         (bucket.toDateExclusive !== undefined && (!isValidAccountingDate(bucket.toDateExclusive) || bucket.toDateExclusive <= bucket.fromDateInclusive)))) {
     throw new LeaseAccountingValidationError([{ code: "invalid-value", path: "maturityBuckets", message: "Disclosure cut-off, selected payments and maturity bucket ranges must be valid and bounded." }]);
   }
   const future = input.lease.payments.filter((payment) => payment.paymentDate > input.asOfDate);
   const assigned = new Set<string>();
+  const bucketIds = new Set<string>();
   const buckets = input.maturityBuckets.map((bucket) => {
+    if (bucketIds.has(bucket.id)) throw new LeaseAccountingValidationError([{ code: "duplicate", path: "maturityBuckets", message: "Maturity bucket IDs must be unique." }]);
+    bucketIds.add(bucket.id);
     const selected = future.filter((payment) => payment.paymentDate >= bucket.fromDateInclusive &&
       (bucket.toDateExclusive === undefined || payment.paymentDate < bucket.toDateExclusive));
     for (const payment of selected) {
@@ -881,6 +901,18 @@ export function recordLeaseJournalLineage(
     link.journal.postingBatchId !== firstLink.journal.postingBatchId
   )) {
     throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "journalLinks", message: "Every lease proposal effect must belong to one posted journal and posting batch." }]);
+  }
+  try {
+    resolveAccountingPolicyReference([proposal.policy], {
+      entityId: proposal.entityId,
+      bookId: proposal.bookId,
+      accountingBasisId: proposal.accountingBasisId,
+      kind: "measurement",
+      subjectCode: "lease-accounting",
+      asOfDate: proposal.accountingDate,
+    });
+  } catch {
+    throw new LeaseAccountingValidationError([{ code: "inconsistent", path: "proposal.policy", message: "The posted lease proposal must retain the effective approved lease measurement policy." }]);
   }
   const unmatched = [...journalLinks];
   for (const [index, effect] of proposal.effects.entries()) {
