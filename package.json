@@ -73,7 +73,8 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm test && npm run build && npm run check:package",
     "prepack": "npm run build",
-    "check:package": "node scripts/verify-packed-package.mjs"
+    "check:package": "node scripts/verify-packed-package.mjs",
+    "test:browser": "npm run build && node scripts/test-indexeddb-browser.mjs"
   },
   "dependencies": {
     "@thezelijah/majik-money": "^2.2.0",

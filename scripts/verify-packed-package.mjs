@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import {
+  cpSync,
   mkdtempSync,
   mkdirSync,
   readdirSync,
@@ -75,9 +76,32 @@ try {
   const scopeDirectory = join(consumerNodeModules, "@thezelijah");
 
   mkdirSync(consumerRoot, { recursive: true });
+  mkdirSync(temporaryNodeModules, { recursive: true });
   mkdirSync(consumerNodeModules, { recursive: true });
   mkdirSync(scopeDirectory, { recursive: true });
-  symlinkSync(join(repositoryRoot, "node_modules"), temporaryNodeModules, linkType);
+
+  // Copy only the package's declared runtime dependency graph. Do not link
+  // the repository's full development node_modules: symlinked dependencies may
+  // resolve their own imports from the repository's node_modules and bypass
+  // the isolated consumer boundary.
+  const runtimeModules = [
+    ["@thezelijah/majik-money", join(repositoryRoot, "node_modules", "@thezelijah", "majik-money")],
+    ["@thezelijah/quanti-fi", join(repositoryRoot, "node_modules", "@thezelijah", "quanti-fi")],
+    ["decimal.js", join(repositoryRoot, "node_modules", "decimal.js")],
+    ["commander", join(repositoryRoot, "node_modules", "commander")],
+  ];
+  for (const [name, sourcePath] of runtimeModules) {
+    if (!existsSync(sourcePath)) {
+      throw new Error("Cannot prepare packed consumer runtime dependency " + name + "; install the package's declared dependencies first.");
+    }
+    const destination = join(temporaryNodeModules, name);
+    mkdirSync(resolve(destination, ".."), { recursive: true });
+    cpSync(sourcePath, destination, { recursive: true, dereference: true });
+  }
+
+  if (existsSync(join(temporaryNodeModules, "pg"))) {
+    throw new Error("Packed consumer isolation must not include the optional pg peer dependency.");
+  }
   symlinkSync(extractedPackage, join(scopeDirectory, packageJson.name.split("/")[1]), linkType);
 
   const importSpecifiers = Object.keys(packageJson.exports ?? {}).map((key) =>

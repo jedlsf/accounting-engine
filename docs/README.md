@@ -16,7 +16,12 @@
 - [Utilities plan](superpowers/plans/2027-01-01-accounting-sdk-utilities.md) — typed builders, parsers, inspectors, pure migrations/upgrades, and package validation.
 - [AccountingEngineClient plan](superpowers/plans/2027-01-01-accounting-engine-client.md) — client contract, async initialization, state subscriptions, resource ownership, integrations, and disposal.
 
-The Wave I implementation is present on the SDK architecture feature branch: accounting domains are grouped under `src/core/domains/`, with public `/domains`, `/utils`, and `/client` package entrypoints. Run `npm run check` on the PR head before merging.
+Wave I is implemented and merged in PR #40: accounting domains are grouped under `src/core/domains/`, with public `/domains`, `/utils`, and `/client` package entrypoints. See the [Wave I migration guide](migrations/SDK_ARCHITECTURE_WAVE_I.md).
+
+## Verification and release foundations (Wave J)
+
+- [Wave J implementation plan](superpowers/plans/2027-01-01-wave-j-verification-release-foundations.md) — consolidated manual verification scope, required SQLite/PostgreSQL execution guards, real-browser/worker IndexedDB coverage and packed-consumer acceptance.
+- [Verification and Support Matrix](architecture/VERIFICATION_AND_SUPPORT_MATRIX.md) — tested runtime versions, manual commands, provider requirements and evidence limitations.
 
 ## Architecture extensions and reporting design
 

@@ -45,6 +45,31 @@ try {
 const connectionString = process.env.ACCOUNTING_ENGINE_POSTGRES_URL;
 const restoreConnectionString = process.env.ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL;
 const integrationAvailable = connectionString !== undefined && connectionString.length > 0 && Pool !== undefined;
+const requirePostgreSQL = process.env.ACCOUNTING_ENGINE_REQUIRE_POSTGRES === "1";
+
+if (requirePostgreSQL && !integrationAvailable) {
+  const reasons = [
+    Pool === undefined ? "the pg client is unavailable" : undefined,
+    connectionString === undefined || connectionString.length === 0
+      ? "ACCOUNTING_ENGINE_POSTGRES_URL is not configured"
+      : undefined,
+  ].filter((reason): reason is string => reason !== undefined);
+  throw new Error("ACCOUNTING_ENGINE_REQUIRE_POSTGRES=1 but " + reasons.join(" and ") + ".");
+}
+
+if (requirePostgreSQL && (restoreConnectionString === undefined || restoreConnectionString.length === 0)) {
+  throw new Error(
+    "ACCOUNTING_ENGINE_REQUIRE_POSTGRES=1 requires ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL " +
+    "to point to a separate disposable restore-test database.",
+  );
+}
+
+if (requirePostgreSQL && restoreConnectionString === connectionString) {
+  throw new Error(
+    "ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL must be different from ACCOUNTING_ENGINE_POSTGRES_URL.",
+  );
+}
+
 const adaptersToClose: PostgreSQLAdapter[] = [];
 const auxiliaryDatabases: PostgreSQLDatabase[] = [];
 
@@ -271,6 +296,38 @@ describe.skipIf(!integrationAvailable)("PostgreSQL AccountingPersistenceAdapter 
   it.skipIf(restoreConnectionString === undefined || restoreConnectionString.length === 0)(
     "restores one namespace atomically while preserving unrelated namespaces",
     async () => {
+      if (Pool === undefined || connectionString === undefined || restoreConnectionString === undefined) {
+        throw new Error("PostgreSQL restore conformance requires both configured test databases and the pg client.");
+      }
+
+      const sourceIdentityPool = new Pool({ connectionString, max: 1 });
+      const restoreIdentityPool = new Pool({ connectionString: restoreConnectionString, max: 1 });
+      try {
+        const identitySql =
+          "SELECT current_database() AS database_name, " +
+          "inet_server_addr()::text AS server_address, inet_server_port() AS server_port";
+        const [sourceIdentityResult, restoreIdentityResult] = await Promise.all([
+          sourceIdentityPool.query(identitySql),
+          restoreIdentityPool.query(identitySql),
+        ]);
+        const sourceIdentity = sourceIdentityResult.rows[0];
+        const restoreIdentity = restoreIdentityResult.rows[0];
+        if (sourceIdentity === undefined || restoreIdentity === undefined) {
+          throw new Error("PostgreSQL restore conformance could not identify both connected databases.");
+        }
+        const identityKey = (row: Record<string, unknown>): string => [
+          String(row.server_address ?? ""),
+          String(row.server_port ?? ""),
+          String(row.database_name ?? ""),
+        ].join("/");
+        expect(identityKey(restoreIdentity)).not.toBe(identityKey(sourceIdentity));
+      } finally {
+        await Promise.all([
+          sourceIdentityPool.end?.(),
+          restoreIdentityPool.end?.(),
+        ]);
+      }
+
       const namespace = "tenant-postgresql-backup-" + randomUUID();
       const preservedNamespace = "tenant-postgresql-preserved-" + randomUUID();
       const sourceAdapter = createAdapter(namespace);

@@ -6,7 +6,7 @@ The map is both a domain-routing index and a status-aware architecture reference
 
 ## SDK source layout and package entrypoints
 
-On the Wave I implementation branch, domain folders are grouped under `src/core/domains/`; `common` and `persistence` remain separate. The source also has `src/core/utils/` and `src/core/engine/`. The branch publishes one curated `./domains` entrypoint plus `./utils` and `./client`, removes individual domain package subpaths without compatibility aliases, and preserves the root facade and persistence/provider paths. This architecture is implemented on the feature branch and remains subject to local typecheck, unit-test, build, and packed-consumer verification before merge.
+The merged Wave I architecture groups implemented domains under `src/core/domains/`; `common` and `persistence` remain separate. The source also has `src/core/utils/` and `src/core/engine/`. The package publishes one curated `./domains` entrypoint plus `./utils` and `./client`, removes individual domain package subpaths without compatibility aliases, and preserves the root facade and persistence/provider paths. Wave I merged in PR #40; final-head software verification and packed-consumer evidence are tracked separately in Wave J PR #41.
 
 See the [SDK simplification design](../superpowers/specs/2027-01-01-accounting-sdk-architecture-simplification-design.md) and its [implementation plans](../README.md#sdk-architecture-simplification-wave-i).
 

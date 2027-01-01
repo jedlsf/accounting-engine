@@ -1,6 +1,6 @@
 # Accounting Engine Implementation Roadmap
 
-> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PRs #31–#37 merge bounded public FX, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement domains. PR #38 adds condition/evidence-bound Fund Accounting releases, paired posted transfers and caller-verified fund-to-General-Ledger reconciliation; full Wave D lifecycle and external review gates remain open. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Wave G adds the adapter framework and package verification; Wave H PRs #22–#28 deliver first-party persistence providers and conformance/recovery tests. Maintainer-confirmed: the test suite and `npm run check` passed after PR #28 merged. Earlier PR #33 and #34 maintainer runs reported failures that were subsequently addressed, but fresh final-head reruns were not reported. PRs #35–#38 final-head verification remain separate evidence gates. Real-runtime provider certification, qualified source review and release/operational gates remain open.
+> Status: Waves A–C and the PR #30 framework-family/jurisdiction-overlay foundation are merged. PRs #31–#38 deliver bounded public FX, Lease, Intercompany, Consolidation, Fund, Government, Tax-evidence and Specialized Industry measurement domains; full Wave D lifecycle and external review gates remain open. Waves E–F deliver reporting, assurance, jurisdiction/pack and Accounting Actuals foundations. Waves G–H deliver the adapter framework, package verification, first-party SQLite/IndexedDB/PostgreSQL providers and shared conformance/recovery tests. **Wave I is implemented and merged in PR #40:** the source tree and public package entrypoints are consolidated under the shipped architecture. **Wave J is in progress in PR #41** and covers documentation closeout, fail-closed local real-provider test requirements, manual runtime verification, real-browser/worker IndexedDB conformance, and packed-consumer integrity. Wave J adds no hosted build/test CI; CodeQL remains unchanged. Real-runtime provider certification, qualified source review and release/operational gates remain open.
 
 ## Delivery principles
 
@@ -458,17 +458,17 @@ Exit criteria: all advertised provider subpaths build and import from a packed c
 
 ## Wave I — SDK architecture simplification and developer experience
 
-**Status:** Implementation is present on `feat/wave-i-accounting-sdk-architecture`; local typecheck, unit tests, build, and packed-consumer verification remain pending before merge.
+**Status:** Implemented and merged in PR #40. Wave I's source layout and package entrypoints are shipped; final-head software verification and packed-consumer evidence are recorded separately in Wave J.
 
 ### Objective
 
 Reduce architectural duplication and make the SDK easier to consume without removing accounting context, domain behavior, tests, persistence semantics, or root-level APIs.
 
-### Delivery slices
+### Delivered changes
 
-1. **Domain relocation and export consolidation:** move all domain folders under `src/core/domains/`, add one curated domain barrel, remove individual domain package subpaths without aliases, preserve root named exports, and retain persistence/provider entrypoints.
-2. **Utilities:** introduce `src/core/utils/index.ts` and a `./utils` entrypoint for demonstrated typed payload builders, parsers, inspectors, explicit versioned pure migrations/upgrades, and supported serialization. Utilities must delegate to authoritative domain APIs and never mutate persisted or posted accounting history.
-3. **Application client:** introduce `AccountingEngineClient` and `AccountingEngineClientContract` under `src/core/engine/`, with async initialization, typed persistence/tax-evidence/overlay/customization configuration, immutable observable state, explicit resource ownership, and idempotent disposal. It remains framework-neutral.
+1. **Domain relocation and export consolidation:** moved implemented domain folders under `src/core/domains/`, added one curated domain barrel, removed individual domain package subpaths without aliases, preserved root named exports, and retained persistence/provider entrypoints.
+2. **Utilities:** introduced `src/core/utils/index.ts` and the `./utils` entrypoint for typed payload builders, parsers, inspectors, explicit versioned pure migrations/upgrades, and supported serialization. Utilities delegate to authoritative domain APIs and do not mutate persisted or posted accounting history.
+3. **Application client:** introduced `AccountingEngineClient` and `AccountingEngineClientContract` under `src/core/engine/`, with async initialization, typed persistence/tax-evidence/overlay/customization configuration, immutable observable state, explicit resource ownership, and idempotent disposal. It is framework-neutral.
 
 ### Architecture constraints
 
@@ -486,6 +486,50 @@ Reduce architectural duplication and make the SDK easier to consume without remo
 - [Utilities](../superpowers/plans/2027-01-01-accounting-sdk-utilities.md)
 - [AccountingEngineClient](../superpowers/plans/2027-01-01-accounting-engine-client.md)
 
+### Implementation delivery criteria
+
+PR #40 delivers the physical source layout and package export map; preserves implemented domains and root exports; exposes the `./domains`, `./utils`, and `./client` entrypoints; retains opt-in provider subpaths; enforces architecture dependency boundaries; and includes client lifecycle/ownership and utility edge-case coverage. Final-head verification of typecheck, the complete test suite, build, architecture checks, and packed-consumer imports is tracked as separate manual evidence in Wave J.
+
+## Wave J — verification and release foundations
+
+**Status:** In progress in consolidated draft PR #41. Verification is run manually by the maintainer; this wave does not add or modify hosted build/test CI. The existing CodeQL workflow remains unchanged.
+
+### Objective
+
+Establish a truthful, reproducible verification baseline after Wave I without treating a merge, a mock, or an unexecuted environment-gated test as evidence.
+
+### Delivery slices
+
+1. **Documentation closeout:** reconcile the root roadmap, masterplan, checklist, package README, architecture documentation and SDK migration notes with the Wave I implementation merged in PR #40.
+2. **Manual verification/support matrix:** document exact Node versions, PostgreSQL configuration, browser engine, commands, environment variables, executed test groups, and provider limitations. Record only versions and guarantees that have actually been tested.
+3. **Fail-closed real-provider tests:** opt-in local requirement flags make missing `node:sqlite`, the PostgreSQL client/URL, or a separate restore database fail the test run rather than silently skip.
+4. **SQLite:** execute real native file-backed tests for independent connections, posting/reversal races, idempotency, transaction rollback, migrations, exact-money persistence, backup/restore and reopen; add subprocess evidence only where practical and deterministic.
+5. **PostgreSQL:** execute real server and independent-pool conformance, SERIALIZABLE transactions, migration retry, namespace backup/restore and injected restore failure against a disposable test server/database pair.
+6. **IndexedDB:** preserve `fake-indexeddb` fast tests and add a real Chromium browser suite with separate contexts and a dedicated module worker for native storage, concurrent transactions, schema upgrades, rollback, reopen and backup/restore.
+7. **Package integrity:** verify every public `package.json#exports` entry from the packed tarball and prove optional `pg` remains outside core/non-PostgreSQL import paths.
+
+### Manual verification protocol
+
+The maintainer runs and records:
+
+- `npm ci` and `npm run check` on Node.js 22.12.0, 24.x and 26.x. Enable `--experimental-sqlite` for Node 22.12.0 where required.
+- Native SQLite integration suites with `ACCOUNTING_ENGINE_REQUIRE_SQLITE=1`.
+- Real PostgreSQL integration/conformance with `ACCOUNTING_ENGINE_REQUIRE_POSTGRES=1`, `ACCOUNTING_ENGINE_POSTGRES_URL`, and a separate `ACCOUNTING_ENGINE_POSTGRES_RESTORE_URL`.
+- Real Chromium browser and dedicated-worker IndexedDB tests via `npm run test:browser`.
+- Packed-consumer verification for all declared public entrypoints and optional dependency isolation.
+
+These flags fail closed; they do not provision services, run tests, or imply that a test group was executed.
+
+### Constraints
+
+- No new CI workflow and no changes to CodeQL or Dependabot.
+- No package version bump or npm publication.
+- No unrelated accounting-domain changes or speculative public API changes.
+- Preserve the optional `pg` peer dependency; browser/test tools remain development-only.
+- Keep `durable` and `crossProcessConcurrency` false unless the specific advertised guarantees are demonstrated.
+- Controlled exception recovery is not power-loss/process-crash recovery. A local PostgreSQL service is not managed-service/failover certification. Chromium does not establish cross-browser or quota/eviction guarantees.
+
 ### Exit criteria
 
-The physical source layout and package export map match the design; all implemented domains and root exports remain functional; the package exposes working `./domains`, `./utils`, and `./client` entrypoints; provider subpaths remain opt-in and isolated; architecture tests prevent forbidden dependency directions and cycles; client lifecycle/ownership and utility edge cases have focused adversarial tests; and the final implementation PR passes typecheck, the complete test suite, build, architecture checks, and packed-consumer verification.
+Every check is supported by final-branch evidence; the three Node versions have recorded `npm run check` results; real SQLite and PostgreSQL suites execute rather than skip; native Chromium and worker tests pass; all packed exports import; optional-provider isolation is proven; and all documentation accurately distinguishes implementation, software verification, source/professional review, and deployment certification.
+

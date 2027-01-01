@@ -46,13 +46,34 @@ const postgresConnectionString = process.env.ACCOUNTING_ENGINE_POSTGRES_URL;
 const postgresAvailable = postgresConnectionString !== undefined &&
   postgresConnectionString.length > 0 &&
   PostgreSQLPoolConstructorValue !== undefined;
+const requirePostgreSQL = process.env.ACCOUNTING_ENGINE_REQUIRE_POSTGRES === "1";
+const requireSQLite = process.env.ACCOUNTING_ENGINE_REQUIRE_SQLITE === "1";
 
 let sqliteAvailable = false;
+let sqliteLoadError: unknown;
 try {
   await import("node:sqlite");
   sqliteAvailable = true;
-} catch {
-  // Node releases without node:sqlite skip the real SQLite conformance suite.
+} catch (error) {
+  sqliteLoadError = error;
+}
+
+if (requireSQLite && !sqliteAvailable) {
+  throw new Error(
+    "ACCOUNTING_ENGINE_REQUIRE_SQLITE=1 but node:sqlite is unavailable. " +
+    "Use a supported Node.js runtime and enable --experimental-sqlite where required.",
+    { cause: sqliteLoadError },
+  );
+}
+
+if (requirePostgreSQL && !postgresAvailable) {
+  const reasons = [
+    PostgreSQLPoolConstructorValue === undefined ? "the pg client is unavailable" : undefined,
+    postgresConnectionString === undefined || postgresConnectionString.length === 0
+      ? "ACCOUNTING_ENGINE_POSTGRES_URL is not configured"
+      : undefined,
+  ].filter((reason): reason is string => reason !== undefined);
+  throw new Error("ACCOUNTING_ENGINE_REQUIRE_POSTGRES=1 but " + reasons.join(" and ") + ".");
 }
 
 const indexedDBFactory: PersistenceProviderConformanceFactory = {
