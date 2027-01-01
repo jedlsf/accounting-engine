@@ -4,6 +4,7 @@ import { isValidAccountingDate } from "../common/validation.js";
 import type { AccountingDate, AccountingIdentifier } from "../common/types.js";
 import type { SubledgerJournalLink, SubledgerProvenance } from "../subledger-accounting/types.js";
 import { matchIntercompanyBalances } from "../intercompany-accounting/factory.js";
+import { resolveAccountingPolicyReference } from "../financial-accounting/factory.js";
 import { validateConsolidationScopeSnapshot } from "./factory.js";
 import type { IntercompanyBalanceSnapshot } from "../intercompany-accounting/types.js";
 import type { ConsolidationScopeSnapshot, ConsolidationEliminationEvidence } from "./types.js";
@@ -94,7 +95,20 @@ export function createConsolidationEliminationProposal(input: {
       input.accountingDate > scope.asOfDate) {
     throw new ConsolidationAccountingValidationError([{ code: "invalid-value", path: "accountingDate", message: "Elimination ID and accounting date must be bounded and within the selected group reporting period." }]);
   }
+  try {
+    resolveAccountingPolicyReference([scope.policy], {
+      entityId: scope.parentEntityId,
+      bookId: scope.consolidationBookId,
+      accountingBasisId: scope.consolidationBasisId,
+      kind: scope.policy.kind,
+      subjectCode: "consolidation-accounting",
+      asOfDate: input.accountingDate,
+    });
+  } catch {
+    throw new ConsolidationAccountingValidationError([{ code: "inconsistent", path: "scope.policy", message: "The approved group policy must be effective on the elimination accounting date." }]);
+  }
   if (!input.decisionReason || input.decisionReason.length > 4_000 ||
+      !input.provenance ||
       input.sourceEntityIds.length === 0 || input.sourceEntityIds.length > 10_000 ||
       input.sourceReferences.length === 0 || input.sourceReferences.length > 10_000) {
     throw new ConsolidationAccountingValidationError([{ code: "required", path: "sourceReferences", message: "A caller decision reason, in-scope source entities and source provenance are required." }]);
