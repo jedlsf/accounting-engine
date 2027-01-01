@@ -75,7 +75,7 @@ The SDK validates those decisions, performs exact calculations where inputs are 
 - [x] NCI calculation from an explicitly classified caller-provided attribution base (net assets, profit or loss, or OCI).
 - [x] Balanced consolidation elimination proposals, including reciprocal intercompany elimination with explicit confirmation/exception choice.
 - [x] Exact posted elimination lineage and reversal proposals that point to the original posted journal lines.
-- [x] Consolidated position, profit-or-loss, OCI, changes-in-equity, and cash-flow projections using caller-approved account mappings and supplied source components.
+- [x] Consolidated position, profit-or-loss, OCI, changes-in-equity, and cash-flow projections. The statement projector builds from complete per-entity `balanceComponentSets` and posted `eliminationEvidence` through the existing validated consolidation projection path before applying caller-approved account mappings and supplied period/cash-flow source components.
 - [x] Explicit statement-of-financial-position and opening-to-closing cash reconciliation results.
 - [x] Separate NCI attribution totals for net assets, profit or loss, and OCI.
 
