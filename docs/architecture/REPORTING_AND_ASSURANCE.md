@@ -1,6 +1,6 @@
 # Reporting, Audit Support and Reconciliation Architecture
 
-> **Status:** Wave E runtime foundations are implemented in this PR. Framework/industry source catalogues, non-built-in external integrations, durable-provider guarantees, report rendering/storage, and independent assurance remain separate requirements.
+> **Status:** Waves E and M reporting foundations are merged. The package includes mapped statements, Notes and Disclosures assembly/coverage assessment, Audit Support, revision-pinned actuals, MIS, Reconciliation, immutable snapshots/artifact manifests, baseline PDF/XLSX/CSV rendering, and provider contracts for byte-integrity delivery. Authoritative disclosure catalogues, concrete external connectors/storage implementations, real-provider conformance and qualified review remain separate requirements.
 
 ## Reporting capability matrix
 
@@ -83,14 +83,14 @@ Budget data and budget-versus-actual calculations are consumed from Budget Engin
 
 ## Report artifact rendering, storage and integrity
 
-The existing `report-artifacts` domain provides immutable manifests; Wave M adds a focused `reporting-adapters` runtime layer without moving storage ownership into the accounting core.
+The existing `report-artifacts` domain provides immutable manifests; Wave M adds a focused `reporting-adapters` runtime layer without moving physical storage ownership into the accounting core.
 
 The provider-neutral `ReportDocument` is a bounded renderer input. First-party opt-in renderers currently produce:
 - **CSV:** UTF-8 delimited output with quoting and a basic spreadsheet-formula neutralization rule for text cells.
 - **PDF:** a basic single-font Helvetica text report with deterministic pages. Non-ASCII glyphs are replaced with a visible question mark; advanced layout, accessibility tagging and embedded fonts are not supported.
 - **XLSX:** an uncompressed OOXML workbook with one worksheet and inline strings. Advanced styling, formulas, charts and rich workbooks are not supported.
 
-These are baseline renderers, not a replacement for a specialist document-generation/layout stack where advanced presentation, accessibility, locale or regulator templates are required. Monetary cell values should use exact text/minor-unit representations; binary floating-point values are not interpreted as currency.
+The built-in renderers are baseline implementations, not a replacement for a specialist document-generation/layout stack where advanced presentation, embedded fonts, accessibility/PDF-UA, locale or regulator templates are required. PDF currently uses basic Helvetica layout and limited glyph handling; XLSX is a simple single-sheet workbook. Monetary cell values should use exact text/minor-unit representations; binary floating-point values are not interpreted as currency.
 
 `renderAndStoreReportArtifact` hashes the actual rendered `Uint8Array` bytes with SHA-256, records their byte length, and then calls the caller's storage provider. The provider must declare durable storage, immutable versioning, access control, retention and readback capabilities. The workflow authorizes the write, stores exact bytes, requires a matching retention registration receipt, separately authorizes readback, retrieves the stored bytes, and recomputes SHA-256 and byte length. It returns the immutable artifact manifest only when the actual bytes read from storage match the bytes that were rendered. A manifest's digest is not itself proof of stored-byte integrity until this readback succeeds.
 

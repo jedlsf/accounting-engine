@@ -1,10 +1,10 @@
 # Verification and Support Matrix
 
-> **Status:** Wave J manual verification record. No runtime/version combination is marked verified until the maintainer records an actual passing run on the current PR head. A version appearing in the expected matrix is not evidence that it has passed.
+> **Status as of 2 January 2027:** The verification protocol and harnesses are implemented. The Wave M merge commit has a successful CodeQL run, but no final-main `npm run check`, full runtime matrix or complete real-provider execution record has been established in this documentation. No runtime/version combination is marked verified until the maintainer records an actual passing run against the identified commit. A version appearing in the expected matrix is not evidence that it has passed.
 
 ## Verification policy
 
-Wave J verification is maintainer-run. It does not introduce or modify GitHub Actions build/test workflows. The existing CodeQL workflow and Dependabot configuration remain unchanged.
+Verification remains maintainer-run. Waves K–M are merged, so all final-main verification must target the current `main` commit rather than historical feature-branch commits. It does not introduce or modify GitHub Actions build/test workflows. The existing CodeQL workflow and Dependabot configuration remain unchanged.
 
 Record the commit SHA tested, command, runtime/service/browser version, whether the test group executed or skipped, result, and any environment-specific limitations. Do not mark a skipped or partially configured suite as passed.
 

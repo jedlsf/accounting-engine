@@ -24,7 +24,7 @@ The only root public facades are:
 
 Keep src/index.ts deliberately small. Use src/accounting-engine.ts as the curated accounting-engine facade. Add public exports only through intentional barrels and the package export map.
 
-Wave I target organization:
+Current source organization:
 
 ~~~text
 src/core/
@@ -35,7 +35,7 @@ src/core/
   engine/       # AccountingEngineClient + contract + engine/index.ts
 ~~~
 
-The current `main` source tree remains pre-migration until the Wave I implementation PR physically moves domain folders. Do not create a parallel domain tree or describe planned package paths as shipped before that change merges. In the implementation PR, move existing domain folders history-preservingly into `src/core/domains/`; keep `common` and `persistence` outside it. Expose implemented domain barrels through `./domains`, DX helpers through `./utils`, and `AccountingEngineClient` through `./client`. Preserve root named exports and existing persistence/provider entrypoints; remove individual domain package subpaths without deprecated aliases.
+The current `main` branch already uses this layout: existing domain folders are grouped under `src/core/domains/`; `common`, `persistence`, `utils` and `engine` remain separate layers. The package exposes the curated `./domains`, `./utils`, and `./client` entrypoints, preserves root named exports and persistence/provider entrypoints, and does not publish individual domain subpaths.
 
 Domains own their accounting behavior and may depend on `common`, QuantiFi, and MajikMoney, but must not import `engine`, `persistence`, or `utils`. `utils` may compose common/domain APIs but is never a domain dependency. `engine` is the high-level application composition layer and must not be imported by domains. Keep dependencies acyclic and never import through the package root from inside core.
 
@@ -141,7 +141,7 @@ Framework requirements:
 
 ## Domain routing
 
-Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and docs/architecture/IMPLEMENTATION_ROADMAP.md for sequencing.
+Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the domain-routing index. Use ROADMAP.md for sequencing and CHECKLIST.md for acceptance gates.
 
 | Problem or workflow | Start with |
 |---|---|
@@ -217,13 +217,12 @@ Use docs/architecture/ACCOUNTING_DOMAIN_MAP.md as the initial domain index and d
 
 ## Master planning documents
 
-Use the root planning documents together; they serve different purposes:
-- `MASTERPLAN.md`: long-term product scope, accounting ownership, framework goals, and non-negotiable principles.
-- `ROADMAP.md`: strategic milestone and delivery-wave overview.
-- `CHECKLIST.md`: actionable domain, framework, testing, documentation, and release acceptance gates.
-- `docs/architecture/IMPLEMENTATION_ROADMAP.md`: detailed technical phase deliverables and exit criteria.
+Use the canonical planning documents:
+- `MASTERPLAN.md`: durable product scope, domain ownership, and engineering principles.
+- `ROADMAP.md`: strategic milestone and wave status.
+- `CHECKLIST.md`: the single actionable backlog and evidence record.
 
-Keep these documents aligned. Do not duplicate the detailed implementation roadmap into the strategic roadmap, and do not mark planned capabilities complete without implementation and verification evidence.
+Do not create parallel status trackers. Update the checklist only when implementation, verification, professional review, or deployment evidence changes. A merged PR is not proof that a separate verification or review gate passed.
 
 
 ## Wave G persistence adapter framework
