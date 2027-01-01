@@ -962,7 +962,7 @@ This first slice is a point-in-time balance-sheet projection, not period activit
 
 ## Fund Accounting
 
-Import from the fund-accounting subpath or the curated package root after proposed PR #35 is merged and verified.
+Import from `@thezelijah/accounting-engine/fund-accounting` or the curated package root (merged PR #35).
 
 ### Public contracts
 
@@ -982,7 +982,7 @@ Each fund definition is bound to one entity, ledger book, accounting basis and c
 
 Each movement has an explicit increase or decrease direction. The direction is supplied by the caller; it is not inferred from the linked journal debit/credit side. Its journal link must match the exact entity, book, basis, control account, currency, accounting date, source event, amount and posted journal identity. Movement IDs and journal-line reuse are rejected within a projection. The projection includes only movements dated on or before its cut-off and uses exact BigInt minor-unit arithmetic.
 
-This bounded module does not interpret grant/donor/statutory terms, decide when restrictions are satisfied, approve releases, pair or balance inter-fund transfers, allocate shared costs, generate/post journals, reconcile a fund aggregate against a complete General Ledger history, prepare nonprofit statements, or implement jurisdiction-specific fund accounting standards. Source truth, restriction decisions and accounting judgments remain caller-owned and require appropriate professional review. PR #35 is proposed; typecheck, full tests, build, packed-consumer verification and qualified review remain pending.
+This bounded module does not interpret grant/donor/statutory terms, decide when restrictions are satisfied, approve releases, pair or balance inter-fund transfers, allocate shared costs, generate/post journals, reconcile a fund aggregate against a complete General Ledger history, prepare nonprofit statements, or implement jurisdiction-specific fund accounting standards. Source truth, restriction decisions and accounting judgments remain caller-owned and require appropriate professional review. PR #35 is merged; final-head software verification and qualified fund-accounting review remain separate acceptance gates.
 
 
 ## Government Accounting
