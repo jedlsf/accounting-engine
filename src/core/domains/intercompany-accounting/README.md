@@ -50,4 +50,4 @@ This module does not determine legal control, ownership, transfer pricing, elimi
 - [Lease Accounting](../lease-accounting/README.md)
 - [Subledger Accounting](../subledger-accounting/README.md)
 - [Reconciliation](../reconciliation/README.md)
-- [Wave K plan](../../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md)
+- [Wave K plan](../../../../docs/superpowers/plans/2027-01-01-wave-k-advanced-accounting-lifecycle.md)
