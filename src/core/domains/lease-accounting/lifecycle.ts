@@ -196,6 +196,8 @@ export interface LeaseRemeasurementResult {
   readonly previousLiability: MajikMoney;
   readonly remeasuredLiability: MajikMoney;
   readonly liabilityChange: MajikMoney;
+  /** Signed liability change in exact minor units; positive increases the liability. */
+  readonly liabilityChangeMinorUnits: string;
   readonly rightOfUseAssetAdjustment: MajikMoney;
   /** Signed ROU adjustment in exact minor units; positive increases the asset. */
   readonly rightOfUseAssetAdjustmentMinorUnits: string;
@@ -697,6 +699,7 @@ export function remeasureLeaseLiability(input: LeaseRemeasurementInput): LeaseRe
     previousLiability: cloneMoney(input.currentLiabilityCarryingAmount),
     remeasuredLiability: cloneMoney(measured),
     liabilityChange: MajikMoney.fromMinor((delta < 0n ? -delta : delta).toString(), lease.functionalCurrencyCode),
+    liabilityChangeMinorUnits: delta.toString(),
     rightOfUseAssetAdjustment: MajikMoney.fromMinor((adjustment < 0n ? -adjustment : adjustment).toString(), lease.functionalCurrencyCode),
     rightOfUseAssetAdjustmentMinorUnits: adjustment.toString(),
     ...(journalProposal === undefined ? {} : { journalProposal }),
